@@ -1,0 +1,48 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+
+# Node
+node_modules/
+services/renderer/out/
+
+# Build outputs
+build/
+
+# Android
+apps/android/.gradle/
+apps/android/build/
+apps/android/app/build/
+apps/android/local.properties
+apps/android/.idea/
+*.iml
+
+# Terraform
+infra/.terraform/
+infra/*.tfstate*
+
+# Secrets — never in the repo (CLAUDE.md §10)
+.env
+.env.*
+*.pem
+*.key
+service-account*.json
+
+# Media — never commit user or third-party media
+*.mp4
+*.mov
+*.m4a
+*.wav
+*.heic
+eval/fixtures/media/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
