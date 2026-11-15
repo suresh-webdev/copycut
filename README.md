@@ -1,1 +1,43 @@
-# copycut
+# AuraShot (working name)
+
+Pick a reference Reel, add your own footage, get the same cinematic edit — then tweak it in a
+simple editor or export to DaVinci Resolve / Premiere / Final Cut. See [CLAUDE.md](claude.md)
+for the full product and engineering spec.
+
+## Layout
+
+```
+apps/android        Kotlin + Compose app (skeleton)
+services/api        FastAPI — the only public entry point
+services/analyzer   Reference Reel → template JSON           (ingest step implemented)
+services/footage    User footage → slot matching             (candidate windows implemented)
+services/renderer   Remotion: project JSON + media → MP4     (regions, keyframes, masks, text, fades)
+services/exporter   OTIO → FCPXML / Premiere XML             (frame-exact timecode implemented)
+services/assistant  LLM layer: explanations, text commands   (config only)
+packages/schema     JSON Schema + generated Pydantic/TS types + validators (continuity rule)
+packages/media      ffprobe gate + limits for untrusted media
+templates/          Hand-made templates (product content + eval answer keys)
+eval/               Metrics, fixtures, thresholds
+infra/              Terraform (skeleton)
+docs/adr/           Architecture decisions
+```
+
+## Quick start
+
+Requires Python 3.12, Node 20+, ffmpeg.
+
+```bash
+make setup        # .venv + editable installs + renderer npm deps
+make check        # ruff, mypy --strict, tsc, pytest, vitest
+make still        # render frame 300 of the Himachal template → build/himachal-300.png
+make api          # local API on :8000 with dev auth (Authorization: Bearer dev:<user_id>)
+make schema       # after editing packages/schema/project.schema.json
+```
+
+## Status — Phase 0
+
+- [x] Project schema v1.0 + validators (continuity rule enforced and tested)
+- [x] Remotion renderer for the black-bg-strips family (template preview with empty slots)
+- [x] Himachal template measured against the reference Reel (self-check render: mean abs error 1.5/255)
+- [ ] Curated fonts loaded in the renderer (Cabin, Noto for Indic scripts)
+- [ ] Render with real footage at the quality bar (HDR → SDR tone-map step in workers)
