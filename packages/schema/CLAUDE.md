@@ -13,6 +13,7 @@ repo reads or writes documents that pass this package.
 | `python/src/aurashot_schema/project.schema.json` | GENERATED copy (a test fails if it drifts). |
 | `ts/project.ts` | GENERATED TypeScript types used by `services/renderer`. Never edit. |
 | `python/src/aurashot_schema/validate.py` | Hand-written cross-field rules the schema cannot express. |
+| `python/src/aurashot_schema/operations.py` | Editor operations (`apply_operation`): edit_text, set_text_style, swap_source, slide_interval, set_crop, set_transition, remove_slot, set_music. Pure and re-validated; the single implementation used by the API, the editor and (later) text commands. |
 | `python/tests/test_validate.py` | Tests; several use `templates/himachal_v1.json` as the fixture. |
 
 ## How to change the schema
