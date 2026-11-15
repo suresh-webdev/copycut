@@ -46,8 +46,10 @@ chore(deps): upgrade remotion to 4.0.540
 
 ## 4. Branches and merging
 
-- Work on a branch; open a PR into `main`. Never push directly to `main`.
-- Squash merge: the PR title becomes the commit message, so it must follow these rules too.
+- Pushing directly to `main` is allowed. Every commit still has to follow these rules, since each
+  push to `main` can cut a release. The `pre-push` hook re-checks them.
+- A branch + PR is optional, for larger work. With a squash merge the PR title becomes the commit
+  message, so it must follow these rules too.
 - Many commits since the last tag still produce **one** release with the highest bump.
 
 ## 5. Never
