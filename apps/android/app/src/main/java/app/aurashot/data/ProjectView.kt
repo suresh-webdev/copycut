@@ -1,0 +1,171 @@
+package app.aurashot.data
+
+import org.json.JSONObject
+
+/*
+ * What the editor shows, read from the project JSON. This is deliberately NOT a full model of
+ * the project schema (those types come from `make schema`): it holds only the fields the
+ * guided editor displays. The project itself stays an opaque JSON document owned by the server.
+ */
+
+data class Crop(val x: Double, val y: Double, val w: Double, val h: Double)
+
+data class TextItem(
+    val id: String,
+    val text: String,
+    val startMs: Long,
+    val endMs: Long,
+    val editable: Boolean,
+    val sizeRel: Double,
+    val color: String,
+    val letterSpacing: Double,
+)
+
+data class ClipItem(
+    val id: String,
+    val startMs: Long,
+    val endMs: Long,
+    val section: String,
+    val isCutout: Boolean,
+    val assetId: String?,
+    val inMs: Long?,
+    val fadeInMs: Int, // 0 = hard cut
+    val crop: Crop?,
+    val description: String,
+) {
+    val lengthMs: Long get() = endMs - startMs
+}
+
+data class FootageItem(val id: String, val durationMs: Long)
+
+data class ProjectView(
+    val durationMs: Long,
+    val texts: List<TextItem>,
+    val clips: List<ClipItem>,
+    val sections: List<String>,
+    val footage: List<FootageItem>,
+)
+
+fun parseProject(doc: JSONObject): ProjectView {
+    val sections = buildList {
+        val arr = doc.optJSONObject("music")?.optJSONArray("sections")
+        for (i in 0 until (arr?.length() ?: 0)) {
+            val s = arr!!.getJSONObject(i)
+            add(s.getString("name") to s.getLong("startMs"))
+        }
+    }.sortedBy { it.second }
+    fun sectionAt(ms: Long): String = sections.lastOrNull { it.second <= ms }?.first ?: "clips"
+
+    val texts = mutableListOf<TextItem>()
+    val clips = mutableListOf<ClipItem>()
+    val layers = doc.getJSONArray("layers")
+    for (i in 0 until layers.length()) {
+        val layer = layers.getJSONObject(i)
+        val start = layer.getLong("startMs")
+        val end = layer.getLong("endMs")
+        if (layer.getString("type") == "text") {
+            val style = layer.getJSONObject("style")
+            texts += TextItem(
+                id = layer.getString("id"),
+                text = layer.getString("text"),
+                startMs = start,
+                endMs = end,
+                editable = layer.optBoolean("editable", true),
+                sizeRel = style.getDouble("sizeRel"),
+                color = style.getString("color"),
+                letterSpacing = style.optDouble("letterSpacing", 0.0),
+            )
+            continue
+        }
+        val slot = layer.getJSONObject("slot")
+        val source = slot.optJSONObject("source")
+        val cropJson = source?.optJSONObject("crop")
+        val transition = layer.optJSONObject("transitionIn")
+        val fades = transition?.optString("type") == "fade"
+        clips += ClipItem(
+            id = layer.getString("id"),
+            startMs = start,
+            endMs = end,
+            section = sectionAt(start),
+            isCutout = layer.has("cutout"),
+            assetId = source?.getString("assetId"),
+            inMs = source?.getLong("inMs"),
+            fadeInMs = if (fades) transition!!.optInt("durationMs", 0) else 0,
+            crop = cropJson?.let {
+                Crop(it.getDouble("x"), it.getDouble("y"), it.getDouble("w"), it.getDouble("h"))
+            },
+            description = slot.optJSONObject("signature")?.optString("notes").orEmpty(),
+        )
+    }
+
+    val footage = buildList {
+        val assets = doc.optJSONArray("assets")
+        for (i in 0 until (assets?.length() ?: 0)) {
+            val a = assets!!.getJSONObject(i)
+            // audio is music, alpha assets are cut-out elements: neither can fill a normal slot
+            if (a.getString("kind") == "audio" || a.optBoolean("alpha", false)) continue
+            add(FootageItem(a.getString("id"), a.optLong("durationMs", 0)))
+        }
+    }
+    return ProjectView(
+        durationMs = doc.getJSONObject("meta").getLong("durationMs"),
+        texts = texts,
+        clips = clips.sortedBy { it.startMs },
+        sections = sections.map { it.first },
+        footage = footage,
+    )
+}
+
+/** Builders for the shared editor operations (CLAUDE.md §5.3). The server validates each one. */
+object Ops {
+    private fun op(name: String, layerId: String) =
+        JSONObject().put("op", name).put("layerId", layerId)
+
+    fun editText(layerId: String, text: String): JSONObject =
+        op("edit_text", layerId).put("text", text)
+
+    fun textStyle(layerId: String, sizeRel: Double, color: String, spacing: Double): JSONObject =
+        op("set_text_style", layerId).put(
+            "style",
+            JSONObject().put("sizeRel", sizeRel).put("color", color).put("letterSpacing", spacing),
+        )
+
+    fun slide(layerId: String, deltaMs: Long): JSONObject =
+        op("slide_interval", layerId).put("deltaMs", deltaMs)
+
+    fun replace(layerId: String, assetId: String, inMs: Long): JSONObject =
+        op("swap_source", layerId).put("assetId", assetId).put("inMs", inMs)
+
+    fun transitionIn(layerId: String, fadeMs: Int): JSONObject {
+        val transition = if (fadeMs > 0) {
+            JSONObject().put("type", "fade").put("durationMs", fadeMs)
+        } else {
+            JSONObject().put("type", "cut")
+        }
+        return op("set_transition", layerId).put("side", "in").put("transition", transition)
+    }
+
+    fun crop(layerId: String, crop: Crop?): JSONObject = op("set_crop", layerId).put(
+        "crop",
+        crop?.let { JSONObject().put("x", it.x).put("y", it.y).put("w", it.w).put("h", it.h) }
+            ?: JSONObject.NULL,
+    )
+
+    fun remove(layerId: String): JSONObject = op("remove_slot", layerId)
+}
+
+/**
+ * Reframe: zoom into the part of the footage a slot currently shows. `zoom` >= 1; `focusX` and
+ * `focusY` in 0..1 choose where inside the current framing the tighter window sits.
+ */
+fun zoomCrop(current: Crop?, zoom: Double, focusX: Double, focusY: Double): Crop {
+    val base = current ?: Crop(0.0, 0.0, 1.0, 1.0)
+    val w = base.w / zoom
+    val h = base.h / zoom
+    return Crop(
+        x = base.x + (base.w - w) * focusX.coerceIn(0.0, 1.0),
+        y = base.y + (base.h - h) * focusY.coerceIn(0.0, 1.0),
+        w = w,
+        h = h,
+    )
+}

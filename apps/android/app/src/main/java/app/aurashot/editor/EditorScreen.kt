@@ -1,0 +1,274 @@
+package app.aurashot.editor
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.aurashot.data.ClipItem
+import app.aurashot.data.ProjectView
+import app.aurashot.data.TextItem
+
+private val Accent = Color(0xFF7C9CFF)
+private val Danger = Color(0xFFFF7A7A)
+private val Ok = Color(0xFF6FD39B)
+private val Muted = Color(0xFF98A1B3)
+private val SectionColors =
+    listOf(Color(0xFF3B4A6B), Color(0xFF4A3B6B), Color(0xFF2F5D5A), Color(0xFF6B4A3B))
+
+@Composable
+fun EditorTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Accent,
+            onPrimary = Color(0xFF0B1020),
+            background = Color(0xFF0F1115),
+            surface = Color(0xFF171A21),
+            surfaceVariant = Color(0xFF222733),
+            onSurfaceVariant = Muted,
+            error = Danger,
+        ),
+        content = content,
+    )
+}
+
+enum class Tool { EditText, TextStyle, Replace, Timing, Reframe, Transition, Remove }
+
+@Composable
+fun EditorScreen(vm: EditorViewModel = viewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    var tool by remember { mutableStateOf<Tool?>(null) }
+    val view = state.view
+
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            TopBar(state, onUndo = vm::undo)
+            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), Alignment.Center) {
+                val id = state.projectId
+                val shown = state.shownVersion
+                PreviewPlayer(
+                    url = if (id != null && shown != null) vm.api.previewVideoUrl(id, shown) else null,
+                    authHeader = vm.api.authHeader,
+                    seek = state.seek,
+                    modifier = Modifier.fillMaxHeight().aspectRatio(9f / 16f)
+                        .clip(RoundedCornerShape(12.dp)).background(Color.Black),
+                )
+                if (state.loading || (shown == null && state.preview == PreviewStatus.Rendering)) {
+                    CircularProgressIndicator()
+                }
+            }
+            if (state.error != null) ErrorBanner(state.error!!, vm::dismissError, vm::start, view == null)
+            if (view != null) {
+                Timeline(view, state.selection, vm::select)
+                ToolBar(view, state.selection, state.busy, onTool = { tool = it }, onDone = { vm.select(null) })
+            }
+        }
+    }
+
+    val open = tool
+    val selection = state.selection
+    if (open != null && view != null && selection != null) {
+        ToolSheet(
+            tool = open,
+            view = view,
+            selection = selection,
+            onApply = { op -> vm.send(op); tool = null },
+            onDismiss = { tool = null },
+        )
+    }
+}
+
+@Composable
+private fun TopBar(state: EditorUiState, onUndo: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("AuraShot", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        Spacer(Modifier.weight(1f))
+        val (label, color) = when (state.preview) {
+            PreviewStatus.Rendering -> "Updating preview…" to Accent
+            PreviewStatus.Ready -> "Preview up to date" to Ok
+            PreviewStatus.Failed -> "Preview failed" to Danger
+            PreviewStatus.None -> "" to Muted
+        }
+        Text(label, color = color, fontSize = 12.sp)
+        Spacer(Modifier.width(12.dp))
+        OutlinedButton(onClick = onUndo, enabled = state.canUndo && !state.busy) { Text("Undo") }
+    }
+}
+
+@Composable
+private fun ErrorBanner(message: String, onDismiss: () -> Unit, onRetry: () -> Unit, canRetry: Boolean) {
+    Surface(
+        color = Color(0xFF2A1518),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, Color(0xFF5A2A30)),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(message, color = Color(0xFFFFB3B3), fontSize = 13.sp, modifier = Modifier.weight(1f))
+            if (canRetry) TextButton(onClick = onRetry) { Text("Try again") }
+            TextButton(onClick = onDismiss) { Text("Dismiss") }
+        }
+    }
+}
+
+@Composable
+private fun Timeline(view: ProjectView, selection: Selection?, onSelect: (Selection?) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(view.texts, key = { it.id }) { text ->
+                TextChip(text, selection == Selection.Text(text.id)) { onSelect(Selection.Text(text.id)) }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            items(view.clips, key = { it.id }) { clip ->
+                val color = SectionColors[view.sections.indexOf(clip.section).coerceAtLeast(0) % SectionColors.size]
+                ClipChip(clip, color, selection == Selection.Clip(clip.id)) { onSelect(Selection.Clip(clip.id)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextChip(text: TextItem, selected: Boolean, onClick: () -> Unit) {
+    val border = if (selected) Accent else Color.Transparent
+    Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(2.dp, border, RoundedCornerShape(8.dp)).clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("T", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Spacer(Modifier.width(6.dp))
+        Text(text.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun ClipChip(clip: ClipItem, color: Color, selected: Boolean, onClick: () -> Unit) {
+    // width follows duration so the strip reads like a timeline; very short clips stay tappable
+    val width = (clip.lengthMs * 0.09f).dp.coerceIn(30.dp, 150.dp)
+    val shape = RoundedCornerShape(6.dp)
+    Box(
+        Modifier.width(width).height(if (clip.isCutout) 36.dp else 52.dp).clip(shape)
+            .background(if (clip.assetId == null) Color(0xFF2A2F3A) else color)
+            .border(2.dp, if (selected) Accent else Color.Transparent, shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (width >= 56.dp) {
+            Text(
+                clip.id.replace('_', ' '),
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolBar(
+    view: ProjectView,
+    selection: Selection?,
+    busy: Boolean,
+    onTool: (Tool) -> Unit,
+    onDone: () -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        val clip = (selection as? Selection.Clip)?.let { s -> view.clips.firstOrNull { it.id == s.id } }
+        val tools: List<Pair<Tool, String>> = when {
+            selection is Selection.Text -> listOf(Tool.EditText to "Edit text", Tool.TextStyle to "Style")
+            clip == null -> emptyList()
+            clip.isCutout -> listOf(Tool.Remove to "Remove")
+            clip.assetId == null -> listOf(Tool.Replace to "Add footage", Tool.Remove to "Remove")
+            else -> listOf(
+                Tool.Replace to "Replace",
+                Tool.Timing to "Timing",
+                Tool.Reframe to "Reframe",
+                Tool.Transition to "Transition",
+                Tool.Remove to "Remove",
+            )
+        }
+        if (tools.isEmpty()) {
+            Text(
+                "Tap a clip or a text to edit it",
+                color = Muted,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(16.dp),
+            )
+            return@Surface
+        }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            val title = clip?.let { it.description.ifBlank { it.id.replace('_', ' ') } }
+                ?: "Text · ${selection?.id?.replace('_', ' ')}"
+            Text(title, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for ((tool, label) in tools) {
+                    if (tool == Tool.Remove) {
+                        OutlinedButton(onClick = { onTool(tool) }, enabled = !busy) { Text(label, color = Danger) }
+                    } else {
+                        Button(onClick = { onTool(tool) }, enabled = !busy) { Text(label) }
+                    }
+                }
+                TextButton(onClick = onDone) { Text("Done") }
+            }
+        }
+    }
+}

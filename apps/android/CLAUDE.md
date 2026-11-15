@@ -1,23 +1,48 @@
 # apps/android — Kotlin + Jetpack Compose app (Phase 3)
 
-Skeleton only; not built in CI. MVVM, Coroutines/Flow, CameraX/Media3. Open the folder in
-Android Studio to create the Gradle wrapper, then commit `gradlew`, `gradlew.bat` and
-`gradle/wrapper/`. Dependency versions live in `gradle/libs.versions.toml`.
+MVVM, Coroutines/Flow, Compose, Media3. Not built in CI yet. Dependency versions live in
+`gradle/libs.versions.toml`.
 
-## What the app is responsible for
+## Status
 
-- Import/capture, low-res proxies, cheap blur/exposure scores, optional MobileCLIP embeddings —
-  all on device.
-- Strip EXIF/GPS and device metadata before ANY upload.
-- Upload only the selected source intervals (with small handles) in original quality, through
-  short-lived signed URLs from `services/api`.
-- Preview (low-res render) and the guided editor. Editor actions are the shared JSON
-  operations (root CLAUDE.md §5.3); the server validates every one.
+The **guided editor** works against a local server on a sample project. Not built yet: template
+picker, media import (proxies, EXIF strip), upload of selected intervals, sign-in, export.
+
+## Files
+
+| Path | Role |
+|---|---|
+| `app/src/main/java/app/aurashot/MainActivity.kt` | Single activity; shows the editor. |
+| `.../data/ApiClient.kt` | Calls `services/api` with `HttpURLConnection` + `org.json` (no networking library). Server errors become readable messages. |
+| `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. Pure, unit tested. |
+| `.../editor/EditorViewModel.kt` | `EditorUiState` as a `StateFlow`; sends operations, undo, polls the preview. The server's reply is always the new truth. |
+| `.../editor/EditorScreen.kt` | Layout: top bar (status, Undo), preview, timeline (text chips + clip strip), tool bar. |
+| `.../editor/ToolSheets.kt` | One bottom sheet per tool: edit text, text style, replace, timing, reframe, transition, remove. |
+| `.../editor/PreviewPlayer.kt` | Media3 player for the server-rendered preview (fetched with the user's credentials). |
+| `app/src/debug/` | Debug-only: plain HTTP allowed to `10.0.2.2` (the emulator's name for the host). |
+| `app/src/test/` | JVM unit tests for parsing, operation shapes, reframe maths, error messages. |
+
+## Run it
+
+```
+make recreate && make editor            # repo root: sample project + local API on :8000
+cd apps/android
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:installDebug
+./gradlew :app:testDebugUnitTest        # unit tests
+```
+Or open `apps/android` in Android Studio and press Run with an emulator. `local.properties`
+(`sdk.dir=...`) is git-ignored; Android Studio writes it.
 
 ## Rules
 
-- It is a guided helper, not a timeline NLE.
-- No secrets in the binary. Play Integrity / App Check on API calls.
-- Kotlin types for the project schema will come from `make schema` (not wired yet); do not
-  hand-write a parallel model of the project.
+- It is a guided helper, not a timeline NLE: a small set of tools, each one bottom sheet that
+  builds ONE operation. New tools must map to an operation in `aurashot_schema.operations`.
+- The app never edits the project JSON itself. It sends operations (root CLAUDE.md §5.3) and
+  displays the validated project the server returns.
+- Do not hand-write a full model of the project schema; `ProjectView` holds display fields
+  only. Kotlin schema types will come from `make schema` (not wired yet).
+- Debug builds talk to the local API with a dev token. Release has no endpoint until real
+  sign-in (ID token + Play Integrity) exists. No secrets in the binary.
+- Before any upload feature: proxies and scores on device, strip EXIF/GPS, upload only the
+  selected intervals through short-lived signed URLs.
 - Module B camera frames never leave the phone (§12).

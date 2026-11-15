@@ -2,9 +2,9 @@
 
 Kotlin + Jetpack Compose (MVVM, Coroutines/Flow, CameraX/Media3). Phase 3 in CLAUDE.md §8.
 
-**Status:** skeleton only — not yet built in CI. Open this folder in Android Studio; it will
-offer to create the Gradle wrapper (`gradle wrapper --gradle-version 8.11.1`). Commit the
-generated `gradlew`, `gradlew.bat` and `gradle/wrapper/`.
+**Status:** the guided editor runs against a local server (`make recreate && make editor` at
+the repo root, then Run from Android Studio on an emulator). Import, upload, sign-in and export
+are not built yet. Not built in CI. See `CLAUDE.md` in this folder for the file map.
 
 On-device responsibilities (privacy first, §10):
 - Generate low-res proxies; compute cheap blur/exposure scores and optional MobileCLIP embeddings.
