@@ -49,6 +49,10 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
   const src = layer.slot.source;
   const asset = src ? assets.get(src.assetId) : undefined;
 
+  if ((!src || !asset?.uri) && layer.cutout) {
+    // An unfilled cut-out draws nothing: a placeholder box would cover the footage below it.
+    return null;
+  }
   if (!src || !asset?.uri) {
     // Template preview: empty slot placeholder.
     return (
