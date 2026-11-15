@@ -1,0 +1,166 @@
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from aurashot_footage.assign import Candidate, SlotSpec, assign
+from aurashot_footage.candidates import Shot, Window
+from aurashot_footage.config import MatchConfig
+from aurashot_footage.features import FrameFeat, parse_metadata, split_shots
+from aurashot_footage.fill import FootageAsset, describe_needed, fill_project
+from aurashot_footage.match import build_candidates, match
+from aurashot_footage.scoring import WindowStats, score_window, window_stats
+from aurashot_schema import check_project
+
+REPO = Path(__file__).resolve().parents[3]
+CFG = MatchConfig.load()
+
+
+def _frame(t: int, **kw: float) -> FrameFeat:
+    base = {"luma": 120.0, "sat": 50.0, "warmth": 0.0, "blur": 2.0, "motion": 0.5, "scene": 0.0}
+    return FrameFeat(t_ms=t, **{**base, **kw})
+
+
+def _stats(**kw: float) -> WindowStats:
+    base = {"luma": 120.0, "sat": 50.0, "warmth": 0.0, "blur": 2.0, "motion": 0.5}
+    return WindowStats(motion_spread=0.0, **{**base, **kw})
+
+
+@pytest.fixture
+def template() -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((REPO / "templates/himachal_v1.json").read_text())
+    return data
+
+
+def test_weights_are_normalised() -> None:
+    assert CFG.weight_color + CFG.weight_motion + CFG.weight_quality == pytest.approx(1.0)
+    assert CFG.usable < CFG.good
+
+
+def test_parse_metadata_reads_one_frame_per_block() -> None:
+    text = (
+        "frame:0    pts:0       pts_time:0\n"
+        "lavfi.signalstats.YAVG=120.8\nlavfi.signalstats.UAVG=120\nlavfi.signalstats.VAVG=140\n"
+        "lavfi.signalstats.SATAVG=60\nlavfi.signalstats.YDIF=0\nlavfi.blur=4.5\n"
+        "frame:1    pts:512     pts_time:0.2\n"
+        "lavfi.signalstats.YAVG=100\nlavfi.signalstats.YDIF=7.5\nlavfi.scd.score=33.1\n"
+    )
+    first, second = parse_metadata(text)
+    assert (first.t_ms, first.luma, first.warmth, first.blur) == (0, 120.8, 20.0, 4.5)
+    assert (second.t_ms, second.motion, second.scene) == (200, 7.5, 33.1)
+    assert parse_metadata("") == []
+
+
+def test_split_shots_cuts_on_scene_spikes_and_drops_slivers() -> None:
+    frames = [_frame(t) for t in range(0, 4000, 200)]
+    frames[10] = _frame(2000, scene=40.0)  # a real cut at 2.0 s
+    frames[11] = _frame(2200, scene=40.0)  # another cut 0.2 s later: a sliver too short to use
+    shots = split_shots("a", frames, 4000, CFG.scene_threshold, CFG.min_shot_ms)
+    # the sliver is dropped, never merged: no shot may contain a cut
+    assert shots == [Shot("a", 0, 2000), Shot("a", 2200, 4000)]
+    assert split_shots("a", [], 1000, CFG.scene_threshold, CFG.min_shot_ms) == [Shot("a", 0, 1000)]
+
+
+def test_window_stats_uses_frames_inside_or_the_nearest_one() -> None:
+    frames = [_frame(0, luma=10), _frame(200, luma=100), _frame(400, luma=200)]
+    inside = window_stats(frames, 150, 450)
+    assert inside is not None and inside.luma == pytest.approx(150)
+    short = window_stats(frames, 210, 260)  # shorter than the sampling interval
+    assert short is not None and short.luma == 100
+    assert window_stats([], 0, 100) is None
+
+
+def test_scoring_prefers_footage_that_fits_the_slot() -> None:
+    still_warm = {"colorMood": "warm", "motion": {"type": "static", "speed": "slow"}}
+    assert score_window(still_warm, _stats(warmth=15), CFG) > score_window(
+        still_warm, _stats(warmth=-15), CFG
+    )
+    assert score_window(still_warm, _stats(motion=0.5), CFG) > score_window(
+        still_warm, _stats(motion=8.0), CFG
+    )
+    moving = {"motion": {"type": "pan", "speed": "medium"}}
+    assert score_window(moving, _stats(motion=6.0), CFG) > score_window(
+        moving, _stats(motion=0.2), CFG
+    )
+    assert score_window({}, _stats(blur=2.0), CFG) > score_window({}, _stats(blur=12.0), CFG)
+    assert 0.0 <= score_window(still_warm, _stats(blur=50, luma=5, motion=90), CFG) <= 1.0
+
+
+def test_assign_does_not_reuse_the_same_footage() -> None:
+    best = Candidate(Window("a", 0, 1000), 0.9, _stats())
+    other = Candidate(Window("a", 5000, 6000), 0.8, _stats())
+    slots = [SlotSpec("s1", 1000), SlotSpec("s2", 1000)]
+    picks = assign(slots, {"s1": [best, other], "s2": [best, other]}, CFG)
+    assert {p.window.in_ms for p in picks.values() if p} == {0, 5000}
+
+
+def test_assign_reports_slots_without_candidates() -> None:
+    only = Candidate(Window("a", 0, 1000), 0.9, _stats())
+    picks = assign([SlotSpec("s1", 1000), SlotSpec("s2", 9000)], {"s1": [only], "s2": []}, CFG)
+    assert picks["s1"] is only and picks["s2"] is None
+
+
+def test_fill_project_is_valid_and_never_forces_bad_footage(template: dict[str, Any]) -> None:
+    asset = FootageAsset("clip_01", 600_000, 1920, 1080, 30.0, "clip_01.mp4")
+    regions = sorted(
+        (la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la),
+        key=lambda la: la["startMs"],
+    )
+    picks: dict[str, Candidate | None] = {}
+    cursor = 0
+    for i, layer in enumerate(regions):
+        length = layer["endMs"] - layer["startMs"]
+        score = (0.9, 0.5, 0.1)[i % 3]  # good, usable, too weak
+        picks[layer["slot"]["slotId"]] = Candidate(
+            Window("clip_01", cursor, cursor + length), score, _stats()
+        )
+        cursor += length
+    project, summary = fill_project(template, [asset], picks, CFG)
+    assert check_project(project) == []
+    assert summary.good + summary.usable + summary.missing == len(regions)
+    assert summary.missing > 0 and summary.cutouts_waiting == 5
+    by_id = {la["id"]: la for la in project["layers"]}
+    for warning in project["warnings"]:
+        if warning["code"] == "FOOTAGE_MISSING":
+            assert by_id[warning["layerId"]]["slot"]["source"] is None
+    assert template["kind"] == "template"  # input untouched
+
+
+def test_missing_footage_is_described_in_plain_language(template: dict[str, Any]) -> None:
+    layer = next(la for la in template["layers"] if la["id"] == "feat_04")
+    text = describe_needed(layer)
+    assert text.startswith("Needs a medium shot of people with a pan")
+    assert "0.5 s" in text and len(text) <= 500
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_end_to_end_on_generated_footage(template: dict[str, Any], tmp_path: Path) -> None:
+    """Real ffmpeg analysis on synthetic clips: the result is a valid, continuous project."""
+    footage = tmp_path / "footage"
+    footage.mkdir()
+    sources = {
+        "calm.mp4": "color=c=0x2a4f7a:s=640x360:d=20:r=30",  # still, cool
+        "busy.mp4": "testsrc2=s=640x360:d=20:r=30",  # moving, saturated
+    }
+    for name, source in sources.items():
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, "-pix_fmt", "yuv420p",
+             str(footage / name)],
+            check=True, timeout=120,
+        )  # fmt: skip
+    project, summary = match(template, sorted(footage.iterdir()), tmp_path / "public", CFG)
+    assert check_project(project) == []
+    assert {a["id"] for a in project["assets"]} == {"clip_01", "clip_02"}
+    assert summary.good + summary.usable > 0
+    assert (tmp_path / "public" / "clip_01.mp4").exists()
+
+
+def test_candidates_skip_cutout_layers(template: dict[str, Any]) -> None:
+    frames = {"a": [_frame(t) for t in range(0, 30_000, 200)]}
+    slots, cands = build_candidates(template, [Shot("a", 0, 30_000)], frames, CFG)
+    assert len(slots) == 76 and all(cands[s.slot_id] for s in slots)

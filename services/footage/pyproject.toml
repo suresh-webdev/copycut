@@ -3,7 +3,7 @@ name = "aurashot-footage"
 version = "0.1.0"
 description = "User footage segmentation, features and slot matching"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["aurashot-media", "aurashot-schema"]
 
 [build-system]
 requires = ["hatchling"]

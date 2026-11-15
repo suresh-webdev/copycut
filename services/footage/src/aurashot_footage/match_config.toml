@@ -1,0 +1,48 @@
+# Footage matcher config (CLAUDE.md §9: never hard-code thresholds or weights).
+# BASELINE values: they have not been tuned against an eval yet (eval/THRESHOLDS.md has no
+# footage-matching baseline). Treat scores as a ranking aid, not as a quality guarantee.
+
+[sampling]
+fps = 5                 # frames per second analysed (on a small proxy, never for rendering)
+proxy_width = 320       # analysis width in px
+window_step_ms = 200    # candidate window stride inside a shot
+handle_ms = 100         # keep windows this far from shot edges
+min_shot_ms = 300       # shorter shots (flashes, fast montage) are not used as footage
+
+[shots]
+scene_threshold = 12.0  # ffmpeg scdet score (0-100) above which a frame starts a new shot
+
+[color]                 # how a window's colour is read as a mood
+warm_cool_split = 5.0   # (V - U) chroma difference beyond which footage reads warm / cool
+dark_luma = 70.0        # mean luma (0-255) below which footage reads dark
+bright_luma = 150.0     # ... above which it reads bright
+muted_saturation = 35.0
+saturated_saturation = 75.0
+
+[motion]                # mean frame-to-frame luma change (0-255) on the proxy
+still_max = 1.5         # at or below: reads as a locked-off shot
+slow_max = 4.0
+medium_max = 9.0
+
+[quality]
+blur_good = 3.0         # ffmpeg blurdetect value at or below which footage is sharp
+blur_bad = 9.0          # ... at or above which it is unusable
+under_exposed = 30.0
+over_exposed = 225.0
+
+[score_weights]         # relative weights of the terms that exist today; normalised at load
+color = 1.0
+motion = 1.0
+quality = 1.0
+# Not available until an embedding / detection model is approved: similarity_start,
+# similarity_end, crop_fit, pose. Adding them is a change here plus a scorer term.
+
+[assign]
+beam_width = 32
+top_k = 8                        # best candidates kept per slot before the global search
+penalty_repeat_overlap = 0.6     # per slot, scaled by how much of it reuses footage
+penalty_color_jump = 0.15        # per consecutive pair, scaled by how different they look
+
+[outcome]               # per-slot outcome (§5.2 step 7)
+good = 0.70
+usable = 0.45           # below this the slot is left empty and the user is told what to shoot
