@@ -1,0 +1,26 @@
+name: commit-lint
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  commit-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: PR title (becomes the commit message on squash merge)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 .githooks/check_commit_message.py --title "$PR_TITLE"
+      - name: Every commit in the PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .githooks/check_commit_message.py --range "$BASE_SHA..$HEAD_SHA"
