@@ -9,7 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from aurashot_api.config import Settings, get_settings
-from aurashot_api.main import app, get_store
+from aurashot_api.main import app, get_preview, get_store
+from aurashot_api.preview import PreviewState
 from aurashot_api.store import InMemoryProjectStore
 
 REPO = Path(__file__).resolve().parents[3]
@@ -83,3 +84,116 @@ def test_delete_my_data(client: TestClient) -> None:
     assert r.json()["deletedProjects"] == 1
     assert client.get(f"/v1/projects/{pid}", headers=ALICE).status_code == 404
     assert len(client.get("/v1/projects", headers=BOB).json()["items"]) == 1
+
+
+def _project() -> dict[str, Any]:
+    """A project (not a template): same layers, slots still empty."""
+    return {**TEMPLATE, "kind": "project"}
+
+
+def test_operation_applies_and_undo_restores(client: TestClient) -> None:
+    pid = client.post("/v1/projects", json=_project(), headers=ALICE).json()["id"]
+    op = {"op": "edit_text", "layerId": "title_main", "text": "GOA"}
+    r = client.post(f"/v1/projects/{pid}/operations", json=op, headers=ALICE)
+    assert r.status_code == 200, r.text
+    assert r.json()["version"] == 2
+    texts = {la["id"]: la.get("text") for la in r.json()["project"]["layers"]}
+    assert texts["title_main"] == "GOA"
+
+    r = client.post(f"/v1/projects/{pid}/undo", headers=ALICE)
+    assert r.status_code == 200 and r.json()["canUndo"] is False
+    texts = {la["id"]: la.get("text") for la in r.json()["project"]["layers"]}
+    assert texts["title_main"] == "HIMACHAL"
+    assert client.post(f"/v1/projects/{pid}/undo", headers=ALICE).status_code == 409
+
+
+def test_bad_operation_is_rejected_and_changes_nothing(client: TestClient) -> None:
+    pid = client.post("/v1/projects", json=_project(), headers=ALICE).json()["id"]
+    for op in (
+        {"op": "explode"},
+        {"op": "edit_text", "layerId": "nope", "text": "x"},
+        # asset does not exist in the project: fails validation, not the operation itself
+        {"op": "swap_source", "layerId": "hero", "assetId": "ghost", "inMs": 0},
+    ):
+        r = client.post(f"/v1/projects/{pid}/operations", json=op, headers=ALICE)
+        assert r.status_code == 422, r.text
+    assert client.get(f"/v1/projects/{pid}", headers=ALICE).json()["version"] == 1
+
+
+def test_operations_and_undo_are_owner_only(client: TestClient) -> None:
+    pid = client.post("/v1/projects", json=_project(), headers=ALICE).json()["id"]
+    op = {"op": "edit_text", "layerId": "title_main", "text": "mine now"}
+    assert client.post(f"/v1/projects/{pid}/operations", json=op, headers=BOB).status_code == 404
+    assert client.post(f"/v1/projects/{pid}/undo", headers=BOB).status_code == 404
+    assert client.post(f"/v1/projects/{pid}/operations", json=op).status_code == 401
+
+
+def test_templates_cannot_be_edited_through_the_api(client: TestClient) -> None:
+    pid = client.post("/v1/projects", json=TEMPLATE, headers=ALICE).json()["id"]
+    op = {"op": "edit_text", "layerId": "title_main", "text": "x"}
+    assert client.post(f"/v1/projects/{pid}/operations", json=op, headers=ALICE).status_code == 422
+
+
+class FakePreview:
+    """Stands in for the render worker: finishes instantly, records what was asked."""
+
+    def __init__(self, video: Path) -> None:
+        self.video_path = video
+        self.requested: list[tuple[str, int]] = []
+        self.forgotten: list[str] = []
+
+    def request(self, project_id: str, version: int, doc: dict[str, Any]) -> PreviewState:
+        self.requested.append((project_id, version))
+        return PreviewState(version, "rendering", None)
+
+    def state(self, project_id: str) -> PreviewState | None:
+        mine = [v for p, v in self.requested if p == project_id]
+        return PreviewState(mine[-1], "ready", mine[-1]) if mine else None
+
+    def video(self, project_id: str) -> Path | None:
+        return self.video_path if any(p == project_id for p, _ in self.requested) else None
+
+    def forget(self, project_ids: list[str]) -> None:
+        self.forgotten += project_ids
+
+
+@pytest.fixture
+def preview(client: TestClient, tmp_path: Path) -> FakePreview:
+    video = tmp_path / "preview.mp4"
+    video.write_bytes(b"not really a video")
+    fake = FakePreview(video)
+    app.dependency_overrides[get_preview] = lambda: fake
+    return fake
+
+
+def test_preview_is_off_unless_configured(client: TestClient) -> None:
+    pid = client.post("/v1/projects", json=_project(), headers=ALICE).json()["id"]
+    assert client.post(f"/v1/projects/{pid}/preview", headers=ALICE).status_code == 404
+    assert client.get("/dev/editor").status_code == 404
+    assert client.get("/dev/sample-project", headers=ALICE).status_code == 404
+
+
+def test_preview_follows_the_project_version(client: TestClient, preview: FakePreview) -> None:
+    pid = client.post("/v1/projects", json=_project(), headers=ALICE).json()["id"]
+    assert client.get(f"/v1/projects/{pid}/preview", headers=ALICE).json()["status"] == "none"
+
+    r = client.post(f"/v1/projects/{pid}/preview", headers=ALICE)
+    assert r.status_code == 202 and r.json()["status"] == "rendering"
+    op = {"op": "edit_text", "layerId": "title_main", "text": "GOA"}
+    client.post(f"/v1/projects/{pid}/operations", json=op, headers=ALICE)
+    client.post(f"/v1/projects/{pid}/preview", headers=ALICE)
+    assert preview.requested == [(pid, 1), (pid, 2)]
+
+    state = client.get(f"/v1/projects/{pid}/preview", headers=ALICE).json()
+    assert (state["projectVersion"], state["readyVersion"]) == (2, 2)
+    video = client.get(f"/v1/projects/{pid}/preview/video", headers=ALICE)
+    assert video.status_code == 200 and video.headers["content-type"] == "video/mp4"
+
+
+def test_preview_is_owner_only(client: TestClient, preview: FakePreview) -> None:
+    pid = client.post("/v1/projects", json=_project(), headers=ALICE).json()["id"]
+    client.post(f"/v1/projects/{pid}/preview", headers=ALICE)
+    for path in ("preview", "preview/video"):
+        assert client.get(f"/v1/projects/{pid}/{path}", headers=BOB).status_code == 404
+        assert client.get(f"/v1/projects/{pid}/{path}").status_code == 401
+    assert client.post(f"/v1/projects/{pid}/preview", headers=BOB).status_code == 404

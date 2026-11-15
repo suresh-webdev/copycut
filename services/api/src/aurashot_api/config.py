@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -17,6 +18,17 @@ class Settings(BaseSettings):
     dev_auth: bool = False
     # Signed URL lifetime for media upload/download (CLAUDE.md §10: ≤ 15 min).
     signed_url_ttl_s: int = 900
+    # --- Local editor preview (development only; ignored unless env == "dev") ---
+    # Folder holding the media that project asset uris point at. Unset = previews are off.
+    dev_media_dir: Path | None = None
+    # Where preview renders are written (git-ignored build output).
+    dev_preview_dir: Path = Path("build/preview")
+    # Path to services/renderer, relative to where the API is started.
+    dev_renderer_dir: Path = Path("services/renderer")
+    # Preview size as a fraction of the project's output size (low-res on purpose).
+    preview_scale: float = 0.5
+    # How many previous versions of a project are kept for undo.
+    undo_depth: int = 50
     # Max request body for project JSON (bytes). Media never goes through the API.
     max_project_bytes: int = 2 * 1024 * 1024
 

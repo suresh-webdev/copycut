@@ -21,6 +21,8 @@ class ProjectStore(Protocol):
     def create(self, owner_id: str, doc: dict[str, Any]) -> StoredProject: ...
     def get(self, project_id: str) -> StoredProject | None: ...
     def list_for(self, owner_id: str) -> list[StoredProject]: ...
+    def update(self, project_id: str, doc: dict[str, Any], keep: int) -> StoredProject: ...
+    def undo(self, project_id: str) -> StoredProject | None: ...
     def delete_all_for(self, owner_id: str) -> int: ...
 
 
@@ -44,6 +46,26 @@ class InMemoryProjectStore:
     def list_for(self, owner_id: str) -> list[StoredProject]:
         with self._lock:
             return [p for p in self._items.values() if p.owner_id == owner_id]
+
+    def update(self, project_id: str, doc: dict[str, Any], keep: int) -> StoredProject:
+        """Replace the document; the previous one goes onto the undo history (last `keep`)."""
+        with self._lock:
+            sp = self._items[project_id]
+            sp.history.append(sp.doc)
+            del sp.history[:-keep]
+            sp.doc = {**doc, "id": sp.id}
+            sp.version += 1
+            return sp
+
+    def undo(self, project_id: str) -> StoredProject | None:
+        """Restore the previous document. None when there is nothing to undo."""
+        with self._lock:
+            sp = self._items[project_id]
+            if not sp.history:
+                return None
+            sp.doc = sp.history.pop()
+            sp.version += 1
+            return sp
 
     def delete_all_for(self, owner_id: str) -> int:
         with self._lock:
