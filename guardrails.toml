@@ -1,0 +1,69 @@
+# Repository guardrails — enforced by scripts/check_guardrails.py in CI, the git pre-commit hook
+# and the Claude Code Stop hook. Editing this file IS the approval step: every loosening needs a
+# one-line reason here and human review (Claude Code is set to ask before editing it).
+
+[layout]
+# Anything else at the root fails. Notes/summaries/scratch files do not belong in the repo.
+root_files = [
+  "README.md", "CLAUDE.md", "Makefile", "pyproject.toml", "requirements-dev.txt",
+  "guardrails.toml", "COMMIT_CONVENTIONS.md", ".releaserc.json", ".gitignore", ".editorconfig",
+]
+root_dirs = ["apps", "services", "packages", "templates", "eval", "infra", "docs", "scripts", ".github", ".githooks", ".claude"]
+# Adding a service/package/app is an architecture change: write an ADR in docs/adr first.
+services = ["api", "analyzer", "footage", "renderer", "exporter", "assistant"]
+packages = ["schema", "media"]
+apps = ["android"]
+
+[size]
+max_source_lines = 500   # split a file before it gets here
+max_file_kb = 1024       # media and datasets never go in git
+source_ext = [".py", ".ts", ".tsx", ".kt", ".kts"]
+generated = [            # produced by `make schema` / npm; exempt from size limits
+  "packages/schema/python/src/aurashot_schema/models.py",
+  "packages/schema/ts/project.ts",
+  "services/renderer/package-lock.json",
+]
+
+# Every third-party dependency: which manifests may declare it, and why it earns its place.
+# Prefer the standard library or an existing dependency. Internal aurashot-* packages are
+# checked automatically (they must exist and actually be imported by the declaring package).
+[deps.python]
+pydantic = { where = ["packages/schema/python"], why = "typed project models generated from the schema" }
+jsonschema = { where = ["packages/schema/python"], why = "validates projects against the authoritative JSON Schema" }
+fastapi = { where = ["services/api"], why = "public API framework" }
+pydantic-settings = { where = ["services/api"], why = "env-based settings with validation" }
+uvicorn = { where = ["services/api"], why = "ASGI server for the API" }
+httpx = { where = ["services/api"], why = "test-only: required by FastAPI TestClient" }
+pytest = { where = ["services/api", "."], why = "test runner" }
+ruff = { where = ["."], why = "lint + format (also the security lint: S rules)" }
+mypy = { where = ["."], why = "strict type checking" }
+types-jsonschema = { where = ["."], why = "type stubs for mypy" }
+datamodel-code-generator = { where = ["."], why = "generates Pydantic models in `make schema`" }
+
+[deps.npm]
+remotion = { where = ["services/renderer"], why = "renderer engine" }
+"@remotion/cli" = { where = ["services/renderer"], why = "render/still/studio commands" }
+react = { where = ["services/renderer"], why = "required by Remotion" }
+react-dom = { where = ["services/renderer"], why = "required by Remotion" }
+typescript = { where = ["services/renderer"], why = "strict type checking" }
+"@types/node" = { where = ["services/renderer"], why = "type definitions" }
+"@types/react" = { where = ["services/renderer"], why = "type definitions" }
+vitest = { where = ["services/renderer"], why = "unit tests" }
+
+[imports]
+# Hosted AI SDKs: only services/assistant may talk to an AI provider (CLAUDE.md §3, §10).
+llm_sdks = ["openai", "anthropic", "google.genai", "google.generativeai", "vertexai", "litellm", "langchain", "cohere", "mistralai"]
+llm_allowed_in = ["services/assistant"]
+# Network clients: media workers and shared packages run with no outbound internet (§3, §10).
+network = ["requests", "httpx", "aiohttp", "urllib.request", "urllib3", "http.client", "socket", "ftplib", "smtplib", "websockets"]
+network_banned_in = ["packages", "services/analyzer", "services/footage", "services/exporter", "eval", "templates"]
+
+[renderer]
+# Compositions are pure functions of the project JSON (§9): no network, clock, randomness,
+# storage or console noise. Matched in code with comments stripped.
+dir = "services/renderer/src"
+banned = ["fetch(", "XMLHttpRequest", "WebSocket", "Math.random(", "Date.now(", "new Date(", "localStorage", "sessionStorage", "console."]
+
+[privacy]
+# Log calls must not mention values whose names contain these (§10: IDs only in logs).
+log_banned_names = ["path", "file", "name", "text", "email", "phone", "uri", "url", "token", "secret", "password", "content", "body"]
