@@ -1,0 +1,5185 @@
+{
+  "schemaVersion": "1.0",
+  "id": "himachal_v1",
+  "kind": "template",
+  "meta": {
+    "title": "Himachal — moving postcards",
+    "durationMs": 21800,
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "styleFamily": "black-bg-strips"
+  },
+  "assets": [],
+  "music": {
+    "assetId": null,
+    "bpm": 123.05,
+    "beatsMs": [
+      441,
+      975,
+      1463,
+      1974,
+      2485,
+      2972,
+      3460,
+      4110,
+      4574,
+      5085,
+      5503,
+      5991,
+      6502,
+      6989,
+      7477,
+      7964,
+      8475,
+      8963,
+      9451,
+      9938,
+      10426,
+      10913,
+      11424,
+      11912,
+      12399,
+      12887,
+      13398,
+      13978,
+      14466,
+      14954,
+      15441,
+      15952,
+      16463,
+      16927,
+      17438,
+      17926,
+      18413,
+      18901,
+      19389,
+      19876,
+      20387,
+      20852
+    ],
+    "sections": [
+      {
+        "name": "intro_strips",
+        "startMs": 0
+      },
+      {
+        "name": "title",
+        "startMs": 3567
+      },
+      {
+        "name": "montage",
+        "startMs": 5900
+      },
+      {
+        "name": "features",
+        "startMs": 13500
+      }
+    ]
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "layers": [
+    {
+      "id": "hero",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1067,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_01",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_01_start",
+            "emb:ref/shot_01_mid",
+            "emb:ref/shot_01_end"
+          ],
+          "shotType": "wide",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 1067,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Hero: person standing in front of a snow peak."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      }
+    },
+    {
+      "id": "strip_1",
+      "type": "video_region",
+      "startMs": 167,
+      "endMs": 3567,
+      "zIndex": 1,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 0.1556,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_02",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_02_start",
+            "emb:ref/shot_02_mid",
+            "emb:ref/shot_02_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 3400,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Strip 1: sunlit snow peak."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 0.1556,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2200,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 0.1556,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2400,
+            "x": 0.0,
+            "y": 0.3281,
+            "w": 0.1556,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2700,
+            "x": 0.0,
+            "y": 0.3281,
+            "w": 0.1556,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2933,
+            "x": 0.0,
+            "y": 0.4156,
+            "w": 0.1556,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3166,
+            "x": 0.0,
+            "y": 0.4156,
+            "w": 0.1556,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3366,
+            "x": 0.0,
+            "y": 0.5031,
+            "w": 0.1556,
+            "h": 0.025,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "strip_2",
+      "type": "video_region",
+      "startMs": 333,
+      "endMs": 3567,
+      "zIndex": 1,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.1556,
+            "y": 0.2891,
+            "w": 0.1708,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_03",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_03_start",
+            "emb:ref/shot_03_mid",
+            "emb:ref/shot_03_end"
+          ],
+          "shotType": "wide",
+          "subject": "animal",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 3234,
+          "colorMood": "neutral",
+          "pose": null,
+          "notes": "Strip 2: horse grazing below a hilltop shrine."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 0,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.1556,
+            "y": 0.2891,
+            "w": 0.1708,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2034,
+            "x": 0.1556,
+            "y": 0.2891,
+            "w": 0.1708,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2234,
+            "x": 0.1556,
+            "y": 0.3281,
+            "w": 0.1708,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2534,
+            "x": 0.1556,
+            "y": 0.3281,
+            "w": 0.1708,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2767,
+            "x": 0.1556,
+            "y": 0.4156,
+            "w": 0.1708,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3000,
+            "x": 0.1556,
+            "y": 0.4156,
+            "w": 0.1708,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3200,
+            "x": 0.1556,
+            "y": 0.5031,
+            "w": 0.1708,
+            "h": 0.025,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "strip_3",
+      "type": "video_region",
+      "startMs": 533,
+      "endMs": 3567,
+      "zIndex": 1,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3264,
+            "y": 0.2891,
+            "w": 0.1736,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_04",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_04_start",
+            "emb:ref/shot_04_mid",
+            "emb:ref/shot_04_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 3034,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Strip 3: golden clouds over a ridge."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3264,
+            "y": 0.2891,
+            "w": 0.1736,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1834,
+            "x": 0.3264,
+            "y": 0.2891,
+            "w": 0.1736,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2034,
+            "x": 0.3264,
+            "y": 0.3281,
+            "w": 0.1736,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2334,
+            "x": 0.3264,
+            "y": 0.3281,
+            "w": 0.1736,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2567,
+            "x": 0.3264,
+            "y": 0.4156,
+            "w": 0.1736,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2800,
+            "x": 0.3264,
+            "y": 0.4156,
+            "w": 0.1736,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3000,
+            "x": 0.3264,
+            "y": 0.5031,
+            "w": 0.1736,
+            "h": 0.025,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "strip_4",
+      "type": "video_region",
+      "startMs": 700,
+      "endMs": 3567,
+      "zIndex": 1,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.5,
+            "y": 0.2891,
+            "w": 0.1694,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_05",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_05_start",
+            "emb:ref/shot_05_mid",
+            "emb:ref/shot_05_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 2867,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Strip 4: blue sky over a green meadow."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.5,
+            "y": 0.2891,
+            "w": 0.1694,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1667,
+            "x": 0.5,
+            "y": 0.2891,
+            "w": 0.1694,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1867,
+            "x": 0.5,
+            "y": 0.3281,
+            "w": 0.1694,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2167,
+            "x": 0.5,
+            "y": 0.3281,
+            "w": 0.1694,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2400,
+            "x": 0.5,
+            "y": 0.4156,
+            "w": 0.1694,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2633,
+            "x": 0.5,
+            "y": 0.4156,
+            "w": 0.1694,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2833,
+            "x": 0.5,
+            "y": 0.5031,
+            "w": 0.1694,
+            "h": 0.025,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "strip_5",
+      "type": "video_region",
+      "startMs": 867,
+      "endMs": 3567,
+      "zIndex": 1,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6694,
+            "y": 0.2891,
+            "w": 0.1639,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_06",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_06_start",
+            "emb:ref/shot_06_mid",
+            "emb:ref/shot_06_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 2700,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Strip 5: dusk clouds over a dark ridge."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 1,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6694,
+            "y": 0.2891,
+            "w": 0.1639,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1500,
+            "x": 0.6694,
+            "y": 0.2891,
+            "w": 0.1639,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1700,
+            "x": 0.6694,
+            "y": 0.3281,
+            "w": 0.1639,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2000,
+            "x": 0.6694,
+            "y": 0.3281,
+            "w": 0.1639,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2233,
+            "x": 0.6694,
+            "y": 0.4156,
+            "w": 0.1639,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2466,
+            "x": 0.6694,
+            "y": 0.4156,
+            "w": 0.1639,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2666,
+            "x": 0.6694,
+            "y": 0.5031,
+            "w": 0.1639,
+            "h": 0.025,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "strip_6",
+      "type": "video_region",
+      "startMs": 1067,
+      "endMs": 3567,
+      "zIndex": 1,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.8333,
+            "y": 0.2891,
+            "w": 0.1667,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_07",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_07_start",
+            "emb:ref/shot_07_mid",
+            "emb:ref/shot_07_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 2500,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Strip 6: village houses under a mountain."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.8333,
+            "y": 0.2891,
+            "w": 0.1667,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1300,
+            "x": 0.8333,
+            "y": 0.2891,
+            "w": 0.1667,
+            "h": 0.4219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1500,
+            "x": 0.8333,
+            "y": 0.3281,
+            "w": 0.1667,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1800,
+            "x": 0.8333,
+            "y": 0.3281,
+            "w": 0.1667,
+            "h": 0.3438,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2033,
+            "x": 0.8333,
+            "y": 0.4156,
+            "w": 0.1667,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2266,
+            "x": 0.8333,
+            "y": 0.4156,
+            "w": 0.1667,
+            "h": 0.1688,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2466,
+            "x": 0.8333,
+            "y": 0.5031,
+            "w": 0.1667,
+            "h": 0.025,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_01",
+      "type": "video_region",
+      "startMs": 5900,
+      "endMs": 6000,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_08",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_08_start",
+            "emb:ref/shot_08_mid",
+            "emb:ref/shot_08_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 100,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4992,
+            "w": 1.0,
+            "h": 0.0016,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0.0,
+            "y": 0.4964,
+            "w": 1.0,
+            "h": 0.0071,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_02",
+      "type": "video_region",
+      "startMs": 6000,
+      "endMs": 6133,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_09",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_09_start",
+            "emb:ref/shot_09_mid",
+            "emb:ref/shot_09_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4964,
+            "w": 1.0,
+            "h": 0.0071,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4927,
+            "w": 1.0,
+            "h": 0.0145,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_03",
+      "type": "video_region",
+      "startMs": 6133,
+      "endMs": 6267,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_10",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_10_start",
+            "emb:ref/shot_10_mid",
+            "emb:ref/shot_10_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "muted",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4927,
+            "w": 1.0,
+            "h": 0.0145,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.489,
+            "w": 1.0,
+            "h": 0.0219,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_04",
+      "type": "video_region",
+      "startMs": 6267,
+      "endMs": 6400,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_11",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_11_start",
+            "emb:ref/shot_11_mid",
+            "emb:ref/shot_11_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.489,
+            "w": 1.0,
+            "h": 0.0219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4853,
+            "w": 1.0,
+            "h": 0.0293,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_05",
+      "type": "video_region",
+      "startMs": 6400,
+      "endMs": 6500,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_12",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_12_start",
+            "emb:ref/shot_12_mid",
+            "emb:ref/shot_12_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 100,
+          "colorMood": "bright",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4853,
+            "w": 1.0,
+            "h": 0.0293,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0.0,
+            "y": 0.4826,
+            "w": 1.0,
+            "h": 0.0349,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_06",
+      "type": "video_region",
+      "startMs": 6500,
+      "endMs": 6633,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_13",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_13_start",
+            "emb:ref/shot_13_mid",
+            "emb:ref/shot_13_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4826,
+            "w": 1.0,
+            "h": 0.0349,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4789,
+            "w": 1.0,
+            "h": 0.0423,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_07",
+      "type": "video_region",
+      "startMs": 6633,
+      "endMs": 6767,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_14",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_14_start",
+            "emb:ref/shot_14_mid",
+            "emb:ref/shot_14_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4789,
+            "w": 1.0,
+            "h": 0.0423,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.4751,
+            "w": 1.0,
+            "h": 0.0497,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_08",
+      "type": "video_region",
+      "startMs": 6767,
+      "endMs": 6900,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_15",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_15_start",
+            "emb:ref/shot_15_mid",
+            "emb:ref/shot_15_end"
+          ],
+          "shotType": "close",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4751,
+            "w": 1.0,
+            "h": 0.0497,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4714,
+            "w": 1.0,
+            "h": 0.0571,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_09",
+      "type": "video_region",
+      "startMs": 6900,
+      "endMs": 7033,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_16",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_16_start",
+            "emb:ref/shot_16_mid",
+            "emb:ref/shot_16_end"
+          ],
+          "shotType": "medium",
+          "subject": "other",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4714,
+            "w": 1.0,
+            "h": 0.0571,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4677,
+            "w": 1.0,
+            "h": 0.0645,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_10",
+      "type": "video_region",
+      "startMs": 7033,
+      "endMs": 7167,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_17",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_17_start",
+            "emb:ref/shot_17_mid",
+            "emb:ref/shot_17_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4677,
+            "w": 1.0,
+            "h": 0.0645,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.464,
+            "w": 1.0,
+            "h": 0.0719,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_11",
+      "type": "video_region",
+      "startMs": 7167,
+      "endMs": 7300,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_18",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_18_start",
+            "emb:ref/shot_18_mid",
+            "emb:ref/shot_18_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "muted",
+          "pose": null,
+          "notes": "Visible only as a thin sliver; label is low confidence."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.464,
+            "w": 1.0,
+            "h": 0.0719,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4603,
+            "w": 1.0,
+            "h": 0.0793,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_12",
+      "type": "video_region",
+      "startMs": 7300,
+      "endMs": 7433,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_19",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_19_start",
+            "emb:ref/shot_19_mid",
+            "emb:ref/shot_19_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "neutral",
+          "pose": null,
+          "notes": "Rocky riverbed."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4603,
+            "w": 1.0,
+            "h": 0.0793,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4566,
+            "w": 1.0,
+            "h": 0.0867,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_13",
+      "type": "video_region",
+      "startMs": 7433,
+      "endMs": 7567,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_20",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_20_start",
+            "emb:ref/shot_20_mid",
+            "emb:ref/shot_20_end"
+          ],
+          "shotType": "wide",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Person silhouetted against a pale sky."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4566,
+            "w": 1.0,
+            "h": 0.0867,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.4529,
+            "w": 1.0,
+            "h": 0.0941,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_14",
+      "type": "video_region",
+      "startMs": 7567,
+      "endMs": 7700,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_21",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_21_start",
+            "emb:ref/shot_21_mid",
+            "emb:ref/shot_21_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Mountain range."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4529,
+            "w": 1.0,
+            "h": 0.0941,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4492,
+            "w": 1.0,
+            "h": 0.1015,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_15",
+      "type": "video_region",
+      "startMs": 7700,
+      "endMs": 7833,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_22",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_22_start",
+            "emb:ref/shot_22_mid",
+            "emb:ref/shot_22_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Forested hillside."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4492,
+            "w": 1.0,
+            "h": 0.1015,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4455,
+            "w": 1.0,
+            "h": 0.109,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_16",
+      "type": "video_region",
+      "startMs": 7833,
+      "endMs": 7967,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_23",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_23_start",
+            "emb:ref/shot_23_mid",
+            "emb:ref/shot_23_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "saturated",
+          "pose": null,
+          "notes": "Autumn trees along a road."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4455,
+            "w": 1.0,
+            "h": 0.109,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.4418,
+            "w": 1.0,
+            "h": 0.1164,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_17",
+      "type": "video_region",
+      "startMs": 7967,
+      "endMs": 8100,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_24",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_24_start",
+            "emb:ref/shot_24_mid",
+            "emb:ref/shot_24_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Low sun flare."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4418,
+            "w": 1.0,
+            "h": 0.1164,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4381,
+            "w": 1.0,
+            "h": 0.1238,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_18",
+      "type": "video_region",
+      "startMs": 8100,
+      "endMs": 8233,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_25",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_25_start",
+            "emb:ref/shot_25_mid",
+            "emb:ref/shot_25_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Hazy warm ridges."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4381,
+            "w": 1.0,
+            "h": 0.1238,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4344,
+            "w": 1.0,
+            "h": 0.1312,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_19",
+      "type": "video_region",
+      "startMs": 8233,
+      "endMs": 8367,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_26",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_26_start",
+            "emb:ref/shot_26_mid",
+            "emb:ref/shot_26_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Sunset through trees."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4344,
+            "w": 1.0,
+            "h": 0.1312,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.4307,
+            "w": 1.0,
+            "h": 0.1386,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_20",
+      "type": "video_region",
+      "startMs": 8367,
+      "endMs": 8467,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_27",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_27_start",
+            "emb:ref/shot_27_mid",
+            "emb:ref/shot_27_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 100,
+          "colorMood": "muted",
+          "pose": null,
+          "notes": "Mountain behind foliage."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4307,
+            "w": 1.0,
+            "h": 0.1386,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0.0,
+            "y": 0.4279,
+            "w": 1.0,
+            "h": 0.1441,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_21",
+      "type": "video_region",
+      "startMs": 8467,
+      "endMs": 8600,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_28",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_28_start",
+            "emb:ref/shot_28_mid",
+            "emb:ref/shot_28_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Snow mountain, person low in frame."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4279,
+            "w": 1.0,
+            "h": 0.1441,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4242,
+            "w": 1.0,
+            "h": 0.1515,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_22",
+      "type": "video_region",
+      "startMs": 8600,
+      "endMs": 8733,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_29",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_29_start",
+            "emb:ref/shot_29_mid",
+            "emb:ref/shot_29_end"
+          ],
+          "shotType": "medium",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Man in a cap from behind."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4242,
+            "w": 1.0,
+            "h": 0.1515,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4205,
+            "w": 1.0,
+            "h": 0.1589,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_23",
+      "type": "video_region",
+      "startMs": 8733,
+      "endMs": 8867,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_30",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_30_start",
+            "emb:ref/shot_30_mid",
+            "emb:ref/shot_30_end"
+          ],
+          "shotType": "medium",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Hiker with a backpack in mist."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4205,
+            "w": 1.0,
+            "h": 0.1589,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.4168,
+            "w": 1.0,
+            "h": 0.1664,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_24",
+      "type": "video_region",
+      "startMs": 8867,
+      "endMs": 9000,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_31",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_31_start",
+            "emb:ref/shot_31_mid",
+            "emb:ref/shot_31_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "bright",
+          "pose": null,
+          "notes": "Hazy layered ridges."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4168,
+            "w": 1.0,
+            "h": 0.1664,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4131,
+            "w": 1.0,
+            "h": 0.1738,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_25",
+      "type": "video_region",
+      "startMs": 9000,
+      "endMs": 9133,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_32",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_32_start",
+            "emb:ref/shot_32_mid",
+            "emb:ref/shot_32_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Prayer flags against the sky."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4131,
+            "w": 1.0,
+            "h": 0.1738,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.4094,
+            "w": 1.0,
+            "h": 0.1812,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_26",
+      "type": "video_region",
+      "startMs": 9133,
+      "endMs": 9267,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_33",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_33_start",
+            "emb:ref/shot_33_mid",
+            "emb:ref/shot_33_end"
+          ],
+          "shotType": "medium",
+          "subject": "object",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "muted",
+          "pose": null,
+          "notes": "Prayer flags over a rooftop."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4094,
+            "w": 1.0,
+            "h": 0.1812,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.4057,
+            "w": 1.0,
+            "h": 0.1886,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_27",
+      "type": "video_region",
+      "startMs": 9267,
+      "endMs": 9400,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_34",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_34_start",
+            "emb:ref/shot_34_mid",
+            "emb:ref/shot_34_end"
+          ],
+          "shotType": "medium",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "muted",
+          "pose": null,
+          "notes": "Person from behind facing mountains."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.4057,
+            "w": 1.0,
+            "h": 0.1886,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.402,
+            "w": 1.0,
+            "h": 0.196,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_28",
+      "type": "video_region",
+      "startMs": 9400,
+      "endMs": 9533,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_35",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_35_start",
+            "emb:ref/shot_35_mid",
+            "emb:ref/shot_35_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Peaks in warm haze."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.402,
+            "w": 1.0,
+            "h": 0.196,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3983,
+            "w": 1.0,
+            "h": 0.2034,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_29",
+      "type": "video_region",
+      "startMs": 9533,
+      "endMs": 9667,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_36",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_36_start",
+            "emb:ref/shot_36_mid",
+            "emb:ref/shot_36_end"
+          ],
+          "shotType": "close",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Selfie-style man with sunglasses."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3983,
+            "w": 1.0,
+            "h": 0.2034,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.3946,
+            "w": 1.0,
+            "h": 0.2108,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_30",
+      "type": "video_region",
+      "startMs": 9667,
+      "endMs": 9800,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_37",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_37_start",
+            "emb:ref/shot_37_mid",
+            "emb:ref/shot_37_end"
+          ],
+          "shotType": "close",
+          "subject": "vehicle",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "saturated",
+          "pose": null,
+          "notes": "Motorbike rider on a forest road."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3946,
+            "w": 1.0,
+            "h": 0.2108,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3909,
+            "w": 1.0,
+            "h": 0.2182,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_31",
+      "type": "video_region",
+      "startMs": 9800,
+      "endMs": 9933,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_38",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_38_start",
+            "emb:ref/shot_38_mid",
+            "emb:ref/shot_38_end"
+          ],
+          "shotType": "wide",
+          "subject": "vehicle",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "saturated",
+          "pose": null,
+          "notes": "Road through forest from the bike."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3909,
+            "w": 1.0,
+            "h": 0.2182,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3872,
+            "w": 1.0,
+            "h": 0.2256,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_32",
+      "type": "video_region",
+      "startMs": 9933,
+      "endMs": 10067,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_39",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_39_start",
+            "emb:ref/shot_39_mid",
+            "emb:ref/shot_39_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Red horizon at dusk."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3872,
+            "w": 1.0,
+            "h": 0.2256,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.3835,
+            "w": 1.0,
+            "h": 0.233,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_33",
+      "type": "video_region",
+      "startMs": 10067,
+      "endMs": 10200,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_40",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_40_start",
+            "emb:ref/shot_40_mid",
+            "emb:ref/shot_40_end"
+          ],
+          "shotType": "extreme_wide",
+          "subject": "people",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "bright",
+          "pose": null,
+          "notes": "Two people on boulders under a big sky."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3835,
+            "w": 1.0,
+            "h": 0.233,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3798,
+            "w": 1.0,
+            "h": 0.2404,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_34",
+      "type": "video_region",
+      "startMs": 10200,
+      "endMs": 10333,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_41",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_41_start",
+            "emb:ref/shot_41_mid",
+            "emb:ref/shot_41_end"
+          ],
+          "shotType": "medium",
+          "subject": "vehicle",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "neutral",
+          "pose": null,
+          "notes": "Person with a motorcycle, mountains behind."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3798,
+            "w": 1.0,
+            "h": 0.2404,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3761,
+            "w": 1.0,
+            "h": 0.2478,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_35",
+      "type": "video_region",
+      "startMs": 10333,
+      "endMs": 10467,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_42",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_42_start",
+            "emb:ref/shot_42_mid",
+            "emb:ref/shot_42_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Snowy range."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3761,
+            "w": 1.0,
+            "h": 0.2478,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.3724,
+            "w": 1.0,
+            "h": 0.2552,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_36",
+      "type": "video_region",
+      "startMs": 10467,
+      "endMs": 10600,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_43",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_43_start",
+            "emb:ref/shot_43_mid",
+            "emb:ref/shot_43_end"
+          ],
+          "shotType": "medium",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Person sitting on a rock facing mountains."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3724,
+            "w": 1.0,
+            "h": 0.2552,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3687,
+            "w": 1.0,
+            "h": 0.2626,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_37",
+      "type": "video_region",
+      "startMs": 10600,
+      "endMs": 10733,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_44",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_44_start",
+            "emb:ref/shot_44_mid",
+            "emb:ref/shot_44_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "tilt",
+            "dir": "down",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Sunset through tree silhouettes."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3687,
+            "w": 1.0,
+            "h": 0.2626,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.365,
+            "w": 1.0,
+            "h": 0.27,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_38",
+      "type": "video_region",
+      "startMs": 10733,
+      "endMs": 10867,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_45",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_45_start",
+            "emb:ref/shot_45_mid",
+            "emb:ref/shot_45_end"
+          ],
+          "shotType": "medium",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "bright",
+          "pose": null,
+          "notes": "Man with a walking stick from behind, mist."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.365,
+            "w": 1.0,
+            "h": 0.27,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.3613,
+            "w": 1.0,
+            "h": 0.2775,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_39",
+      "type": "video_region",
+      "startMs": 10867,
+      "endMs": 11000,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_46",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_46_start",
+            "emb:ref/shot_46_mid",
+            "emb:ref/shot_46_end"
+          ],
+          "shotType": "wide",
+          "subject": "animal",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "saturated",
+          "pose": null,
+          "notes": "Sheep on a forest slope."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3613,
+            "w": 1.0,
+            "h": 0.2775,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3576,
+            "w": 1.0,
+            "h": 0.2849,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_40",
+      "type": "video_region",
+      "startMs": 11000,
+      "endMs": 11133,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_47",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_47_start",
+            "emb:ref/shot_47_mid",
+            "emb:ref/shot_47_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Hill village at golden hour."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3576,
+            "w": 1.0,
+            "h": 0.2849,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3539,
+            "w": 1.0,
+            "h": 0.2923,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_41",
+      "type": "video_region",
+      "startMs": 11133,
+      "endMs": 11267,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_48",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_48_start",
+            "emb:ref/shot_48_mid",
+            "emb:ref/shot_48_end"
+          ],
+          "shotType": "wide",
+          "subject": "other",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "saturated",
+          "pose": null,
+          "notes": "Prayer flags over a garden cafe."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3539,
+            "w": 1.0,
+            "h": 0.2923,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.3502,
+            "w": 1.0,
+            "h": 0.2997,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_42",
+      "type": "video_region",
+      "startMs": 11267,
+      "endMs": 11400,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_49",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_49_start",
+            "emb:ref/shot_49_mid",
+            "emb:ref/shot_49_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Snow range above a meadow house."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3502,
+            "w": 1.0,
+            "h": 0.2997,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3465,
+            "w": 1.0,
+            "h": 0.3071,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_43",
+      "type": "video_region",
+      "startMs": 11400,
+      "endMs": 11533,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_50",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_50_start",
+            "emb:ref/shot_50_mid",
+            "emb:ref/shot_50_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Village houses under mountains."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3465,
+            "w": 1.0,
+            "h": 0.3071,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3428,
+            "w": 1.0,
+            "h": 0.3145,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_44",
+      "type": "video_region",
+      "startMs": 11533,
+      "endMs": 11667,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_51",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_51_start",
+            "emb:ref/shot_51_mid",
+            "emb:ref/shot_51_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Snow peak with grass in the foreground."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3428,
+            "w": 1.0,
+            "h": 0.3145,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.3391,
+            "w": 1.0,
+            "h": 0.3219,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_45",
+      "type": "video_region",
+      "startMs": 11667,
+      "endMs": 11800,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_52",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_52_start",
+            "emb:ref/shot_52_mid",
+            "emb:ref/shot_52_end"
+          ],
+          "shotType": "wide",
+          "subject": "animal",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "neutral",
+          "pose": null,
+          "notes": "Horse grazing beside tents."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3391,
+            "w": 1.0,
+            "h": 0.3219,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3354,
+            "w": 1.0,
+            "h": 0.3293,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_46",
+      "type": "video_region",
+      "startMs": 11800,
+      "endMs": 11933,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_53",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_53_start",
+            "emb:ref/shot_53_mid",
+            "emb:ref/shot_53_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Golden clouds over a dark ridge."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3354,
+            "w": 1.0,
+            "h": 0.3293,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3316,
+            "w": 1.0,
+            "h": 0.3367,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_47",
+      "type": "video_region",
+      "startMs": 11933,
+      "endMs": 12033,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_54",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_54_start",
+            "emb:ref/shot_54_mid",
+            "emb:ref/shot_54_end"
+          ],
+          "shotType": "medium",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 100,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Hiker with a backpack facing a snow mountain."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3316,
+            "w": 1.0,
+            "h": 0.3367,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0.0,
+            "y": 0.3289,
+            "w": 1.0,
+            "h": 0.3423,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_48",
+      "type": "video_region",
+      "startMs": 12033,
+      "endMs": 12167,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_55",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_55_start",
+            "emb:ref/shot_55_mid",
+            "emb:ref/shot_55_end"
+          ],
+          "shotType": "medium",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "bright",
+          "pose": null,
+          "notes": "Person silhouetted against misty mountains."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3289,
+            "w": 1.0,
+            "h": 0.3423,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.3252,
+            "w": 1.0,
+            "h": 0.3497,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_49",
+      "type": "video_region",
+      "startMs": 12167,
+      "endMs": 12300,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_56",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_56_start",
+            "emb:ref/shot_56_mid",
+            "emb:ref/shot_56_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "neutral",
+          "pose": null,
+          "notes": "Rocks and tall forest trees."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3252,
+            "w": 1.0,
+            "h": 0.3497,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3215,
+            "w": 1.0,
+            "h": 0.3571,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_50",
+      "type": "video_region",
+      "startMs": 12300,
+      "endMs": 12433,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_57",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_57_start",
+            "emb:ref/shot_57_mid",
+            "emb:ref/shot_57_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "handheld",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Snow peak under a dark sky."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3215,
+            "w": 1.0,
+            "h": 0.3571,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3178,
+            "w": 1.0,
+            "h": 0.3645,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_51",
+      "type": "video_region",
+      "startMs": 12433,
+      "endMs": 12567,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_58",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_58_start",
+            "emb:ref/shot_58_mid",
+            "emb:ref/shot_58_end"
+          ],
+          "shotType": "wide",
+          "subject": "animal",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Horses grazing below peaks."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3178,
+            "w": 1.0,
+            "h": 0.3645,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.3141,
+            "w": 1.0,
+            "h": 0.3719,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_52",
+      "type": "video_region",
+      "startMs": 12567,
+      "endMs": 12700,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_59",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_59_start",
+            "emb:ref/shot_59_mid",
+            "emb:ref/shot_59_end"
+          ],
+          "shotType": "wide",
+          "subject": "animal",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Sheep in blue-green mist."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3141,
+            "w": 1.0,
+            "h": 0.3719,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3104,
+            "w": 1.0,
+            "h": 0.3793,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_53",
+      "type": "video_region",
+      "startMs": 12700,
+      "endMs": 12833,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_60",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_60_start",
+            "emb:ref/shot_60_mid",
+            "emb:ref/shot_60_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "orbit",
+            "speed": "medium"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "bright",
+          "pose": null,
+          "notes": "Looking straight up at a blossoming tree, camera rotating."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3104,
+            "w": 1.0,
+            "h": 0.3793,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.3067,
+            "w": 1.0,
+            "h": 0.3867,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_54",
+      "type": "video_region",
+      "startMs": 12833,
+      "endMs": 12967,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_61",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_61_start",
+            "emb:ref/shot_61_mid",
+            "emb:ref/shot_61_end"
+          ],
+          "shotType": "wide",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "neutral",
+          "pose": null,
+          "notes": "Person walking across river boulders."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3067,
+            "w": 1.0,
+            "h": 0.3867,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.3029,
+            "w": 1.0,
+            "h": 0.3941,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_55",
+      "type": "video_region",
+      "startMs": 12967,
+      "endMs": 13100,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_62",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_62_start",
+            "emb:ref/shot_62_mid",
+            "emb:ref/shot_62_end"
+          ],
+          "shotType": "extreme_wide",
+          "subject": "people",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Paragliders over a landing field at dusk."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3029,
+            "w": 1.0,
+            "h": 0.3941,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.2992,
+            "w": 1.0,
+            "h": 0.4015,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_56",
+      "type": "video_region",
+      "startMs": 13100,
+      "endMs": 13233,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_63",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_63_start",
+            "emb:ref/shot_63_mid",
+            "emb:ref/shot_63_end"
+          ],
+          "shotType": "medium",
+          "subject": "people",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Monks walking past a prayer wheel."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2992,
+            "w": 1.0,
+            "h": 0.4015,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.2955,
+            "w": 1.0,
+            "h": 0.4089,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_57",
+      "type": "video_region",
+      "startMs": 13233,
+      "endMs": 13367,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_64",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_64_start",
+            "emb:ref/shot_64_mid",
+            "emb:ref/shot_64_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 134,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Hillside at golden hour."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2955,
+            "w": 1.0,
+            "h": 0.4089,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0.0,
+            "y": 0.2918,
+            "w": 1.0,
+            "h": 0.4163,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mont_58",
+      "type": "video_region",
+      "startMs": 13367,
+      "endMs": 13500,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_65",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_65_start",
+            "emb:ref/shot_65_mid",
+            "emb:ref/shot_65_end"
+          ],
+          "shotType": "wide",
+          "subject": "other",
+          "motion": {
+            "type": "handheld",
+            "speed": "slow"
+          },
+          "minContinuousMs": 133,
+          "colorMood": "bright",
+          "pose": null,
+          "notes": "Monastery gate."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2918,
+            "w": 1.0,
+            "h": 0.4163,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feat_01",
+      "type": "video_region",
+      "startMs": 13500,
+      "endMs": 14367,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_66",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_66_start",
+            "emb:ref/shot_66_mid",
+            "emb:ref/shot_66_end"
+          ],
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 867,
+          "colorMood": "bright",
+          "pose": null,
+          "notes": "Boulders on a meadow under a big cloudy sky."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      }
+    },
+    {
+      "id": "feat_02",
+      "type": "video_region",
+      "startMs": 14367,
+      "endMs": 15400,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_67",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_67_start",
+            "emb:ref/shot_67_mid",
+            "emb:ref/shot_67_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 1033,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Stormy orange sunset sky."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 28
+    },
+    {
+      "id": "feat_03",
+      "type": "video_region",
+      "startMs": 15400,
+      "endMs": 16333,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_68",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_68_start",
+            "emb:ref/shot_68_mid",
+            "emb:ref/shot_68_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 933,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Dark ridge with a red horizon at dusk."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 30
+    },
+    {
+      "id": "feat_04",
+      "type": "video_region",
+      "startMs": 16333,
+      "endMs": 16800,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_69",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_69_start",
+            "emb:ref/shot_69_mid",
+            "emb:ref/shot_69_end"
+          ],
+          "shotType": "medium",
+          "subject": "people",
+          "motion": {
+            "type": "pan",
+            "dir": "right",
+            "speed": "medium"
+          },
+          "minContinuousMs": 467,
+          "colorMood": "neutral",
+          "pose": null,
+          "notes": "Two hikers walking uphill in profile; camera tracks them."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 32
+    },
+    {
+      "id": "feat_05",
+      "type": "video_region",
+      "startMs": 16800,
+      "endMs": 17833,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_70",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_70_start",
+            "emb:ref/shot_70_mid",
+            "emb:ref/shot_70_end"
+          ],
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 1033,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Cloud bank over a snow range."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 33
+    },
+    {
+      "id": "feat_06",
+      "type": "video_region",
+      "startMs": 17833,
+      "endMs": 18333,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_71",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_71_start",
+            "emb:ref/shot_71_mid",
+            "emb:ref/shot_71_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 500,
+          "colorMood": "saturated",
+          "pose": null,
+          "notes": "Valley huts below snow peaks."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 35
+    },
+    {
+      "id": "feat_07",
+      "type": "video_region",
+      "startMs": 18333,
+      "endMs": 18800,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_72",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_72_start",
+            "emb:ref/shot_72_mid",
+            "emb:ref/shot_72_end"
+          ],
+          "shotType": "wide",
+          "subject": "animal",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 467,
+          "colorMood": "saturated",
+          "pose": null,
+          "notes": "Sheep grazing on a green slope."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 36
+    },
+    {
+      "id": "feat_08",
+      "type": "video_region",
+      "startMs": 18800,
+      "endMs": 19333,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_73",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_73_start",
+            "emb:ref/shot_73_mid",
+            "emb:ref/shot_73_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 533,
+          "colorMood": "dark",
+          "pose": null,
+          "notes": "Storm light breaking over a peak."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 37
+    },
+    {
+      "id": "feat_09",
+      "type": "video_region",
+      "startMs": 19333,
+      "endMs": 20000,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_74",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_74_start",
+            "emb:ref/shot_74_mid",
+            "emb:ref/shot_74_end"
+          ],
+          "shotType": "wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "tilt",
+            "dir": "up",
+            "speed": "slow"
+          },
+          "minContinuousMs": 667,
+          "colorMood": "muted",
+          "pose": null,
+          "notes": "Forested hill under a cream sky."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 38
+    },
+    {
+      "id": "feat_10",
+      "type": "video_region",
+      "startMs": 20000,
+      "endMs": 20267,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_75",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_75_start",
+            "emb:ref/shot_75_mid",
+            "emb:ref/shot_75_end"
+          ],
+          "shotType": "close",
+          "subject": "object",
+          "motion": {
+            "type": "handheld",
+            "speed": "medium"
+          },
+          "minContinuousMs": 267,
+          "colorMood": "warm",
+          "pose": null,
+          "notes": "Hand holding a bunch of small flowers."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      }
+    },
+    {
+      "id": "feat_11",
+      "type": "video_region",
+      "startMs": 20267,
+      "endMs": 21800,
+      "zIndex": 0,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_76",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_76_start",
+            "emb:ref/shot_76_mid",
+            "emb:ref/shot_76_end"
+          ],
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 1533,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "Meadow and trees with a distant snow range."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "startBeat": 40
+    },
+    {
+      "id": "title_main",
+      "type": "text",
+      "startMs": 3967,
+      "endMs": 13400,
+      "zIndex": 10,
+      "text": "HIMACHAL",
+      "editable": true,
+      "position": {
+        "x": 0.4875,
+        "y": 0.5211
+      },
+      "style": {
+        "fontFamily": "Cabin",
+        "weight": 500,
+        "sizeRel": 0.052,
+        "color": "#FFFFFF",
+        "letterSpacing": 0.32,
+        "align": "center"
+      },
+      "animation": {
+        "in": "scramble",
+        "out": "none",
+        "durationMs": 1400
+      }
+    },
+    {
+      "id": "tag_left",
+      "type": "text",
+      "startMs": 3967,
+      "endMs": 13400,
+      "zIndex": 10,
+      "text": "MOVING",
+      "editable": true,
+      "position": {
+        "x": 0.2014,
+        "y": 0.4832
+      },
+      "style": {
+        "fontFamily": "Cabin",
+        "weight": 600,
+        "sizeRel": 0.015,
+        "color": "#FFFFFF",
+        "letterSpacing": 0.03,
+        "align": "center"
+      },
+      "animation": {
+        "in": "none",
+        "out": "none",
+        "durationMs": 0
+      }
+    },
+    {
+      "id": "tag_centre",
+      "type": "text",
+      "startMs": 3967,
+      "endMs": 13400,
+      "zIndex": 10,
+      "text": "POSTCARDS",
+      "editable": true,
+      "position": {
+        "x": 0.5007,
+        "y": 0.4832
+      },
+      "style": {
+        "fontFamily": "Cabin",
+        "weight": 600,
+        "sizeRel": 0.015,
+        "color": "#FFFFFF",
+        "letterSpacing": 0.03,
+        "align": "center"
+      },
+      "animation": {
+        "in": "none",
+        "out": "none",
+        "durationMs": 0
+      }
+    },
+    {
+      "id": "tag_right",
+      "type": "text",
+      "startMs": 3967,
+      "endMs": 13400,
+      "zIndex": 10,
+      "text": "FROM",
+      "editable": true,
+      "position": {
+        "x": 0.7882,
+        "y": 0.4832
+      },
+      "style": {
+        "fontFamily": "Cabin",
+        "weight": 600,
+        "sizeRel": 0.015,
+        "color": "#FFFFFF",
+        "letterSpacing": 0.03,
+        "align": "center"
+      },
+      "animation": {
+        "in": "none",
+        "out": "none",
+        "durationMs": 0
+      }
+    }
+  ],
+  "provenance": {
+    "createdBy": "hand",
+    "confidence": {
+      "cuts": 0.97,
+      "layout": 0.95,
+      "text": 0.85,
+      "music": 0.8,
+      "labels": 0.6
+    }
+  },
+  "warnings": [
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "hero",
+      "message": "Subject cut-out: the person from the hero shot stays in front of the strips (frames 5-36), flashes to a white silhouette at frame 37 and fades out by frame 43. Not represented; the hero is simply covered by the strips."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "feat_01",
+      "message": "Subject cut-out: two people pop onto the boulders at frame 417, and the meadow foreground with them stays over the next slot's sky until frame 448. Not represented; rendered as a hard cut at frame 431."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "feat_04",
+      "message": "Subject pre-roll: the two hikers and their grass foreground appear over the previous slot from frame 475, 15 frames before their own background cuts in at frame 490. Not represented; rendered as a hard cut."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "feat_10",
+      "message": "Object pre-roll: the flower bunch appears over the previous slot from frame 594, 6 frames before its own shot cuts in at frame 600. Not represented; hard cut."
+    },
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "title_main",
+      "message": "Reference font looks like Gill Sans (matched by eye, not measured). Cabin is the closest open family in the same style; size and tracking are measured from pixels."
+    },
+    {
+      "code": "LOW_CONFIDENCE",
+      "message": "Slot labels (shotType/subject/colorMood) are human labels. Montage slots mont_01 to mont_11 are visible only as a sliver under 60 px tall. refFrames are placeholders until embeddings are computed from the reference."
+    }
+  ]
+}
