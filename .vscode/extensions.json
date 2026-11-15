@@ -1,0 +1,15 @@
+{
+  // Recommended editor setup for this repo. Run/debug the Android app in Android Studio.
+  "recommendations": [
+    "ms-python.python",
+    "charliermarsh.ruff",
+    "ms-python.mypy-type-checker",
+    "fwcd.kotlin",
+    "vscjava.vscode-gradle",
+    "redhat.vscode-xml",
+    "tamasfe.even-better-toml",
+    "editorconfig.editorconfig",
+    "hashicorp.terraform",
+    "pkief.material-icon-theme"
+  ]
+}

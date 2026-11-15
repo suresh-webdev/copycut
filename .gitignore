@@ -44,5 +44,6 @@ eval/fixtures/media/
 
 # OS / editors
 .DS_Store
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 .idea/

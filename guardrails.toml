@@ -8,7 +8,7 @@ root_files = [
   "README.md", "CLAUDE.md", "Makefile", "pyproject.toml", "requirements-dev.txt",
   "guardrails.toml", "COMMIT_CONVENTIONS.md", ".releaserc.json", ".gitignore", ".editorconfig",
 ]
-root_dirs = ["apps", "services", "packages", "templates", "eval", "infra", "docs", "scripts", ".github", ".githooks", ".claude"]
+root_dirs = ["apps", "services", "packages", "templates", "eval", "infra", "docs", "scripts", ".github", ".githooks", ".claude", ".vscode"]
 # Adding a service/package/app is an architecture change: write an ADR in docs/adr first.
 services = ["api", "analyzer", "footage", "renderer", "exporter", "assistant"]
 packages = ["schema", "media"]
