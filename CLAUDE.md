@@ -277,6 +277,11 @@ The product must stay small, secure and private. AI assistants tend to over-buil
 - Logs carry IDs only. Never log media, filenames, paths, text content, tokens or PII.
 - Never read, print or commit secrets (`.env`, keys, service-account files). Never commit media.
 
+**No cloud writes from AI assistants**
+- Never create, update or publish anything in Claude's cloud or connected services: no claude.ai Artifacts or pages, no Claude Docs, no cloud/project memory, no Google Drive, Confluence, Jira or other connector writes.
+- Explanations go in the chat reply; reference material that's worth keeping goes in this repo as markdown (`docs/` or the folder's `CLAUDE.md`).
+- Reading a link the user shares is fine; writing or sharing anything outside this repo needs the user's explicit request each time.
+
 **Commits:** follow `COMMIT_CONVENTIONS.md` (Conventional Commits; the type sets the version). Never tag or bump versions by hand.
 
 **Before finishing:** `make check` and `make guardrails` pass; report in one or two lines what was added and why, and anything skipped.
