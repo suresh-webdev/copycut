@@ -1,0 +1,194 @@
+"""Project validation: JSON Schema (structure) + semantic rules (cross-field invariants).
+
+The JSON Schema cannot express cross-field rules, so they live here. Every service that
+accepts a project (API, assistant, analyzer, footage matcher) MUST go through
+`validate_project` — never trust a project dict that has not passed it.
+
+Hard invariant (CLAUDE.md §2.3, continuity rule): each video slot maps to exactly ONE source
+asset and ONE continuous interval. The schema guarantees the shape ({assetId, inMs, outMs});
+this module checks the interval itself.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from functools import cache
+from importlib import resources
+from itertools import pairwise
+from typing import Any
+
+from jsonschema import Draft202012Validator
+
+from .models import Project
+
+# One frame of slack when comparing source length to slot length (rounding of ms timestamps).
+_FRAME_TOLERANCE = 1
+
+
+@dataclass(frozen=True, slots=True)
+class Issue:
+    code: str
+    path: str
+    message: str
+
+
+class ProjectValidationError(ValueError):
+    def __init__(self, issues: list[Issue]) -> None:
+        self.issues = issues
+        summary = "; ".join(f"{i.code} at {i.path}: {i.message}" for i in issues[:5])
+        more = f" (+{len(issues) - 5} more)" if len(issues) > 5 else ""
+        super().__init__(f"{len(issues)} validation issue(s): {summary}{more}")
+
+
+@cache
+def load_schema() -> dict[str, Any]:
+    text = resources.files("aurashot_schema").joinpath("project.schema.json").read_text("utf-8")
+    schema: dict[str, Any] = json.loads(text)
+    return schema
+
+
+@cache
+def _validator() -> Draft202012Validator:
+    return Draft202012Validator(load_schema())
+
+
+def check_structure(doc: Any) -> list[Issue]:
+    issues = []
+    for err in sorted(_validator().iter_errors(doc), key=lambda e: list(e.absolute_path)):
+        path = "/" + "/".join(str(p) for p in err.absolute_path)
+        issues.append(Issue("SCHEMA", path, err.message))
+    return issues
+
+
+def check_semantics(doc: dict[str, Any]) -> list[Issue]:
+    """Cross-field rules. Assumes `doc` already passed `check_structure`."""
+    issues: list[Issue] = []
+    meta = doc["meta"]
+    duration = meta["durationMs"]
+    frame_ms = 1000.0 / float(meta["fps"])
+    tolerance_ms = frame_ms * _FRAME_TOLERANCE
+
+    assets = {a["id"]: a for a in doc.get("assets", [])}
+    if len(assets) != len(doc.get("assets", [])):
+        issues.append(Issue("DUPLICATE_ID", "/assets", "asset ids must be unique"))
+
+    music = doc.get("music")
+    beats: list[int] = (music or {}).get("beatsMs", [])
+    if beats != sorted(beats):
+        issues.append(Issue("BEATS_ORDER", "/music/beatsMs", "beats must be sorted ascending"))
+    if music and music.get("assetId") is not None:
+        a = assets.get(music["assetId"])
+        if a is None:
+            issues.append(Issue("UNKNOWN_ASSET", "/music/assetId", "music asset not in assets"))
+        elif a["kind"] != "audio":
+            issues.append(Issue("ASSET_KIND", "/music/assetId", "music asset must be audio"))
+
+    for a_id, a in assets.items():
+        if a["kind"] in ("video", "audio") and "durationMs" not in a:
+            issues.append(
+                Issue("ASSET_DURATION", f"/assets/{a_id}", "video/audio needs durationMs")
+            )
+
+    seen_layers: set[str] = set()
+    seen_slots: set[str] = set()
+    for idx, layer in enumerate(doc["layers"]):
+        lp = f"/layers/{idx}"
+        if layer["id"] in seen_layers:
+            issues.append(Issue("DUPLICATE_ID", f"{lp}/id", f"duplicate layer id {layer['id']}"))
+        seen_layers.add(layer["id"])
+
+        start, end = layer["startMs"], layer["endMs"]
+        if not start < end:
+            issues.append(Issue("LAYER_TIME", lp, "startMs must be < endMs"))
+        if end > duration:
+            issues.append(Issue("LAYER_TIME", lp, "endMs exceeds meta.durationMs"))
+        for key in ("startBeat", "endBeat"):
+            if key in layer and layer[key] >= len(beats):
+                issues.append(Issue("BEAT_INDEX", f"{lp}/{key}", "beat index out of range"))
+
+        if layer["type"] == "video_region":
+            issues.extend(_check_region(doc, layer, lp, assets, seen_slots, tolerance_ms))
+
+    return issues
+
+
+def _check_region(
+    doc: dict[str, Any],
+    layer: dict[str, Any],
+    lp: str,
+    assets: dict[str, dict[str, Any]],
+    seen_slots: set[str],
+    tolerance_ms: float,
+) -> list[Issue]:
+    issues: list[Issue] = []
+    layer_len = layer["endMs"] - layer["startMs"]
+
+    # geometry and the optional mask follow the same keyframe rules
+    tracks = [("geometry", layer["geometry"]["keyframes"])]
+    if "mask" in layer:
+        tracks.append(("mask", layer["mask"]["keyframes"]))
+    for name, keyframes in tracks:
+        times = [k["tMs"] for k in keyframes]
+        if any(b <= a for a, b in pairwise(times)):
+            issues.append(Issue("KEYFRAME_ORDER", f"{lp}/{name}", "keyframe tMs must increase"))
+        if times and times[-1] > layer_len:
+            issues.append(Issue("KEYFRAME_ORDER", f"{lp}/{name}", "keyframe beyond layer end"))
+
+    slot = layer["slot"]
+    if slot["slotId"] in seen_slots:
+        issues.append(
+            Issue("DUPLICATE_ID", f"{lp}/slot/slotId", f"duplicate slot {slot['slotId']}")
+        )
+    seen_slots.add(slot["slotId"])
+
+    src = slot["source"]
+    sp = f"{lp}/slot/source"
+    if src is None:
+        return issues
+    if doc["kind"] == "template":
+        issues.append(Issue("TEMPLATE_HAS_SOURCE", sp, "templates must have empty slots"))
+
+    # --- continuity rule ---
+    in_ms, out_ms = src["inMs"], src["outMs"]
+    if not in_ms < out_ms:
+        issues.append(Issue("CONTINUITY", sp, "outMs must be > inMs"))
+        return issues
+    src_len = out_ms - in_ms
+    if abs(src_len - layer_len) > tolerance_ms:
+        issues.append(
+            Issue(
+                "CONTINUITY",
+                sp,
+                f"source interval {src_len}ms must equal slot length {layer_len}ms "
+                "(one continuous interval, no speed change in schema 1.0)",
+            )
+        )
+    min_len = slot.get("signature", {}).get("minContinuousMs")
+    if min_len is not None and src_len + tolerance_ms < min_len:
+        issues.append(Issue("CONTINUITY", sp, f"interval shorter than minContinuousMs {min_len}"))
+
+    asset = assets.get(src["assetId"])
+    if asset is None:
+        issues.append(Issue("UNKNOWN_ASSET", f"{sp}/assetId", "asset not in project assets"))
+        return issues
+    if asset["kind"] not in ("video", "image"):
+        issues.append(Issue("ASSET_KIND", f"{sp}/assetId", "slot source must be video or image"))
+    if asset["kind"] == "video" and "durationMs" in asset and out_ms > asset["durationMs"]:
+        issues.append(Issue("CONTINUITY", sp, "interval extends past end of asset"))
+    return issues
+
+
+def check_project(doc: Any) -> list[Issue]:
+    issues = check_structure(doc)
+    if issues:
+        return issues
+    return check_semantics(doc)
+
+
+def validate_project(doc: Any) -> Project:
+    """Validate a project/template dict and return the typed model. Raises on any issue."""
+    issues = check_project(doc)
+    if issues:
+        raise ProjectValidationError(issues)
+    return Project.model_validate(doc)

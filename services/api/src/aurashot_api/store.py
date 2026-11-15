@@ -1,0 +1,53 @@
+"""Project storage. In-memory for now; replace with Postgres behind the same interface."""
+
+from __future__ import annotations
+
+import threading
+import uuid
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+
+@dataclass(slots=True)
+class StoredProject:
+    id: str
+    owner_id: str
+    doc: dict[str, Any]
+    version: int = 1
+    history: list[dict[str, Any]] = field(default_factory=list)  # for undo
+
+
+class ProjectStore(Protocol):
+    def create(self, owner_id: str, doc: dict[str, Any]) -> StoredProject: ...
+    def get(self, project_id: str) -> StoredProject | None: ...
+    def list_for(self, owner_id: str) -> list[StoredProject]: ...
+    def delete_all_for(self, owner_id: str) -> int: ...
+
+
+class InMemoryProjectStore:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._items: dict[str, StoredProject] = {}
+
+    def create(self, owner_id: str, doc: dict[str, Any]) -> StoredProject:
+        pid = f"proj_{uuid.uuid4().hex[:20]}"
+        doc = {**doc, "id": pid}
+        sp = StoredProject(id=pid, owner_id=owner_id, doc=doc)
+        with self._lock:
+            self._items[pid] = sp
+        return sp
+
+    def get(self, project_id: str) -> StoredProject | None:
+        with self._lock:
+            return self._items.get(project_id)
+
+    def list_for(self, owner_id: str) -> list[StoredProject]:
+        with self._lock:
+            return [p for p in self._items.values() if p.owner_id == owner_id]
+
+    def delete_all_for(self, owner_id: str) -> int:
+        with self._lock:
+            ids = [k for k, v in self._items.items() if v.owner_id == owner_id]
+            for k in ids:
+                del self._items[k]
+        return len(ids)

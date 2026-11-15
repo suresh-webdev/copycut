@@ -1,0 +1,15 @@
+# Local dev / CI: installs every Python package in editable mode plus tooling.
+-e packages/schema/python
+-e packages/media
+-e services/api[test]
+-e services/analyzer
+-e services/footage
+-e services/exporter
+-e services/assistant
+-e eval
+
+ruff>=0.6
+mypy>=1.11
+pytest>=8
+types-jsonschema
+datamodel-code-generator>=0.26
