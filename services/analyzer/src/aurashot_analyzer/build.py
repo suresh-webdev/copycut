@@ -1,0 +1,205 @@
+"""Assemble the measured pieces into a template JSON (pure; no ffmpeg here)."""
+
+from __future__ import annotations
+
+import itertools
+from dataclasses import dataclass
+from typing import Any
+
+from .cuts import Pop
+from .layout import Band, band_keyframes
+
+SIDE_TOLERANCE_PX = 2  # a band edge this close to the footage box is "fully open"
+
+
+@dataclass(frozen=True, slots=True)
+class Measured:
+    """Everything the analyzer measured about one Reel."""
+
+    width: int
+    height: int
+    fps: int
+    frames: int
+    band: list[Band | None]  # cleaned band per frame
+    episodes: list[tuple[int, int]]
+    cuts: list[int]
+    pops: list[Pop]  # already snapped to region boundaries
+    change: list[float]  # share of the band that changed, per frame
+    colour: list[tuple[int, int, int]]  # mean Y, U, V of the footage box, per frame
+    texts: list[dict[str, Any]]  # ready text layers
+    bpm: float | None
+    beats_ms: list[int]
+
+
+def ms(frame: int, fps: int) -> int:
+    """Frame → ms, round half up (same rule as the renderer and exporter)."""
+    return (2 * frame * 1000 + fps) // (2 * fps)
+
+
+def footage_box(band: list[Band | None]) -> Band:
+    """Largest vertical extent the band ever reaches: where footage is laid out."""
+    present = [b for b in band if b is not None]
+    if not present:
+        raise ValueError("no footage band found: this Reel is outside the supported family")
+    return min(b[0] for b in present), max(b[1] for b in present)
+
+
+def mood_and_motion(m: Measured, start: int, end: int, cfg: dict[str, Any]) -> dict[str, Any]:
+    """Colour mood and camera motion of frames [start, end), from averages only."""
+    frames = range(start, min(end, len(m.colour)))
+    n = max(1, len(frames))
+    luma = sum(m.colour[f][0] for f in frames) / n
+    u = sum(m.colour[f][1] for f in frames) / n - 128
+    v = sum(m.colour[f][2] for f in frames) / n - 128
+    saturation = (u * u + v * v) ** 0.5
+    if luma <= cfg["dark_luma"]:
+        mood = "dark"
+    elif v - u >= cfg["warm_cool_split"]:
+        mood = "warm"
+    elif u - v >= cfg["warm_cool_split"]:
+        mood = "cool"
+    elif luma >= cfg["bright_luma"]:
+        mood = "bright"
+    elif saturation >= cfg["saturated_saturation"]:
+        mood = "saturated"
+    elif saturation <= cfg["muted_saturation"]:
+        mood = "muted"
+    else:
+        mood = "neutral"
+    inner = [m.change[f] for f in range(start + 1, min(end, len(m.change)))]
+    moving = (sum(inner) / len(inner)) if inner else 0.0
+    if moving <= cfg["still_motion"]:
+        motion = {"type": "static", "speed": "slow"}
+    else:
+        speed = "slow" if moving <= 3 * cfg["still_motion"] else "medium"
+        motion = {"type": "handheld", "speed": speed}  # direction is not measured
+    return {"colorMood": mood, "motion": motion}
+
+
+def _rect(m: Measured, x0: int, x1: int, top: int, bottom: int) -> dict[str, float]:
+    return {
+        "x": round(x0 / m.width, 4),
+        "y": round(top / m.height, 4),
+        "w": round((x1 - x0) / m.width, 4),
+        "h": round(max(1, bottom - top) / m.height, 4),
+    }
+
+
+def _spans(m: Measured) -> list[tuple[int, int, int, int, int]]:
+    """(start, end, x0, x1, zIndex) for every footage layer, in timeline order."""
+    out: list[tuple[int, int, int, int, int]] = []
+    for ep_start, ep_end in m.episodes:
+        marks = [ep_start, *[c for c in m.cuts if ep_start < c < ep_end], ep_end]
+        for start, end in itertools.pairwise(marks):
+            pops = sorted((p for p in m.pops if start < p.frame < end), key=lambda p: p.frame)
+            base_end = end
+            if pops:
+                # the base clip stays until the regions that popped over it cover the full width
+                covered: list[tuple[int, int]] = []
+                for pop in pops:
+                    covered.append((pop.x0, pop.x1))
+                    edge = 0
+                    for x0, x1 in sorted(covered):
+                        if x0 > edge + SIDE_TOLERANCE_PX:
+                            break
+                        edge = max(edge, x1)
+                    if edge >= m.width - SIDE_TOLERANCE_PX:
+                        base_end = pop.frame
+                        break
+            out.append((start, base_end, 0, m.width, 0))
+            out.extend((p.frame, end, p.x0, p.x1, 1) for p in pops)
+    return sorted(out)
+
+
+def build_template(
+    m: Measured, template_id: str, cfg_layout: dict[str, Any], cfg_mood: dict[str, Any]
+) -> dict[str, Any]:
+    top, bottom = footage_box(m.band)
+    layers: list[dict[str, Any]] = []
+    for number, (start, end, x0, x1, z) in enumerate(_spans(m), start=1):
+        slot_id = f"shot_{number:03d}"
+        layer: dict[str, Any] = {
+            "id": f"clip_{number:03d}",
+            "type": "video_region",
+            "startMs": ms(start, m.fps),
+            "endMs": ms(end, m.fps),
+            "zIndex": z,
+            "geometry": {
+                "keyframes": [{"tMs": 0, **_rect(m, x0, x1, top, bottom), "ease": "hold"}],
+                "fit": "cover",
+            },
+            "slot": {
+                "slotId": slot_id,
+                "signature": {
+                    "refFrames": [f"emb:ref/{slot_id}_{p}" for p in ("start", "mid", "end")],
+                    **mood_and_motion(m, start, end, cfg_mood),
+                    "minContinuousMs": ms(end, m.fps) - ms(start, m.fps),
+                    "pose": None,
+                },
+                "source": None,
+            },
+            "effects": [],
+            "transitionIn": {"type": "cut"},
+        }
+        keys = band_keyframes(m.band, start, end, cfg_layout["keyframe_tolerance_px"])
+        open_all_along = all(
+            abs(t - top) <= SIDE_TOLERANCE_PX and abs(b - bottom) <= SIDE_TOLERANCE_PX
+            for _, t, b in keys
+        )
+        if keys and not open_all_along:
+            # the band opens or closes over footage that does not move: a clip window (mask)
+            layer["mask"] = {
+                "keyframes": [
+                    {
+                        "tMs": ms(f, m.fps) - ms(start, m.fps),
+                        **_rect(m, x0, x1, t, b),
+                        "ease": "linear",
+                    }
+                    for f, t, b in keys
+                ]
+            }
+        layers.append(layer)
+    layers.extend(m.texts)
+
+    sections = [{"name": "section_1", "startMs": 0}]
+    marks = sorted({f for ep in m.episodes for f in ep if 0 < f < m.frames})
+    for mark in marks:
+        sections.append({"name": f"section_{len(sections) + 1}", "startMs": ms(mark, m.fps)})
+
+    warnings = [
+        {
+            "code": "LOW_CONFIDENCE",
+            "message": "Produced automatically. Not detected: what each shot shows (shot type, "
+            "subject), camera direction, and cut-outs (a subject layered over another clip stays "
+            "inside its clip). Review before publishing.",
+        }
+    ]
+    if m.texts:
+        warnings.append(
+            {
+                "code": "FONT_APPROXIMATED",
+                "message": "The font is not identified; a default family is reported. Size, "
+                "position, colour and letter spacing are measured from pixels.",
+            }
+        )
+    music: dict[str, Any] = {"assetId": None, "beatsMs": m.beats_ms, "sections": sections}
+    if m.bpm is not None:
+        music["bpm"] = m.bpm
+    return {
+        "schemaVersion": "1.0",
+        "id": template_id,
+        "kind": "template",
+        "meta": {
+            "durationMs": ms(m.frames, m.fps),
+            "fps": m.fps,
+            "width": 1080,
+            "height": 2 * round(1080 * m.height / m.width / 2),
+            "styleFamily": "black-bg-strips",
+        },
+        "assets": [],
+        "music": music,
+        "background": {"type": "solid", "color": "#000000"},
+        "layers": layers,
+        "provenance": {"createdBy": "analyzer"},
+        "warnings": warnings,
+    }

@@ -1,38 +1,67 @@
-# services/analyzer — reference Reel → template JSON
+# services/analyzer — reference Reel → template JSON (the Reel processor)
 
-Method: analysis by synthesis (root CLAUDE.md §5.1). Output is a template that must pass
-`aurashot_schema.validate_project`, with `provenance.createdBy = "analyzer"`, per-field
-confidence, and `warnings` for anything it could not model.
+Takes a Reel a user likes and produces a template that passes `validate_project`, with
+`provenance.createdBy = "analyzer"` and warnings for what it could not detect.
 
-## Status
+    make analyze REEL=<file>     # → build/analyze/template.json  (about 5 s for a 22 s Reel)
+    make eval                    # analyse the Himachal reference and score it against the key
 
-Only step 1 exists: `src/aurashot_analyzer/ingest.py` (probe + limits via `aurashot_media`,
-ffmpeg argv for the 720p CFR proxy and the mono 22.05 kHz WAV). Planned modules are listed in
-`src/aurashot_analyzer/__init__.py`. Models and thresholds live in `config.toml`, never in code.
+## What it handles today
 
-## What a correct result looks like
+One style family: footage in a band on a plain dark background, hard cuts, regions that pop in
+side by side, and text that appears at least once on the bare background. On the Himachal
+benchmark it finds 76 of 76 cuts, the six strips with their closing mask, the re-opening mask,
+and all four texts (content, position, size, scramble timing). Its template rebuilds the
+reference at SSIM 0.992 (`make recreate` with `--template build/analyze/template.json`).
 
-The hand-made key `templates/himachal_v1.json` is the target for Benchmark #1, and
-`templates/authoring/himachal_v1.py` documents how each number was measured. Techniques that
-worked there and should become the automated stages:
+**Those numbers come from one Reel that the settings were tuned on.** They do not show the
+analyzer generalises. Treat any other Reel as unproven until a hand-made key exists for it.
 
-- **Layout**: rows/columns where most pixels are above the background luma give the band box
-  per frame. Dark footage shifts the detected edge, so fit a model over time instead of trusting
-  single frames.
-- **Mask vs resize**: track features inside a clip while its box changes size. Zero zoom means
-  the box is a clip window (`mask`), not a `geometry` resize.
-- **Cuts**: mean absolute frame difference inside the region only. The intro has per-strip
-  cuts (a new strip covering part of the band), so detect per region, not full frame.
-- **Text**: threshold glyphs where the background is black; ink boxes give position, cap height
-  gives size, gaps between glyphs give letter spacing. Font match is approximate — say so.
-- **Audio**: librosa beats/onsets. Do not assume one regular grid, and expect cuts to lead
-  the detected beats by a few frames.
-- **Cut-outs**: a subject that persists across a background cut is a mask effect the schema
-  cannot express → `UNSUPPORTED_EFFECT` warning, not a guessed transition.
+## Files
+
+| Path | Role |
+|---|---|
+| `analyzer_config.toml` + `config.py` | Every threshold, with comments. |
+| `ingest.py` | Gate (ffprobe + limits) and proxy/audio ffmpeg commands. |
+| `profiles.py` | ffmpeg reduces each frame to 1-pixel strips ("profiles"): row occupancy, changed rows/columns (any colour channel), edge columns, mean colour, masked means. No Python image library. |
+| `layout.py` | Band per frame, episodes, dark-footage fix, keyframe simplification. |
+| `cuts.py` | Full cuts (spike rule), region pops (rectangle of changed columns), boundary snapping. |
+| `text.py` | Glyph groups on a text-only frame, style from pixels, OCR with the Tesseract binary. |
+| `audio.py` | Pure-Python onset curve, tempo and beats. |
+| `build.py` | Measured pieces → template JSON (pure). |
+| `run.py` | The pipeline and CLI. |
+
+## How the key ideas work
+
+- **Measure inside the band only**, so the band opening or closing is not mistaken for a cut.
+- **A cut is a spike**: a large share of the band changes, far more than on the frame before.
+  Fast motion stays high for several frames and so does not spike.
+- **A region pop** is a contiguous run of columns that changed over the full band height while
+  the rest stayed still; its sides are snapped to columns that carry an edge on most rows.
+- **Dark footage shrinks the measured band** for exactly one clip. Because that error is
+  one-sided and aligned to the clip's cuts, it is replaced by the neighbours' trend.
+- **The band animating over still footage is a `mask`**, never a `geometry` resize. This is
+  assumed, not measured, for this family.
+
+## Not detected (each is stated in the template's warnings)
+
+- Cut-outs (a subject layered over another clip). They stay inside the clips.
+- Fades, wipes and other soft transitions: everything is reported as a hard cut.
+- What a shot shows (`shotType`, `subject`) and camera direction. `colorMood` and
+  static/handheld come from averages and are rough.
+- The font. A default family is reported with `FONT_APPROXIMATED`.
+- Text that never appears on the bare background, and text with its own start/end times
+  (all text layers share one start and end today).
+- Reels outside the family: full-frame edits, moving/scaled layouts, non-dark backgrounds.
+- Beat phase is a baseline (energy only); tempo is within ~1% on the benchmark.
+
+Next steps need models (all free and open source, to be approved in `guardrails.toml`): an
+image-embedding model for `refFrames` and shot labels, a segmentation model for cut-outs.
 
 ## Rules
 
 - Runs in sandboxed, network-isolated workers; no network imports.
 - Frame sampling is for analysis only — never assemble a shot from frames of different videos.
-- The explanation text comes from `services/assistant`, from the measured JSON only.
-- Every stage ships with a metric in `eval/` and a threshold in `eval/THRESHOLDS.md`.
+- Unsupported or undetected things go into `warnings`; never guess a transition.
+- Every stage has a metric in `eval/`; `make eval` must pass before a change lands.
+- Messages and logs carry counts and ids only, never file names or text content.

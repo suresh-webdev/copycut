@@ -1,0 +1,133 @@
+"""On-screen text of a reference Reel: where it is, what it says, how it is styled.
+
+Glyphs are found on a frame where the text sits alone on the background (no footage on
+screen), which makes them trivial to separate. What they say is read with Tesseract, a free
+open-source OCR engine run as a local binary. The font itself is NOT identified: the reported
+family is a configured default and the template says so (FONT_APPROXIMATED).
+"""
+
+from __future__ import annotations
+
+import itertools
+import shutil
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from statistics import median
+from typing import Any
+
+OCR_TIMEOUT_S = 60
+
+
+@dataclass(frozen=True, slots=True)
+class TextGroup:
+    """One piece of text that becomes one text layer."""
+
+    x0: int
+    y0: int
+    x1: int
+    y1: int
+    glyph_gaps: tuple[int, ...]  # horizontal gaps between neighbouring glyphs, px
+    colour: str  # "#RRGGBB" average of the glyph pixels
+
+    @property
+    def height(self) -> int:
+        return self.y1 - self.y0
+
+
+def _runs(flags: list[bool], max_gap: int = 0) -> list[tuple[int, int]]:
+    """[start, end) runs of True, joining runs separated by at most `max_gap` False values."""
+    out: list[tuple[int, int]] = []
+    start: int | None = None
+    for i, on in enumerate([*flags, False]):
+        if on and start is None:
+            start = i
+        elif not on and start is not None:
+            if out and start - out[-1][1] <= max_gap:
+                out[-1] = (out[-1][0], i)
+            else:
+                out.append((start, i))
+            start = None
+    return out
+
+
+def find_groups(rgb: bytes, width: int, height: int, cfg: dict[str, Any]) -> list[TextGroup]:
+    """Pure: text groups on a text-only frame (packed RGB bytes)."""
+    limit = cfg["ink_luma"]
+    ink = [
+        (299 * rgb[i] + 587 * rgb[i + 1] + 114 * rgb[i + 2]) // 1000 > limit
+        for i in range(0, width * height * 3, 3)
+    ]
+    row_has_ink = [any(ink[y * width : (y + 1) * width]) for y in range(height)]
+    groups: list[TextGroup] = []
+    for y0, y1 in _runs(row_has_ink, max_gap=2):
+        col_has_ink = [any(ink[y * width + x] for y in range(y0, y1)) for x in range(width)]
+        glyphs = _runs(col_has_ink)
+        if not glyphs:
+            continue
+        # a gap much wider than the line is tall separates independent pieces of text
+        split_at = cfg["word_gap_lines"] * (y1 - y0)
+        gaps = [b[0] - a[1] for a, b in itertools.pairwise(glyphs)]
+        # with too few gaps to know the line's normal spacing, the line height alone decides
+        typical = median(gaps) if len(gaps) >= 3 else 0
+        pieces: list[list[tuple[int, int]]] = [[glyphs[0]]]
+        for glyph, gap in zip(glyphs[1:], gaps, strict=True):
+            if gap > max(split_at, 3 * typical):
+                pieces.append([glyph])
+            else:
+                pieces[-1].append(glyph)
+        for piece in pieces:
+            x0, x1 = piece[0][0], piece[-1][1]
+            # Colour from the solid core of the glyphs: anti-aliased edge pixels are blended
+            # with the background and would make the text look darker than it is.
+            pixels = [
+                rgb[(y * width + x) * 3 : (y * width + x) * 3 + 3]
+                for y in range(y0, y1)
+                for x in range(x0, x1)
+                if ink[y * width + x]
+            ]
+            brightest = max(sum(p) for p in pixels)
+            core = [p for p in pixels if sum(p) >= 0.9 * brightest]
+            colour = "#" + "".join(
+                f"{round(sum(p[c] for p in core) / len(core)):02X}" for c in range(3)
+            )
+            inner = tuple(b[0] - a[1] for a, b in itertools.pairwise(piece))
+            groups.append(TextGroup(x0, y0, x1, y1, inner, colour))
+    return groups
+
+
+def style_of(group: TextGroup, frame_height: int, cfg: dict[str, Any]) -> tuple[float, float]:
+    """(sizeRel, letterSpacing in em) estimated from cap height and glyph gaps."""
+    size_px = group.height / cfg["cap_height_ratio"]
+    gap = median(group.glyph_gaps) if group.glyph_gaps else 0.0
+    spacing = max(0.0, gap / size_px - cfg["side_bearing_em"])
+    return round(size_px / frame_height, 4), round(spacing, 3)
+
+
+def clean_ocr(raw: str) -> str:
+    """Tidy OCR output: one line; letter-spaced words ("H I M A C H A L") are joined."""
+    words = " ".join(raw.split()).split(" ")
+    if len(words) > 1 and all(len(w) == 1 for w in words):
+        return "".join(words)
+    return " ".join(words)
+
+
+def read_text(src: Path, frame: int, group: TextGroup, pad: int = 10) -> str | None:
+    """OCR one group. None when Tesseract is not installed or reads nothing."""
+    if shutil.which("tesseract") is None:
+        return None
+    x, y = max(0, group.x0 - pad), max(0, group.y0 - pad)
+    w, h = group.x1 - group.x0 + 2 * pad, group.y1 - group.y0 + 2 * pad
+    # enlarge and invert: OCR engines are trained on dark text over a light page
+    graph = f"select=eq(n\\,{frame}),crop={w}:{h}:{x}:{y},scale=iw*4:ih*4:flags=lanczos,negate"
+    image = subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-i", str(src), "-vf", graph, "-frames:v", "1",
+         "-f", "image2pipe", "-c:v", "png", "-"],
+        capture_output=True, check=True, timeout=OCR_TIMEOUT_S,
+    ).stdout  # fmt: skip
+    out = subprocess.run(
+        ["tesseract", "stdin", "stdout", "--psm", "7", "-l", "eng"],
+        input=image, capture_output=True, check=False, timeout=OCR_TIMEOUT_S,
+    )  # fmt: skip
+    text = clean_ocr(out.stdout.decode("utf-8", "replace"))
+    return text or None

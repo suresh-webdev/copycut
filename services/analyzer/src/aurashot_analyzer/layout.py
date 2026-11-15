@@ -1,0 +1,115 @@
+"""Layout of a black-background Reel: where the footage band is on every frame.
+
+The band is the run of rows that are mostly not background. Its edges are then cleaned (dark
+footage makes the band look smaller than it is) and simplified into keyframes.
+"""
+
+from __future__ import annotations
+
+import itertools
+
+Band = tuple[int, int]  # (top row, bottom row exclusive)
+
+
+def bands(occupancy: list[bytes], row_fill: float) -> list[Band | None]:
+    """Band per frame: first to last row whose non-background share reaches `row_fill`."""
+    limit = int(row_fill * 255)
+    out: list[Band | None] = []
+    for rows in occupancy:
+        top = next((y for y, v in enumerate(rows) if v >= limit), None)
+        if top is None:
+            out.append(None)
+            continue
+        bottom = next(y for y in range(len(rows) - 1, -1, -1) if rows[y] >= limit) + 1
+        out.append((top, bottom))
+    return out
+
+
+def episodes(band: list[Band | None], min_frames: int) -> list[tuple[int, int]]:
+    """Frame ranges [start, end) during which a band is on screen."""
+    out: list[tuple[int, int]] = []
+    start: int | None = None
+    for i, b in enumerate([*band, None]):
+        if b is not None and start is None:
+            start = i
+        elif b is None and start is not None:
+            if i - start >= min_frames:
+                out.append((start, i))
+            start = None
+    return out
+
+
+def fix_dark_footage(
+    band: list[Band | None], segments: list[tuple[int, int]], tolerance: int
+) -> list[Band | None]:
+    """Undo band shrinkage caused by dark footage.
+
+    Dark pixels read as background, so a dark clip makes the band look smaller for exactly the
+    frames of that clip. The error is one-sided (the band can only look smaller), and it starts
+    and ends on the clip's cuts. So for each clip (`segments`, [start, end) between cuts), an
+    edge that sits inside the straight line joining its neighbours' edges is replaced by that
+    line. Real layout moves are not aligned to a single clip, so they are left alone.
+    """
+    fixed = list(band)
+
+    def edge(frame: int, side: int) -> int | None:
+        b = fixed[frame] if 0 <= frame < len(fixed) else None
+        return b[side] if b is not None else None
+
+    for start, end in segments:
+        for side, inward in ((0, 1), (1, -1)):  # top grows when shrunk, bottom gets smaller
+            before, after = edge(start - 1, side), edge(end, side)
+            if before is None and after is None:
+                continue
+            a = before if before is not None else after
+            z = after if after is not None else before
+            if a is None or z is None:
+                continue
+            span = end - start + 1
+            trend = [a + (z - a) * (f - start + 1) / span for f in range(start, end)]
+            actual = [edge(f, side) for f in range(start, end)]
+            if any(v is None for v in actual):
+                continue
+            shrunk = [(v - t) * inward for v, t in zip(actual, trend, strict=True) if v is not None]
+            if min(shrunk) > tolerance:  # the whole clip sits inside the trend
+                for f, t in zip(range(start, end), trend, strict=True):
+                    current = fixed[f]
+                    if current is not None:
+                        value = round(t)
+                        fixed[f] = (value, current[1]) if side == 0 else (current[0], value)
+    return fixed
+
+
+def simplify(points: list[tuple[int, float]], tolerance: float) -> list[tuple[int, float]]:
+    """Ramer-Douglas-Peucker on (frame, value): fewest points within `tolerance` of the data."""
+    if len(points) <= 2:
+        return points
+    (f0, v0), (f1, v1) = points[0], points[-1]
+    worst, index = 0.0, 0
+    for i in range(1, len(points) - 1):
+        f, v = points[i]
+        expected = v0 + (v1 - v0) * (f - f0) / (f1 - f0)
+        if abs(v - expected) > worst:
+            worst, index = abs(v - expected), i
+    if worst <= tolerance:
+        return [points[0], points[-1]]
+    left = simplify(points[: index + 1], tolerance)
+    return left[:-1] + simplify(points[index:], tolerance)
+
+
+def band_keyframes(
+    band: list[Band | None], start: int, end: int, tolerance: float
+) -> list[tuple[int, int, int]]:
+    """(frame, top, bottom) keyframes describing the band over frames [start, end)."""
+    present = [(f, band[f]) for f in range(start, end) if band[f] is not None]
+    tops = simplify([(f, float(b[0])) for f, b in present if b], tolerance)
+    bottoms = simplify([(f, float(b[1])) for f, b in present if b], tolerance)
+    frames = sorted({f for f, _ in tops} | {f for f, _ in bottoms})
+
+    def at(points: list[tuple[int, float]], frame: int) -> int:
+        for (fa, va), (fb, vb) in itertools.pairwise(points):
+            if fa <= frame <= fb:
+                return round(va + (vb - va) * (frame - fa) / (fb - fa))
+        return round(points[-1][1] if frame > points[-1][0] else points[0][1])
+
+    return [(f, at(tops, f), at(bottoms, f)) for f in frames]

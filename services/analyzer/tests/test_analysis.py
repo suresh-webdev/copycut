@@ -1,0 +1,192 @@
+from __future__ import annotations
+
+import itertools
+import math
+import shutil
+import struct
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from aurashot_analyzer import audio, cuts, layout, text
+from aurashot_analyzer.build import Measured, build_template, ms
+from aurashot_analyzer.config import AnalyzerConfig
+from aurashot_analyzer.cuts import Pop
+from aurashot_analyzer.run import analyze
+from aurashot_schema import check_project
+
+CFG = AnalyzerConfig.load()
+
+
+def _rows(height: int, top: int, bottom: int) -> bytes:
+    return bytes(255 if top <= y < bottom else 0 for y in range(height))
+
+
+def test_bands_and_episodes() -> None:
+    occupancy = [_rows(100, 40, 60)] * 5 + [bytes(100)] * 3 + [_rows(100, 30, 70)] * 4
+    band = layout.bands(occupancy, 0.6)
+    assert band[0] == (40, 60) and band[5] is None and band[8] == (30, 70)
+    assert layout.episodes(band, 3) == [(0, 5), (8, 12)]
+    assert layout.episodes([None, (1, 2), None], 3) == []  # a one-frame flash is ignored
+
+
+def test_dark_clip_does_not_shrink_the_band() -> None:
+    band: list[layout.Band | None] = [(40, 60)] * 12
+    for f in range(4, 8):  # a dark clip: its lower rows read as background
+        band[f] = (40, 50)
+    fixed = layout.fix_dark_footage(band, [(0, 4), (4, 8), (8, 12)], tolerance=6)
+    assert fixed == [(40, 60)] * 12
+
+
+def test_real_layout_moves_are_kept() -> None:
+    band: list[layout.Band | None] = [(40 + f, 60 - f) for f in range(10)]  # band closing
+    assert layout.fix_dark_footage(band, [(0, 10)], tolerance=6) == band
+
+
+def test_simplify_keeps_corners_only() -> None:
+    points = [(f, 100.0) for f in range(5)] + [(f, 100.0 - 10 * (f - 4)) for f in range(5, 9)]
+    assert [f for f, _ in layout.simplify(points, 1.0)] == [0, 4, 8]
+
+
+def test_band_keyframes_follow_a_stepped_close() -> None:
+    band: list[layout.Band | None] = [(40, 60)] * 5 + [(40 + f, 60 - f) for f in range(1, 6)]
+    keys = layout.band_keyframes(band, 0, 10, 1.0)
+    assert keys[0] == (0, 40, 60) and keys[-1] == (9, 45, 55)
+    assert (4, 40, 60) in keys
+
+
+def test_full_cuts_are_spikes_not_motion() -> None:
+    band: list[layout.Band | None] = [(0, 10)] * 12
+    fraction = [0, 0.02, 0.95, 0.03, 0.6, 0.55, 0.6, 0.97, 0.02, 0.4, 0.02, 0.02]
+    #                    cut         fast motion ....  cut after motion    similar-looking cut
+    assert cuts.full_cuts(fraction, band, CFG.cuts) == [2, 4, 7, 9]
+
+
+def test_band_appearing_is_not_a_cut() -> None:
+    band: list[layout.Band | None] = [None, (0, 10), (0, 10)]
+    assert cuts.full_cuts([0.0, 1.0, 0.0], band, CFG.cuts) == []
+
+
+def test_region_pop_is_a_rectangle_of_columns() -> None:
+    width, band = 100, [(0, 50)] * 4
+    still = bytes(width)
+    strip = bytes(255 if 20 <= x < 40 else 0 for x in range(width))
+    blob = bytes(120 if 20 <= x < 40 else 0 for x in range(width))  # only part of the height
+    pops = cuts.region_pops([still, strip, blob, still], band, 50, set(), CFG.regions)
+    assert pops == [Pop(1, 20, 40)]
+    assert cuts.region_pops([still, strip], band, 50, {1}, CFG.regions) == []  # a cut, not a pop
+
+
+def test_snap_moves_sides_onto_boundaries() -> None:
+    assert cuts.snap(Pop(5, 3, 96), [100, 240], 720, 0.08) == Pop(5, 0, 100)
+    assert cuts.snap(Pop(5, 300, 400), [100], 720, 0.02) == Pop(5, 300, 400)  # nothing near
+
+
+def test_boundaries_need_an_edge_on_most_rows() -> None:
+    quiet = bytes(20 for _ in range(60))
+    edged = bytes(230 if x in (29, 30) else 20 for x in range(60))
+    assert cuts.boundaries([edged] * 5, range(5), 0.5) == [31]
+    assert cuts.boundaries([quiet] * 5, range(5), 0.5) == []
+
+
+def _frame_with_bars(width: int, height: int, bars: list[tuple[int, int, int, int]]) -> bytes:
+    pixels = bytearray(width * height * 3)
+    for x0, y0, x1, y1 in bars:
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                pixels[(y * width + x) * 3 : (y * width + x) * 3 + 3] = b"\xff\xff\xff"
+    return bytes(pixels)
+
+
+def test_text_groups_split_on_wide_gaps_only() -> None:
+    # line 1: three glyphs close together; line 2: two glyphs far apart (two separate texts)
+    bars = [
+        (10, 10, 14, 20),
+        (16, 10, 20, 20),
+        (22, 10, 26, 20),
+        (10, 40, 14, 50),
+        (80, 40, 84, 50),
+    ]
+    groups = text.find_groups(_frame_with_bars(100, 60, bars), 100, 60, CFG.text)
+    assert [(g.x0, g.x1, g.y0, g.y1) for g in groups] == [
+        (10, 26, 10, 20), (10, 14, 40, 50), (80, 84, 40, 50),
+    ]  # fmt: skip
+    assert groups[0].glyph_gaps == (2, 2) and groups[0].colour == "#FFFFFF"
+
+
+def test_text_style_and_ocr_cleanup() -> None:
+    group = text.TextGroup(0, 0, 400, 46, (30, 30, 30), "#FFFFFF")
+    size_rel, spacing = text.style_of(group, 1280, CFG.text)
+    assert size_rel == pytest.approx(0.0499, abs=1e-3)
+    assert spacing == pytest.approx(0.35, abs=0.02)
+    assert text.clean_ocr("H I M A C H A L\n") == "HIMACHAL"
+    assert text.clean_ocr("  MOVING   POSTCARDS \n\n") == "MOVING POSTCARDS"
+    assert text.clean_ocr("") == ""
+
+
+def _click_track(bpm: float, seconds: float, rate: int) -> bytes:
+    period = round(rate * 60 / bpm)
+    samples = []
+    for i in range(round(seconds * rate)):
+        since = i % period
+        level = 20000 * math.exp(-since / 300) * math.sin(since / 3) if since < 1500 else 0.0
+        samples.append(struct.pack("<h", int(level)))
+    return b"".join(samples)
+
+
+def test_tempo_and_beats_of_a_click_track() -> None:
+    rate = CFG.audio["sample_rate"]
+    bpm, beats = audio.analyze_audio(_click_track(120, 8, rate), rate, 80, 170)
+    assert bpm == pytest.approx(120, abs=2)
+    gaps = [b - a for a, b in itertools.pairwise(beats)]
+    assert len(beats) >= 14 and all(abs(g - 500) <= 25 for g in gaps)
+    assert audio.analyze_audio(b"", rate, 80, 170) == (None, [])
+    assert audio.analyze_audio(bytes(rate * 2), rate, 80, 170) == (None, [])  # silence
+
+
+def test_build_template_is_valid_with_strips_and_mask() -> None:
+    frames = 60
+    band: list[layout.Band | None] = [(100, 200)] * 30 + [(100 + f, 200 - f) for f in range(1, 31)]
+    m = Measured(
+        width=300, height=400, fps=30, frames=frames, band=band, episodes=[(0, frames)],
+        cuts=[40], pops=[Pop(5, 0, 150), Pop(10, 150, 300)], change=[0.0] * frames,
+        colour=[(120, 110, 150)] * frames, texts=[], bpm=None, beats_ms=[],
+    )  # fmt: skip
+    template = build_template(m, "demo", CFG.layout, CFG.mood)
+    assert check_project(template) == []
+    clips = [la for la in template["layers"] if la["type"] == "video_region"]
+    spans = [(la["startMs"], la["endMs"], la["zIndex"]) for la in clips]
+    # base clip ends when the two strips cover the full width; strips run to the cut
+    assert spans == [
+        (0, ms(10, 30), 0), (ms(5, 30), ms(40, 30), 1), (ms(10, 30), ms(40, 30), 1),
+        (ms(40, 30), ms(60, 30), 0),
+    ]  # fmt: skip
+    assert "mask" not in clips[0] and "mask" in clips[1]  # the band closes while strips show
+    assert clips[0]["slot"]["signature"]["colorMood"] == "warm"
+    assert "bpm" not in template["music"]
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_analyze_a_generated_reel(tmp_path: Path) -> None:
+    """Three flat-colour clips in a band on black: the cuts and the band must come back."""
+    reel = tmp_path / "reel.mp4"
+    graph = (
+        "color=c=0xAA3322:s=320x180:d=1:r=30[a];color=c=0x2255AA:s=320x180:d=1:r=30[b];"
+        "color=c=0x33AA55:s=320x180:d=1:r=30[c];[a][b][c]concat=n=3[band];"
+        "color=c=black:s=320x568:d=3:r=30[bg];[bg][band]overlay=0:194:shortest=1[out]"
+    )
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-filter_complex", graph,
+         "-map", "[out]", "-an", "-pix_fmt", "yuv420p", str(reel)],
+        check=True, timeout=120,
+    )  # fmt: skip
+    template = analyze(reel, "generated", CFG)
+    assert check_project(template) == []
+    clips = [la for la in template["layers"] if la["type"] == "video_region"]
+    assert [la["startMs"] for la in clips] == [0, 1000, 2000]
+    box = clips[0]["geometry"]["keyframes"][0]
+    assert box["y"] == pytest.approx(194 / 568, abs=0.01)
+    assert box["h"] == pytest.approx(180 / 568, abs=0.01)
+    assert all("mask" not in la for la in clips)
+    assert template["music"]["beatsMs"] == []

@@ -3,7 +3,7 @@ name = "aurashot-analyzer"
 version = "0.1.0"
 description = "Reference Reel analysis → template JSON"
 requires-python = ">=3.12"
-dependencies = ["aurashot-media"]
+dependencies = ["aurashot-media", "aurashot-schema"]
 
 [build-system]
 requires = ["hatchling"]

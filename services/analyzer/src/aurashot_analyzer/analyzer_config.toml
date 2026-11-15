@@ -1,0 +1,49 @@
+# Reference analyzer config (CLAUDE.md §9). BASELINE values tuned on ONE Reel (Himachal);
+# they are starting points until more hand-made answer keys exist. Record changes in
+# eval/THRESHOLDS.md.
+
+[layout]
+background_luma = 14        # 8-bit luma at or below this counts as background
+row_fill = 0.6              # a row belongs to a footage band if this share of it is not background
+min_episode_frames = 3      # shorter flashes of content are ignored
+dark_fix_tolerance_px = 6   # a band edge this far inside its neighbours' trend is dark footage, not layout
+keyframe_tolerance_px = 2.0 # max deviation allowed when simplifying a band edge into keyframes
+
+[cuts]
+pixel_change = 12           # a pixel "changed" if it differs from the previous frame by more than this
+cut_fraction = 0.25         # share of the band that must change for a cut
+cut_rise = 2.0              # ... and it must be this many times the previous frame's share
+total_change = 0.9          # near-total change is a cut even right after fast motion
+total_rise = 1.25
+
+[regions]                   # a new region (e.g. a strip) covering part of the band
+min_band_share = 0.4        # only looked for while the band is at least this share of its full height
+column_changed = 0.6        # a column belongs to the new region if this share of it changed
+outside_quiet = 0.08        # ... while the rest of the band stays below this
+min_width = 0.04            # as a share of the frame width
+max_width = 0.9
+edge_gradient = 20          # horizontal gradient that counts as an edge pixel
+edge_rows = 0.5             # a column is a region boundary if this share of rows has an edge there
+snap_width = 0.08           # snap a region side to a boundary within this share of the width
+
+[text]
+ink_luma = 100              # glyph pixels on a bare background
+cap_height_ratio = 0.72     # cap height / font size for common sans faces
+side_bearing_em = 0.12      # typical gap between glyphs at zero letter-spacing
+word_gap_lines = 0.8        # a gap wider than this x line height splits text into separate layers
+default_font = "Inter"      # reported family; real font matching is not implemented
+present_contrast = 20       # glyphs must be this much brighter than their surroundings
+scramble_change = 0.02      # share of a text box that must change for it to count as animating
+
+[audio]
+sample_rate = 11025
+min_bpm = 80
+max_bpm = 170
+
+[mood]                      # how a slot's average colour is described
+warm_cool_split = 5.0
+dark_luma = 70.0
+bright_luma = 150.0
+muted_saturation = 12.0     # chroma distance of the AVERAGE colour, so smaller than per-pixel values
+saturated_saturation = 30.0
+still_motion = 0.12         # share of the band changing per frame at or below which a shot is static
