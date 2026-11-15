@@ -18,7 +18,7 @@ Change a template: edit `authoring/<name>.py`, run
 ## himachal_v1 at a glance
 
 Reference: 720x1280, 30 fps, 654 frames (21.8 s). All footage sits in one full-width 4:3 band,
-vertically centred (rows 370-910 of 1280). 76 video slots + 4 text layers.
+vertically centred (rows 370-910 of 1280). 76 video slots + 5 cut-out layers + 4 text layers.
 
 | Section | Frames | What happens | Layers |
 |---|---|---|---|
@@ -30,24 +30,34 @@ vertically centred (rows 370-910 of 1280). 76 video slots + 4 text layers.
 Facts worth knowing before touching it:
 - The band opening/closing is a **mask**, not a resize: measured zoom inside clips is 0 while
   the band grows, so footage is laid out in the full band box and clipped.
-- Four subject cut-out moments (person/object rotoscoped over another clip) cannot be expressed
-  by the schema. They are declared as `UNSUPPORTED_EFFECT` warnings on `hero`, `feat_01`,
-  `feat_04`, `feat_10` and rendered as plain hard cuts.
+- Four moments layer a matted subject over another clip. They are `cutout` layers:
+  `hero_cut` + `hero_flash` (the hero's person stays in front of the strips, frames 5-36, then
+  a white silhouette fading out by frame 46), `fg_cut` (meadow and people held over two skies,
+  417-448), `feat_04_pre` (hikers arrive 15 frames early, 475-489), `feat_10_pre` (flower bunch,
+  593-599). `continues` links a cut-out to the slot whose footage it belongs to. Filling them
+  needs a matted (alpha) version of the footage from a segmentation step — not built yet.
 - Beats are stored as detected (123.05 BPM median). Visual events lead the detected beats by
   about 1-4 frames, so `startBeat` is set only where a beat falls just after the cut.
-- Font is matched by eye (Gill Sans look → Cabin) and flagged `FONT_APPROXIMATED`; the renderer
-  does not load curated fonts yet, so text weight differs in renders.
+- Font is Gill Sans, identified by eye and tuned against a local Gill Sans render (ink boxes
+  match within ~2 px). It is a licensed macOS font and is flagged `FONT_APPROXIMATED`; on
+  machines without it the renderer falls back and size/tracking must be re-checked.
 - Slot labels (`shotType`, `subject`, `colorMood`) are human labels; `refFrames` are
   placeholders until embeddings are computed.
 
 ## Self-check (analysis by synthesis, §5.1 step 9)
 
-Fill every slot with the reference's own band content, render, compare to the reference:
-crop the reference to the band (and to each strip) into `build/validate/`, serve that folder on
-localhost, point each slot's `source` at the same time range, `npx remotion render` with
-`--props`, then diff frames. Last run: 654/654 frames, mean abs error 1.5/255, worst frame
-3.0/255, band top edge within 1 px on every frame. Residual error is the cut-out moments, the
-fallback font and re-encoding.
+`make recreate` turns the JSON back into the reference video with nothing riding along in the
+footage. The reference is first split into template inputs (`eval/aurashot_eval/
+reference_plates.py`): a clean plate with the title and the cut-out subjects removed, and an
+alpha video holding only the cut-out subjects. Normal slots read the clean plate, cut-out
+layers read the alpha video, the reference audio is the music, and the render is compared with
+the ORIGINAL frame by frame. Output: `build/recreate/` (`recreated.mp4`, `report.json`,
+`public/clean.mp4`, `public/cutouts.webm`).
+
+Last run: 654/654 frames, SSIM mean 0.994, 95% of frames ≥ 0.984, worst frame 0.962.
+Weakest sections: flower pre-roll 593-599 (0.973, the forest behind it tilts slowly and the
+plate is a frozen frame), white flash 37-45 (0.980, our fade is linear), foreground 417-448
+(0.984), title scramble 119-160 (random characters differ by design).
 
 ## Rules
 

@@ -34,13 +34,40 @@ def _fill(template: dict[str, Any]) -> dict[str, Any]:
     proj["kind"] = "project"
     proj["id"] = "proj_test"
     proj["assets"] = [{"id": "asset_1", "kind": "video", "durationMs": 120_000, "fps": 30}]
+    # cut-out layers read a matted (alpha) copy of the same footage
+    proj["assets"].append(
+        {
+            "id": "asset_1_cut",
+            "kind": "video",
+            "durationMs": 120_000,
+            "fps": 30,
+            "alpha": True,
+            "derivedFrom": {"assetId": "asset_1", "offsetMs": 0},
+        }
+    )
+    regions = [la for la in proj["layers"] if la["type"] == "video_region"]
     cursor = 0
-    for layer in proj["layers"]:
-        if layer["type"] != "video_region":
+    for layer in regions:
+        if "cutout" in layer:
             continue
         length = layer["endMs"] - layer["startMs"]
         layer["slot"]["source"] = {"assetId": "asset_1", "inMs": cursor, "outMs": cursor + length}
         cursor += length
+    by_slot = {la["slot"]["slotId"]: la for la in regions}
+    for layer in regions:
+        if "cutout" not in layer:
+            continue
+        length = layer["endMs"] - layer["startMs"]
+        linked = by_slot.get(layer["cutout"].get("continues", ""))
+        # linked cut-outs show the same moment of the same footage as their slot
+        start = 0
+        if linked:
+            start = linked["slot"]["source"]["inMs"] + layer["startMs"] - linked["startMs"]
+        layer["slot"]["source"] = {
+            "assetId": "asset_1_cut",
+            "inMs": start,
+            "outMs": start + length,
+        }
     return proj
 
 
@@ -162,7 +189,9 @@ def test_slots_never_overlap_within_a_track(template: dict[str, Any]) -> None:
     full = [
         la
         for la in template["layers"]
-        if la["type"] == "video_region" and la["id"].startswith(("mont_", "feat_"))
+        if la["type"] == "video_region"
+        and la["id"].startswith(("mont_", "feat_"))
+        and "cutout" not in la
     ]
     assert len(full) > 1
     for a, b in pairwise(full):
@@ -174,3 +203,39 @@ def test_validate_raises(template: dict[str, Any]) -> None:
     template["layers"][0]["endMs"] = 0
     with pytest.raises(ProjectValidationError):
         validate_project(template)
+
+
+class TestCutout:
+    @staticmethod
+    def _linked(doc: dict[str, Any]) -> dict[str, Any]:
+        layer: dict[str, Any] = next(
+            la for la in doc["layers"] if "continues" in la.get("cutout", {})
+        )
+        return layer
+
+    def test_cutout_needs_alpha_asset(self, template: dict[str, Any]) -> None:
+        doc = _fill(template)
+        self._linked(doc)["slot"]["source"]["assetId"] = "asset_1"
+        assert "CUTOUT_ALPHA" in _codes(doc)
+
+    def test_cutout_must_link_to_a_real_slot(self, template: dict[str, Any]) -> None:
+        self._linked(template)["cutout"]["continues"] = "shot_nope"
+        assert "CUTOUT_LINK" in _codes(template)
+
+    def test_linked_cutout_must_be_the_same_moment(self, template: dict[str, Any]) -> None:
+        doc = _fill(template)
+        src = self._linked(doc)["slot"]["source"]
+        src["inMs"] += 2000
+        src["outMs"] += 2000
+        assert "CUTOUT_CONTINUITY" in _codes(doc)
+
+    def test_linked_cutout_must_come_from_the_same_footage(self, template: dict[str, Any]) -> None:
+        doc = _fill(template)
+        doc["assets"].append({"id": "asset_2", "kind": "video", "durationMs": 120_000})
+        doc["assets"][1]["derivedFrom"] = {"assetId": "asset_2", "offsetMs": 0}
+        assert "CUTOUT_CONTINUITY" in _codes(doc)
+
+    def test_unknown_parent_asset(self, template: dict[str, Any]) -> None:
+        doc = _fill(template)
+        doc["assets"][1]["derivedFrom"] = {"assetId": "nope"}
+        assert "UNKNOWN_ASSET" in _codes(doc)

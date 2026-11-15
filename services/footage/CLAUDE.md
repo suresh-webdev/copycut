@@ -22,6 +22,11 @@ Slots come from the template: `slot.signature` (`shotType`, `subject`, `motion`,
   feature slots run 267-1533 ms.
 - Almost every slot is a locked-off shot (`motion.type = "static"`); penalise shaky windows.
 
+- 5 cut-out layers (`cutout`) need a matted alpha version of the footage (subject
+  segmentation). Linked ones (`cutout.continues`) must use the same footage and moment as their
+  slot, extended before or after it — so the matcher has to leave room around that slot's
+  interval. The segmentation step and model are not chosen yet.
+
 ## Rules
 
 - Output per slot is exactly `{assetId, inMs, outMs}` whose length equals the slot length.

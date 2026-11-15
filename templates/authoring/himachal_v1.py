@@ -18,9 +18,11 @@ Measurement method (frame numbers are 0-based reference frames):
   single regular grid: the phase shifts at the title and at the features section). Visual events
   lead the detected beats by roughly 1-4 frames, so `startBeat` snaps with an asymmetric window.
 
+Cut-outs: four moments layer a matted subject over another clip. Each is a `cutout` layer
+(person over the strips, foreground held over two skies, hikers and flowers arriving before
+their own shot). Their frame ranges are measured; the mattes come from a segmentation step.
+
 Known limits (also declared in the template's `warnings`):
-- Four moments use subject cut-outs (rotoscoped person/object layered over another clip).
-  The schema has no subject-mask layer, so they are flagged UNSUPPORTED_EFFECT, not approximated.
 - The font is matched by eye only (looks like Gill Sans); FONT_APPROXIMATED.
 - shotType/subject/colorMood are human labels; the first 11 montage clips are visible only as a
   sliver under 60 px tall, so their labels are low confidence.
@@ -75,9 +77,10 @@ OPEN_END = (404, 370)  # fully open
 FEATURE_CUTS = [405, 431, 462, 490, 504, 535, 550, 564, 580, 600, 608, 654]
 
 STATIC = {"type": "static", "speed": "slow"}
+Tags = tuple[str, str, str, dict[str, str], str]  # shotType, subject, colorMood, motion, notes
 
 # (shotType, subject, colorMood, motion, notes) — human labels + measured motion.
-INTRO_TAGS: list[tuple[str, str, str, dict[str, str], str]] = [
+INTRO_TAGS: list[Tags] = [
     ("wide", "person", "cool", STATIC, "Hero: person standing in front of a snow peak."),
     ("wide", "scenery", "warm", STATIC, "Strip 1: sunlit snow peak."),
     ("wide", "animal", "neutral", STATIC, "Strip 2: horse grazing below a hilltop shrine."),
@@ -88,7 +91,7 @@ INTRO_TAGS: list[tuple[str, str, str, dict[str, str], str]] = [
 ]
 
 SLIVER = "Visible only as a thin sliver; label is low confidence."
-MONTAGE_TAGS: list[tuple[str, str, str, dict[str, str], str]] = [
+MONTAGE_TAGS: list[Tags] = [
     ("wide", "scenery", "dark", STATIC, SLIVER),
     ("wide", "scenery", "warm", STATIC, SLIVER),
     ("wide", "scenery", "muted", STATIC, SLIVER),
@@ -152,7 +155,7 @@ MONTAGE_TAGS: list[tuple[str, str, str, dict[str, str], str]] = [
     ("wide", "other", "bright", {"type": "handheld", "speed": "slow"}, "Monastery gate."),
 ]  # fmt: skip
 
-FEATURE_TAGS: list[tuple[str, str, str, dict[str, str], str]] = [
+FEATURE_TAGS: list[Tags] = [
     ("extreme_wide", "scenery", "bright", STATIC, "Boulders on a meadow under a big cloudy sky."),
     ("wide", "scenery", "warm", STATIC, "Stormy orange sunset sky."),
     ("wide", "scenery", "dark", STATIC, "Dark ridge with a red horizon at dusk."),
@@ -180,39 +183,40 @@ DETECTED_BEATS = [
 # A layer gets startBeat when a beat falls in [start - 60 ms, start + 150 ms] (cuts lead beats).
 BEAT_SNAP_BEFORE_MS, BEAT_SNAP_AFTER_MS = 60, 150
 
+# --- Cut-outs: a matted subject drawn above other layers ------------------------------------
+# (layer id, start, end, zIndex, subject, layer whose footage it continues or None, tags)
+HERO_FLASH = 37  # the hero cut-out turns into a white silhouette here and fades out by 46
+CUTOUTS: list[tuple[str, int, int, int, str, str | None, Tags]] = [
+    ("hero_cut", 5, HERO_FLASH, 2, "person", "hero",
+     ("wide", "person", "cool", STATIC,
+      "The hero's person stays in front of the strips as they pop in.")),
+    ("hero_flash", HERO_FLASH, 46, 2, "person", "hero",
+     ("wide", "person", "bright", STATIC,
+      "Same person as a white silhouette, fading out.")),
+    ("fg_cut", 417, 449, 1, "foreground", None,
+     ("extreme_wide", "people", "neutral", STATIC,
+      "Meadow, boulders and two standing people, held as a foreground over two skies.")),
+    ("feat_04_pre", 475, 490, 1, "people", "feat_04",
+     ("medium", "people", "neutral", {"type": "pan", "dir": "right", "speed": "medium"},
+      "The hikers and their grass foreground arrive 15 frames before their own shot.")),
+    ("feat_10_pre", 593, 600, 1, "object", None,
+     ("close", "object", "saturated", STATIC,
+      "The flower bunch floats in the centre for 7 frames before the hand shot.")),
+]  # fmt: skip
+
 WARNINGS: list[dict[str, str]] = [
     {
-        "code": "UNSUPPORTED_EFFECT",
-        "layerId": "hero",
-        "message": "Subject cut-out: the person from the hero shot stays in front of the strips "
-        "(frames 5-36), flashes to a white silhouette at frame 37 and fades out by frame 43. "
-        "Not represented; the hero is simply covered by the strips.",
-    },
-    {
-        "code": "UNSUPPORTED_EFFECT",
-        "layerId": "feat_01",
-        "message": "Subject cut-out: two people pop onto the boulders at frame 417, and the "
-        "meadow foreground with them stays over the next slot's sky until frame 448. "
-        "Not represented; rendered as a hard cut at frame 431.",
-    },
-    {
-        "code": "UNSUPPORTED_EFFECT",
-        "layerId": "feat_04",
-        "message": "Subject pre-roll: the two hikers and their grass foreground appear over the "
-        "previous slot from frame 475, 15 frames before their own background cuts in at frame "
-        "490. Not represented; rendered as a hard cut.",
-    },
-    {
-        "code": "UNSUPPORTED_EFFECT",
-        "layerId": "feat_10",
-        "message": "Object pre-roll: the flower bunch appears over the previous slot from frame "
-        "594, 6 frames before its own shot cuts in at frame 600. Not represented; hard cut.",
+        "code": "LOW_CONFIDENCE",
+        "layerId": "feat_10_pre",
+        "message": "The flower bunch grows and turns while it floats (frames 593-599). Its "
+        "path and scale are not measured; the cut-out is placed as it sits in its footage.",
     },
     {
         "code": "FONT_APPROXIMATED",
         "layerId": "title_main",
-        "message": "Reference font looks like Gill Sans (matched by eye, not measured). Cabin is "
-        "the closest open family in the same style; size and tracking are measured from pixels.",
+        "message": "Font identified by eye as Gill Sans and tuned against a Gill Sans render "
+        "(size, weight, tracking). It is a licensed font: where it is not installed, substitute "
+        "an open family in the same style (e.g. Cabin) and re-check size and tracking.",
     },
     {
         "code": "LOW_CONFIDENCE",
@@ -262,11 +266,12 @@ def region(
     start: int,
     end: int,
     box: dict[str, float],
-    tags: tuple[str, str, str, dict[str, str], str],
+    tags: Tags,
     beats: list[int],
     z: int = 0,
     mask: list[dict[str, Any]] | None = None,
     snap_beat: bool = True,
+    cutout: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     shot_type, subject, mood, motion, notes = tags
     slot_id = f"shot_{slot_no:02d}"
@@ -299,6 +304,8 @@ def region(
         layer["startBeat"] = beat
     if mask is not None:
         layer["mask"] = {"keyframes": mask}
+    if cutout is not None:
+        layer["cutout"] = cutout
     return layer
 
 
@@ -339,7 +346,7 @@ def text_layer(
         "editable": True,
         "position": {"x": rel_x(centre_px[0]), "y": rel_y(centre_px[1])},
         "style": {
-            "fontFamily": "Cabin",
+            "fontFamily": "Gill Sans",
             "weight": weight,
             "sizeRel": size_rel,
             "color": "#FFFFFF",
@@ -389,13 +396,34 @@ def build() -> dict[str, Any]:
         layers.append(region(f"feat_{i + 1:02d}", slot_no, start, end, band, tags, beats))
         slot_no += 1
 
-    # Text. Positions are ink-box centres; sizes come from cap heights (46 px and 13 px).
+    slot_of = {la["id"]: la["slot"]["slotId"] for la in layers}
+    for layer_id, start, end, z, subject, continues, tags in CUTOUTS:
+        cut = {"subject": subject}
+        if continues is not None:
+            cut["continues"] = slot_of[continues]
+        layer = region(
+            layer_id, slot_no, start, end, band, tags, beats, z=z, snap_beat=False, cutout=cut
+        )
+        if layer_id == "hero_flash":
+            layer["effects"] = [{"type": "silhouette_white"}]
+            fade = [
+                {"tMs": 0, **band, "opacity": 1, "ease": "linear"},
+                {"tMs": ms(end) - ms(start), **band, "opacity": 0, "ease": "linear"},
+            ]
+            layer["geometry"]["keyframes"] = fade
+        layers.append(layer)
+        slot_no += 1
+
+    # Text. Positions are ink-box centres. Size, weight and tracking were tuned until a Gill Sans
+    # render matched the reference ink boxes (cap heights 46 px and 13 px at 1280 tall).
     scramble_ms = ms(SCRAMBLE_END) - ms(TEXT_START)
     layers += [
-        text_layer("title_main", "HIMACHAL", (351, 667), 0.052, 500, 0.32, "scramble", scramble_ms),
-        text_layer("tag_left", "MOVING", (145, 618.5), 0.015, 600, 0.03, "none", 0),
-        text_layer("tag_centre", "POSTCARDS", (360.5, 618.5), 0.015, 600, 0.03, "none", 0),
-        text_layer("tag_right", "FROM", (567.5, 618.5), 0.015, 600, 0.03, "none", 0),
+        text_layer(
+            "title_main", "HIMACHAL", (348.5, 667), 0.05, 400, 0.386, "scramble", scramble_ms
+        ),
+        text_layer("tag_left", "MOVING", (145, 620.5), 0.014, 400, 0.03, "none", 0),
+        text_layer("tag_centre", "POSTCARDS", (360, 620.5), 0.014, 400, 0.02, "none", 0),
+        text_layer("tag_right", "FROM", (567.5, 620.5), 0.014, 400, 0.03, "none", 0),
     ]
 
     return {

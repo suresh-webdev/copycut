@@ -5037,6 +5037,264 @@
       "startBeat": 40
     },
     {
+      "id": "hero_cut",
+      "type": "video_region",
+      "startMs": 167,
+      "endMs": 1233,
+      "zIndex": 2,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_77",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_77_start",
+            "emb:ref/shot_77_mid",
+            "emb:ref/shot_77_end"
+          ],
+          "shotType": "wide",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 1066,
+          "colorMood": "cool",
+          "pose": null,
+          "notes": "The hero's person stays in front of the strips as they pop in."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "cutout": {
+        "subject": "person",
+        "continues": "shot_01"
+      }
+    },
+    {
+      "id": "hero_flash",
+      "type": "video_region",
+      "startMs": 1233,
+      "endMs": 1533,
+      "zIndex": 2,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "opacity": 1,
+            "ease": "linear"
+          },
+          {
+            "tMs": 300,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "opacity": 0,
+            "ease": "linear"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_78",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_78_start",
+            "emb:ref/shot_78_mid",
+            "emb:ref/shot_78_end"
+          ],
+          "shotType": "wide",
+          "subject": "person",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 300,
+          "colorMood": "bright",
+          "pose": null,
+          "notes": "Same person as a white silhouette, fading out."
+        },
+        "source": null
+      },
+      "effects": [
+        {
+          "type": "silhouette_white"
+        }
+      ],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "cutout": {
+        "subject": "person",
+        "continues": "shot_01"
+      }
+    },
+    {
+      "id": "fg_cut",
+      "type": "video_region",
+      "startMs": 13900,
+      "endMs": 14967,
+      "zIndex": 1,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_79",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_79_start",
+            "emb:ref/shot_79_mid",
+            "emb:ref/shot_79_end"
+          ],
+          "shotType": "extreme_wide",
+          "subject": "people",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 1067,
+          "colorMood": "neutral",
+          "pose": null,
+          "notes": "Meadow, boulders and two standing people, held as a foreground over two skies."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "cutout": {
+        "subject": "foreground"
+      }
+    },
+    {
+      "id": "feat_04_pre",
+      "type": "video_region",
+      "startMs": 15833,
+      "endMs": 16333,
+      "zIndex": 1,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_80",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_80_start",
+            "emb:ref/shot_80_mid",
+            "emb:ref/shot_80_end"
+          ],
+          "shotType": "medium",
+          "subject": "people",
+          "motion": {
+            "type": "pan",
+            "dir": "right",
+            "speed": "medium"
+          },
+          "minContinuousMs": 500,
+          "colorMood": "neutral",
+          "pose": null,
+          "notes": "The hikers and their grass foreground arrive 15 frames before their own shot."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "cutout": {
+        "subject": "people",
+        "continues": "shot_69"
+      }
+    },
+    {
+      "id": "feat_10_pre",
+      "type": "video_region",
+      "startMs": 19767,
+      "endMs": 20000,
+      "zIndex": 1,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.2891,
+            "w": 1.0,
+            "h": 0.4219,
+            "ease": "hold"
+          }
+        ],
+        "fit": "cover"
+      },
+      "slot": {
+        "slotId": "shot_81",
+        "signature": {
+          "refFrames": [
+            "emb:ref/shot_81_start",
+            "emb:ref/shot_81_mid",
+            "emb:ref/shot_81_end"
+          ],
+          "shotType": "close",
+          "subject": "object",
+          "motion": {
+            "type": "static",
+            "speed": "slow"
+          },
+          "minContinuousMs": 233,
+          "colorMood": "saturated",
+          "pose": null,
+          "notes": "The flower bunch floats in the centre for 7 frames before the hand shot."
+        },
+        "source": null
+      },
+      "effects": [],
+      "transitionIn": {
+        "type": "cut"
+      },
+      "cutout": {
+        "subject": "object"
+      }
+    },
+    {
       "id": "title_main",
       "type": "text",
       "startMs": 3967,
@@ -5045,15 +5303,15 @@
       "text": "HIMACHAL",
       "editable": true,
       "position": {
-        "x": 0.4875,
+        "x": 0.484,
         "y": 0.5211
       },
       "style": {
-        "fontFamily": "Cabin",
-        "weight": 500,
-        "sizeRel": 0.052,
+        "fontFamily": "Gill Sans",
+        "weight": 400,
+        "sizeRel": 0.05,
         "color": "#FFFFFF",
-        "letterSpacing": 0.32,
+        "letterSpacing": 0.386,
         "align": "center"
       },
       "animation": {
@@ -5072,12 +5330,12 @@
       "editable": true,
       "position": {
         "x": 0.2014,
-        "y": 0.4832
+        "y": 0.4848
       },
       "style": {
-        "fontFamily": "Cabin",
-        "weight": 600,
-        "sizeRel": 0.015,
+        "fontFamily": "Gill Sans",
+        "weight": 400,
+        "sizeRel": 0.014,
         "color": "#FFFFFF",
         "letterSpacing": 0.03,
         "align": "center"
@@ -5097,15 +5355,15 @@
       "text": "POSTCARDS",
       "editable": true,
       "position": {
-        "x": 0.5007,
-        "y": 0.4832
+        "x": 0.5,
+        "y": 0.4848
       },
       "style": {
-        "fontFamily": "Cabin",
-        "weight": 600,
-        "sizeRel": 0.015,
+        "fontFamily": "Gill Sans",
+        "weight": 400,
+        "sizeRel": 0.014,
         "color": "#FFFFFF",
-        "letterSpacing": 0.03,
+        "letterSpacing": 0.02,
         "align": "center"
       },
       "animation": {
@@ -5124,12 +5382,12 @@
       "editable": true,
       "position": {
         "x": 0.7882,
-        "y": 0.4832
+        "y": 0.4848
       },
       "style": {
-        "fontFamily": "Cabin",
-        "weight": 600,
-        "sizeRel": 0.015,
+        "fontFamily": "Gill Sans",
+        "weight": 400,
+        "sizeRel": 0.014,
         "color": "#FFFFFF",
         "letterSpacing": 0.03,
         "align": "center"
@@ -5153,29 +5411,14 @@
   },
   "warnings": [
     {
-      "code": "UNSUPPORTED_EFFECT",
-      "layerId": "hero",
-      "message": "Subject cut-out: the person from the hero shot stays in front of the strips (frames 5-36), flashes to a white silhouette at frame 37 and fades out by frame 43. Not represented; the hero is simply covered by the strips."
-    },
-    {
-      "code": "UNSUPPORTED_EFFECT",
-      "layerId": "feat_01",
-      "message": "Subject cut-out: two people pop onto the boulders at frame 417, and the meadow foreground with them stays over the next slot's sky until frame 448. Not represented; rendered as a hard cut at frame 431."
-    },
-    {
-      "code": "UNSUPPORTED_EFFECT",
-      "layerId": "feat_04",
-      "message": "Subject pre-roll: the two hikers and their grass foreground appear over the previous slot from frame 475, 15 frames before their own background cuts in at frame 490. Not represented; rendered as a hard cut."
-    },
-    {
-      "code": "UNSUPPORTED_EFFECT",
-      "layerId": "feat_10",
-      "message": "Object pre-roll: the flower bunch appears over the previous slot from frame 594, 6 frames before its own shot cuts in at frame 600. Not represented; hard cut."
+      "code": "LOW_CONFIDENCE",
+      "layerId": "feat_10_pre",
+      "message": "The flower bunch grows and turns while it floats (frames 593-599). Its path and scale are not measured; the cut-out is placed as it sits in its footage."
     },
     {
       "code": "FONT_APPROXIMATED",
       "layerId": "title_main",
-      "message": "Reference font looks like Gill Sans (matched by eye, not measured). Cabin is the closest open family in the same style; size and tracking are measured from pixels."
+      "message": "Font identified by eye as Gill Sans and tuned against a Gill Sans render (size, weight, tracking). It is a licensed font: where it is not installed, substitute an open family in the same style (e.g. Cabin) and re-check size and tracking."
     },
     {
       "code": "LOW_CONFIDENCE",
