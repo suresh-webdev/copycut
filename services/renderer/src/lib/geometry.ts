@@ -1,0 +1,67 @@
+import type { Ease, Keyframe } from "../../../../packages/schema/ts/project";
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  opacity: number;
+}
+
+// The ease on keyframe k governs the segment from k to k+1. "hold" keeps k's values until k+1.
+function applyEase(ease: Ease | undefined, t: number): number {
+  switch (ease ?? "linear") {
+    case "linear":
+      return t;
+    case "easeIn":
+      return t * t * t;
+    case "easeOut":
+      return 1 - (1 - t) ** 3;
+    case "easeInOut":
+      return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+    case "hold":
+      return 0;
+  }
+}
+
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+function toBox(k: Keyframe): Box {
+  return { x: k.x, y: k.y, w: k.w, h: k.h, opacity: k.opacity ?? 1 };
+}
+
+/** Box at `tMs` (relative to layer start). Pure; clamps before first / after last keyframe. */
+export function boxAt(keyframes: Keyframe[], tMs: number): Box {
+  const first = keyframes[0];
+  if (!first) throw new Error("geometry needs at least one keyframe");
+  if (tMs <= first.tMs) return toBox(first);
+  for (let i = 0; i < keyframes.length - 1; i++) {
+    const a = keyframes[i]!;
+    const b = keyframes[i + 1]!;
+    if (tMs < b.tMs) {
+      const p = applyEase(a.ease, (tMs - a.tMs) / (b.tMs - a.tMs));
+      return {
+        x: lerp(a.x, b.x, p),
+        y: lerp(a.y, b.y, p),
+        w: lerp(a.w, b.w, p),
+        h: lerp(a.h, b.h, p),
+        opacity: lerp(a.opacity ?? 1, b.opacity ?? 1, p),
+      };
+    }
+  }
+  return toBox(keyframes[keyframes.length - 1]!);
+}
+
+/**
+ * CSS `clip-path` that shows only the part of `box` inside `mask` (both in output-relative
+ * units). Percentages are relative to the box, so the result is resolution independent.
+ * A mask that misses the box entirely clips everything.
+ */
+export function clipInset(box: Box, mask: Box): string {
+  const pct = (v: number): string => `${(Math.min(1, Math.max(0, v)) * 100).toFixed(4)}%`;
+  const top = (mask.y - box.y) / box.h;
+  const left = (mask.x - box.x) / box.w;
+  const bottom = (box.y + box.h - (mask.y + mask.h)) / box.h;
+  const right = (box.x + box.w - (mask.x + mask.w)) / box.w;
+  return `inset(${pct(top)} ${pct(right)} ${pct(bottom)} ${pct(left)})`;
+}
