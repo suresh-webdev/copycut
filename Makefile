@@ -10,7 +10,7 @@ BUILD := build
 PY_SRC := packages/schema/python/src packages/media/src services/api/src services/analyzer/src \
           services/footage/src services/exporter/src services/assistant/src eval/aurashot_eval
 
-.PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks eval render still recreate export api clean
+.PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks analyze eval render still recreate match export api editor clean
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -53,8 +53,14 @@ guardrails: ## Lean/security/privacy rules from guardrails.toml (+ the checker's
 hooks: ## Install git hooks: commit message rules, guardrails + ruff
 	git config core.hooksPath .githooks
 
-eval: ## Run eval benchmarks (none wired yet — metrics live in eval/aurashot_eval)
-	@echo "No benchmarks wired yet. See eval/README.md and eval/THRESHOLDS.md."; exit 1
+analyze: ## Turn a Reel into a template automatically: make analyze REEL=file → build/analyze/template.json
+	@test -n "$(REEL)" || (echo "usage: make analyze REEL=<video file>"; exit 1)
+	$(BIN)/python -m aurashot_analyzer.run --reel "$(REEL)"
+
+eval: ## Analyzer benchmark: analyse the Himachal reference and score it against the hand-made key
+	$(BIN)/python -m aurashot_analyzer.run --reel templates/videos/template.mp4 --id himachal_auto
+	$(BIN)/python -m aurashot_eval.template_compare --key templates/himachal_v1.json \
+		--auto $(BUILD)/analyze/template.json
 
 $(BUILD)/props-$(FIXTURE).json: templates/$(FIXTURE)_v1.json
 	@mkdir -p $(BUILD)
@@ -77,6 +83,15 @@ export: ## Build the editor export package (Phase 2 — not implemented)
 
 api: ## Run the API locally with dev auth (Bearer dev:<user_id>)
 	AURASHOT_API_ENV=dev AURASHOT_API_DEV_AUTH=true $(BIN)/uvicorn aurashot_api.main:app --reload --port 8000
+
+match: ## Fill the template from your own videos: make match FOOTAGE=dir [MUSIC=file] → build/match/
+	@test -n "$(FOOTAGE)" || (echo "usage: make match FOOTAGE=<folder of videos> [MUSIC=<audio file>]"; exit 1)
+	$(BIN)/python -m aurashot_footage.match --template templates/$(FIXTURE)_v1.json \
+		--footage "$(FOOTAGE)" $(if $(MUSIC),--music "$(MUSIC)") --render
+
+editor: ## Local guided editor with live preview at http://127.0.0.1:8000/dev/editor (run `make recreate` first)
+	AURASHOT_API_ENV=dev AURASHOT_API_DEV_AUTH=true AURASHOT_API_DEV_MEDIA_DIR=$(BUILD)/recreate/public \
+		$(BIN)/uvicorn aurashot_api.main:app --port 8000
 
 clean:
 	rm -rf $(BUILD) .pytest_cache .mypy_cache .ruff_cache
