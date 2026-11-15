@@ -51,7 +51,7 @@ docs/               Architecture notes, ADRs, flowcharts.
 - Async jobs via a queue (Cloud Tasks or Redis + RQ). API never does heavy work inline.
 - Media processing workers run in **sandboxed containers with no outbound internet** (untrusted media files are parsed by FFmpeg — see §10).
 - Storage: object storage (GCS) with short-lived signed URLs; Postgres for metadata.
-- LLM/VLM: hosted API (Gemini) behind `services/assistant` only; swap to self-hosted (Qwen-VL / SigLIP) later if cost/privacy demands.
+- Models: **free, open-source models only — no paid or hosted model APIs.** Self-hosted, quantised where possible (e.g. SigLIP 2 / MobileCLIP for similarity, SAM 2 for cut-outs, PaddleOCR or Tesseract for text, MediaPipe for pose/detection, a Qwen-class model for the assistant). Small models run on device, heavy ones in the sandboxed workers. The LLM/VLM lives behind `services/assistant` only. Check the licence of each model's WEIGHTS for commercial use before integrating; every model is a dependency approved in `guardrails.toml`.
 
 ## 4. The project schema (packages/schema)
 
@@ -208,7 +208,7 @@ Targets are set per eval after the first baseline run; record them in `eval/THRE
 **Data minimization**
 - Analyze on-device whenever possible; upload low-res proxies only when server analysis is needed; upload originals only for the selected intervals.
 - Strip EXIF/GPS and device metadata before any upload.
-- Send the minimum frames to third-party AI; never send whole user videos to an LLM/VLM.
+- User media is never sent to a third-party AI service: models are self-hosted. Even so, give an LLM/VLM the minimum frames; never whole user videos.
 
 **Storage and retention**
 - Encryption in transit (TLS 1.2+) and at rest; private buckets only; per-user path isolation; signed URLs ≤ 15 min.
@@ -232,7 +232,7 @@ Targets are set per eval after the first baseline run; record them in `eval/THRE
 - Dependency + container scanning and SAST in CI; rate limiting on the API.
 
 **Third parties and compliance**
-- Use AI providers only under terms that exclude training on our data and allow minimal retention; verify current terms before integrating.
+- No paid or hosted AI providers. Open-source models only, each with a licence that allows commercial use (verify code AND weights before integrating).
 - Comply with India's Digital Personal Data Protection Act 2023 and its Rules (consent notice, purpose limitation, grievance contact, parental consent for minors) — verify current obligations before launch. Fill the Play Store Data safety form accurately.
 
 ## 11. Things NOT to do

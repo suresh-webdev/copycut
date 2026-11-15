@@ -16,10 +16,12 @@ request.
 
 ## Rules
 
-- Hosted AI SDKs may be imported here and nowhere else in the repo.
+- Free, open-source, self-hosted models only: no paid or hosted model APIs. LLM/VLM client
+  libraries may be imported here and nowhere else in the repo.
 - Send the minimum: never whole user videos, at most the configured number of frames.
-- Model and provider names live in `config.toml`. Before changing them, verify the provider's
-  terms exclude training on our data and allow minimal retention.
-- API keys come from Secret Manager; never from the repo or the config file.
+- The model name lives in `config.toml`. Before changing it, check that the licence of the
+  model's weights allows commercial use.
+- No API keys are needed for self-hosted models; any credential still comes from Secret
+  Manager, never the repo or the config file.
 - Every call has a timeout and retries. Nothing from prompts or responses goes into logs.
 - Eval: commands must produce valid operations on the eval set before this is called working.

@@ -1,10 +1,10 @@
 # Assistant LLM config (CLAUDE.md §3, §9, §10).
-# Before changing provider/model: verify the provider's terms exclude training on our data and
-# allow minimal retention. API keys come from Secret Manager, never this file.
+# Free, open-source, self-hosted models only: no paid or hosted model APIs (root CLAUDE.md §3).
+# Before changing the model: check that the licence of its WEIGHTS allows commercial use.
 
 [llm]
-provider = "gemini"
-model = "gemini-2.5-flash"      # placeholder; pick per eval results
+provider = "self-hosted"        # free open-source models only; no paid or hosted APIs
+model = "qwen2.5-vl-7b-instruct-q4"   # placeholder; pick per eval results, check weight licence
 timeout_s = 30
 max_retries = 2
 # Hard cap on user frames sent per request (never whole videos). Loader rejects > 8.
