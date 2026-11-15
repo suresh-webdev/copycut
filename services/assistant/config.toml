@@ -1,0 +1,11 @@
+# Assistant LLM config (CLAUDE.md §3, §9, §10).
+# Before changing provider/model: verify the provider's terms exclude training on our data and
+# allow minimal retention. API keys come from Secret Manager, never this file.
+
+[llm]
+provider = "gemini"
+model = "gemini-2.5-flash"      # placeholder; pick per eval results
+timeout_s = 30
+max_retries = 2
+# Hard cap on user frames sent per request (never whole videos). Loader rejects > 8.
+max_frames_per_request = 4
