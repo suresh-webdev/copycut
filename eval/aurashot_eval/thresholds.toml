@@ -1,0 +1,9 @@
+# Machine-readable eval thresholds (the human record with baselines is eval/THRESHOLDS.md).
+# `make eval` fails when a metric is worse than its threshold. Change a value only with a
+# reason recorded in THRESHOLDS.md.
+
+[analyzer]                      # automatic template vs hand-made key (himachal)
+cut_recall_min = 0.97           # baseline 1.0 (76 of 76 cuts within ±1 frame)
+false_cut_rate_max = 0.02       # baseline 0.0
+text_exact_min = 1.0            # baseline 1.0 (4 of 4 texts read exactly)
+text_position_error_max = 0.01  # baseline 0.002 of the frame height
