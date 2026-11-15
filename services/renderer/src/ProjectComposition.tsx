@@ -1,9 +1,10 @@
 import type React from "react";
 import { useMemo } from "react";
-import { AbsoluteFill, Sequence, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Sequence, useVideoConfig } from "remotion";
 import type { Asset, Project } from "../../../packages/schema/ts/project";
 import { TextLayer } from "./layers/TextLayer";
 import { VideoRegion } from "./layers/VideoRegion";
+import { mediaSrc } from "./lib/media";
 import { msToFrame } from "./lib/time";
 
 export interface ProjectProps {
@@ -20,8 +21,12 @@ export const ProjectComposition: React.FC<ProjectProps> = ({ project }) => {
     [project.layers],
   );
 
+  const musicId = project.music?.assetId;
+  const music = musicId ? assets.get(musicId) : undefined;
+
   return (
     <AbsoluteFill style={{ backgroundColor: project.background.color ?? "#000000" }}>
+      {music?.uri ? <Audio src={mediaSrc(music.uri)} /> : null}
       {layers.map(({ l }) => {
         const from = msToFrame(l.startMs, fps);
         const dur = Math.max(1, msToFrame(l.endMs, fps) - from);

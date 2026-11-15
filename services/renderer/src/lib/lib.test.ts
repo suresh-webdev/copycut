@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Keyframe, Project } from "../../../../packages/schema/ts/project";
 import himachal from "../../../../templates/himachal_v1.json";
-import { boxAt, clipInset } from "./geometry";
+import { boxAt, clipInset, placeCropped } from "./geometry";
 import { scrambleText } from "./scramble";
 import { findUnsupported, undeclaredUnsupported } from "./support";
 import { msToFrame } from "./time";
@@ -88,5 +88,29 @@ describe("himachal template timing", () => {
         expect(Math.abs(ms - (msToFrame(ms, p.meta.fps) * 1000) / p.meta.fps)).toBeLessThan(0.51);
       }
     }
+  });
+});
+
+describe("placeCropped (slot.source.crop)", () => {
+  it("full-frame crop behaves like plain cover", () => {
+    // 1920x1080 source into a 540x540 box: height governs, 960 px wide, centred
+    const p = placeCropped(540, 540, 1920, 1080, { x: 0, y: 0, w: 1, h: 1 }, "cover");
+    expect(p.height).toBeCloseTo(540);
+    expect(p.width).toBeCloseTo(960);
+    expect(p.left).toBeCloseTo(-210);
+    expect(p.top).toBeCloseTo(0);
+  });
+  it("crop with the same aspect as the box maps exactly onto it", () => {
+    // band rows 370-910 of a 720x1280 frame into a 720x540 box → source shown 1:1, shifted up
+    const p = placeCropped(720, 540, 720, 1280, { x: 0, y: 370 / 1280, w: 1, h: 540 / 1280 }, "cover");
+    expect(p.width).toBeCloseTo(720);
+    expect(p.height).toBeCloseTo(1280);
+    expect(p.left).toBeCloseTo(0);
+    expect(p.top).toBeCloseTo(-370);
+  });
+  it("contain shows the whole crop and clips the rest of the source", () => {
+    const p = placeCropped(400, 400, 1000, 1000, { x: 0.25, y: 0, w: 0.5, h: 1 }, "contain");
+    expect(p.height).toBeCloseTo(400);
+    expect(p.clipPath).toBe("inset(0.0000% 25.0000% 0.0000% 25.0000%)");
   });
 });

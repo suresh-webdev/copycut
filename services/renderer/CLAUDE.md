@@ -12,6 +12,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/layers/VideoRegion.tsx` | Video slot: geometry box, optional mask clip, fades, empty-slot placeholder. |
 | `src/layers/TextLayer.tsx` | Text layer and its in/out animations. |
 | `src/lib/geometry.ts` | `boxAt` (keyframe interpolation + easing), `clipInset` (mask → CSS clip-path). |
+| `src/lib/media.ts` | `mediaSrc`: asset uri → loadable source (URL or public-dir file). |
 | `src/lib/scramble.ts` | Deterministic "scramble" text decode (hash based, no `Math.random`). |
 | `src/lib/time.ts` | `msToFrame`, round half up. MUST match `services/exporter/timecode.py`. |
 | `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. |
@@ -25,18 +26,25 @@ Types come from `packages/schema/ts/project.ts` (generated — never edit; run `
 npm run typecheck        npm test
 make still FRAME=300     # one frame of the Himachal template → build/
 make render              # full MP4 → build/himachal.mp4
+make recreate            # template → reference video again, scored (see templates/CLAUDE.md)
 npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = {"project": {...}}
 ```
 
 ## Behaviour to keep in mind
 
 - A slot with `source: null` (a template) renders a dashed placeholder with its `slotId`.
-- Asset `uri` must be an http(s) URL Remotion can fetch; local files need a local server.
+- Asset `uri`: http(s) URLs pass through; anything else is a path inside the public dir
+  (`--public-dir`, resolved with `staticFile` in `lib/media.ts`) for local renders.
+- `music.assetId` pointing at an asset with a `uri` plays as the soundtrack; slot videos are muted.
 - `geometry` places the footage box with `object-fit`; `mask` only clips it. Do not implement
   a reveal by resizing the box — cover-fit would rescale the footage.
-- `slot.source.crop` is in the schema but NOT implemented here yet.
-- Supported transitions: `cut`, `fade`, `dip_to_black`. No effects are supported yet.
-- Curated fonts are not loaded yet (TODO in `TextLayer.tsx`); text falls back to Noto Sans.
+- `slot.source.crop` fits the cropped sub-rectangle of the source to the box (`placeCropped`);
+  the asset must carry `width` and `height`.
+- Text `position` is the centre of the visible ink: trailing letter-spacing is compensated.
+- Supported transitions: `cut`, `fade`, `dip_to_black`. Supported effects: `silhouette_white`.
+- Assets with `alpha: true` (cut-out elements, e.g. VP9 WebM with alpha) render transparent.
+- Fonts are not bundled yet (TODO in `TextLayer.tsx`): a family renders only if installed on the
+  render machine, otherwise it falls back to Noto Sans / sans-serif.
 - Adding a schema feature: implement it here AND add a test, or list it in `support.ts` so it
   must be declared as `UNSUPPORTED_EFFECT`.
 - Quality bar for final renders is root CLAUDE.md §6 (originals only, tone-map HDR first,

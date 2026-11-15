@@ -65,3 +65,49 @@ export function clipInset(box: Box, mask: Box): string {
   const right = (box.x + box.w - (mask.x + mask.w)) / box.w;
   return `inset(${pct(top)} ${pct(right)} ${pct(bottom)} ${pct(left)})`;
 }
+
+export interface CropRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface MediaPlacement {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** Set for contain-fit, where source outside the crop would otherwise show in the letterbox. */
+  clipPath?: string;
+}
+
+/**
+ * Place a source of `srcW` x `srcH` px inside a box of `boxW` x `boxH` px so that the source
+ * sub-rectangle `crop` (source-relative units) is what gets fitted to the box: cover fills the
+ * box with the crop region, contain shows the whole crop region. Returned px are relative to
+ * the box's top-left; the box itself clips the overflow.
+ */
+export function placeCropped(
+  boxW: number,
+  boxH: number,
+  srcW: number,
+  srcH: number,
+  crop: CropRect,
+  fit: "cover" | "contain",
+): MediaPlacement {
+  const sx = boxW / (crop.w * srcW);
+  const sy = boxH / (crop.h * srcH);
+  const s = fit === "cover" ? Math.max(sx, sy) : Math.min(sx, sy);
+  const placement: MediaPlacement = {
+    width: srcW * s,
+    height: srcH * s,
+    left: boxW / 2 - (crop.x + crop.w / 2) * srcW * s,
+    top: boxH / 2 - (crop.y + crop.h / 2) * srcH * s,
+  };
+  if (fit === "contain") {
+    const pct = (v: number): string => `${(v * 100).toFixed(4)}%`;
+    placement.clipPath = `inset(${pct(crop.y)} ${pct(1 - crop.x - crop.w)} ${pct(1 - crop.y - crop.h)} ${pct(crop.x)})`;
+  }
+  return placement;
+}

@@ -3,7 +3,7 @@ import type { Project } from "../../../../packages/schema/ts/project";
 // What this renderer reproduces at full quality. Anything else must be declared in
 // project.warnings, otherwise rendering is refused (CLAUDE.md §2.5: never silently approximate).
 export const SUPPORTED_TRANSITIONS = new Set(["cut", "fade", "dip_to_black"]);
-export const SUPPORTED_EFFECTS = new Set<string>([]);
+export const SUPPORTED_EFFECTS = new Set<string>(["silhouette_white"]);
 
 export interface Unsupported {
   layerId: string;

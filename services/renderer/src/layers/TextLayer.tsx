@@ -86,6 +86,9 @@ export const TextLayer: React.FC<{ layer: TextLayerT }> = ({ layer }) => {
         fontWeight: s.weight ?? 400,
         fontSize: s.sizeRel * height,
         letterSpacing: `${letterSpacing}em`,
+        // CSS adds the spacing after the last glyph too; pad the left side by the same amount so
+        // `position` is the centre of the visible ink, not of ink + trailing gap.
+        paddingLeft: `${Math.max(0, letterSpacing)}em`,
         textAlign: s.align ?? "center",
         lineHeight: 1,
       }}

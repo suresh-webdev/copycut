@@ -1,7 +1,8 @@
 import type React from "react";
 import { AbsoluteFill, Img, OffthreadVideo, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Asset, VideoRegionLayer } from "../../../../packages/schema/ts/project";
-import { boxAt, clipInset } from "../lib/geometry";
+import { boxAt, clipInset, placeCropped } from "../lib/geometry";
+import { mediaSrc } from "../lib/media";
 import { msToFrame } from "../lib/time";
 
 interface Props {
@@ -59,14 +60,32 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
     );
   }
 
-  const mediaStyle: React.CSSProperties = { width: "100%", height: "100%", objectFit: fit };
+  let mediaStyle: React.CSSProperties = { width: "100%", height: "100%", objectFit: fit };
+  // silhouette_white: every visible pixel becomes white, alpha is kept (cut-out flash).
+  const silhouette = (layer.effects ?? []).some((e) => e.type === "silhouette_white");
+  const filter = silhouette ? "brightness(0) invert(1)" : undefined;
+  if (src.crop) {
+    // Source-space crop: fit the cropped sub-rectangle (not the whole frame) to the box.
+    if (!asset.width || !asset.height) {
+      throw new Error(`asset ${asset.id} needs width and height to apply a source crop`);
+    }
+    const p = placeCropped(box.w * width, box.h * height, asset.width, asset.height, src.crop, fit);
+    mediaStyle = { position: "absolute", maxWidth: "none", objectFit: "fill", ...p };
+  }
+  const uri = mediaSrc(asset.uri);
   return (
-    <div style={style}>
+    <div style={{ ...style, filter }}>
       {asset.kind === "image" ? (
-        <Img src={asset.uri} style={mediaStyle} />
+        <Img src={uri} style={mediaStyle} />
       ) : (
         // One asset, one continuous interval (continuity rule): trim to inMs and play straight through.
-        <OffthreadVideo src={asset.uri} trimBefore={msToFrame(src.inMs, fps)} muted style={mediaStyle} />
+        <OffthreadVideo
+          src={uri}
+          trimBefore={msToFrame(src.inMs, fps)}
+          muted
+          transparent={asset.alpha ?? false}
+          style={mediaStyle}
+        />
       )}
     </div>
   );
