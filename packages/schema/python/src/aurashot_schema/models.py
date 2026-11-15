@@ -76,6 +76,18 @@ class Hdr(StrEnum):
     pq = "pq"
 
 
+class DerivedFrom(BaseModel):
+    """
+    This asset was produced from another asset (e.g. a matted cut-out of it). Time 0 of this asset corresponds to `offsetMs` in the parent, so intervals on both stay comparable.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    assetId: Id
+    offsetMs: Annotated[int | None, Field(ge=0)] = 0
+
+
 class Asset(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -89,6 +101,18 @@ class Asset(BaseModel):
     hdr: Hdr | None = "none"
     uri: Annotated[
         str | None, Field(description="Storage reference (never a local user path in logs).")
+    ] = None
+    alpha: Annotated[
+        bool | None,
+        Field(
+            description="The media carries an alpha channel: a cut-out element produced by matting (subject only, transparent elsewhere)."
+        ),
+    ] = False
+    derivedFrom: Annotated[
+        DerivedFrom | None,
+        Field(
+            description="This asset was produced from another asset (e.g. a matted cut-out of it). Time 0 of this asset corresponds to `offsetMs` in the parent, so intervals on both stay comparable."
+        ),
     ] = None
 
 
@@ -283,6 +307,7 @@ class Type2(StrEnum):
     blur = "blur"
     vignette = "vignette"
     grain = "grain"
+    silhouette_white = "silhouette_white"
 
 
 class Effect(BaseModel):
@@ -315,6 +340,34 @@ class Transition(BaseModel):
     type: Type3
     durationMs: Annotated[int | None, Field(ge=0)] = 0
     dir: Dir1 | None = None
+
+
+class Subject1(StrEnum):
+    """
+    What is kept by the matte.
+    """
+
+    person = "person"
+    people = "people"
+    object = "object"
+    foreground = "foreground"
+
+
+class Cutout(BaseModel):
+    """
+    This layer draws only a matted part of its footage (the subject, with everything else transparent), normally above other layers. Its source must be an asset with `alpha: true`. The continuity rule still holds: one asset, one continuous interval.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    subject: Annotated[Subject1, Field(description="What is kept by the matte.")]
+    continues: Annotated[
+        Id | None,
+        Field(
+            description="slotId of the slot whose footage this cut-out belongs to (the subject appears before that slot cuts in, or stays after it is covered). When both are filled, the cut-out must be derived from that slot's asset at the same source-to-timeline offset, so the subject moves continuously."
+        ),
+    ] = None
 
 
 class Mask(BaseModel):
@@ -471,6 +524,7 @@ class VideoRegionLayer(BaseModel):
     transitionIn: Transition | None = None
     transitionOut: Transition | None = None
     mask: Mask | None = None
+    cutout: Cutout | None = None
 
 
 class Layer(RootModel[VideoRegionLayer | TextLayer]):

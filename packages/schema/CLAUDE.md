@@ -36,6 +36,11 @@ existing field needs a version bump plus a migration for stored projects.
 - **geometry vs mask**: `geometry` places the footage box (cover/contain fit). `mask` is an
   optional animated clip window in OUTPUT-relative units. Use `mask` when a region opens or
   closes without the footage moving; resizing `geometry` would rescale cover-fit footage.
+- **Cut-out layers**: a `video_region` with `cutout` draws only a matted subject. Its source
+  must be an asset with `alpha: true`. `cutout.continues` names the slot whose footage it
+  belongs to; when both are filled, `validate.py` requires the same original footage
+  (`asset.derivedFrom`) at the same source-to-timeline offset (`CUTOUT_CONTINUITY`), so a
+  cut-out can never be stitched from another clip.
 - **Relative units** are fractions of output width/height, so output resolution can change.
 - **Text `position`** is the centre of the text box. `sizeRel` is font size / output height.
 - **Continuity rule** (hard invariant, §2.3): `slot.source` is one object `{assetId, inMs, outMs}`.

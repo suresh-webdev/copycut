@@ -82,6 +82,17 @@ export interface Asset {
    * Storage reference (never a local user path in logs).
    */
   uri?: string;
+  /**
+   * The media carries an alpha channel: a cut-out element produced by matting (subject only, transparent elsewhere).
+   */
+  alpha?: boolean;
+  /**
+   * This asset was produced from another asset (e.g. a matted cut-out of it). Time 0 of this asset corresponds to `offsetMs` in the parent, so intervals on both stay comparable.
+   */
+  derivedFrom?: {
+    assetId: Id;
+    offsetMs?: number;
+  };
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema
@@ -122,6 +133,7 @@ export interface VideoRegionLayer {
   transitionIn?: Transition;
   transitionOut?: Transition;
   mask?: Mask;
+  cutout?: Cutout;
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema
@@ -222,7 +234,7 @@ export interface SlotSource {
  * via the `definition` "Effect".
  */
 export interface Effect {
-  type: "color_grade" | "zoom_in" | "zoom_out" | "blur" | "vignette" | "grain";
+  type: "color_grade" | "zoom_in" | "zoom_out" | "blur" | "vignette" | "grain" | "silhouette_white";
   params?: {
     [k: string]: unknown;
   };
@@ -249,6 +261,22 @@ export interface Mask {
    * @minItems 1
    */
   keyframes: [Keyframe, ...Keyframe[]];
+}
+/**
+ * This layer draws only a matted part of its footage (the subject, with everything else transparent), normally above other layers. Its source must be an asset with `alpha: true`. The continuity rule still holds: one asset, one continuous interval.
+ *
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "Cutout".
+ */
+export interface Cutout {
+  /**
+   * What is kept by the matte.
+   */
+  subject: "person" | "people" | "object" | "foreground";
+  /**
+   * slotId of the slot whose footage this cut-out belongs to (the subject appears before that slot cuts in, or stays after it is covered). When both are filled, the cut-out must be derived from that slot's asset at the same source-to-timeline offset, so the subject moves continuously.
+   */
+  continues?: string;
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema

@@ -110,6 +110,67 @@ def check_semantics(doc: dict[str, Any]) -> list[Issue]:
         if layer["type"] == "video_region":
             issues.extend(_check_region(doc, layer, lp, assets, seen_slots, tolerance_ms))
 
+    issues.extend(_check_cutouts(doc, assets, tolerance_ms))
+    return issues
+
+
+def _parent_time(asset: dict[str, Any], t_ms: int) -> tuple[str, int]:
+    """(root asset id, time on it) for time `t_ms` of `asset`, following one derivedFrom hop."""
+    parent = asset.get("derivedFrom")
+    if parent is None:
+        return asset["id"], t_ms
+    return parent["assetId"], t_ms + parent.get("offsetMs", 0)
+
+
+def _check_cutouts(
+    doc: dict[str, Any], assets: dict[str, dict[str, Any]], tolerance_ms: float
+) -> list[Issue]:
+    """Cut-out layers: alpha source, valid link, and continuity with the slot they belong to."""
+    issues: list[Issue] = []
+    for a_id, a in assets.items():
+        parent = a.get("derivedFrom")
+        if parent is not None and (parent["assetId"] not in assets or parent["assetId"] == a_id):
+            issues.append(Issue("UNKNOWN_ASSET", f"/assets/{a_id}/derivedFrom", "unknown parent"))
+
+    regions = [(i, la) for i, la in enumerate(doc["layers"]) if la["type"] == "video_region"]
+    by_slot = {la["slot"]["slotId"]: la for _, la in regions}
+    for idx, layer in regions:
+        cutout = layer.get("cutout")
+        if cutout is None:
+            continue
+        lp = f"/layers/{idx}"
+        src = layer["slot"]["source"]
+        asset = assets.get(src["assetId"]) if src else None
+        if asset is not None and not asset.get("alpha", False):
+            issues.append(
+                Issue("CUTOUT_ALPHA", f"{lp}/slot/source", "cut-out needs an alpha asset")
+            )
+
+        target_id = cutout.get("continues")
+        if target_id is None:
+            continue
+        target = by_slot.get(target_id)
+        if target is None or target is layer or "cutout" in target:
+            issues.append(Issue("CUTOUT_LINK", f"{lp}/cutout/continues", "unknown or invalid slot"))
+            continue
+        t_src = target["slot"]["source"]
+        t_asset = assets.get(t_src["assetId"]) if t_src else None
+        if asset is None or t_asset is None or src is None or t_src is None:
+            continue  # template, or not filled yet
+        # Same original footage, same source-to-timeline offset: the subject is the same moment
+        # of the same video the linked slot shows, so nothing is stitched from another clip.
+        own_root, own_t = _parent_time(asset, src["inMs"])
+        tgt_root, tgt_t = _parent_time(t_asset, t_src["inMs"])
+        own_offset = own_t - layer["startMs"]
+        tgt_offset = tgt_t - target["startMs"]
+        if own_root != tgt_root or abs(own_offset - tgt_offset) > tolerance_ms:
+            issues.append(
+                Issue(
+                    "CUTOUT_CONTINUITY",
+                    f"{lp}/slot/source",
+                    f"cut-out must come from the same footage and moment as slot {target_id}",
+                )
+            )
     return issues
 
 
