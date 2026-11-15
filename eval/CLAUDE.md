@@ -7,11 +7,15 @@ No AI component "works" without a passing eval here (root CLAUDE.md §2.8, §7).
 | Path | Role |
 |---|---|
 | `aurashot_eval/cuts.py` | `score_cuts(true_frames, pred_frames, tol_frames=1)` → recall within tolerance + false cut rate (one-to-one matching). |
+| `aurashot_eval/reconstruction.py` | `make recreate`: splits the reference into template inputs, builds a project that replays them through the template, renders it, scores SSIM per frame against the original with ffmpeg. `build_recreation_project` and `parse_ssim_stats` are pure and tested. |
+| `aurashot_eval/reference_plates.py` | Plans and builds the split: clean plate (title removed with `removelogo`, cut-out subjects replaced by frozen subject-free frames) and alpha cut-outs (difference key). ffmpeg only, no extra Python deps. Assumes the shots under a cut-out are locked-off. |
 | `tests/` | Unit tests for the metrics themselves. |
 | `THRESHOLDS.md` | Targets per metric. Set only after a first baseline run; every change needs a reason. |
 | `README.md` | Fixture and media policy. |
 
 Not built yet: layout IoU, text, transitions, footage matching, export checks.
+Reconstruction baseline (Himachal, hand-made key, all elements rebuilt from layers):
+SSIM mean 0.994, worst frame 0.962.
 
 ## Benchmark #1 — Himachal
 

@@ -10,7 +10,7 @@ BUILD := build
 PY_SRC := packages/schema/python/src packages/media/src services/api/src services/analyzer/src \
           services/footage/src services/exporter/src services/assistant/src eval/aurashot_eval
 
-.PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks eval render still export api clean
+.PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks eval render still recreate export api clean
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -67,6 +67,10 @@ render: $(BUILD)/props-$(FIXTURE).json ## Render a fixture to build/<fixture>.mp
 still: $(BUILD)/props-$(FIXTURE).json ## Render one frame (FRAME=n) to build/<fixture>-<n>.png
 	cd $(RENDERER) && npx remotion still src/index.ts Project $(CURDIR)/$(BUILD)/$(FIXTURE)-$(FRAME).png \
 		--props=$(CURDIR)/$(BUILD)/props-$(FIXTURE).json --frame=$(FRAME)
+
+recreate: ## Rebuild the reference Reel from its template JSON and score it (build/recreate/)
+	$(BIN)/python -m aurashot_eval.reconstruction \
+		--template templates/$(FIXTURE)_v1.json --reference templates/videos/template.mp4
 
 export: ## Build the editor export package (Phase 2 — not implemented)
 	@echo "Exporter not implemented yet (Phase 2). See services/exporter."; exit 1

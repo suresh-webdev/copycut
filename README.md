@@ -38,6 +38,6 @@ make schema       # after editing packages/schema/project.schema.json
 
 - [x] Project schema v1.0 + validators (continuity rule enforced and tested)
 - [x] Remotion renderer for the black-bg-strips family (template preview with empty slots)
-- [x] Himachal template measured against the reference Reel (self-check render: mean abs error 1.5/255)
-- [ ] Curated fonts loaded in the renderer (Cabin, Noto for Indic scripts)
+- [x] Himachal template measured against the reference Reel (`make recreate`: title and cut-outs rebuilt from layers, SSIM mean 0.994 vs the original)
+- [ ] Fonts bundled in the renderer (title font, Noto for Indic scripts) — today only installed fonts render
 - [ ] Render with real footage at the quality bar (HDR → SDR tone-map step in workers)
