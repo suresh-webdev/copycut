@@ -256,7 +256,7 @@ Goal: at a location, suggest where to stand (background) and how to pose, with l
 
 ## 13. Keeping the codebase lean (rules for AI agents and humans)
 
-The product must stay small, secure and private. AI assistants tend to over-build; these rules win over "being helpful". Mechanical rules are enforced by `make guardrails` (config: `guardrails.toml`) in CI, the git pre-commit hook and a Claude Code Stop hook.
+The product must stay small, secure and private. AI assistants tend to over-build; these rules win over "being helpful". Mechanical rules are enforced by `make guardrails` (config: `guardrails.toml`), the git pre-commit hook and a Claude Code Stop hook. There is no CI pipeline yet; GitHub Actions only runs `release.yml` for versioning.
 
 **Build only what the task needs**
 - Smallest change that solves the asked task. No speculative code: no stubs, config keys, abstractions, flags or files for future phases until that phase starts.

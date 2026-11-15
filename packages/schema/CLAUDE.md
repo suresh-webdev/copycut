@@ -21,7 +21,7 @@ repo reads or writes documents that pass this package.
 2. `make schema` then `.venv/bin/ruff format packages/schema/python/src`.
 3. If the change needs a cross-field rule, add it to `validate.py` with a test.
 4. Teach `services/renderer` the new field, or it must be reported by `lib/support.ts`.
-5. `make check`. CI job `schema-in-sync` fails if generated files are not committed.
+5. `make check`, and commit the regenerated files with the schema change.
 
 Additive optional fields keep `schemaVersion` "1.0". Anything that changes the meaning of an
 existing field needs a version bump plus a migration for stored projects.

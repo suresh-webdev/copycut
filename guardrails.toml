@@ -1,5 +1,5 @@
-# Repository guardrails — enforced by scripts/check_guardrails.py in CI, the git pre-commit hook
-# and the Claude Code Stop hook. Editing this file IS the approval step: every loosening needs a
+# Repository guardrails — enforced by scripts/check_guardrails.py via `make guardrails`, the git
+# pre-commit hook and the Claude Code Stop hook. Editing this file IS the approval step: every loosening needs a
 # one-line reason here and human review (Claude Code is set to ask before editing it).
 
 [layout]

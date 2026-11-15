@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Conventional Commit validator (COMMIT_CONVENTIONS.md). Used by the git hooks, CI and the
+"""Conventional Commit validator (COMMIT_CONVENTIONS.md). Used by the git hooks and the
 Claude Code commit hook, so the rules live in exactly one place. Stdlib only."""
 
 from __future__ import annotations

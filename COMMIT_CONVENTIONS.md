@@ -59,6 +59,5 @@ chore(deps): upgrade remotion to 4.0.540
 
 - `make hooks` → `.githooks/`: `commit-msg` rejects bad messages, `pre-push` re-checks every
   unpushed commit, `pre-commit` runs guardrails + ruff.
-- CI `commit-lint.yml` checks the PR title and every commit in the PR.
 - Claude Code: `.claude/hooks/check-commit-msg.py` blocks non-conforming `git commit` commands.
-- All three use the one validator: `.githooks/check_commit_message.py`.
+- Both use the one validator: `.githooks/check_commit_message.py`.
