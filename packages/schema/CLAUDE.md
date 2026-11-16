@@ -53,6 +53,10 @@ existing field needs a version bump plus a migration for stored projects.
   and that templates have `source: null`.
 - **Warnings** are part of the contract: an effect the renderer cannot reproduce must appear as
   `UNSUPPORTED_EFFECT` with the `layerId`, never be silently approximated.
+- **UPSCALE** warnings are derived, never hand-written: `refresh_upscale_warnings` recomputes
+  them (same cover/contain + crop maths as the renderer, largest box over time) after every
+  operation and after footage matching. Threshold `MAX_UPSCALE` = 1.25 (root CLAUDE.md §6).
+  It needs `asset.width/height` as shown upright (`aurashot_media.probe` applies rotation).
 
 ## Entry points
 

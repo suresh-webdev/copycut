@@ -1,7 +1,13 @@
 """AuraShot project schema: generated Pydantic models + validation."""
 
 from .models import Project
-from .operations import OPERATIONS, OperationError, apply_operation
+from .operations import (
+    OPERATIONS,
+    OperationError,
+    apply_operation,
+    refresh_upscale_warnings,
+    upscale_factor,
+)
 from .validate import (
     Issue,
     ProjectValidationError,
@@ -22,5 +28,7 @@ __all__ = [
     "apply_operation",
     "check_project",
     "load_schema",
+    "refresh_upscale_warnings",
+    "upscale_factor",
     "validate_project",
 ]

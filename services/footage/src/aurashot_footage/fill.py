@@ -11,6 +11,8 @@ import copy
 from dataclasses import dataclass
 from typing import Any
 
+from aurashot_schema import refresh_upscale_warnings
+
 from .assign import Candidate
 from .config import MatchConfig
 
@@ -135,4 +137,5 @@ def fill_project(
                 }
             )
     project["warnings"] = warnings
+    refresh_upscale_warnings(project)
     return project, MatchSummary(good, usable, missing, cutouts)

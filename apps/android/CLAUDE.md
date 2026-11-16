@@ -41,7 +41,7 @@ Or open `apps/android` in Android Studio and press Run with an emulator. `local.
 - The app never edits the project JSON itself. It sends operations (root CLAUDE.md §5.3) and
   displays the validated project the server returns.
 - Do not hand-write a full model of the project schema; `ProjectView` holds display fields
-  only. Kotlin schema types will come from `make schema` (not wired yet).
+  only (including each clip's server-computed warnings, shown when the clip is selected). Kotlin schema types will come from `make schema` (not wired yet).
 - Debug builds talk to the local API with a dev token. Release has no endpoint until real
   sign-in (ID token + Play Integrity) exists. No secrets in the binary.
 - Before any upload feature: proxies and scores on device, strip EXIF/GPS, upload only the

@@ -34,6 +34,7 @@
   .row .name:hover { color: var(--accent); }
   .row .meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 150px; }
   .row .grow { flex: 1; }
+  .warn { flex-basis: 100%; color: #f0c674; font-size: 12px; }
   .tag { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
   input[type=text], input[type=number], select {
     background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 7px;
@@ -221,6 +222,10 @@ function clipRow(layer) {
 
   if (layer.cutout) row.append(remove); // cut-outs follow their slot; they are not edited directly
   else row.append(back, fwd, fade, pick, at, swap, remove);
+  // Server-computed notes (weak/missing footage, upscaled clip): the user must see them.
+  for (const w of (project.warnings ?? []).filter((w) => w.layerId === layer.id)) {
+    row.append(el("div", { className: "warn", textContent: `⚠ ${w.message}` }));
+  }
   return row;
 }
 

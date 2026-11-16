@@ -296,6 +296,9 @@ private fun ToolBar(
             val title = clip?.let { it.description.ifBlank { it.id.replace('_', ' ') } }
                 ?: "Text · ${selection?.id?.replace('_', ' ')}"
             Text(title, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            for (warning in clip?.warnings.orEmpty()) {
+                Text("⚠ $warning", color = Color(0xFFF0C674), fontSize = 12.sp)
+            }
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

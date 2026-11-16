@@ -32,6 +32,7 @@ data class ClipItem(
     val fadeInMs: Int, // 0 = hard cut
     val crop: Crop?,
     val description: String,
+    val warnings: List<String> = emptyList(), // server-computed notes for this clip (e.g. upscaled)
 ) {
     val lengthMs: Long get() = endMs - startMs
 }
@@ -58,6 +59,15 @@ fun parseProject(doc: JSONObject): ProjectView {
         }
     }.sortedBy { it.second }
     fun sectionAt(ms: Long): String = sections.lastOrNull { it.second <= ms }?.first ?: "clips"
+
+    val warningsByLayer = buildMap<String, MutableList<String>> {
+        val arr = doc.optJSONArray("warnings")
+        for (i in 0 until (arr?.length() ?: 0)) {
+            val w = arr!!.getJSONObject(i)
+            val layerId = w.optString("layerId")
+            if (layerId.isNotEmpty()) getOrPut(layerId) { mutableListOf() } += w.getString("message")
+        }
+    }
 
     val texts = mutableListOf<TextItem>()
     val clips = mutableListOf<ClipItem>()
@@ -98,6 +108,7 @@ fun parseProject(doc: JSONObject): ProjectView {
                 Crop(it.getDouble("x"), it.getDouble("y"), it.getDouble("w"), it.getDouble("h"))
             },
             description = slot.optJSONObject("signature")?.optString("notes").orEmpty(),
+            warnings = warningsByLayer[layer.getString("id")].orEmpty(),
         )
     }
 

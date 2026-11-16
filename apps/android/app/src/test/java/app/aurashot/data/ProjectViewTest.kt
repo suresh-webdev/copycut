@@ -12,6 +12,8 @@ class ProjectViewTest {
         """
         {"meta": {"durationMs": 3000, "width": 1080, "height": 1920},
          "music": {"sections": [{"name": "intro", "startMs": 0}, {"name": "features", "startMs": 1000}]},
+         "warnings": [{"code": "UPSCALE", "layerId": "b", "message": "Enlarged 1.8x."},
+                      {"code": "LOW_CONFIDENCE", "message": "Project-wide note."}],
          "assets": [{"id": "clip", "kind": "video", "durationMs": 9000},
                     {"id": "clip_cut", "kind": "video", "alpha": true},
                     {"id": "song", "kind": "audio", "durationMs": 5000}],
@@ -77,6 +79,13 @@ class ProjectViewTest {
         assertEquals(300, fade.getInt("durationMs"))
         assertTrue(Ops.crop("a", null).isNull("crop"))
         assertEquals(0.5, Ops.crop("a", Crop(0.0, 0.0, 0.5, 0.5)).getJSONObject("crop").getDouble("w"), 0.0)
+    }
+
+    @Test
+    fun attachesWarningsToTheirClip() {
+        val clips = parseProject(project).clips.associateBy { it.id }
+        assertEquals(listOf("Enlarged 1.8x."), clips.getValue("b").warnings)
+        assertEquals(emptyList<String>(), clips.getValue("a").warnings)
     }
 
     @Test

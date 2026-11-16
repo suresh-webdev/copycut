@@ -219,3 +219,47 @@ def test_set_crop_must_stay_inside_the_frame(project: dict[str, Any]) -> None:
     assert _code(project, {**op, "crop": {"x": "a", "y": 0, "w": 1, "h": 1}}) == "OUT_OF_RANGE"
     _layer(project, "feat_05")["slot"]["source"] = None
     assert _code(project, {**op, "crop": None}) == "SLOT_EMPTY"
+
+
+def _one_region(asset_size: tuple[int, int], crop: dict[str, float] | None = None) -> Any:
+    source: dict[str, Any] = {"assetId": "a", "inMs": 0, "outMs": 1000}
+    if crop:
+        source["crop"] = crop
+    return {
+        "meta": {"width": 1080, "height": 1920},
+        "assets": [{"id": "a", "kind": "video", "width": asset_size[0], "height": asset_size[1]}],
+        "layers": [
+            {
+                "id": "r",
+                "type": "video_region",
+                "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]},
+                "slot": {"source": source},
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("asset", "crop", "warned"),
+    [
+        ((1080, 1920), None, False),  # portrait phone clip in a 9:16 template: 1.0x
+        ((1920, 1080), None, True),  # landscape clip filling 9:16: 1.78x
+        ((3840, 2160), None, False),  # 4K landscape has the pixels: 0.89x
+        ((1080, 1920), {"x": 0, "y": 0, "w": 0.5, "h": 0.5}, True),  # 2x zoom
+    ],
+)
+def test_upscale_warning(
+    asset: tuple[int, int], crop: dict[str, float] | None, warned: bool
+) -> None:
+    doc = _one_region(asset, crop)
+    operations.refresh_upscale_warnings(doc)
+    assert [w["code"] for w in doc["warnings"]] == (["UPSCALE"] if warned else [])
+
+
+def test_operations_keep_upscale_warnings_current(project: dict[str, Any]) -> None:
+    project["assets"][0].update(width=1080, height=1920)
+    crop = {"x": 0, "y": 0, "w": 0.1, "h": 0.1}
+    zoomed = apply_operation(project, {"op": "set_crop", "layerId": "feat_05", "crop": crop})
+    assert {"UPSCALE"} == {w["code"] for w in zoomed["warnings"] if w.get("layerId") == "feat_05"}
+    reset = apply_operation(zoomed, {"op": "set_crop", "layerId": "feat_05", "crop": None})
+    assert not [w for w in reset["warnings"] if w.get("layerId") == "feat_05"]

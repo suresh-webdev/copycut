@@ -28,6 +28,7 @@ MAX_TEXT_LEN = 500  # same limit as the schema's TextLayer.text
 _TRANSITION_SLOTS = {"in": "transitionIn", "out": "transitionOut"}
 # Text style fields the editor may change (values are still checked by the schema).
 _STYLE_FIELDS = frozenset({"fontFamily", "weight", "sizeRel", "color", "letterSpacing", "align"})
+MAX_UPSCALE = 1.25  # CLAUDE.md §6: enlarging more than this needs a user-facing warning
 
 
 class OperationError(ValueError):
@@ -168,6 +169,42 @@ def _set_music(doc: Doc, op: Op) -> None:
     doc["music"] = {**(doc.get("music") or {}), "assetId": asset_id}
 
 
+def upscale_factor(doc: Doc, layer: Doc) -> float | None:
+    """How much the slot's footage is enlarged at its largest box (same maths as the renderer)."""
+    source = layer.get("slot", {}).get("source")
+    if source is None:
+        return None
+    asset = next((a for a in doc.get("assets", []) if a["id"] == source["assetId"]), None)
+    if asset is None or not asset.get("width") or not asset.get("height"):
+        return None
+    crop = source.get("crop") or {"w": 1.0, "h": 1.0}
+    frames = layer["geometry"]["keyframes"]
+    sx = max(k["w"] for k in frames) * doc["meta"]["width"] / (crop["w"] * asset["width"])
+    sy = max(k["h"] for k in frames) * doc["meta"]["height"] / (crop["h"] * asset["height"])
+    contain = layer["geometry"].get("fit") == "contain"
+    return float(min(sx, sy) if contain else max(sx, sy))
+
+
+def refresh_upscale_warnings(doc: Doc) -> None:
+    """Recompute UPSCALE warnings (CLAUDE.md §6: never enlarge > MAX_UPSCALE silently)."""
+    warnings = [w for w in doc.get("warnings", []) if w.get("code") != "UPSCALE"]
+    for layer in doc["layers"]:
+        if layer["type"] != "video_region":
+            continue
+        factor = upscale_factor(doc, layer)
+        if factor is not None and factor > MAX_UPSCALE:
+            warnings.append(
+                {
+                    "code": "UPSCALE",
+                    "layerId": layer["id"],
+                    "message": f"This clip is enlarged {factor:.1f}x to fill its frame and may "
+                    "look soft. Use a higher-resolution clip, or one shot in the same "
+                    "orientation as the template, or zoom in less.",
+                }
+            )
+    doc["warnings"] = warnings
+
+
 _HANDLERS: dict[str, Callable[[Doc, Op], None]] = {
     "edit_text": _edit_text,
     "set_text_style": _set_text_style,
@@ -202,6 +239,7 @@ def apply_operation(doc: Doc, op: Op) -> Doc:
         doc["meta"]["height"],
     ):
         raise OperationError("CANVAS_LOCKED", "the output size is fixed by the template")
+    refresh_upscale_warnings(result)
     issues = check_project(result)
     if issues:
         raise ProjectValidationError(issues)
