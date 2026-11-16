@@ -77,11 +77,16 @@ class LocalExportRunner:
         for project_id in project_ids:
             self._video_path(project_id).unlink(missing_ok=True)
 
+    def _is_current(self, project_id: str, version: int) -> bool:
+        return self._states.get(project_id) == ExportState(version, "rendering")
+
     def _render(self, project_id: str, version: int, doc: dict[str, Any]) -> None:
-        self._out_dir.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            # Forgotten (data deleted) or superseded while queued: never render it.
+            if not self._is_current(project_id, version):
+                return
         project = self._out_dir / f"{project_id}.json"
         tmp = self._out_dir / f"{project_id}.tmp.mp4"
-        project.write_text(json.dumps(doc), encoding="utf-8")
         cmd = [
             sys.executable,
             "-m",
@@ -97,14 +102,22 @@ class LocalExportRunner:
         ]
         ok = False
         try:
+            self._out_dir.mkdir(parents=True, exist_ok=True)
+            project.write_text(json.dumps(doc), encoding="utf-8")
             subprocess.run(cmd, check=True, timeout=EXPORT_TIMEOUT_S, capture_output=True)
-            tmp.replace(self._video_path(project_id))
             ok = True
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
-            tmp.unlink(missing_ok=True)
+            pass
         finally:
             project.unlink(missing_ok=True)
         with self._lock:
-            if self._states.get(project_id) == ExportState(version, "rendering"):
+            # Publish only if nobody deleted the data mid-render, else the MP4 would outlive it.
+            if self._is_current(project_id, version):
+                if ok:
+                    try:
+                        tmp.replace(self._video_path(project_id))
+                    except OSError:
+                        ok = False
                 self._states[project_id] = ExportState(version, "ready" if ok else "failed")
+        tmp.unlink(missing_ok=True)
         log.info("export.done project_id=%s version=%d ok=%s", project_id, version, ok)

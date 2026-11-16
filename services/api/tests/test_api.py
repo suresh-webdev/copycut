@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from aurashot_api.config import Settings, get_settings
-from aurashot_api.export import ExportState
+from aurashot_api.export import ExportState, LocalExportRunner
 from aurashot_api.main import app, get_export, get_preview, get_store
 from aurashot_api.preview import PreviewState
 from aurashot_api.store import InMemoryProjectStore
@@ -262,3 +262,48 @@ def test_export_is_owner_only(client: TestClient, export: FakeExport) -> None:
         assert client.get(f"/v1/projects/{pid}/{path}").status_code == 401
     assert client.post(f"/v1/projects/{pid}/export", headers=BOB).status_code == 404
     assert client.post(f"/v1/projects/{pid}/export").status_code == 401
+
+
+def _fake_render(runner: LocalExportRunner, during: Any = None) -> Any:
+    def run(cmd: list[str], **_: Any) -> None:
+        Path(cmd[cmd.index("--out") + 1]).write_bytes(b"mp4")
+        if during is not None:
+            during()
+
+    return run
+
+
+def test_local_export_publishes_finished_render(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner = LocalExportRunner(tmp_path, tmp_path, tmp_path / "out")
+    monkeypatch.setattr("aurashot_api.export.subprocess.run", _fake_render(runner))
+    runner._states["p1"] = ExportState(1, "rendering")
+    runner._render("p1", 1, {})
+    assert runner.state("p1") == ExportState(1, "ready")
+    assert runner.video("p1") is not None
+
+
+def test_local_export_deleted_mid_render_leaves_no_video(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out = tmp_path / "out"
+    runner = LocalExportRunner(tmp_path, tmp_path, out)
+    monkeypatch.setattr(
+        "aurashot_api.export.subprocess.run",
+        _fake_render(runner, during=lambda: runner.forget(["p1"])),
+    )
+    runner._states["p1"] = ExportState(1, "rendering")
+    runner._render("p1", 1, {})
+    assert runner.state("p1") is None
+    assert list(out.iterdir()) == []
+
+
+def test_local_export_skips_job_forgotten_while_queued(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[Any] = []
+    monkeypatch.setattr("aurashot_api.export.subprocess.run", lambda *a, **k: calls.append(a))
+    runner = LocalExportRunner(tmp_path, tmp_path, tmp_path / "out")
+    runner._render("p1", 1, {})
+    assert calls == []
