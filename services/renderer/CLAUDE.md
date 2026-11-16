@@ -50,3 +50,5 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   must be declared as `UNSUPPORTED_EFFECT`.
 - Quality bar for final renders is root CLAUDE.md §6 (originals only, tone-map HDR first,
   encode once). `make render-project` stages/tone-maps media before invoking this renderer.
+- Composition width and height always come from project `meta`; final rendering accepts the
+  vertical, landscape, square and portrait delivery presets without a renderer-side override.

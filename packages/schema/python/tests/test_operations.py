@@ -158,6 +158,26 @@ def test_set_music(project: dict[str, Any]) -> None:
 
 
 @pytest.mark.parametrize(
+    ("name", "size"),
+    [
+        ("vertical", (1080, 1920)),
+        ("landscape", (1920, 1080)),
+        ("square", (1080, 1080)),
+        ("portrait", (1080, 1350)),
+    ],
+)
+def test_set_output_format(project: dict[str, Any], name: str, size: tuple[int, int]) -> None:
+    out = apply_operation(project, {"op": "set_output_format", "format": name})
+    assert (out["meta"]["width"], out["meta"]["height"]) == size
+    assert project["meta"]["width"] == 1080
+
+
+def test_set_output_format_rejects_unknown_preset(project: dict[str, Any]) -> None:
+    assert _code(project, {"op": "set_output_format", "format": "cinema"}) == "BAD_OPERATION"
+    assert _code(project, {"op": "set_output_format", "format": 1}) == "BAD_OPERATION"
+
+
+@pytest.mark.parametrize(
     ("op", "code"),
     [
         ({"op": "explode"}, "UNKNOWN_OPERATION"),

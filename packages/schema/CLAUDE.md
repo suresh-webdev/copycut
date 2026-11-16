@@ -13,7 +13,7 @@ repo reads or writes documents that pass this package.
 | `python/src/aurashot_schema/project.schema.json` | GENERATED copy (a test fails if it drifts). |
 | `ts/project.ts` | GENERATED TypeScript types used by `services/renderer`. Never edit. |
 | `python/src/aurashot_schema/validate.py` | Hand-written cross-field rules the schema cannot express. |
-| `python/src/aurashot_schema/operations.py` | Editor operations (`apply_operation`): edit_text, set_text_style, swap_source, slide_interval, set_crop, set_transition, remove_slot, set_music. Pure and re-validated; the single implementation used by the API, the editor and (later) text commands. |
+| `python/src/aurashot_schema/operations.py` | Editor operations (`apply_operation`), including `set_output_format` for the four delivery presets. Pure and re-validated; the single implementation used by the API, editors and later text commands. |
 | `python/tests/test_validate.py` | Tests; several use `templates/himachal_v1.json` as the fixture. |
 
 ## How to change the schema
@@ -43,6 +43,9 @@ existing field needs a version bump plus a migration for stored projects.
   (`asset.derivedFrom`) at the same source-to-timeline offset (`CUTOUT_CONTINUITY`), so a
   cut-out can never be stitched from another clip.
 - **Relative units** are fractions of output width/height, so output resolution can change.
+- **Output formats** are set through `set_output_format`: vertical 1080×1920, landscape
+  1920×1080, square 1080×1080, or portrait 1080×1350. This changes `meta`, so every consumer
+  sees the same canvas.
 - **Text `position`** is the centre of the text box. `sizeRel` is font size / output height.
 - **Continuity rule** (hard invariant, §2.3): `slot.source` is one object `{assetId, inMs, outMs}`.
   `validate.py` checks interval length equals the slot length (±1 frame), stays inside the asset,

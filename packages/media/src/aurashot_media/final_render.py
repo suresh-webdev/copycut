@@ -17,10 +17,18 @@ from .probe import probe
 
 RENDER_TIMEOUT_S = 3600
 TRANSCODE_TIMEOUT_S = 1800
+OUTPUT_SIZES = frozenset({(1080, 1920), (1920, 1080), (1080, 1080), (1080, 1350)})
 
 
 def frame_count(duration_ms: int, fps: int) -> int:
     return int((Decimal(duration_ms) * Decimal(fps) / 1000).quantize(0, ROUND_HALF_UP))
+
+
+def output_size(project: dict[str, Any]) -> tuple[int, int]:
+    size = (int(project["meta"]["width"]), int(project["meta"]["height"]))
+    if size not in OUTPUT_SIZES:
+        raise ValueError("project output size is not a supported delivery format")
+    return size
 
 
 def _media_path(media_dir: Path, uri: str) -> tuple[Path, Path]:
@@ -119,6 +127,7 @@ def render_project(project_path: Path, media_dir: Path, output: Path, renderer_d
     renderer_dir = renderer_dir.resolve()
     loaded: dict[str, Any] = json.loads(project_path.read_text("utf-8"))
     project: dict[str, Any] = loaded.get("project", loaded)
+    size = output_size(project)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="aurashot-render-", dir=output.parent) as temp:
         work = Path(temp)
@@ -138,8 +147,6 @@ def render_project(project_path: Path, media_dir: Path, output: Path, renderer_d
                 str(rendered),
                 f"--props={props}",
                 f"--public-dir={public}",
-                "--width=1080",
-                "--height=1920",
                 "--codec=h264",
                 "--crf=16",
                 "--pixel-format=yuv420p",
@@ -154,7 +161,10 @@ def render_project(project_path: Path, media_dir: Path, output: Path, renderer_d
         )
         rendered.replace(output)
     frames = frame_count(int(project["meta"]["durationMs"]), int(project["meta"]["fps"]))
-    print(f"render: ok assets={len(project.get('assets', []))} hdr={hdr_count} frames={frames}")
+    print(
+        f"render: ok assets={len(project.get('assets', []))} hdr={hdr_count} "
+        f"frames={frames} width={size[0]} height={size[1]}"
+    )
 
 
 def main() -> None:

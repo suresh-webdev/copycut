@@ -56,6 +56,12 @@
   <span class="tag">local preview</span>
   <span class="grow"></span>
   <span id="status">starting…</span>
+  <select id="format" aria-label="Output format">
+    <option value="vertical">Vertical 9:16</option>
+    <option value="landscape">Landscape 16:9</option>
+    <option value="square">Square 1:1</option>
+    <option value="portrait">Portrait 4:5</option>
+  </select>
   <button id="export">Export</button>
   <button id="undo" disabled>Undo</button>
 </header>
@@ -74,6 +80,8 @@
 "use strict";
 const AUTH = { Authorization: "Bearer dev:editor" };
 const SLIDE_STEP_MS = 200;
+const FORMAT_BY_SIZE = { "1080x1920": "vertical", "1920x1080": "landscape", "1080x1080": "square", "1080x1350": "portrait" };
+const SIZE_BY_FORMAT = { vertical: [1080, 1920], landscape: [1920, 1080], square: [1080, 1080], portrait: [1080, 1350] };
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -117,7 +125,17 @@ async function requestExport() {
   button.disabled = true;
   button.textContent = "Exporting…";
   showError("");
-  try { await api(`/v1/projects/${projectId}/export`, { method: "POST" }); }
+  try {
+    const format = $("format").value;
+    const [width, height] = SIZE_BY_FORMAT[format];
+    if (project.meta.width !== width || project.meta.height !== height) {
+      const body = await (await api(`/v1/projects/${projectId}/operations`, {
+        method: "POST", body: JSON.stringify({ op: "set_output_format", format })
+      })).json();
+      adopt(body);
+    }
+    await api(`/v1/projects/${projectId}/export`, { method: "POST" });
+  }
   catch (e) { button.disabled = false; button.textContent = "Export"; showError(e.message); return; }
   clearInterval(exportTimer);
   exportTimer = setInterval(pollExport, 1000);
@@ -225,6 +243,9 @@ function clipRow(layer) {
 
 function draw() {
   $("undo").disabled = !canUndo;
+  const meta = project.meta;
+  $("format").value = FORMAT_BY_SIZE[`${meta.width}x${meta.height}`] ?? "vertical";
+  $("video").style.aspectRatio = `${meta.width} / ${meta.height}`;
   const texts = project.layers.filter((l) => l.type === "text");
   $("texts").replaceChildren(...texts.map(textRow));
 
@@ -253,6 +274,7 @@ async function start() {
 }
 $("undo").onclick = undo;
 $("export").onclick = requestExport;
+$("format").onchange = () => sendOp({ op: "set_output_format", format: $("format").value });
 start();
 </script>
 </body>

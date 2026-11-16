@@ -158,7 +158,9 @@ Test every export by importing into DaVinci Resolve (free) — fixtures in `eval
 - Detect HDR (HLG/PQ, 10-bit) and tone-map correctly to SDR BT.709.
 - High-quality scaling (Lanczos); never upscale > 1.25× without a user-facing warning.
 - Constant frame rate; frame-exact cuts.
-- Output: 1080×1920, H.264 High (or HEVC), high bitrate, BT.709 tags, faststart.
+- Output presets: vertical 1080×1920 (Reels/Shorts), landscape 1920×1080 (YouTube), square
+  1080×1080, and portrait 1080×1350. H.264 High (or HEVC), high bitrate, BT.709 tags,
+  faststart.
 - Text: Noto font families for Indic scripts; correct shaping (no broken conjuncts).
 - Color matching is subtle; protect skin tones.
 

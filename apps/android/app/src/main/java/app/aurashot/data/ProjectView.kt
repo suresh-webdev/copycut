@@ -40,6 +40,8 @@ data class FootageItem(val id: String, val durationMs: Long)
 
 data class ProjectView(
     val durationMs: Long,
+    val width: Int,
+    val height: Int,
     val texts: List<TextItem>,
     val clips: List<ClipItem>,
     val sections: List<String>,
@@ -47,6 +49,7 @@ data class ProjectView(
 )
 
 fun parseProject(doc: JSONObject): ProjectView {
+    val meta = doc.getJSONObject("meta")
     val sections = buildList {
         val arr = doc.optJSONObject("music")?.optJSONArray("sections")
         for (i in 0 until (arr?.length() ?: 0)) {
@@ -108,7 +111,9 @@ fun parseProject(doc: JSONObject): ProjectView {
         }
     }
     return ProjectView(
-        durationMs = doc.getJSONObject("meta").getLong("durationMs"),
+        durationMs = meta.getLong("durationMs"),
+        width = meta.getInt("width"),
+        height = meta.getInt("height"),
         texts = texts,
         clips = clips.sortedBy { it.startMs },
         sections = sections.map { it.first },
@@ -152,6 +157,9 @@ object Ops {
     )
 
     fun remove(layerId: String): JSONObject = op("remove_slot", layerId)
+
+    fun outputFormat(format: String): JSONObject =
+        JSONObject().put("op", "set_output_format").put("format", format)
 }
 
 /**

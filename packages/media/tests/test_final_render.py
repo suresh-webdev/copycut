@@ -5,7 +5,13 @@ from typing import Any
 
 import pytest
 
-from aurashot_media.final_render import _media_path, frame_count, prepare_media
+from aurashot_media.final_render import (
+    OUTPUT_SIZES,
+    _media_path,
+    frame_count,
+    output_size,
+    prepare_media,
+)
 from aurashot_media.probe import ProbeResult
 
 
@@ -29,6 +35,13 @@ def _probe(hdr: str) -> ProbeResult:
 def test_frame_count_rounds_half_up() -> None:
     assert frame_count(21_800, 30) == 654
     assert frame_count(50, 25) == 1
+
+
+def test_delivery_output_sizes() -> None:
+    assert {(1080, 1920), (1920, 1080), (1080, 1080), (1080, 1350)} == OUTPUT_SIZES
+    assert output_size({"meta": {"width": 1920, "height": 1080}}) == (1920, 1080)
+    with pytest.raises(ValueError):
+        output_size({"meta": {"width": 2048, "height": 858}})
 
 
 def test_media_path_rejects_escape(tmp_path: Path) -> None:

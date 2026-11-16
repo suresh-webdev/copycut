@@ -10,7 +10,7 @@ import org.junit.Test
 class ProjectViewTest {
     private val project = JSONObject(
         """
-        {"meta": {"durationMs": 3000},
+        {"meta": {"durationMs": 3000, "width": 1080, "height": 1920},
          "music": {"sections": [{"name": "intro", "startMs": 0}, {"name": "features", "startMs": 1000}]},
          "assets": [{"id": "clip", "kind": "video", "durationMs": 9000},
                     {"id": "clip_cut", "kind": "video", "alpha": true},
@@ -77,6 +77,14 @@ class ProjectViewTest {
         assertEquals(300, fade.getInt("durationMs"))
         assertTrue(Ops.crop("a", null).isNull("crop"))
         assertEquals(0.5, Ops.crop("a", Crop(0.0, 0.0, 0.5, 0.5)).getJSONObject("crop").getDouble("w"), 0.0)
+        assertEquals("square", Ops.outputFormat("square").getString("format"))
+    }
+
+    @Test
+    fun readsOutputDimensions() {
+        val view = parseProject(project)
+        assertEquals(1080, view.width)
+        assertEquals(1920, view.height)
     }
 
     @Test
