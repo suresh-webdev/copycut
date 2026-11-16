@@ -38,6 +38,22 @@ def test_phone_hlg_clip_accepted() -> None:
 
 
 @pytest.mark.parametrize(
+    ("video", "size"),
+    [
+        ({"side_data_list": [{"rotation": 90}], "width": 1920, "height": 1080}, (1080, 1920)),
+        ({"side_data_list": [{"rotation": -90}], "width": 1920, "height": 1080}, (1080, 1920)),
+        ({"tags": {"rotate": "270"}, "width": 1920, "height": 1080}, (1080, 1920)),
+        ({"side_data_list": [{"rotation": 180}], "width": 1920, "height": 1080}, (1920, 1080)),
+    ],
+)
+def test_rotated_phone_video_reports_upright_size(
+    video: dict[str, Any], size: tuple[int, int]
+) -> None:
+    r = interpret(_raw(**video), 1, LIMITS)
+    assert (r.width, r.height) == size
+
+
+@pytest.mark.parametrize(
     ("raw", "size", "code"),
     [
         (_raw(), LIMITS.max_size_bytes + 1, "TOO_LARGE"),

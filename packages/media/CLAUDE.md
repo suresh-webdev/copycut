@@ -18,6 +18,9 @@ and enforces limits BEFORE anything decodes or transcodes it.
 - Only `MediaRejected.code` is safe to log; messages and paths are not. Callers log asset ids.
 - Limits live in the TOML, never at call sites. Loosening one needs a recorded reason.
 - Size is checked before ffprobe even opens the file.
+- Width/height are reported upright: phones store portrait video as landscape + a rotation flag
+  (display matrix or legacy `rotate` tag), and every consumer (crop, fit, upscale) needs the
+  size the viewer sees.
 - HDR detection: `arib-std-b67` → `hlg`, `smpte2084` → `pq`; renders must tone-map these first.
 - Tone-map = BT.2408 display-light method from filters every FFmpeg has (no zscale):
   16-bit RGB → `lutrgb` to linear → `colorchannelmixer` BT.2020→709 → `lutrgb` roll-off + gamma

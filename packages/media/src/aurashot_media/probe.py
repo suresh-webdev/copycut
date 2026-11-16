@@ -62,6 +62,17 @@ def run_ffprobe(
     return data
 
 
+def _rotation(stream: dict[str, Any]) -> int:
+    """Display rotation in degrees (0..359): display-matrix side data, else the legacy tag."""
+    for side in stream.get("side_data_list", []):
+        if "rotation" in side:
+            return round(float(side["rotation"])) % 360
+    try:
+        return int(stream.get("tags", {}).get("rotate", 0)) % 360
+    except ValueError:
+        return 0
+
+
 def _fps(stream: dict[str, Any]) -> float | None:
     rate = stream.get("avg_frame_rate") or stream.get("r_frame_rate")
     if not rate or rate in ("0/0", "0"):
@@ -119,6 +130,10 @@ def interpret(raw: dict[str, Any], size_bytes: int, limits: MediaLimits) -> Prob
     height = int(video["height"]) if video and "height" in video else None
     if width and height and max(width, height) > limits.max_dimension_px:
         raise MediaRejected("TOO_BIG_DIMENSIONS", "resolution exceeds limit")
+    # Phones store portrait video as landscape + a rotation flag; players (and the renderer)
+    # show it upright, so report the upright size or crops and fits come out sideways.
+    if video and _rotation(video) % 180 == 90:
+        width, height = height, width
 
     transfer = video.get("color_transfer") if video else None
     return ProbeResult(
