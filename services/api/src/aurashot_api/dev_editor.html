@@ -144,8 +144,9 @@ async function requestExport() {
 async function pollExport() {
   try {
     const state = await (await api(`/v1/projects/${projectId}/export`)).json();
-    if (state.status === "failed") throw new Error("Export failed");
-    if (state.status !== "ready") return;
+    if (state.status === "rendering") return;
+    // "failed", or "none" when the server lost the job (restart): stop polling.
+    if (state.status !== "ready") throw new Error("Export failed");
     clearInterval(exportTimer);
     const blob = await (await api(`/v1/projects/${projectId}/export/video`)).blob();
     const link = el("a", { href: URL.createObjectURL(blob), download: "aurashot.mp4" });

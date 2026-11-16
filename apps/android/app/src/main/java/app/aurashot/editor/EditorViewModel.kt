@@ -122,7 +122,9 @@ class EditorViewModel @JvmOverloads constructor(
                             _state.update { it.copy(export = ExportStatus.Ready) }
                             return@launch
                         }
-                        "failed" -> {
+                        "rendering" -> Unit
+                        // "failed", or "none" when the server lost the job (restart): stop polling.
+                        else -> {
                             _state.update { it.copy(export = ExportStatus.Failed) }
                             return@launch
                         }
