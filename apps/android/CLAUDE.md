@@ -5,8 +5,8 @@ MVVM, Coroutines/Flow, Compose, Media3. Not built in CI yet. Dependency versions
 
 ## Status
 
-The **guided editor** works against a local server on a sample project, previews and exports the
-four delivery formats, and saves the authenticated download into Movies. Not built yet: template
+The **guided editor** works against a local server on a sample project, previews and exports in the
+template's own (fixed) ratio, and saves the authenticated download into Movies. Not built yet: template
 picker, media import (proxies, EXIF strip), upload of selected intervals, and sign-in.
 
 ## Files

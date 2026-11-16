@@ -77,7 +77,6 @@ class ProjectViewTest {
         assertEquals(300, fade.getInt("durationMs"))
         assertTrue(Ops.crop("a", null).isNull("crop"))
         assertEquals(0.5, Ops.crop("a", Crop(0.0, 0.0, 0.5, 0.5)).getJSONObject("crop").getDouble("w"), 0.0)
-        assertEquals("square", Ops.outputFormat("square").getString("format"))
     }
 
     @Test

@@ -157,9 +157,6 @@ object Ops {
     )
 
     fun remove(layerId: String): JSONObject = op("remove_slot", layerId)
-
-    fun outputFormat(format: String): JSONObject =
-        JSONObject().put("op", "set_output_format").put("format", format)
 }
 
 /**

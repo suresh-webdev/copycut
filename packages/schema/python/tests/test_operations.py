@@ -14,6 +14,7 @@ from aurashot_schema import (
     ProjectValidationError,
     apply_operation,
     check_project,
+    operations,
 )
 
 REPO = Path(__file__).resolve().parents[4]
@@ -157,24 +158,15 @@ def test_set_music(project: dict[str, Any]) -> None:
         apply_operation(project, {"op": "set_music", "assetId": "clip"})
 
 
-@pytest.mark.parametrize(
-    ("name", "size"),
-    [
-        ("vertical", (1080, 1920)),
-        ("landscape", (1920, 1080)),
-        ("square", (1080, 1080)),
-        ("portrait", (1080, 1350)),
-    ],
-)
-def test_set_output_format(project: dict[str, Any], name: str, size: tuple[int, int]) -> None:
-    out = apply_operation(project, {"op": "set_output_format", "format": name})
-    assert (out["meta"]["width"], out["meta"]["height"]) == size
-    assert project["meta"]["width"] == 1080
+def test_no_operation_can_change_the_canvas(
+    project: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def widen(doc: dict[str, Any], _op: dict[str, Any]) -> None:
+        doc["meta"]["width"] = 1920
 
-
-def test_set_output_format_rejects_unknown_preset(project: dict[str, Any]) -> None:
-    assert _code(project, {"op": "set_output_format", "format": "cinema"}) == "BAD_OPERATION"
-    assert _code(project, {"op": "set_output_format", "format": 1}) == "BAD_OPERATION"
+    monkeypatch.setitem(operations._HANDLERS, "edit_text", widen)
+    assert _code(project, {"op": "edit_text"}) == "CANVAS_LOCKED"
+    assert _code(project, {"op": "set_output_format", "format": "landscape"}) == "UNKNOWN_OPERATION"
 
 
 @pytest.mark.parametrize(

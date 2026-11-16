@@ -10,6 +10,7 @@ from .cuts import Pop
 from .layout import Band, band_keyframes
 
 SIDE_TOLERANCE_PX = 2  # a band edge this close to the footage box is "fully open"
+SHORT_SIDE = 1080  # delivery size of the canvas short side (CLAUDE.md §6); ratio is the reference's
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +30,13 @@ class Measured:
     texts: list[dict[str, Any]]  # ready text layers
     bpm: float | None
     beats_ms: list[int]
+
+
+def canvas_size(width: int, height: int) -> dict[str, int]:
+    """The reference's own aspect ratio at delivery size: short side 1080, even sides."""
+    short = min(width, height)
+    w, h = (2 * round(SHORT_SIDE * width / short / 2), 2 * round(SHORT_SIDE * height / short / 2))
+    return {"width": w, "height": h}
 
 
 def ms(frame: int, fps: int) -> int:
@@ -192,8 +200,7 @@ def build_template(
         "meta": {
             "durationMs": ms(m.frames, m.fps),
             "fps": m.fps,
-            "width": 1080,
-            "height": 2 * round(1080 * m.height / m.width / 2),
+            **canvas_size(m.width, m.height),
             "styleFamily": "black-bg-strips",
         },
         "assets": [],

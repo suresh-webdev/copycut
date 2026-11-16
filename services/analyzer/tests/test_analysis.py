@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from aurashot_analyzer import audio, cuts, layout, text
-from aurashot_analyzer.build import Measured, build_template, ms
+from aurashot_analyzer.build import Measured, build_template, canvas_size, ms
 from aurashot_analyzer.config import AnalyzerConfig
 from aurashot_analyzer.cuts import Pop
 from aurashot_analyzer.run import analyze
@@ -190,3 +190,17 @@ def test_analyze_a_generated_reel(tmp_path: Path) -> None:
     assert box["h"] == pytest.approx(180 / 568, abs=0.01)
     assert all("mask" not in la for la in clips)
     assert template["music"]["beatsMs"] == []
+
+
+@pytest.mark.parametrize(
+    ("ref", "canvas"),
+    [
+        ((720, 1280), (1080, 1920)),  # Reel / Short proxy
+        ((1280, 720), (1920, 1080)),  # YouTube
+        ((720, 720), (1080, 1080)),
+        ((720, 900), (1080, 1350)),
+        ((960, 720), (1440, 1080)),  # 4:3 keeps its own ratio, never forced to a preset
+    ],
+)
+def test_canvas_keeps_reference_ratio(ref: tuple[int, int], canvas: tuple[int, int]) -> None:
+    assert canvas_size(*ref) == {"width": canvas[0], "height": canvas[1]}

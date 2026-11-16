@@ -17,7 +17,7 @@ from .probe import probe
 
 RENDER_TIMEOUT_S = 3600
 TRANSCODE_TIMEOUT_S = 1800
-OUTPUT_SIZES = frozenset({(1080, 1920), (1920, 1080), (1080, 1080), (1080, 1350)})
+SHORT_SIDE = 1080  # delivery canvas: the reference's ratio with this short side (CLAUDE.md §6)
 
 
 def frame_count(duration_ms: int, fps: int) -> int:
@@ -26,8 +26,8 @@ def frame_count(duration_ms: int, fps: int) -> int:
 
 def output_size(project: dict[str, Any]) -> tuple[int, int]:
     size = (int(project["meta"]["width"]), int(project["meta"]["height"]))
-    if size not in OUTPUT_SIZES:
-        raise ValueError("project output size is not a supported delivery format")
+    if min(size) != SHORT_SIDE or size[0] % 2 or size[1] % 2:
+        raise ValueError("project canvas is not at delivery size")
     return size
 
 

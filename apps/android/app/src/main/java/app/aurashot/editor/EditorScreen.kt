@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -82,19 +81,11 @@ fun EditorTheme(content: @Composable () -> Unit) {
 
 enum class Tool { EditText, TextStyle, Replace, Timing, Reframe, Transition, Remove }
 
-private enum class OutputFormat(val value: String, val label: String) {
-    Vertical("vertical", "Vertical 9:16"),
-    Landscape("landscape", "Landscape 16:9"),
-    Square("square", "Square 1:1"),
-    Portrait("portrait", "Portrait 4:5"),
-}
-
 @Composable
 fun EditorScreen(vm: EditorViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var tool by remember { mutableStateOf<Tool?>(null) }
-    var showFormats by remember { mutableStateOf(false) }
     val view = state.view
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
@@ -105,9 +96,9 @@ fun EditorScreen(vm: EditorViewModel = viewModel()) {
                 onExport = {
                     val id = state.projectId
                     if (state.export == ExportStatus.Ready && id != null) {
-                        downloadExport(context, vm, id, state.exportFormat)
+                        downloadExport(context, vm, id)
                     } else {
-                        showFormats = true
+                        vm.export()
                     }
                 },
             )
@@ -145,29 +136,6 @@ fun EditorScreen(vm: EditorViewModel = viewModel()) {
             onDismiss = { tool = null },
         )
     }
-    if (showFormats) {
-        AlertDialog(
-            onDismissRequest = { showFormats = false },
-            title = { Text("Export format") },
-            text = {
-                Column {
-                    for (format in OutputFormat.entries) {
-                        TextButton(
-                            onClick = {
-                                showFormats = false
-                                vm.export(format.value)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(format.label) }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showFormats = false }) { Text("Cancel") }
-            },
-        )
-    }
 }
 
 @Composable
@@ -203,13 +171,13 @@ private fun TopBar(state: EditorUiState, onUndo: () -> Unit, onExport: () -> Uni
     }
 }
 
-private fun downloadExport(context: Context, vm: EditorViewModel, projectId: String, format: String) {
+private fun downloadExport(context: Context, vm: EditorViewModel, projectId: String) {
     val request = DownloadManager.Request(Uri.parse(vm.api.exportVideoUrl(projectId)))
         .addRequestHeader("Authorization", vm.api.authHeader)
         .setMimeType("video/mp4")
         .setTitle("AuraShot export")
         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-        .setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "aurashot-$format.mp4")
+        .setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "copycut-$projectId.mp4")
     (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
 }
 

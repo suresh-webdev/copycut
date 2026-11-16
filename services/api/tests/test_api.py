@@ -108,20 +108,11 @@ def test_operation_applies_and_undo_restores(client: TestClient) -> None:
     assert client.post(f"/v1/projects/{pid}/undo", headers=ALICE).status_code == 409
 
 
-def test_output_format_operation_updates_the_canvas(client: TestClient) -> None:
+def test_canvas_cannot_be_changed(client: TestClient) -> None:
     pid = client.post("/v1/projects", json=_project(), headers=ALICE).json()["id"]
     op = {"op": "set_output_format", "format": "landscape"}
     response = client.post(f"/v1/projects/{pid}/operations", json=op, headers=ALICE)
-    assert response.status_code == 200
-    meta = response.json()["project"]["meta"]
-    assert (meta["width"], meta["height"]) == (1920, 1080)
-
-    bad = client.post(
-        f"/v1/projects/{pid}/operations",
-        json={"op": "set_output_format", "format": "cinema"},
-        headers=ALICE,
-    )
-    assert bad.status_code == 422
+    assert response.status_code == 422
 
 
 def test_bad_operation_is_rejected_and_changes_nothing(client: TestClient) -> None:

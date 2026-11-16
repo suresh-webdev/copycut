@@ -8,7 +8,6 @@ from typing import Any
 import pytest
 
 from aurashot_media.final_render import (
-    OUTPUT_SIZES,
     _media_path,
     _tone_map,
     frame_count,
@@ -40,11 +39,12 @@ def test_frame_count_rounds_half_up() -> None:
     assert frame_count(50, 25) == 1
 
 
-def test_delivery_output_sizes() -> None:
-    assert {(1080, 1920), (1920, 1080), (1080, 1080), (1080, 1350)} == OUTPUT_SIZES
-    assert output_size({"meta": {"width": 1920, "height": 1080}}) == (1920, 1080)
-    with pytest.raises(ValueError):
-        output_size({"meta": {"width": 2048, "height": 858}})
+def test_output_size_keeps_the_template_ratio() -> None:
+    for size in [(1080, 1920), (1920, 1080), (1080, 1080), (1080, 1350), (1440, 1080)]:
+        assert output_size({"meta": {"width": size[0], "height": size[1]}}) == size
+    for bad in [(720, 1280), (2048, 858), (1080, 1921)]:
+        with pytest.raises(ValueError):
+            output_size({"meta": {"width": bad[0], "height": bad[1]}})
 
 
 def test_media_path_rejects_escape(tmp_path: Path) -> None:

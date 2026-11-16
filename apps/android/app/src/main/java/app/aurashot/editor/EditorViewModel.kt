@@ -6,7 +6,6 @@ import app.aurashot.BuildConfig
 import app.aurashot.data.ApiClient
 import app.aurashot.data.ApiException
 import app.aurashot.data.ProjectView
-import app.aurashot.data.Ops
 import app.aurashot.data.parseProject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -37,7 +36,6 @@ data class EditorUiState(
     val selection: Selection? = null,
     val preview: PreviewStatus = PreviewStatus.None,
     val export: ExportStatus = ExportStatus.None,
-    val exportFormat: String = "vertical",
     val shownVersion: Int? = null, // project version the player is showing
     val seek: SeekRequest? = null,
     val error: String? = null,
@@ -108,13 +106,12 @@ class EditorViewModel @JvmOverloads constructor(
 
     fun dismissError() = _state.update { it.copy(error = null) }
 
-    fun export(format: String) {
+    fun export() {
         val id = _state.value.projectId ?: return
         if (_state.value.export == ExportStatus.Rendering) return
         viewModelScope.launch {
-            _state.update { it.copy(export = ExportStatus.Rendering, exportFormat = format) }
+            _state.update { it.copy(export = ExportStatus.Rendering) }
             try {
-                adopt(api.applyOperation(id, Ops.outputFormat(format)))
                 api.requestExport(id)
                 while (true) {
                     when (api.exportState(id).optString("status")) {

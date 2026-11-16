@@ -8,7 +8,7 @@ Every result is re-validated with `check_project`, so an operation can never pro
 that breaks the continuity rule or any other invariant — it is rejected instead.
 
 Implemented: edit_text, set_text_style, swap_source, slide_interval, set_crop, set_transition,
-remove_slot, set_music, set_output_format.
+remove_slot, set_music.
 Still to add from §5.3: snap_to_beat, set_color_strength, reorder_slots, add_clip,
 use_template_section.
 """
@@ -28,12 +28,6 @@ MAX_TEXT_LEN = 500  # same limit as the schema's TextLayer.text
 _TRANSITION_SLOTS = {"in": "transitionIn", "out": "transitionOut"}
 # Text style fields the editor may change (values are still checked by the schema).
 _STYLE_FIELDS = frozenset({"fontFamily", "weight", "sizeRel", "color", "letterSpacing", "align"})
-OUTPUT_FORMATS: dict[str, tuple[int, int]] = {
-    "vertical": (1080, 1920),
-    "landscape": (1920, 1080),
-    "square": (1080, 1080),
-    "portrait": (1080, 1350),
-}
 
 
 class OperationError(ValueError):
@@ -174,14 +168,6 @@ def _set_music(doc: Doc, op: Op) -> None:
     doc["music"] = {**(doc.get("music") or {}), "assetId": asset_id}
 
 
-def _set_output_format(doc: Doc, op: Op) -> None:
-    name = _need(op, "format", str)
-    size = OUTPUT_FORMATS.get(name)
-    if size is None:
-        raise OperationError("BAD_OPERATION", "unsupported output format")
-    doc["meta"]["width"], doc["meta"]["height"] = size
-
-
 _HANDLERS: dict[str, Callable[[Doc, Op], None]] = {
     "edit_text": _edit_text,
     "set_text_style": _set_text_style,
@@ -191,7 +177,6 @@ _HANDLERS: dict[str, Callable[[Doc, Op], None]] = {
     "set_transition": _set_transition,
     "remove_slot": _remove_slot,
     "set_music": _set_music,
-    "set_output_format": _set_output_format,
 }
 
 OPERATIONS = frozenset(_HANDLERS)
@@ -211,6 +196,12 @@ def apply_operation(doc: Doc, op: Op) -> Doc:
         raise OperationError("UNKNOWN_OPERATION", "unknown operation")
     result = copy.deepcopy(doc)
     handler(result, op)
+    # The canvas ratio comes from the reference; reflowing a template breaks its layout.
+    if (result["meta"]["width"], result["meta"]["height"]) != (
+        doc["meta"]["width"],
+        doc["meta"]["height"],
+    ):
+        raise OperationError("CANVAS_LOCKED", "the output size is fixed by the template")
     issues = check_project(result)
     if issues:
         raise ProjectValidationError(issues)
