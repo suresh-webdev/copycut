@@ -1,0 +1,245 @@
+# Roadmap: remaining work with checkpoints
+
+For any coding agent continuing this repo. Work through the tasks in order. Each task lists
+what to build, the files involved, and **checkpoints**: commands whose output proves the task
+is done. A task is not done until every checkpoint passes. Do not mark something done on the
+strength of code that compiles.
+
+State when this was written: everything below the "Done" line in each folder's `CLAUDE.md` is
+built and committed; `make check`, `make guardrails` and `make eval` pass.
+
+## 0. Before you start (mandatory)
+
+1. Read `CLAUDE.md` at the repo root in full, then the `CLAUDE.md` in every folder you touch.
+   They are the spec and the rules. Section 12 (keeping the codebase lean) overrides habits.
+2. Read `COMMIT_CONVENTIONS.md`. Commit messages are checked by a hook.
+3. Run the baseline and keep the numbers:
+
+   ```
+   make setup
+   make check          # ruff, mypy --strict, tsc, pytest, vitest: all pass
+   make guardrails     # "guardrails: ok"
+   make eval           # "all analyzer metrics meet their thresholds"
+   make recreate       # SSIM mean ~0.994 vs the reference
+   ```
+
+   `templates/videos/template.mp4` (the reference Reel) must exist locally; it is git-ignored.
+
+**Checkpoint 0:** all five commands succeed. If one fails before you change anything, stop and
+report it; do not "fix" it by loosening a test, threshold or guardrail.
+
+### Stop and ask the human before
+
+- adding ANY dependency (Python, npm, Gradle, model weights, system binary). Justify it, then
+  it goes into `guardrails.toml` with a reason. Models must be free and open source with a
+  licence that allows commercial use for the **weights**, not only the code;
+- changing `packages/schema/project.schema.json` (then `make schema`, tests, and a note in
+  `packages/schema/CLAUDE.md`);
+- touching auth, limits, retention, logging of user data, or guardrails;
+- adding a service, package, app or top-level directory (needs an ADR in `docs/adr/`).
+
+### Rules that are easy to break
+
+- Continuity rule: every slot source is ONE asset and ONE continuous interval. Never stitch.
+- Never force bad footage: leave a slot empty with a plain-language note instead.
+- Logs and CLI output carry ids and counts only, never file names, paths or text content.
+- The renderer stays pure: no network, clock, randomness or storage in `services/renderer/src`.
+- After each task: update the folder `CLAUDE.md` you changed, run `make check` and
+  `make guardrails`, then make one Conventional Commit per concern.
+
+---
+
+## 1. MP4 export at the quality bar
+
+**Why:** users need a finished file. Today `npx remotion render` works but ignores HDR footage
+and does not enforce the output spec in root `CLAUDE.md` §6.
+
+Build:
+- A final-render step: HDR phone footage (HLG/PQ, detected by `aurashot_media.probe`) is
+  tone-mapped to SDR BT.709 with ffmpeg BEFORE rendering; SDR footage is used as is.
+- Output 1080×1920, H.264 High, CRF ≤ 16 (or equivalent), BT.709 colour tags, `+faststart`,
+  constant frame rate.
+- `make render-project PROJECT=<file> MEDIA=<dir>` and an export endpoint
+  (`POST /v1/projects/{id}/export` → job → download) reusing the preview runner pattern.
+- An **Export** button in the web editor and the Android editor.
+
+Checkpoints:
+- [ ] `ffprobe` on the output shows `h264`, profile `High`, `1080x1920`, `color_primaries=bt709`,
+      `color_transfer=bt709`, and the `moov` atom before `mdat` (faststart).
+- [ ] A test with a generated HLG clip (`ffmpeg -f lavfi ... -color_trc arib-std-b67`) proves
+      the tone-map step runs and the output is tagged SDR.
+- [ ] Frame count of the output equals `round(durationMs * fps / 1000)` of the project.
+- [ ] API tests: export is owner-only (404 for other users, 401 without auth).
+- [ ] `make check` and `make guardrails` pass.
+
+## 2. Editor export package (DaVinci Resolve first, then Premiere)
+
+**Why:** root `CLAUDE.md` §5.6. `make export` is a stub.
+
+Build in `services/exporter` (dependency to approve: **OpenTimelineIO**, Apache-2.0):
+- Project JSON → OTIO timeline: one clip per filled slot with exact in/out, tracks by zIndex,
+  cuts and cross-dissolves, beat markers. Use `aurashot_exporter.timecode.ms_to_frame` for
+  every time so cuts match the renderer frame for frame.
+- Adapters: FCPXML (Resolve, Final Cut), FCP7 XML (Premiere), `.otio`.
+- What an editor cannot represent (masks, scramble text, cut-outs) is pre-rendered as a
+  transparent overlay video (ProRes 4444 with alpha) on the top track.
+- Zip: timeline files, overlays, `media/` with originals on relative paths, `text.txt` with
+  every text layer, the master JSON, the finished MP4.
+
+Checkpoints:
+- [ ] Unit tests: for the filled Himachal project, the timeline has exactly as many clips as
+      filled slots, and every clip's in/out frame equals `ms_to_frame` of the JSON.
+- [ ] Round trip: reading the written FCPXML back with OTIO gives the same clip count and
+      times.
+- [ ] The overlay video has an alpha channel (`ffprobe` pix_fmt contains `a`, e.g.
+      `yuva444p10le`).
+- [ ] **Human step:** import the FCPXML into DaVinci Resolve (free). Record "imports without
+      errors, clip count and timing identical" in `eval/export/` and `eval/THRESHOLDS.md`.
+      An agent cannot mark this done.
+
+## 3. Content-aware footage matching
+
+**Why:** the matcher ignores WHAT is in a shot and centre-crops every slot. See
+`services/footage/CLAUDE.md`.
+
+Dependencies to approve (free, open source; verify weight licences):
+- image embeddings: SigLIP 2 (base) on the server, MobileCLIP on device;
+- subject boxes: MediaPipe object/person detection (avoid AGPL detectors such as Ultralytics).
+
+Build:
+- Fill `slot.signature.refFrames` for templates: embeddings of each slot's start/mid/end frame
+  taken from the reference (store embeddings outside the JSON; the JSON keeps the key).
+- New score terms in `scoring.py`: similarity start↔start and end↔end, crop fit (subject box
+  inside the slot rectangle), weights in `match_config.toml`.
+- Choose `slot.source.crop` per pick so the subject sits inside narrow slots.
+- Beat refinement: slide each pick inside its shot so its motion peak lands on the beat.
+
+Checkpoints:
+- [ ] An eval set exists: 3–5 footage sets for Himachal with a **human-picked** best segment
+      per slot (manifest in `eval/fixtures/`, media NOT committed).
+- [ ] `make eval` reports top-3 hit rate per footage set; a threshold is recorded in
+      `eval/THRESHOLDS.md` and `eval/aurashot_eval/thresholds.toml`.
+- [ ] The model-based matcher beats the current baseline matcher on that metric (record both).
+- [ ] No pick ever crosses a shot boundary (existing tests still pass).
+
+## 4. Cut-outs on user footage
+
+**Why:** the 5 cut-out layers stay empty for user projects.
+
+Dependency to approve: SAM 2 (small or tiny, Apache-2.0) for video segmentation, or BiRefNet
+for single frames. Half precision on GPU; check edges on hair and motion blur.
+
+Build:
+- For each linked cut-out (`cutout.continues`), segment the subject in the SAME asset over the
+  cut-out's interval and write an alpha asset with `derivedFrom` pointing at the original.
+- The matcher must leave room around the linked slot so the cut-out's earlier/later frames
+  exist in the same shot.
+
+Checkpoints:
+- [ ] `validate_project` passes with filled cut-outs (`CUTOUT_CONTINUITY` never fires).
+- [ ] `make recreate` variant that uses the segmentation model instead of the difference key
+      on the reference: SSIM on the cut-out frame ranges (5–45, 417–448, 475–489, 593–599)
+      is recorded, and is within 0.01 of the difference-key baseline.
+
+## 5. Analyzer beyond one Reel
+
+**Why:** `make analyze` was tuned on the Himachal Reel only.
+
+Build (no new dependencies needed for the first three):
+- Per-text timing: each text layer gets its own start/end.
+- Soft transitions: fit fade (A·α + B·(1−α)) at each boundary; report `fade` with duration
+  when its residual beats a hard cut.
+- Beat phase: detected beats currently sit about 0.3 s early versus the hand key. Fix and add
+  a beat-alignment metric (median |auto − key| in ms) to `template_compare.py`.
+- Font match against a curated, licensed font set (render candidates, compare).
+
+Checkpoints:
+- [ ] **Human step:** at least two more reference Reels of the same style the human is allowed
+      to use, each with a hand-made key in `templates/` (use `templates/authoring/` as the
+      model). No scraping; no creator content in git.
+- [ ] `make eval` runs every key and passes: cut recall ≥ 0.97, false cut rate ≤ 0.02, text
+      exact = 1.0 on all of them, beat alignment median ≤ 50 ms.
+- [ ] A Reel outside the family is rejected or flagged with clear warnings, never silently
+      turned into a wrong template (add a test).
+
+## 6. Phone flow: import → upload → process → edit
+
+**Why:** the Android app only edits a server-side sample. Root `CLAUDE.md` §5.2 steps 1 and 8.
+
+Build:
+- Android: pick a Reel and footage with the system picker; on-device low-res proxies and
+  blur/exposure scores; strip EXIF/GPS before upload; upload only the selected intervals of
+  originals through short-lived signed URLs (≤ 15 min).
+- API: upload URLs, job queue (Redis + RQ: dependency to approve), jobs for analyze, match,
+  preview and export; job status endpoint; idempotent, resumable jobs.
+- Real sign-in (ID token + Play Integrity) replaces dev tokens outside `env=dev`.
+
+Checkpoints:
+- [ ] Unit test: an uploaded test image keeps no GPS/EXIF (`exiftool` or `ffprobe` shows none).
+- [ ] API tests: every new route is authenticated and owner-only (IDOR tests).
+- [ ] End to end on the emulator: pick footage → matched project → edit → export, with
+      screenshots attached to the PR.
+- [ ] "Delete my data" removes projects, media, proxies, previews and exports (test).
+
+## 7. Content moderation
+
+**Why:** users upload Reels and footage; adult content must be blocked. Plan agreed in chat:
+
+1. A moderation step runs first on every upload, before any processing.
+2. An open-source NSFW image classifier (licence checked) scores sampled frames.
+3. Clear violation → delete immediately, warn the user, record a strike.
+   Uncertain → hold and send to a human review queue (unless the human decides otherwise).
+4. Strikes → warning, temporary block, ban (limits set by the human). Banned accounts get a
+   refusal on every API call.
+5. Audit log: user id, time, decision, score. No media kept after deletion.
+6. Appeals reviewed by a person; report button for public templates; text filter for titles.
+
+**Human decisions needed first:** strike limits, whether uncertain cases are reviewed or
+auto-rejected, and a legal check of reporting duties for illegal content.
+
+Checkpoints:
+- [ ] Tests with synthetic fixtures (never real adult content) cover: delete on violation,
+      hold on uncertain, strike counting, ban enforcement on every route, audit records
+      contain no media or file names.
+- [ ] Classifier threshold and its false-positive rate on a benign set (beach, gym, dance
+      footage the human provides) are recorded in `eval/THRESHOLDS.md`.
+
+## 8. Editor polish (InShot/CapCut-level usability, still a guided editor)
+
+Build:
+- Remaining operations from root `CLAUDE.md` §5.3: `snap_to_beat`, `reorder_slots`,
+  `add_clip`, `set_color_strength`, `use_template_section` — in
+  `aurashot_schema.operations` with tests, then in both editors.
+- Thumbnails on timeline clips; empty and weak slots clearly marked with what to shoot.
+- Faster preview: render only the changed time range and splice, or a lower-res live preview.
+- Android: tap through every tool sheet on the emulator (Style, Replace, Timing, Reframe,
+  Transition, Remove were never exercised by hand).
+
+Checkpoints:
+- [ ] Each new operation: pure, re-validated, rejects bad input, undo restores the previous
+      version (tests in `packages/schema/python/tests/test_operations.py` and the API tests).
+- [ ] Preview after a single text edit is ready in ≤ 8 s on the dev machine (measure and
+      record).
+- [ ] Emulator screenshots of every tool sheet before and after applying, attached to the PR.
+- [ ] **Human step:** root `CLAUDE.md` §8 phase 3 is done only when 10 testers finish a Reel
+      without help.
+
+## 9. Text commands (assistant)
+
+Free, self-hosted model only (e.g. a quantised Qwen-class model; weight licence checked). It
+turns a sentence into the operations above; it never writes project JSON.
+
+Checkpoints:
+- [ ] An eval set of instructions with expected operations; `make eval` reports the share that
+      produce valid, correct operations, with a threshold.
+- [ ] Ambiguous instructions produce a question, not a guess (tests).
+
+---
+
+## Known limits to keep visible
+
+- Analyzer and matcher numbers come from one Reel; do not claim generality.
+- The matcher has no eval yet; its scores rank candidates, nothing more.
+- Previews re-render the whole video (about 25–35 s).
+- Gill Sans in the Himachal template is a licensed macOS font; other machines fall back.
+- Nothing is deployed: `infra/` provisions nothing yet.
