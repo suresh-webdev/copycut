@@ -46,4 +46,3 @@ Or open `apps/android` in Android Studio and press Run with an emulator. `local.
   sign-in (ID token + Play Integrity) exists. No secrets in the binary.
 - Before any upload feature: proxies and scores on device, strip EXIF/GPS, upload only the
   selected intervals through short-lived signed URLs.
-- Module B camera frames never leave the phone (§12).

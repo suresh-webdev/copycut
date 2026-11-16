@@ -1,6 +1,6 @@
 COPY CUT - claude md
 
-# CLAUDE.md — AuraShot (working name)
+# CLAUDE.md — CopyCut
 
 This file tells Claude Code how to build and work in this repository. Read it fully before making changes.
 
@@ -10,10 +10,7 @@ This file tells Claude Code how to build and work in this repository. Read it fu
 
 **Product:** A user picks (or uploads) a reference Reel, uploads their own videos/photos, and the app recreates that edit with their footage — no editing knowledge needed. Users can make light changes in a simple in-app editor, and export to professional editors (DaVinci Resolve first, then Premiere Pro, Final Cut Pro) to go further.
 
-**Build order (modules):**
-
-- **Module A — Reel recreation + basic editor + export** ← build this first
-- **Module B — Photo pose suggester + background suggester** ← after Module A works (spec in §12)
+**Scope:** video editing only — Reel recreation + basic editor + export. Photo features belong to the separate AuraShot repo; don't build them here. Code packages still use the legacy `aurashot_` / `app.aurashot` prefix.
 
 **The app is a helper, not a full NLE.** Never try to replace DaVinci/Premiere. Do the hard, tedious, skill-heavy parts automatically and hand off cleanly.
 
@@ -98,7 +95,7 @@ Core shape (illustrative — the JSON Schema file is authoritative):
 
 Times in ms + beat index where relevant (so templates can be re-timed to another song later). Geometry in relative units (0–1) so output resolution can change.
 
-## 5. Module A pipelines
+## 5. Pipelines
 
 ### 5.1 Reference Reel → template (services/analyzer)
 
@@ -191,7 +188,6 @@ Every AI component ships with an eval and a threshold. CI fails if a metric regr
 | 4 | Reference analyzer for the black-bg/strips/text family + validation | Cut ±1 frame ≥ target; layout IoU ≥ target |
 | 5 | Edit explanation + text commands | Commands produce valid operations in eval set |
 | 6 | Auto/Style mode, more style families | Variants rated ≥ baseline by testers |
-| 7 | Module B (§12) | — |
 
 Targets are set per eval after the first baseline run; record them in `eval/THRESHOLDS.md`.
 
@@ -248,17 +244,7 @@ Targets are set per eval after the first baseline run; record them in `eval/THRE
 - Do not build a full timeline NLE before the guided editor proves insufficient.
 - Do not log, cache, or keep user media longer than the retention policy.
 
-## 12. Module B — Photo pose suggester + background suggester (later)
-
-Goal: at a location, suggest where to stand (background) and how to pose, with live overlays. Offline-first.
-
-- **On-device only for camera frames.** Live scans never leave the phone.
-- **Background suggester:** on-device scene understanding (MobileCLIP zero-shot / ML Kit labeling) + segmentation (MediaPipe) → score candidate framings: clean background, horizon level, leading lines, light direction/backlight, clutter, subject-background separation; show "stand here / point the phone here" guidance.
-- **Pose library:** curated from **licensed or self-produced** photos only (own shoots, licensed stock, user-contributed with explicit consent). Store normalized pose skeletons, silhouettes and tags (scene type, people count, mood) — not third-party source images. Pinterest/online images may inspire the curation team, but are not scraped or stored.
-- **Recommendation:** scene tags + people count + mood → ranked poses; live skeleton overlay + match score (MediaPipe Pose).
-- Same privacy rules (§10) apply; user photos are processed on-device by default.
-
-## 13. Keeping the codebase lean (rules for AI agents and humans)
+## 12. Keeping the codebase lean (rules for AI agents and humans)
 
 The product must stay small, secure and private. AI assistants tend to over-build; these rules win over "being helpful". Mechanical rules are enforced by `make guardrails` (config: `guardrails.toml`), the git pre-commit hook and a Claude Code Stop hook. There is no CI pipeline yet; GitHub Actions only runs `release.yml` for versioning.
 

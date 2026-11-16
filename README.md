@@ -1,8 +1,9 @@
-# AuraShot (working name)
+# CopyCut
 
 Pick a reference Reel, add your own footage, get the same cinematic edit — then tweak it in a
 simple editor or export to DaVinci Resolve / Premiere / Final Cut. See [CLAUDE.md](claude.md)
 for the full product and engineering spec.
+Video editing only; photo features live in the separate AuraShot repo.
 
 ## Layout
 
