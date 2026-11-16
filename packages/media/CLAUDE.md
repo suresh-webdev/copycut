@@ -19,6 +19,11 @@ and enforces limits BEFORE anything decodes or transcodes it.
 - Limits live in the TOML, never at call sites. Loosening one needs a recorded reason.
 - Size is checked before ffprobe even opens the file.
 - HDR detection: `arib-std-b67` → `hlg`, `smpte2084` → `pq`; renders must tone-map these first.
+- Tone-map = BT.2408 display-light method from filters every FFmpeg has (no zscale):
+  16-bit RGB → `lutrgb` to linear → `colorchannelmixer` BT.2020→709 → `lutrgb` roll-off + gamma
+  2.4. `lutrgb` is integer-only — feeding it float silently garbles the picture. HDR white
+  (203 nits) lands at ~96% SDR. `test_tone_map_hits_reference_levels` runs real FFmpeg; never
+  mock it away.
 - Runs only inside sandboxed, network-isolated workers. No network imports here.
 - Final rendering accepts relative media URIs only and prints counts, never paths or filenames.
 - Final canvas dimensions come from project `meta` and must match a supported delivery preset;
