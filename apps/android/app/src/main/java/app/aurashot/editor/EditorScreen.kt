@@ -1,5 +1,9 @@
 package app.aurashot.editor
 
+import android.app.DownloadManager
+import android.content.Context
+import android.net.Uri
+import android.os.Environment
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,12 +84,24 @@ enum class Tool { EditText, TextStyle, Replace, Timing, Reframe, Transition, Rem
 @Composable
 fun EditorScreen(vm: EditorViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var tool by remember { mutableStateOf<Tool?>(null) }
     val view = state.view
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            TopBar(state, onUndo = vm::undo)
+            TopBar(
+                state,
+                onUndo = vm::undo,
+                onExport = {
+                    val id = state.projectId
+                    if (state.export == ExportStatus.Ready && id != null) {
+                        downloadExport(context, vm, id)
+                    } else {
+                        vm.export()
+                    }
+                },
+            )
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), Alignment.Center) {
                 val id = state.projectId
                 val shown = state.shownVersion
@@ -121,7 +138,7 @@ fun EditorScreen(vm: EditorViewModel = viewModel()) {
 }
 
 @Composable
-private fun TopBar(state: EditorUiState, onUndo: () -> Unit) {
+private fun TopBar(state: EditorUiState, onUndo: () -> Unit, onExport: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -136,8 +153,31 @@ private fun TopBar(state: EditorUiState, onUndo: () -> Unit) {
         }
         Text(label, color = color, fontSize = 12.sp)
         Spacer(Modifier.width(12.dp))
+        Button(
+            onClick = onExport,
+            enabled = state.projectId != null && state.export != ExportStatus.Rendering,
+        ) {
+            Text(
+                when (state.export) {
+                    ExportStatus.Rendering -> "Exporting…"
+                    ExportStatus.Ready -> "Save MP4"
+                    ExportStatus.Failed, ExportStatus.None -> "Export"
+                }
+            )
+        }
+        Spacer(Modifier.width(8.dp))
         OutlinedButton(onClick = onUndo, enabled = state.canUndo && !state.busy) { Text("Undo") }
     }
+}
+
+private fun downloadExport(context: Context, vm: EditorViewModel, projectId: String) {
+    val request = DownloadManager.Request(Uri.parse(vm.api.exportVideoUrl(projectId)))
+        .addRequestHeader("Authorization", vm.api.authHeader)
+        .setMimeType("video/mp4")
+        .setTitle("AuraShot export")
+        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        .setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "aurashot.mp4")
+    (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
 }
 
 @Composable

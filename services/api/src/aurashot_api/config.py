@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     dev_media_dir: Path | None = None
     # Where preview renders are written (git-ignored build output).
     dev_preview_dir: Path = Path("build/preview")
+    # Final local exports; production uses object storage behind the job runner.
+    dev_export_dir: Path = Path("build/export")
     # Path to services/renderer, relative to where the API is started.
     dev_renderer_dir: Path = Path("services/renderer")
     # Preview size as a fraction of the project's output size (low-res on purpose).

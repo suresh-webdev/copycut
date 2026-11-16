@@ -25,6 +25,7 @@ from aurashot_schema import (
 
 from .auth import CurrentUser
 from .config import Settings, get_settings
+from .export import ExportRunner, ExportState, LocalExportRunner
 from .preview import LocalPreviewRunner, PreviewRunner, PreviewState
 from .store import InMemoryProjectStore, ProjectStore, StoredProject
 
@@ -68,6 +69,25 @@ def get_preview(settings: Config) -> PreviewRunner:
 
 
 Preview = Annotated[PreviewRunner, Depends(get_preview)]
+
+
+@cache
+def _export_runner_for(renderer: Path, media: Path, out: Path) -> LocalExportRunner:
+    return LocalExportRunner(renderer_dir=renderer, media_dir=media, out_dir=out)
+
+
+def get_export(settings: Config) -> ExportRunner:
+    """Final renderer. Local queue in development; the production queue is not wired yet."""
+    if settings.env != "dev" or settings.dev_media_dir is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
+    return _export_runner_for(
+        settings.dev_renderer_dir,
+        settings.dev_media_dir,
+        settings.dev_export_dir,
+    )
+
+
+Export = Annotated[ExportRunner, Depends(get_export)]
 
 
 @app.middleware("http")
@@ -197,6 +217,46 @@ def get_preview_video(
     return FileResponse(video, media_type="video/mp4", headers={"Cache-Control": "no-store"})
 
 
+def _export_body(sp: StoredProject, state: ExportState | None) -> dict[str, Any]:
+    return {
+        "projectVersion": sp.version,
+        "exportVersion": state.version if state is not None else None,
+        "status": state.status if state is not None else "none",
+    }
+
+
+@app.post("/v1/projects/{project_id}/export", status_code=status.HTTP_202_ACCEPTED)
+def request_export(
+    project_id: str, user: CurrentUser, store: Store, export: Export
+) -> dict[str, Any]:
+    sp = _owned(store, project_id, user.id)
+    return _export_body(sp, export.request(sp.id, sp.version, sp.doc))
+
+
+@app.get("/v1/projects/{project_id}/export")
+def get_export_state(
+    project_id: str, user: CurrentUser, store: Store, export: Export
+) -> dict[str, Any]:
+    sp = _owned(store, project_id, user.id)
+    return _export_body(sp, export.state(sp.id))
+
+
+@app.get("/v1/projects/{project_id}/export/video")
+def get_export_video(
+    project_id: str, user: CurrentUser, store: Store, export: Export
+) -> FileResponse:
+    sp = _owned(store, project_id, user.id)
+    video = export.video(sp.id)
+    if video is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
+    return FileResponse(
+        video,
+        media_type="video/mp4",
+        filename="aurashot.mp4",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @app.get("/dev/editor", include_in_schema=False)
 def dev_editor(settings: Config) -> HTMLResponse:
     """The local guided editor page. Development only; all its data calls are authenticated."""
@@ -224,6 +284,8 @@ def delete_my_data(user: CurrentUser, store: Store, settings: Config) -> dict[st
     runner = _local_runner(settings)
     if runner is not None:
         runner.forget([p.id for p in store.list_for(user.id)])
+    if settings.env == "dev" and settings.dev_media_dir is not None:
+        get_export(settings).forget([p.id for p in store.list_for(user.id)])
     n = store.delete_all_for(user.id)
     log.info("audit.delete_user_data projects=%d", n)
     return {"deletedProjects": n, "mediaDeletion": "pending"}

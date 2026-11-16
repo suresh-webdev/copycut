@@ -10,7 +10,7 @@ BUILD := build
 PY_SRC := packages/schema/python/src packages/media/src services/api/src services/analyzer/src \
           services/footage/src services/exporter/src services/assistant/src eval/aurashot_eval
 
-.PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks analyze eval render still recreate match export api editor clean
+.PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks analyze eval render render-project still recreate match export api editor clean
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -20,6 +20,7 @@ setup: ## Create .venv, install Python packages (editable) and renderer deps
 	$(BIN)/pip install -q --upgrade pip
 	$(BIN)/pip install -q -r requirements-dev.txt
 	cd $(RENDERER) && npm ci
+	@cd $(RENDERER) && npx remotion browser ensure >/dev/null
 
 schema: ## Regenerate Pydantic + TypeScript bindings from the JSON Schema
 	PYTHON_BIN=$(CURDIR)/$(BIN) packages/schema/scripts/generate.sh
@@ -69,6 +70,12 @@ $(BUILD)/props-$(FIXTURE).json: templates/$(FIXTURE)_v1.json
 render: $(BUILD)/props-$(FIXTURE).json ## Render a fixture to build/<fixture>.mp4
 	cd $(RENDERER) && npx remotion render src/index.ts Project $(CURDIR)/$(BUILD)/$(FIXTURE).mp4 \
 		--props=$(CURDIR)/$(BUILD)/props-$(FIXTURE).json
+
+render-project: ## Final MP4: make render-project PROJECT=<json> MEDIA=<dir> [OUT=<mp4>]
+	@test -n "$(PROJECT)" || (echo "usage: make render-project PROJECT=<json> MEDIA=<dir> [OUT=<mp4>]"; exit 1)
+	@test -n "$(MEDIA)" || (echo "usage: make render-project PROJECT=<json> MEDIA=<dir> [OUT=<mp4>]"; exit 1)
+	@$(BIN)/python -m aurashot_media.final_render --project "$(PROJECT)" --media "$(MEDIA)" \
+		--out "$(if $(OUT),$(OUT),$(BUILD)/export.mp4)" --renderer "$(RENDERER)"
 
 still: $(BUILD)/props-$(FIXTURE).json ## Render one frame (FRAME=n) to build/<fixture>-<n>.png
 	cd $(RENDERER) && npx remotion still src/index.ts Project $(CURDIR)/$(BUILD)/$(FIXTURE)-$(FRAME).png \

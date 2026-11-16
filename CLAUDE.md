@@ -201,7 +201,9 @@ Targets are set per eval after the first baseline run; record them in `eval/THRE
 - Small PRs, one concern each. Tests with every change. ADRs in `docs/adr/` for architectural decisions.
 - Never hard-code model names, thresholds or weights — config files with comments.
 - Every job is idempotent and resumable; every external call has timeouts and retries.
-- Planned commands (create as the repo grows): `make schema` (regenerate types), `make test`, `make eval`, `make render FIXTURE=himachal`, `make export FIXTURE=himachal`.
+- Commands include `make schema`, `make test`, `make eval`, `make render FIXTURE=himachal`,
+  and `make render-project PROJECT=<json> MEDIA=<dir>` for the delivery-quality MP4. The
+  editor-package `make export FIXTURE=himachal` remains phase 2.
 
 ## 10. Privacy and security (mandatory)
 

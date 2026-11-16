@@ -9,7 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from aurashot_api.config import Settings, get_settings
-from aurashot_api.main import app, get_preview, get_store
+from aurashot_api.export import ExportState
+from aurashot_api.main import app, get_export, get_preview, get_store
 from aurashot_api.preview import PreviewState
 from aurashot_api.store import InMemoryProjectStore
 
@@ -197,3 +198,51 @@ def test_preview_is_owner_only(client: TestClient, preview: FakePreview) -> None
         assert client.get(f"/v1/projects/{pid}/{path}", headers=BOB).status_code == 404
         assert client.get(f"/v1/projects/{pid}/{path}").status_code == 401
     assert client.post(f"/v1/projects/{pid}/preview", headers=BOB).status_code == 404
+
+
+class FakeExport:
+    def __init__(self, video: Path) -> None:
+        self.video_path = video
+        self.requested: list[tuple[str, int]] = []
+
+    def request(self, project_id: str, version: int, doc: dict[str, Any]) -> ExportState:
+        self.requested.append((project_id, version))
+        return ExportState(version, "rendering")
+
+    def state(self, project_id: str) -> ExportState | None:
+        mine = [version for pid, version in self.requested if pid == project_id]
+        return ExportState(mine[-1], "ready") if mine else None
+
+    def video(self, project_id: str) -> Path | None:
+        return self.video_path if any(pid == project_id for pid, _ in self.requested) else None
+
+    def forget(self, project_ids: list[str]) -> None:
+        pass
+
+
+@pytest.fixture
+def export(client: TestClient, tmp_path: Path) -> FakeExport:
+    video = tmp_path / "export.mp4"
+    video.write_bytes(b"not really a video")
+    fake = FakeExport(video)
+    app.dependency_overrides[get_export] = lambda: fake
+    return fake
+
+
+def test_export_job_and_download(client: TestClient, export: FakeExport) -> None:
+    pid = client.post("/v1/projects", json=_project(), headers=ALICE).json()["id"]
+    queued = client.post(f"/v1/projects/{pid}/export", headers=ALICE)
+    assert queued.status_code == 202 and queued.json()["status"] == "rendering"
+    assert client.get(f"/v1/projects/{pid}/export", headers=ALICE).json()["status"] == "ready"
+    video = client.get(f"/v1/projects/{pid}/export/video", headers=ALICE)
+    assert video.status_code == 200 and video.headers["content-type"] == "video/mp4"
+
+
+def test_export_is_owner_only(client: TestClient, export: FakeExport) -> None:
+    pid = client.post("/v1/projects", json=_project(), headers=ALICE).json()["id"]
+    client.post(f"/v1/projects/{pid}/export", headers=ALICE)
+    for path in ("export", "export/video"):
+        assert client.get(f"/v1/projects/{pid}/{path}", headers=BOB).status_code == 404
+        assert client.get(f"/v1/projects/{pid}/{path}").status_code == 401
+    assert client.post(f"/v1/projects/{pid}/export", headers=BOB).status_code == 404
+    assert client.post(f"/v1/projects/{pid}/export").status_code == 401

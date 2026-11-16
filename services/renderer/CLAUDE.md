@@ -24,6 +24,7 @@ Types come from `packages/schema/ts/project.ts` (generated — never edit; run `
 
 ```
 npm run typecheck        npm test
+make setup               # installs packages and explicitly ensures the headless browser
 make still FRAME=300     # one frame of the Himachal template → build/
 make render              # full MP4 → build/himachal.mp4
 make recreate            # template → reference video again, scored (see templates/CLAUDE.md)
@@ -48,4 +49,4 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
 - Adding a schema feature: implement it here AND add a test, or list it in `support.ts` so it
   must be declared as `UNSUPPORTED_EFFECT`.
 - Quality bar for final renders is root CLAUDE.md §6 (originals only, tone-map HDR first,
-  encode once).
+  encode once). `make render-project` stages/tone-maps media before invoking this renderer.

@@ -8,9 +8,10 @@ and enforces limits BEFORE anything decodes or transcodes it.
 | Path | Role |
 |---|---|
 | `src/aurashot_media/probe.py` | `probe(path, limits)` → `ProbeResult`; raises `MediaRejected(code, message)`. `interpret()` is the pure part (ffprobe JSON → result) and is what tests exercise. |
+| `src/aurashot_media/final_render.py` | Final MP4 worker: stages local assets, probes actual transfer metadata, tone-maps HLG/PQ to BT.709, then calls the installed Remotion binary at 1080×1920/H.264 CRF 16. |
 | `src/aurashot_media/limits.py` | `MediaLimits.load()` reads the TOML below. |
 | `src/aurashot_media/media_limits.toml` | Size, duration, dimension limits and codec/container allow-lists, each with its reason. |
-| `tests/test_probe.py` | Tests on canned ffprobe JSON (no media files needed). |
+| `tests/test_probe.py`, `tests/test_final_render.py` | Probe fixtures plus final-render staging, HDR detection and frame-rounding tests. |
 
 ## Rules
 
@@ -19,4 +20,5 @@ and enforces limits BEFORE anything decodes or transcodes it.
 - Size is checked before ffprobe even opens the file.
 - HDR detection: `arib-std-b67` → `hlg`, `smpte2084` → `pq`; renders must tone-map these first.
 - Runs only inside sandboxed, network-isolated workers. No network imports here.
+- Final rendering accepts relative media URIs only and prints counts, never paths or filenames.
 - ffprobe calls use an argv list with a timeout; never build shell strings.

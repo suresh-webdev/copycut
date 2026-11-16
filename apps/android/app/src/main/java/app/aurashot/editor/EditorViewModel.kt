@@ -24,6 +24,7 @@ sealed interface Selection {
 }
 
 enum class PreviewStatus { None, Rendering, Ready, Failed }
+enum class ExportStatus { None, Rendering, Ready, Failed }
 
 data class EditorUiState(
     val loading: Boolean = true,
@@ -34,6 +35,7 @@ data class EditorUiState(
     val view: ProjectView? = null,
     val selection: Selection? = null,
     val preview: PreviewStatus = PreviewStatus.None,
+    val export: ExportStatus = ExportStatus.None,
     val shownVersion: Int? = null, // project version the player is showing
     val seek: SeekRequest? = null,
     val error: String? = null,
@@ -103,6 +105,34 @@ class EditorViewModel @JvmOverloads constructor(
     }
 
     fun dismissError() = _state.update { it.copy(error = null) }
+
+    fun export() {
+        val id = _state.value.projectId ?: return
+        if (_state.value.export == ExportStatus.Rendering) return
+        viewModelScope.launch {
+            _state.update { it.copy(export = ExportStatus.Rendering) }
+            try {
+                api.requestExport(id)
+                while (true) {
+                    when (api.exportState(id).optString("status")) {
+                        "ready" -> {
+                            _state.update { it.copy(export = ExportStatus.Ready) }
+                            return@launch
+                        }
+                        "failed" -> {
+                            _state.update { it.copy(export = ExportStatus.Failed) }
+                            return@launch
+                        }
+                    }
+                    delay(POLL_MS)
+                }
+            } catch (e: ApiException) {
+                _state.update { it.copy(export = ExportStatus.Failed, error = e.message) }
+            } catch (e: java.io.IOException) {
+                _state.update { it.copy(export = ExportStatus.Failed, error = OFFLINE) }
+            }
+        }
+    }
 
     /** Take the server's answer as the new truth, then ask for a fresh preview. */
     private fun adopt(body: JSONObject) {

@@ -56,6 +56,7 @@
   <span class="tag">local preview</span>
   <span class="grow"></span>
   <span id="status">starting…</span>
+  <button id="export">Export</button>
   <button id="undo" disabled>Undo</button>
 </header>
 <main>
@@ -79,7 +80,7 @@ const el = (tag, props = {}, ...kids) => {
   for (const kid of kids) node.append(kid);
   return node;
 };
-let project = null, projectId = null, version = 0, canUndo = false, shownVersion = null, pollTimer = null;
+let project = null, projectId = null, version = 0, canUndo = false, shownVersion = null, pollTimer = null, exportTimer = null;
 
 async function api(path, options = {}) {
   const headers = { ...AUTH, ...(options.body ? { "Content-Type": "application/json" } : {}) };
@@ -109,6 +110,37 @@ async function undo() {
   showError("");
   try { adopt(await (await api(`/v1/projects/${projectId}/undo`, { method: "POST" })).json()); }
   catch (e) { showError(e.message); }
+}
+
+async function requestExport() {
+  const button = $("export");
+  button.disabled = true;
+  button.textContent = "Exporting…";
+  showError("");
+  try { await api(`/v1/projects/${projectId}/export`, { method: "POST" }); }
+  catch (e) { button.disabled = false; button.textContent = "Export"; showError(e.message); return; }
+  clearInterval(exportTimer);
+  exportTimer = setInterval(pollExport, 1000);
+}
+
+async function pollExport() {
+  try {
+    const state = await (await api(`/v1/projects/${projectId}/export`)).json();
+    if (state.status === "failed") throw new Error("Export failed");
+    if (state.status !== "ready") return;
+    clearInterval(exportTimer);
+    const blob = await (await api(`/v1/projects/${projectId}/export/video`)).blob();
+    const link = el("a", { href: URL.createObjectURL(blob), download: "aurashot.mp4" });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    $("export").disabled = false;
+    $("export").textContent = "Export";
+  } catch (e) {
+    clearInterval(exportTimer);
+    $("export").disabled = false;
+    $("export").textContent = "Export";
+    showError(e.message);
+  }
 }
 
 function adopt(body) {
@@ -220,6 +252,7 @@ async function start() {
   } catch (e) { setStatus("could not start", "bad"); showError(e.message); }
 }
 $("undo").onclick = undo;
+$("export").onclick = requestExport;
 start();
 </script>
 </body>

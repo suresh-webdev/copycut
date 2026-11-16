@@ -20,6 +20,8 @@ class ApiClient(private val baseUrl: String, private val token: String) {
     fun previewVideoUrl(projectId: String, version: Int): String =
         "$baseUrl/v1/projects/$projectId/preview/video?v=$version"
 
+    fun exportVideoUrl(projectId: String): String = "$baseUrl/v1/projects/$projectId/export/video"
+
     suspend fun sampleProject(): JSONObject = request("GET", "/dev/sample-project")
 
     suspend fun createProject(doc: JSONObject): JSONObject = request("POST", "/v1/projects", doc)
@@ -35,6 +37,12 @@ class ApiClient(private val baseUrl: String, private val token: String) {
 
     suspend fun previewState(projectId: String): JSONObject =
         request("GET", "/v1/projects/$projectId/preview")
+
+    suspend fun requestExport(projectId: String): JSONObject =
+        request("POST", "/v1/projects/$projectId/export")
+
+    suspend fun exportState(projectId: String): JSONObject =
+        request("GET", "/v1/projects/$projectId/export")
 
     private suspend fun request(method: String, path: String, body: JSONObject? = null): JSONObject =
         withContext(Dispatchers.IO) {

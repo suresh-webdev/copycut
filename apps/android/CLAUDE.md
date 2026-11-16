@@ -5,8 +5,9 @@ MVVM, Coroutines/Flow, Compose, Media3. Not built in CI yet. Dependency versions
 
 ## Status
 
-The **guided editor** works against a local server on a sample project. Not built yet: template
-picker, media import (proxies, EXIF strip), upload of selected intervals, sign-in, export.
+The **guided editor** works against a local server on a sample project, requests a final MP4
+export, and saves the authenticated download into Movies. Not built yet: template picker, media
+import (proxies, EXIF strip), upload of selected intervals, and sign-in.
 
 ## Files
 
@@ -15,8 +16,8 @@ picker, media import (proxies, EXIF strip), upload of selected intervals, sign-i
 | `app/src/main/java/app/aurashot/MainActivity.kt` | Single activity; shows the editor. |
 | `.../data/ApiClient.kt` | Calls `services/api` with `HttpURLConnection` + `org.json` (no networking library). Server errors become readable messages. |
 | `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. Pure, unit tested. |
-| `.../editor/EditorViewModel.kt` | `EditorUiState` as a `StateFlow`; sends operations, undo, polls the preview. The server's reply is always the new truth. |
-| `.../editor/EditorScreen.kt` | Layout: top bar (status, Undo), preview, timeline (text chips + clip strip), tool bar. |
+| `.../editor/EditorViewModel.kt` | `EditorUiState` as a `StateFlow`; sends operations/undo and polls preview/export jobs. The server's reply is always the new truth. |
+| `.../editor/EditorScreen.kt` | Layout: top bar (status, Export, Undo), preview, timeline (text chips + clip strip), tool bar. |
 | `.../editor/ToolSheets.kt` | One bottom sheet per tool: edit text, text style, replace, timing, reframe, transition, remove. |
 | `.../editor/PreviewPlayer.kt` | Media3 player for the server-rendered preview (fetched with the user's credentials). |
 | `app/src/debug/` | Debug-only: plain HTTP allowed to `10.0.2.2` (the emulator's name for the host). |
