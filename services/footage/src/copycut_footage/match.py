@@ -107,7 +107,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Fill a template from a folder of videos.")
     ap.add_argument("--footage", type=Path, required=True, help="folder of video files")
     ap.add_argument("--template", type=Path, default=REPO / "templates/himachal_v1.json")
-    ap.add_argument("--music", type=Path, default=None, help="soundtrack (must be yours to use)")
+    ap.add_argument(
+        "--music", type=Path, default=None,
+        help="soundtrack, or a video whose audio track is used (e.g. the reference Reel); "
+        "must be yours to use",
+    )  # fmt: skip
     ap.add_argument("--out", type=Path, default=REPO / "build/match")
     ap.add_argument("--render", action="store_true", help="also render the finished MP4")
     args = ap.parse_args()
@@ -119,7 +123,18 @@ def main() -> None:
     if args.music is not None:
         info = probe(args.music, MediaLimits.load())
         uri = f"music{args.music.suffix.lower()}"
-        shutil.copyfile(args.music, public / uri)
+        if info.kind == "video":
+            # the reference Reel itself: keep only its soundtrack, untouched when it is AAC
+            if info.audio_codec is None:
+                raise SystemExit("--music: that video has no audio track")
+            uri = "music.m4a"
+            reencode = ["-c:a", "aac", "-b:a", "320k"]
+            codec = ["-c:a", "copy"] if info.audio_codec == "aac" else reencode
+            extract = ["ffmpeg", "-v", "error", "-y", "-i", str(args.music), "-map", "0:a:0", "-vn",
+                       *codec, str(public / uri)]  # fmt: skip
+            subprocess.run(extract, check=True, timeout=300)
+        else:
+            shutil.copyfile(args.music, public / uri)
         project["assets"].append(
             {"id": "music", "kind": "audio", "durationMs": info.duration_ms, "uri": uri}
         )

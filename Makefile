@@ -94,10 +94,10 @@ export: ## Editor package (Resolve/Premiere): make export PROJECT=<json> MEDIA=<
 api: ## Run the API locally with dev auth (Bearer dev:<user_id>)
 	COPYCUT_API_ENV=dev COPYCUT_API_DEV_AUTH=true $(BIN)/uvicorn copycut_api.main:app --reload --port 8000
 
-match: ## Fill the template from your own videos: make match FOOTAGE=dir [MUSIC=file] → build/match/
+match: ## Fill the template from your own videos: make match FOOTAGE=dir [MUSIC=file] → build/match/ (default music: the reference Reel's audio)
 	@test -n "$(FOOTAGE)" || (echo "usage: make match FOOTAGE=<folder of videos> [MUSIC=<audio file>]"; exit 1)
 	$(BIN)/python -m copycut_footage.match --template templates/$(FIXTURE)_v1.json \
-		--footage "$(FOOTAGE)" $(if $(MUSIC),--music "$(MUSIC)") --render
+		--footage "$(FOOTAGE)" --music "$(if $(MUSIC),$(MUSIC),templates/videos/template.mp4)" --render
 
 editor: ## Local guided editor with live preview at http://127.0.0.1:8000/dev/editor (run `make recreate` first)
 	COPYCUT_API_ENV=dev COPYCUT_API_DEV_AUTH=true COPYCUT_API_DEV_MEDIA_DIR=$(BUILD)/recreate/public \
