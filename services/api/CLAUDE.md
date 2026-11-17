@@ -8,7 +8,7 @@ are queued jobs (queue not wired yet).
 | Path | Role |
 |---|---|
 | `src/copycut_api/main.py` | App, body-size middleware, project/operation/undo routes, preview routes, final export job/state/download routes, `DELETE /v1/me/data`, plus dev-only editor routes. |
-| `src/copycut_api/preview.py` | `PreviewRunner` interface and `LocalPreviewRunner` (development only): one background worker renders the newest requested version of each project at low resolution by calling the Remotion renderer. Requests return at once; clients poll. |
+| `src/copycut_api/preview.py` | `PreviewRunner` interface and `LocalPreviewRunner` (development only): one background worker renders the newest requested version of each project at low resolution. Requests return at once; clients poll. Speed: the renderer is bundled once per media set, footage is read from low-res all-intra proxies (`<preview dir>/proxies`), and after an edit only the frames of changed layers are rendered and spliced in (`changed_frames`; anything outside the layers renders everything). |
 | `src/copycut_api/export.py` | `ExportRunner` and the development one-worker final-render queue. It calls `copycut_media.final_render`; clients poll and download only when ready. A job forgotten by "delete my data" (queued or mid-render) never publishes its MP4. |
 | `src/copycut_api/dev_editor.html` | The local guided editor: ratio-aware preview (the template's fixed ratio), controls for every §5.3 operation (per clip; colour look, section and add-clip under "Whole video"), per-clip warnings and final MP4 download. Plain HTML + JS; it only calls public authenticated endpoints. |
 | `src/copycut_api/auth.py` | `CurrentUser` dependency. Dev tokens (`Bearer dev:<user_id>`) only when `dev_auth` is on; everything else is rejected until real ID-token + App Check verification exists. Fail closed. |
@@ -18,7 +18,8 @@ are queued jobs (queue not wired yet).
 
 Run locally: `make api` (port 8000, dev auth on).
 Editor: `make recreate` once (creates the sample project and media in `build/recreate/`), then
-`make editor` and open http://127.0.0.1:8000/dev/editor. A preview takes about 25 s.
+`make editor` and open http://127.0.0.1:8000/dev/editor. The first preview takes about 30 s
+(proxies + bundle + full render); a text edit re-renders only that text's frames.
 
 ## Rules
 
