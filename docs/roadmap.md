@@ -49,6 +49,48 @@ report it; do not "fix" it by loosening a test, threshold or guardrail.
 
 ---
 
+## 0.5 DO THIS FIRST: composable edit blocks instead of one type per edit (agreed 2026-11-18)
+
+**Why.** Each new edit seen on a reference Reel (invert, zoom blur, grid reveal, star wipe...)
+has so far added a schema enum value, renderer code and a detector. Users will upload their own
+templates with edits we have never seen; the app must take them as DATA, without a code change.
+
+**Design to write up as an ADR (`docs/adr/`) and get approved before coding** (schema change):
+1. A small, fixed set of building blocks in the schema, implemented once in the renderer:
+   transform keyframes (x, y, scale, rotation, anchor); opacity keyframes; filter keyframes
+   (blur, brightness, contrast, saturate, hue, invert, sepia, grayscale); mask shapes with
+   keyframes (rect, rounded rect, ellipse, polygon, star, path, tile grid with a reveal order);
+   matte from another layer (image-filled text, text behind the subject, cut-outs); blend
+   modes; seeded slice offsets (glitch); shape / solid / gradient layers (flash, grid lines,
+   frames).
+2. Named edits become PRESETS: data files in a registry that compose blocks with parameters
+   (`zoom_blur`, `grid_reveal`, `star_wipe`, `flash`, `invert` flash, `sepia`...). A template may
+   carry its own presets inline. A new edit = a new preset file, no code.
+3. The analyzer FITS blocks per clip / boundary (analysis by synthesis, root CLAUDE.md §5.1):
+   motion → transform, brightness/colour changes → filters and opacity, shapes → masks,
+   cut-outs → mattes; re-render, measure the residual, flag what is left (never fake it). The
+   detectors in `services/analyzer` (`effects.py`, `grid.py`, `overlay_text.py`,
+   `florence_text.py`, region pops, insets) become fast paths that OUTPUT blocks.
+4. Migration: `schemaVersion` bump; today's types (`fade`, `dip_to_black`, `zoom_blur`, `glitch`,
+   `flash`, `shape_wipe`, `grid_reveal`, `invert`, `grid_lines`, `color_grade` looks, italic)
+   map to presets; old projects load unchanged and render identically.
+5. Only a genuinely new KIND of block (particles, 3D) ever needs code.
+
+**Checkpoints:**
+- ADR approved by the user.
+- `make check`, `make guardrails`, `make eval` pass; Himachal `make recreate` SSIM unchanged.
+- Every current feature renders pixel-identically as a preset (frame-by-frame test on one
+  project per feature: the v2-v5 templates and `services/renderer/src/lib/transitions.test.ts`).
+- A NEW edit (not in the registry) is added as a preset file only, with no code change, and
+  renders.
+- The analyzer outputs blocks for v1-v5 (`templates/videos/v1-v5.mp4`, local only) and the
+  structure render of each matches the original as well as today's.
+
+**Where things stand (for context).** Commits 080967c..5f8b2d9: per-type support for the
+v1-v5 edits. What each Reel still misses is listed under "Not yet" in
+`services/analyzer/CLAUDE.md`. Footage for an end-to-end test (user's trip clips, PRIVATE: never
+share or commit) is in `build/footage/trip/` (git-ignored).
+
 ## 1. MP4 export at the quality bar
 
 **Why:** users need a finished file. Today `npx remotion render` works but ignores HDR footage
