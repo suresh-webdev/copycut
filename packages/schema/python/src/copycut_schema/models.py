@@ -129,6 +129,13 @@ class Music(BaseModel):
         extra="forbid",
     )
     assetId: Id | None = None
+    offsetMs: Annotated[
+        TimeMs | None,
+        Field(
+            description="Point in the music asset (ms) that plays at project time 0. Lets a project use a later part of the song, e.g. one section of a template. Beats and sections stay in project time.",
+            validate_default=True,
+        ),
+    ] = 0
     bpm: Annotated[float | None, Field(gt=0.0)] = None
     beatsMs: list[TimeMs] | None = None
     sections: list[Section] | None = None

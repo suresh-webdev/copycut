@@ -352,3 +352,11 @@ def test_graded_clip_exports_ungraded_and_is_listed(project: dict[str, Any]) -> 
     assert "UNGRADED" in sheet and "shot_01  look=cinematic strength=0.6" in sheet
     hero["effects"].append({"type": "silhouette_white"})
     assert not exports_as_clip(hero)
+
+
+def test_music_clip_starts_at_the_music_offset(project: dict[str, Any]) -> None:
+    project["music"]["offsetMs"] = 5900
+    (music,) = build_timeline(project).audio_tracks()[0].find_clips()
+    assert _frames(music.source_range.start_time) == ms_to_frame(5900, FPS)
+    # 30 s song from 5.9 s: 24.1 s left, the 21.8 s timeline still fits
+    assert _frames(music.source_range.duration) == ms_to_frame(21800, FPS)

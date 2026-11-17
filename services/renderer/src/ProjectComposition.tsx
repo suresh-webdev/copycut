@@ -52,7 +52,10 @@ export const ProjectComposition: React.FC<ProjectProps> = ({ project, overlay = 
 
   return (
     <AbsoluteFill style={{ backgroundColor: overlay ? "transparent" : (project.background.color ?? "#000000") }}>
-      {music?.uri && !overlay ? <Audio src={mediaSrc(music.uri)} /> : null}
+      {music?.uri && !overlay ? (
+        // offsetMs: the point in the song that plays at frame 0 (e.g. one section of a template)
+        <Audio src={mediaSrc(music.uri)} trimBefore={msToFrame(project.music?.offsetMs ?? 0, fps)} />
+      ) : null}
       {overlay ? <Matte project={project} /> : null}
       {layers.map(({ l }) => {
         if (overlay && l.type === "video_region" && exportsAsClip(l)) return null;

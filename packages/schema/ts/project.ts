@@ -100,6 +100,10 @@ export interface Asset {
  */
 export interface Music {
   assetId?: Id | null;
+  /**
+   * Point in the music asset (ms) that plays at project time 0. Lets a project use a later part of the song, e.g. one section of a template. Beats and sections stay in project time.
+   */
+  offsetMs?: number;
   bpm?: number;
   beatsMs?: TimeMs[];
   sections?: {

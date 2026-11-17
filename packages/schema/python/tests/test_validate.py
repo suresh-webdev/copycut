@@ -146,6 +146,15 @@ class TestContinuity:
         assert "ASSET_KIND" in _codes(doc)
 
 
+def test_music_offset_must_be_inside_the_song(template: dict[str, Any]) -> None:
+    template["assets"] = [{"id": "song", "kind": "audio", "durationMs": 30_000, "uri": "s.m4a"}]
+    template["music"]["assetId"] = "song"
+    template["music"]["offsetMs"] = 29_999
+    assert "MUSIC_OFFSET" not in _codes(template)
+    template["music"]["offsetMs"] = 30_000
+    assert "MUSIC_OFFSET" in _codes(template)
+
+
 def test_layer_beyond_duration(template: dict[str, Any]) -> None:
     template["layers"][0]["endMs"] = 999_999
     assert "LAYER_TIME" in _codes(template)

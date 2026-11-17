@@ -29,6 +29,9 @@ existing field needs a version bump plus a migration for stored projects.
 
 ## Semantics that are easy to get wrong
 
+- **`music.offsetMs`** (default 0): the point in the music asset that plays at project time 0.
+  Beats and sections are in PROJECT time. Must be inside the song (`MUSIC_OFFSET`).
+
 - **Times** are integer ms. Layers are frame-aligned: `ms = round_half_up(frame * 1000 / fps)`.
   The renderer and exporter convert back with the same rule, so cuts are frame-exact.
 - **Keyframes**: `tMs` is relative to the layer's `startMs`, strictly increasing, never beyond
@@ -77,11 +80,12 @@ All take `layerId` like the older ones (layers and slots are 1:1). Each result i
 - **set_color_strength** `{layerId | "all", strength 0..1}`: sets
   `color_grade {look: "cinematic", strength}` first in the clip's effects (and its cut-outs');
   0 removes it. The look is defined in `services/renderer/src/lib/support.ts`.
-- **use_template_section** `{section}`: keeps the layers overlapping the section (start → next
-  section or the end), trims those running past its end, shortens `durationMs`. Only sections
-  starting at 0 are accepted (`MUSIC_OFFSET_UNSUPPORTED` otherwise): schema 1.0 has no music
-  start offset, so a later section would play out of sync. Proposed additive field to lift
-  this: `music.offsetMs` (TimeMs, default 0, where the song starts at project time 0).
+- **use_template_section** `{section}` (`sections.py`): keeps the layers overlapping the
+  section (start → next section or the end), trims them exactly at both ends and moves them to
+  start at 0. Trimming is refused (`SECTION_SPLITS_ANIMATION`) when a box/mask animation, a
+  fade or a text in-animation crosses the cut; a text whose in-animation already finished is
+  cut with `in: none`. `music.offsetMs` advances by the section start; beats, `startBeat`/
+  `endBeat` and sections move into the new timeline.
 
 When an operation shortens a slot, its `signature.minContinuousMs` is capped to the new length.
 

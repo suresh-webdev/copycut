@@ -1,0 +1,98 @@
+"""use_template_section (CLAUDE.md §5.3): cut a template down to one section of its music."""
+
+from __future__ import annotations
+
+from .operations import Doc, Op, OperationError, _fit_source_to_slot, _keyframes, _need
+
+
+def _split(layer: Doc, edge: str) -> OperationError:
+    reason = f"{layer['id']} is animated across the {edge} of the section; it cannot be cut there"
+    return OperationError("SECTION_SPLITS_ANIMATION", reason)
+
+
+def _trim_head(layer: Doc, start: int) -> None:
+    """Start `layer` at `start` (inside it) without changing what it shows from there on.
+
+    Only exact: refused if anything animates across the cut (box, mask, fade-in, text in)."""
+    cut = start - layer["startMs"]
+    split = _split(layer, "start")
+    if layer["type"] == "text":
+        anim = layer.get("animation") or {}
+        if anim.get("in", "none") != "none":
+            if cut < anim.get("durationMs", 400):  # the renderer's default text animation
+                raise split
+            layer["animation"] = {**anim, "in": "none"}  # it already played before the cut
+    else:
+        tin = layer.get("transitionIn") or {}
+        if tin.get("type", "cut") != "cut":
+            if cut < tin.get("durationMs", 0):
+                raise split
+            layer["transitionIn"] = {"type": "cut"}
+        for holder in (layer["geometry"], layer.get("mask")):
+            if holder is None:
+                continue
+            before = [k for k in holder["keyframes"] if k["tMs"] <= cut]
+            after = [k for k in holder["keyframes"] if k["tMs"] > cut]
+            last = before[-1] if before else None
+            if last is not None and after and last["tMs"] < cut and last.get("ease") != "hold":
+                fields = ("x", "y", "w", "h", "opacity")
+                if any(last.get(f, 1) != after[0].get(f, 1) for f in fields):
+                    raise split
+            head = [{**last, "tMs": 0}] if last is not None else []
+            holder["keyframes"] = head + [{**k, "tMs": k["tMs"] - cut} for k in after]
+        if layer["slot"]["source"] is not None:
+            layer["slot"]["source"]["inMs"] += cut
+    layer["startMs"] = start
+
+
+def use_template_section(doc: Doc, op: Op) -> None:
+    """Keep only one named music section of the template, as a shorter video.
+
+    Sections run from their startMs to the next section (or the end). Layers overlapping the
+    range are kept, trimmed exactly at both ends (refused if an animation crosses a cut), and
+    moved to start at 0. The music follows: `music.offsetMs` advances by the section start, and
+    beats, beat indices and sections are moved into the new timeline.
+    """
+    name = _need(op, "section", str)
+    music = doc.get("music") or {}
+    sections = sorted(music.get("sections", []), key=lambda s: s["startMs"])
+    index = next((i for i, s in enumerate(sections) if s["name"] == name), None)
+    if index is None:
+        raise OperationError("UNKNOWN_SECTION", "the music has no section with that name")
+    start = sections[index]["startMs"]
+    end = min([s["startMs"] for s in sections[index + 1 : index + 2]] + [doc["meta"]["durationMs"]])
+    if end <= start:
+        raise OperationError("OUT_OF_RANGE", "that section is empty")
+    kept = [la for la in doc["layers"] if la["startMs"] < end and la["endMs"] > start]
+    regions = {la["slot"]["slotId"] for la in kept if la["type"] == "video_region"}
+    # a cut-out whose slot is gone would be left pointing at nothing: it goes with its slot
+    kept = [la for la in kept if la.get("cutout", {}).get("continues", None) in (None, *regions)]
+    beats = music.get("beatsMs", [])
+    new_index = {i: n for n, i in enumerate(i for i, b in enumerate(beats) if start <= b < end)}
+    for la in kept:
+        if la["startMs"] < start:
+            _trim_head(la, start)
+        if la["endMs"] > end:
+            la["endMs"] = end
+            if la["type"] == "video_region" and any(
+                k["tMs"] > end - la["startMs"] for k in _keyframes(la)
+            ):
+                raise _split(la, "end")
+        if la["type"] == "video_region":
+            _fit_source_to_slot(la)
+        la["startMs"] -= start
+        la["endMs"] -= start
+        for key in ("startBeat", "endBeat"):
+            if key in la:
+                if la[key] in new_index:
+                    la[key] = new_index[la[key]]
+                else:
+                    del la[key]
+    ids = {la["id"] for la in kept}
+    doc["layers"] = kept
+    doc["warnings"] = [w for w in doc.get("warnings", []) if w.get("layerId", None) in (None, *ids)]
+    doc["meta"]["durationMs"] = end - start
+    if doc.get("music"):
+        music["offsetMs"] = music.get("offsetMs", 0) + start
+        music["beatsMs"] = [b - start for b in beats if start <= b < end]
+        music["sections"] = [{"name": name, "startMs": 0}]

@@ -12,6 +12,7 @@ this module checks the interval itself.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from functools import cache
 from importlib import resources
@@ -83,6 +84,10 @@ def check_semantics(doc: dict[str, Any]) -> list[Issue]:
             issues.append(Issue("UNKNOWN_ASSET", "/music/assetId", "music asset not in assets"))
         elif a["kind"] != "audio":
             issues.append(Issue("ASSET_KIND", "/music/assetId", "music asset must be audio"))
+        elif music.get("offsetMs", 0) >= a.get("durationMs", math.inf):
+            issues.append(
+                Issue("MUSIC_OFFSET", "/music/offsetMs", "offset is past the music's end")
+            )
 
     for a_id, a in assets.items():
         if a["kind"] in ("video", "audio") and "durationMs" not in a:

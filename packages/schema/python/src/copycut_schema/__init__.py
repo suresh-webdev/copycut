@@ -1,13 +1,8 @@
 """CopyCut project schema: generated Pydantic models + validation."""
 
 from .models import Project
-from .operations import (
-    OPERATIONS,
-    OperationError,
-    apply_operation,
-    refresh_upscale_warnings,
-    upscale_factor,
-)
+from .operations import OPERATIONS, OperationError, apply_operation
+from .upscale import refresh_upscale_warnings, upscale_factor
 from .validate import (
     Issue,
     ProjectValidationError,

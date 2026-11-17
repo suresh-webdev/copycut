@@ -37,7 +37,8 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
 - A slot with `source: null` (a template) renders a dashed placeholder with its `slotId`.
 - Asset `uri`: http(s) URLs pass through; anything else is a path inside the public dir
   (`--public-dir`, resolved with `staticFile` in `lib/media.ts`) for local renders.
-- `music.assetId` pointing at an asset with a `uri` plays as the soundtrack; slot videos are muted.
+- `music.assetId` pointing at an asset with a `uri` plays as the soundtrack from
+  `music.offsetMs` (`trimBefore`); slot videos are muted.
 - `geometry` places the footage box with `object-fit`; `mask` only clips it. Do not implement
   a reveal by resizing the box — cover-fit would rescale the footage.
 - `slot.source.crop` fits the cropped sub-rectangle of the source to the box (`placeCropped`);

@@ -188,7 +188,7 @@ def test_new_operations_are_owner_only(client: TestClient, op: dict[str, Any]) -
         ({"op": "reorder_slots", "layerIds": ["feat_01"]}, "BAD_OPERATION"),
         ({"op": "add_clip", "assetId": "clip", "inMs": 0, "outMs": 99_000}, "CONTINUITY"),
         ({"op": "set_color_strength", "layerId": "all", "strength": 3}, "OUT_OF_RANGE"),
-        ({"op": "use_template_section", "section": "montage"}, "MUSIC_OFFSET_UNSUPPORTED"),
+        ({"op": "use_template_section", "section": "nope"}, "UNKNOWN_SECTION"),
     ],
 )
 def test_new_operations_reject_bad_input(client: TestClient, op: dict[str, Any], code: str) -> None:

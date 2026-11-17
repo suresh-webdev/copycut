@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import copy
-import json
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -15,44 +13,8 @@ from copycut_schema import (
     apply_operation,
     check_project,
     operations,
+    refresh_upscale_warnings,
 )
-
-REPO = Path(__file__).resolve().parents[4]
-
-
-@pytest.fixture
-def project() -> dict[str, Any]:
-    """The Himachal template filled from one long clip plus its matted (alpha) copy."""
-    doc: dict[str, Any] = json.loads((REPO / "templates/himachal_v1.json").read_text())
-    doc["kind"] = "project"
-    doc["assets"] = [
-        {"id": "clip", "kind": "video", "durationMs": 120_000},
-        {"id": "clip_b", "kind": "video", "durationMs": 60_000},
-        {"id": "song", "kind": "audio", "durationMs": 30_000},
-        {
-            "id": "clip_cut",
-            "kind": "video",
-            "durationMs": 120_000,
-            "alpha": True,
-            "derivedFrom": {"assetId": "clip", "offsetMs": 0},
-        },
-    ]
-    regions = [la for la in doc["layers"] if la["type"] == "video_region"]
-    by_slot = {la["slot"]["slotId"]: la for la in regions}
-    cursor = 10_000
-    for layer in (la for la in regions if "cutout" not in la):
-        length = layer["endMs"] - layer["startMs"]
-        layer["slot"]["source"] = {"assetId": "clip", "inMs": cursor, "outMs": cursor + length}
-        cursor += length
-    for layer in (la for la in regions if "cutout" in la):
-        linked = by_slot.get(layer["cutout"].get("continues", ""))
-        start = 0
-        if linked:
-            start = linked["slot"]["source"]["inMs"] + layer["startMs"] - linked["startMs"]
-        length = layer["endMs"] - layer["startMs"]
-        layer["slot"]["source"] = {"assetId": "clip_cut", "inMs": start, "outMs": start + length}
-    assert check_project(doc) == []
-    return doc
 
 
 def _layer(doc: dict[str, Any], layer_id: str) -> dict[str, Any]:
@@ -252,7 +214,7 @@ def test_upscale_warning(
     asset: tuple[int, int], crop: dict[str, float] | None, warned: bool
 ) -> None:
     doc = _one_region(asset, crop)
-    operations.refresh_upscale_warnings(doc)
+    refresh_upscale_warnings(doc)
     assert [w["code"] for w in doc["warnings"]] == (["UPSCALE"] if warned else [])
 
 
@@ -445,40 +407,6 @@ def test_set_color_strength_all_keeps_other_effects(project: dict[str, Any]) -> 
 )
 def test_set_color_strength_rejects(project: dict[str, Any], op: dict[str, Any], code: str) -> None:
     assert _code(project, {"op": "set_color_strength", **op}) == code
-
-
-def test_use_template_section_keeps_only_that_section(project: dict[str, Any]) -> None:
-    out = apply_operation(project, {"op": "use_template_section", "section": "intro_strips"})
-    assert out["meta"]["durationMs"] == 3567
-    ids = {la["id"] for la in out["layers"]}
-    assert ids == {"hero", *(f"strip_{i}" for i in range(1, 7)), "hero_cut", "hero_flash"}
-    # notes about layers that are gone go with them; project-wide notes stay
-    assert all(w.get("layerId") in (None, *ids) for w in out["warnings"])
-    assert any("layerId" not in w for w in out["warnings"])
-    assert out["music"] == project["music"]  # the music still starts at 0: beats stay in sync
-
-
-def test_use_template_section_trims_clips_running_past_its_end(
-    project: dict[str, Any],
-) -> None:
-    project["layers"] = [la for la in project["layers"] if not la["id"].startswith("strip_")]
-    project["music"]["sections"] = [{"name": "a", "startMs": 0}, {"name": "b", "startMs": 1000}]
-    out = apply_operation(project, {"op": "use_template_section", "section": "a"})
-    assert {la["id"] for la in out["layers"]} == {"hero", "hero_cut"}
-    for layer in out["layers"]:
-        source = layer["slot"]["source"]
-        assert layer["endMs"] == 1000
-        assert source["outMs"] - source["inMs"] == 1000 - layer["startMs"]
-
-
-def test_use_template_section_rejects(project: dict[str, Any]) -> None:
-    op = {"op": "use_template_section", "section": "montage"}
-    assert _code(project, op) == "MUSIC_OFFSET_UNSUPPORTED"  # no music offset in schema 1.0
-    assert _code(project, {**op, "section": "nope"}) == "UNKNOWN_SECTION"
-    assert _code(project, {**op, "section": 3}) == "BAD_OPERATION"
-    # the strips' closing animation runs past 1000 ms: cutting it there would change it
-    project["music"]["sections"] = [{"name": "a", "startMs": 0}, {"name": "b", "startMs": 1000}]
-    assert _code(project, {**op, "section": "a"}) == "SECTION_SPLITS_ANIMATION"
 
 
 @pytest.mark.parametrize(

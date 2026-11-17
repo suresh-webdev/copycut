@@ -200,9 +200,10 @@ def build_timeline(project: dict[str, Any]) -> otio.schema.Timeline:
         clip = otio.schema.Clip(
             "music", media_reference=_reference(f"media/{music['uri']}", music["durationMs"], fps)
         )
-        clip.source_range = _TR(
-            _RT(0, rate), _RT(min(total, ms_to_frame(music["durationMs"], fps)), rate)
-        )
+        # The song starts at music.offsetMs, exactly as the renderer trims it.
+        offset = ms_to_frame((project.get("music") or {}).get("offsetMs", 0), fps)
+        length = min(total, ms_to_frame(music["durationMs"], fps) - offset)
+        clip.source_range = _TR(_RT(offset, rate), _RT(length, rate))
         audio.append(clip)
         timeline.tracks.append(audio)
     return timeline

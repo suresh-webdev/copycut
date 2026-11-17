@@ -7,9 +7,7 @@ never mutates its input, so callers keep the previous version for undo.
 Every result is re-validated with `check_project`, so an operation can never produce a project
 that breaks the continuity rule or any other invariant — it is rejected instead.
 
-Implemented (all of §5.3): edit_text, set_text_style, swap_source, slide_interval, set_crop,
-set_transition, remove_slot, set_music, snap_to_beat, reorder_slots, add_clip,
-set_color_strength, use_template_section. Their exact meaning is in packages/schema/CLAUDE.md.
+All of §5.3 is implemented; the exact meaning of each operation is in packages/schema/CLAUDE.md.
 """
 
 from __future__ import annotations
@@ -20,6 +18,7 @@ import math
 from collections.abc import Callable
 from typing import Any
 
+from .upscale import refresh_upscale_warnings
 from .validate import ProjectValidationError, check_project
 
 Doc = dict[str, Any]
@@ -29,7 +28,6 @@ MAX_TEXT_LEN = 500  # same limit as the schema's TextLayer.text
 _TRANSITION_SLOTS = {"in": "transitionIn", "out": "transitionOut"}
 # Text style fields the editor may change (values are still checked by the schema).
 _STYLE_FIELDS = frozenset({"fontFamily", "weight", "sizeRel", "color", "letterSpacing", "align"})
-MAX_UPSCALE = 1.25  # CLAUDE.md §6: enlarging more than this needs a user-facing warning
 # set_color_strength: the one look the renderer reproduces (services/renderer/src/lib/support.ts).
 COLOR_LOOK = "cinematic"
 ALL_LAYERS = "all"
@@ -372,80 +370,9 @@ def _set_color_strength(doc: Doc, op: Op) -> None:
 
 
 def _use_template_section(doc: Doc, op: Op) -> None:
-    """Keep only one named music section of the template, as a shorter video.
+    from .sections import use_template_section  # imported here: sections uses these helpers
 
-    Sections run from their startMs to the next section (or the end). Layers overlapping the
-    range are kept, the ones running past its end are trimmed. Only a section that starts at 0
-    can be used: a later one would need the music to start part-way in, and schema 1.0 has no
-    music offset field, so it is rejected instead of drifting out of sync.
-    """
-    name = _need(op, "section", str)
-    sections = sorted((doc.get("music") or {}).get("sections", []), key=lambda s: s["startMs"])
-    index = next((i for i, s in enumerate(sections) if s["name"] == name), None)
-    if index is None:
-        raise OperationError("UNKNOWN_SECTION", "the music has no section with that name")
-    if sections[index]["startMs"] != 0:
-        reason = "only the opening section can be used: music cannot start part-way in yet"
-        raise OperationError("MUSIC_OFFSET_UNSUPPORTED", reason)
-    end = min([s["startMs"] for s in sections[index + 1 : index + 2]] + [doc["meta"]["durationMs"]])
-    if end <= 0:
-        raise OperationError("OUT_OF_RANGE", "that section is empty")
-    kept = [la for la in doc["layers"] if la["startMs"] < end]
-    regions = {la["slot"]["slotId"] for la in kept if la["type"] == "video_region"}
-    # a cut-out whose slot is gone would be left pointing at nothing: it goes with its slot
-    kept = [la for la in kept if la.get("cutout", {}).get("continues", None) in (None, *regions)]
-    for la in kept:
-        if la["endMs"] <= end:
-            continue
-        la["endMs"] = end
-        if la["type"] != "video_region":
-            continue
-        if any(k["tMs"] > end - la["startMs"] for k in _keyframes(la)):
-            raise OperationError(
-                "SECTION_SPLITS_ANIMATION",
-                f"{la['id']} is animated across the end of the section and cannot be cut there",
-            )
-        _fit_source_to_slot(la)
-    ids = {la["id"] for la in kept}
-    doc["layers"] = kept
-    doc["warnings"] = [w for w in doc.get("warnings", []) if w.get("layerId", None) in (None, *ids)]
-    doc["meta"]["durationMs"] = end
-
-
-def upscale_factor(doc: Doc, layer: Doc) -> float | None:
-    """How much the slot's footage is enlarged at its largest box (same maths as the renderer)."""
-    source = layer.get("slot", {}).get("source")
-    if source is None:
-        return None
-    asset = next((a for a in doc.get("assets", []) if a["id"] == source["assetId"]), None)
-    if asset is None or not asset.get("width") or not asset.get("height"):
-        return None
-    crop = source.get("crop") or {"w": 1.0, "h": 1.0}
-    frames = layer["geometry"]["keyframes"]
-    sx = max(k["w"] for k in frames) * doc["meta"]["width"] / (crop["w"] * asset["width"])
-    sy = max(k["h"] for k in frames) * doc["meta"]["height"] / (crop["h"] * asset["height"])
-    contain = layer["geometry"].get("fit") == "contain"
-    return float(min(sx, sy) if contain else max(sx, sy))
-
-
-def refresh_upscale_warnings(doc: Doc) -> None:
-    """Recompute UPSCALE warnings (CLAUDE.md §6: never enlarge > MAX_UPSCALE silently)."""
-    warnings = [w for w in doc.get("warnings", []) if w.get("code") != "UPSCALE"]
-    for layer in doc["layers"]:
-        if layer["type"] != "video_region":
-            continue
-        factor = upscale_factor(doc, layer)
-        if factor is not None and factor > MAX_UPSCALE:
-            warnings.append(
-                {
-                    "code": "UPSCALE",
-                    "layerId": layer["id"],
-                    "message": f"This clip is enlarged {factor:.1f}x to fill its frame and may "
-                    "look soft. Use a higher-resolution clip, or one shot in the same "
-                    "orientation as the template, or zoom in less.",
-                }
-            )
-    doc["warnings"] = warnings
+    use_template_section(doc, op)
 
 
 _HANDLERS: dict[str, Callable[[Doc, Op], None]] = {
