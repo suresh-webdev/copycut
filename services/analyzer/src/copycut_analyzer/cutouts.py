@@ -1,0 +1,425 @@
+"""Cut-outs: a matted subject layered over other clips (CLAUDE.md §5.1, schema `cutout`).
+
+In this family a cut-out never leaves the footage band. It shows up as a PARTIAL change: one
+area of the band changes abruptly while the rest stays still (an "event"), which a normal cut
+or region pop never does. Each event is explained by one of two models; the one that fits wins:
+
+- **Hold-over**: the event is where a held subject finally goes. Walking back over earlier
+  boundaries (cuts, region pops) that covered the subject's area, the area did NOT change
+  while the rest of the boundary did: the subject stayed in front of the new footage. The layer
+  starts at the first boundary or event inside the clip it came from (from there on other
+  footage is drawn over that clip) and continues that clip's slot, unless the subject's area
+  already jumped at that start (other footage than the clip: no `continues`).
+  If the subject turns pure white at the event, a white silhouette layer follows; its opacity
+  is fitted from the area's brightness against the plate it fades to.
+- **Pre-roll**: nothing held it, so the subject arrives early, over the outgoing clip, until
+  the next cut. It continues the incoming clip when its area changes clearly less at that cut
+  than the rest of the band (the same footage carries on).
+
+Regions and boundaries come from the template already built (analysis by synthesis), measured
+on a small proxy of the footage box. Masks: cutout_mattes.py (SAM 2.1).
+
+What the subject IS cannot be measured without a classifier: a matte spanning the band's bottom
+edge is `foreground`, anything else is reported as `object` with a LOW_CONFIDENCE warning.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import time
+import tomllib
+from dataclasses import dataclass
+from importlib import resources
+from pathlib import Path
+from typing import Any
+
+import torch
+import torch.nn.functional as F
+
+from copycut_media import MediaLimits
+
+from .build import ms
+from .cutout_mattes import Sam2Video, segment, write_matte
+from .ingest import ingest
+
+TIMEOUT_S = 600
+MATTE_NAME = "cutout_mattes.mkv"  # next to template.json; read by the eval
+
+
+@dataclass(frozen=True, slots=True)
+class Region:
+    """A footage layer of the template on the proxy: columns x0..x1, frames start..end."""
+
+    slot_id: str
+    start: int
+    end: int
+    x0: int
+    x1: int
+    z: int
+    closed: frozenset[int]  # frames where its mask is not fully open (band animating)
+
+
+@dataclass(frozen=True, slots=True)
+class Fade:
+    """White silhouette opacity: 1 up to `hold_end` (inclusive), linear to 0 at `zero`."""
+
+    hold_end: int
+    zero: int
+
+
+@dataclass(frozen=True, slots=True)
+class Cutout:
+    start: int
+    end: int
+    seed: torch.Tensor  # bool (H, W) on the proxy: the event's area
+    seed_frame: int  # a frame showing the subject in its own colours
+    continues: str | None  # slotId
+    subject: str
+    flash: Fade | None  # a white silhouette follows from `end` to `flash.zero`
+
+
+def load_config() -> dict[str, Any]:
+    text = resources.files("copycut_analyzer").joinpath("analyzer_config.toml").read_text("utf-8")
+    c = tomllib.loads(text)
+    cfg: dict[str, Any] = dict(c["cutouts"])
+    root = os.environ.get("COPYCUT_MODELS_DIR") or c["models"]["dir"]
+    cfg["model_dir"] = str(Path(root).expanduser() / "sam2")
+    return cfg
+
+
+# --- measurement on the proxy (pure) -----------------------------------------------------------
+
+
+def change_maps(frames: torch.Tensor) -> torch.Tensor:
+    """(T, H, W) largest colour-channel difference to the previous frame (frame 0: none)."""
+    f = frames.to(torch.int16)
+    diff = (f[1:] - f[:-1]).abs().amax(-1).to(torch.float32)
+    return torch.cat([torch.zeros_like(diff[:1]), diff])
+
+
+def _open(mask: torch.Tensor) -> torch.Tensor:
+    """Morphological opening (3x3): drops speckle, keeps areas."""
+    m = mask.to(torch.float32)[None, None]
+    m = F.max_pool2d(-F.max_pool2d(-m, 3, 1, 1), 3, 1, 1)
+    return m[0, 0] > 0.5
+
+
+def _share(mask: torch.Tensor, within: torch.Tensor) -> float:
+    n = int(within.sum())
+    return float((mask & within).sum()) / n if n else 0.0
+
+
+def _cols(width: int, x0: int, x1: int) -> torch.Tensor:
+    c = torch.arange(width)
+    return (c >= x0) & (c < x1)
+
+
+def _is_open(regions: list[Region], f: int) -> bool:
+    """Footage on screen at f and every visible region fully open (no band animation)."""
+    active = [r for r in regions if r.start <= f < r.end]
+    return bool(active) and all(f not in r.closed for r in active)
+
+
+def events(
+    diff: torch.Tensor, regions: list[Region], cfg: dict[str, Any]
+) -> dict[int, torch.Tensor]:
+    """Frame → area of a partial change: not a region start, the layout still, a share of the
+    band changes that was quiet on the frame before."""
+    starts = {r.start for r in regions}
+    changed = diff > cfg["pixel_change"]
+    found: dict[int, torch.Tensor] = {}
+    for f in range(1, diff.shape[0]):
+        if f in starts or not (_is_open(regions, f) and _is_open(regions, f - 1)):
+            continue
+        new = changed[f] & ~changed[f - 1]
+        share = float(new.float().mean())
+        before = float(changed[f - 1].float().mean())
+        if cfg["event_min_share"] <= share <= cfg["event_max_share"] and share >= cfg[
+            "event_rise"
+        ] * max(before, 1e-6):
+            area = _open(changed[f])
+            if area.any():
+                found[f] = area
+    return found
+
+
+def _luma(frame: torch.Tensor) -> torch.Tensor:
+    f = frame.to(torch.float32)
+    return 0.299 * f[..., 0] + 0.587 * f[..., 1] + 0.114 * f[..., 2]
+
+
+def white_fade(
+    frames: torch.Tensor, diff: torch.Tensor, area: torch.Tensor, at: int, cfg: dict[str, Any]
+) -> Fade | None:
+    """A white silhouette starting at `at`: its opacity from the area's mean brightness, between
+    the white frame and the first still frame after it fades (the plate)."""
+    px = frames[at][area].to(torch.float32)
+    if px.numel() == 0:
+        return None
+    luma = _luma(frames[at])[area]
+    spread = float((px.amax(-1) - px.amin(-1)).mean())
+    if float(luma.median()) < cfg["white_luma"] or spread > cfg["white_chroma"]:
+        return None
+    changed = diff > cfg["pixel_change"]
+    fading, plate = False, None
+    for f in range(at + 1, min(at + cfg["flash_max_frames"], diff.shape[0])):
+        if _share(changed[f], area) >= cfg["fade_change_share"]:
+            fading = True
+        elif fading:
+            plate = f
+            break
+    if plate is None:
+        return None
+    white, base = float(luma.mean()), float(_luma(frames[plate])[area].mean())
+    alpha = [
+        (float(_luma(frames[f])[area].mean()) - base) / (white - base) for f in range(at, plate)
+    ]
+    hold = 0
+    while hold + 1 < len(alpha) and alpha[hold + 1] >= 1 - cfg["opacity_tolerance"]:
+        hold += 1
+    zero = next(
+        (i for i in range(hold + 1, len(alpha)) if alpha[i] <= cfg["opacity_tolerance"]),
+        len(alpha),
+    )
+    return Fade(hold_end=at + hold, zero=at + zero)
+
+
+def subject_of(area: torch.Tensor, cfg: dict[str, Any]) -> str:
+    """`foreground` when the area spans the band's bottom edge; otherwise unknown (`object`)."""
+    rows = max(1, round(area.shape[0] * cfg["foreground_rows"]))
+    bottom = area[-rows:].float().mean()
+    return "foreground" if float(bottom) >= cfg["foreground_bottom_share"] else "object"
+
+
+def _held_at(
+    area: torch.Tensor, e: int, boundaries: list[tuple[int, torch.Tensor]], stayed: torch.Tensor,
+    cfg: dict[str, Any],
+) -> list[int]:  # fmt: skip
+    """Boundaries before `e` that covered `area` while it stayed (walking back until one that
+    covered it changed it)."""
+    holds = []
+    for b, cols in reversed([bc for bc in boundaries if bc[0] < e]):
+        overlap = area & cols[None, :]
+        if _share(overlap, area) < cfg["hold_min_overlap"]:
+            continue  # this boundary did not cover the subject
+        if _share(stayed[b], overlap) < cfg["hold_stay_share"]:
+            break  # the subject's area changed here: it was not held across
+        holds.append(b)
+    return holds
+
+
+def detect(frames: torch.Tensor, regions: list[Region], cfg: dict[str, Any]) -> list[Cutout]:
+    """Cut-outs on the proxy frames (T, H, W, 3), given the template's regions. Hold-overs are
+    resolved first: they claim the events at their start and during their white fade, which
+    would otherwise read as pre-rolls."""
+    diff = change_maps(frames)
+    changed, stayed = diff > cfg["pixel_change"], diff < cfg["stay_change"]
+    width = frames.shape[2]
+    found = events(diff, regions, cfg)
+    boundaries = sorted((r.start, _cols(width, r.x0, r.x1)) for r in regions if r.start > 0)
+    marks = sorted({b for b, _ in boundaries} | set(found))
+    used: set[int] = set()
+    out: list[Cutout] = []
+    for e, area in sorted(found.items()):
+        holds = [] if e in used else _held_at(area, e, boundaries, stayed, cfg)
+        if not holds:
+            continue
+        first = min(holds)
+        centre = int(area.nonzero()[:, 1].float().mean())
+        parent = max(
+            (r for r in regions if r.start < first <= r.end and r.x0 <= centre < r.x1),
+            key=lambda r: (r.z, r.start),
+        )
+        start = next(m for m in marks if parent.start < m <= first)
+        new_footage = _share(changed[start], area) >= cfg["continue_change_max"]
+        flash = white_fade(frames, diff, area, e, cfg)
+        used.update(m for m in found if start <= m <= (flash.zero if flash else e))
+        out.append(
+            Cutout(
+                start=start, end=e, seed=area, seed_frame=e - 1,
+                continues=None if new_footage else parent.slot_id,
+                subject=subject_of(area, cfg), flash=flash,
+            )
+        )  # fmt: skip
+    cuts = sorted((r for r in regions if r.x0 == 0 and r.x1 == width), key=lambda r: r.start)
+    for e, area in sorted(found.items()):
+        cut = next((r for r in cuts if r.start > e), None)
+        if e in used or cut is None or cut.start - e > cfg["preroll_max_frames"]:
+            continue
+        inside = _share(diff[cut.start] > cfg["stay_change"], area)
+        outside = _share(diff[cut.start] > cfg["stay_change"], ~area)
+        same = inside <= cfg["preroll_continue_ratio"] * outside
+        out.append(
+            Cutout(
+                start=e, end=cut.start, seed=area, seed_frame=e,
+                continues=cut.slot_id if same else None, subject=subject_of(area, cfg), flash=None,
+            )
+        )  # fmt: skip
+    return sorted(out, key=lambda c: c.start)
+
+
+# --- template ---------------------------------------------------------------------------------
+
+
+def _frame(ms_value: int, fps: int) -> int:
+    return (2 * ms_value * fps + 1000) // 2000
+
+
+def _mask_open(layer: dict[str, Any], fps: int, tolerance: float) -> list[bool]:
+    """Per frame of the layer: is its mask (if any) fully open, i.e. the geometry box?"""
+    start, end = _frame(layer["startMs"], fps), _frame(layer["endMs"], fps)
+    box = layer["geometry"]["keyframes"][0]
+    if "mask" not in layer:
+        return [True] * (end - start)
+    keys = [(_frame(k["tMs"], fps), k) for k in layer["mask"]["keyframes"]]
+    out = []
+    for f in range(end - start):
+        t, k = max((tk for tk in keys if tk[0] <= f), key=lambda tk: tk[0], default=keys[0])
+        nxt = next((tk for tk in keys if tk[0] > f), None)
+        y, h = k["y"], k["h"]
+        if nxt is not None and k.get("ease") != "hold" and f > t:
+            a = (f - t) / (nxt[0] - t)
+            y, h = y + a * (nxt[1]["y"] - y), h + a * (nxt[1]["h"] - h)
+        out.append(abs(y - box["y"]) <= tolerance and abs(h - box["h"]) <= tolerance)
+    return out
+
+
+def regions_of(template: dict[str, Any], width: int, ref_height: int) -> list[Region]:
+    """The template's footage layers on a proxy `width` columns wide."""
+    fps = template["meta"]["fps"]
+    out = []
+    for la in template["layers"]:
+        if la["type"] != "video_region" or "cutout" in la:
+            continue
+        box = la["geometry"]["keyframes"][0]
+        start, end = _frame(la["startMs"], fps), _frame(la["endMs"], fps)
+        is_open = _mask_open(la, fps, 1 / ref_height)  # within one reference row
+        out.append(
+            Region(
+                slot_id=la["slot"]["slotId"], start=start, end=end,
+                x0=round(box["x"] * width), x1=round((box["x"] + box["w"]) * width),
+                z=la.get("zIndex", 0),
+                closed=frozenset(start + i for i, o in enumerate(is_open) if not o),
+            )
+        )  # fmt: skip
+    return out
+
+
+def cutout_layers(
+    cutouts: list[Cutout], regions: list[Region], rect: dict[str, float], fps: int, first_slot: int
+) -> list[dict[str, Any]]:
+    """Layer JSON for each cut-out (and its white silhouette), numbered from `first_slot`."""
+    layers: list[dict[str, Any]] = []
+
+    def add(start: int, end: int, c: Cutout, flash: Fade | None) -> None:
+        number = first_slot + len(layers)
+        z = 1 + max((r.z for r in regions if r.start < end and start < r.end), default=0)
+        length = ms(end, fps) - ms(start, fps)
+        keys: list[dict[str, Any]] = [{"tMs": 0, **rect, "ease": "hold"}]
+        if flash is not None:
+            hold = ms(flash.hold_end, fps) - ms(start, fps)
+            keys = [{"tMs": 0, **rect, "opacity": 1, "ease": "linear"}]
+            if 0 < hold < length:
+                keys.append({"tMs": hold, **rect, "opacity": 1, "ease": "linear"})
+            keys.append({"tMs": length, **rect, "opacity": 0, "ease": "linear"})
+        slot_id = f"shot_{number:03d}"
+        cutout: dict[str, Any] = {"subject": c.subject}
+        if c.continues is not None:
+            cutout["continues"] = c.continues
+        layers.append(
+            {
+                "id": f"cutout_{number:03d}", "type": "video_region",
+                "startMs": ms(start, fps), "endMs": ms(end, fps), "zIndex": z,
+                "geometry": {"keyframes": keys, "fit": "cover"},
+                "slot": {
+                    "slotId": slot_id,
+                    "signature": {
+                        "refFrames": [f"emb:ref/{slot_id}_{p}" for p in ("start", "mid", "end")],
+                        "minContinuousMs": length, "pose": None,
+                    },
+                    "source": None,
+                },
+                "effects": [{"type": "silhouette_white"}] if flash is not None else [],
+                "transitionIn": {"type": "cut"}, "cutout": cutout,
+            }
+        )  # fmt: skip
+
+    for c in cutouts:
+        add(c.start, c.end, c, None)
+        if c.flash is not None and c.flash.zero > c.end:
+            add(c.end, c.flash.zero, c, c.flash)
+    return layers
+
+
+# --- media + pipeline -------------------------------------------------------------------------
+
+
+def decode(
+    src: Path, crop: str, width: int, height: int, first: int = 0, last: int = -1
+) -> torch.Tensor:
+    """(T, H, W, 3) uint8 frames of the cropped, scaled reference (or of frames first..last)."""
+    vf = f"{crop},scale={width}:{height}:flags=area"
+    if last >= 0:
+        vf = f"select=between(n\\,{first}\\,{last}),{vf}"
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(src), "-map", "0:v:0", "-an", "-vf", vf,
+           "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]  # fmt: skip
+    raw = subprocess.run(cmd, capture_output=True, check=True, timeout=TIMEOUT_S).stdout
+    return torch.frombuffer(bytearray(raw), dtype=torch.uint8).view(-1, height, width, 3)
+
+
+def add_cutouts(src: Path, template: dict[str, Any], out_dir: Path | None) -> None:
+    """Detect cut-outs, append their layers to `template` (in place) and, when SAM 2.1 weights
+    are installed and `out_dir` is given, write the subject mattes there."""
+    began = time.monotonic()
+    cfg = load_config()
+    info = ingest(src, MediaLimits.load())
+    ref_w, ref_h, fps = info.width or 0, info.height or 0, template["meta"]["fps"]
+    boxes = [
+        la["geometry"]["keyframes"][0] for la in template["layers"] if la["type"] == "video_region"
+    ]
+    if not boxes or not ref_w or not ref_h:
+        return
+    top = min(b["y"] for b in boxes) * ref_h // 2 * 2
+    bottom = max(b["y"] + b["h"] for b in boxes) * ref_h // 2 * 2
+    crop = (0, int(top), ref_w // 2 * 2, int(bottom - top))
+    pw = cfg["detect_width"]
+    ph = round(pw * crop[3] / crop[2] / 2) * 2
+    crop_f = f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}"
+    regions = regions_of(template, pw, ref_h)
+    found = detect(decode(src, crop_f, pw, ph), regions, cfg)
+    rect = {"x": 0.0, "y": round(top / ref_h, 4), "w": 1.0, "h": round((bottom - top) / ref_h, 4)}
+    slots = [la["slot"]["slotId"] for la in template["layers"] if la["type"] == "video_region"]
+    first = 1 + max(
+        (int(s.rsplit("_", 1)[1]) for s in slots if s.rsplit("_", 1)[1].isdigit()), default=0
+    )
+    layers = cutout_layers(found, regions, rect, fps, first)
+    clips_end = max(i for i, la in enumerate(template["layers"]) if la["type"] == "video_region")
+    template["layers"][clips_end + 1 : clips_end + 1] = layers
+    for la in layers:
+        if la["cutout"]["subject"] == "object":
+            template["warnings"].append({
+                "code": "LOW_CONFIDENCE", "layerId": la["id"],
+                "message": "Cut-out subject not identified ('object' is a placeholder): only a "
+                "matte spanning the band's bottom edge (foreground) is recognised from pixels.",
+            })  # fmt: skip
+    segmented = 0  # frames that went through SAM
+    model_dir = Path(cfg["model_dir"])
+    if found and out_dir is not None and (model_dir / "model.safetensors").is_file():
+        sam = Sam2Video(model_dir)
+        sw = cfg["sam_width"]
+        sh = round(sw * crop[3] / crop[2] / 2) * 2
+        mattes: dict[int, torch.Tensor] = {}
+        for c in found:
+            end = c.flash.zero if c.flash is not None else c.end
+            span = decode(src, crop_f, sw, sh, c.start, end - 1)
+            masks, ran = segment(span, c.seed, c.seed_frame - c.start, sam, cfg)
+            for i, m in enumerate(masks, start=c.start):
+                mattes[i] = mattes[i] | m if i in mattes else m
+            segmented += ran
+        frames = _frame(template["meta"]["durationMs"], fps)
+        write_matte(out_dir / MATTE_NAME, mattes, frames, crop, (ref_w, ref_h), fps)
+    print(
+        f"cutouts: {len(layers)} layers, {segmented} frames through SAM 2.1 "
+        f"in {time.monotonic() - began:.1f} s"
+    )

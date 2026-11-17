@@ -18,6 +18,8 @@ class AnalyzerConfig:
     audio: dict[str, Any]
     mood: dict[str, Any]
     transitions: dict[str, Any]
+    signatures: dict[str, Any]
+    models: dict[str, Any]
 
     @classmethod
     def load(cls, path: Path | None = None) -> AnalyzerConfig:
@@ -28,5 +30,6 @@ class AnalyzerConfig:
             text = path.read_text("utf-8")
         c = tomllib.loads(text)
         return cls(
-            c["layout"], c["cuts"], c["regions"], c["text"], c["audio"], c["mood"], c["transitions"]
-        )
+            c["layout"], c["cuts"], c["regions"], c["text"], c["audio"], c["mood"],
+            c["transitions"], signatures=c["signatures"], models=c["models"],
+        )  # fmt: skip

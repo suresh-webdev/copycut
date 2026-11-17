@@ -2,8 +2,8 @@
 
     python -m copycut_eval.template_compare --key KEY.json --auto AUTO.json [--thresholds FILE]
 
-Metrics: cut recall within ±1 frame and false cut rate (cut-out layers are excluded: the
-analyzer does not detect them), transition type accuracy and false soft transitions, beat
+Metrics: cut recall within ±1 frame and false cut rate (cut-out layers are scored on their
+own in cutout_compare.py), transition type accuracy and false soft transitions, beat
 alignment, clip startBeat recall, text exact match, position, timing, size and font, and how
 many layers carry a mask. Exits non-zero when a metric is worse than its threshold.
 """
@@ -20,7 +20,12 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
+from copycut_eval import cutout_compare, signature_compare
 from copycut_eval.cuts import score_cuts
+
+REFERENCE = Path(__file__).resolve().parents[2] / "templates/videos/template.mp4"
+MATTE_NAME = "cutout_mattes.mkv"  # written by the analyzer next to its template
+EMBEDDINGS_NAME = "embeddings.npz"  # refFrames vectors, written next to the template
 
 
 @dataclass(frozen=True, slots=True)
@@ -256,18 +261,54 @@ def load_thresholds(path: Path | None = None) -> dict[str, float]:
     return values
 
 
+def _cutout_problems(
+    key: dict[str, Any], auto: dict[str, Any], auto_dir: Path, reference: Path,
+    thresholds: dict[str, float],
+) -> list[str]:  # fmt: skip
+    """Cut-out layers (cutout_compare.py); mask IoU when the analyzer wrote its SAM matte and
+    the reference video is present."""
+    cut = cutout_compare.score_cutouts(key, auto)
+    for name, value in asdict(cut).items():
+        print(f"{name:22} {value}")
+    matte = auto_dir / MATTE_NAME
+    iou = None
+    if matte.is_file() and reference.is_file():
+        iou = cutout_compare.matte_iou(key, reference, matte)
+        print(f"{'cutout_mask_iou':22} {iou}")
+    else:
+        print(f"{'cutout_mask_iou':22} skipped (no matte or no reference video)")
+    return cutout_compare.cutout_failures(cut, iou, thresholds)
+
+
+def _signature_problems(
+    key: dict[str, Any], auto: dict[str, Any], auto_dir: Path, thresholds: dict[str, float]
+) -> list[str]:
+    """Slot signatures and the refFrames embedding sanity (signature_compare.py). Missing
+    embeddings score 0, so they fail rather than pass silently."""
+    path = auto_dir / EMBEDDINGS_NAME
+    vectors = signature_compare.read_npz(path) if path.is_file() else {}
+    score = signature_compare.score_signatures(key, auto, vectors)
+    for name, value in asdict(score).items():
+        print(f"{name:22} {value}")
+    return signature_compare.signature_failures(score, thresholds)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Score an analysed template against its answer key.")
     ap.add_argument("--key", type=Path, required=True)
     ap.add_argument("--auto", type=Path, required=True)
     ap.add_argument("--thresholds", type=Path, default=None)
+    ap.add_argument("--reference", type=Path, default=REFERENCE, help="video for the mask IoU")
     args = ap.parse_args()
-    score = compare(
-        json.loads(args.key.read_text("utf-8")), json.loads(args.auto.read_text("utf-8"))
-    )
+    key, auto = json.loads(args.key.read_text("utf-8")), json.loads(args.auto.read_text("utf-8"))
+    score = compare(key, auto)
     for name, value in asdict(score).items():
         print(f"{name:22} {value}")
     problems = failures(score, load_thresholds(args.thresholds))
+    problems += _cutout_problems(
+        key, auto, args.auto.parent, args.reference, load_thresholds(args.thresholds)
+    )
+    problems += _signature_problems(key, auto, args.auto.parent, load_thresholds(args.thresholds))
     if problems:
         raise SystemExit("BELOW THRESHOLD: " + "; ".join(problems))
     print("all analyzer metrics meet their thresholds")

@@ -1,0 +1,159 @@
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+import torch
+
+from copycut_analyzer import cutout_mattes, cutouts
+from copycut_analyzer.cutouts import Cutout, Fade, Region
+from copycut_schema import validate_project
+
+REPO = Path(__file__).resolve().parents[3]
+CFG = cutouts.load_config()
+H, W = 24, 32
+SUBJECT = (slice(6, 18), slice(12, 20))  # rows, columns of the synthetic subject
+
+
+def _plain(t: int, colour: tuple[int, int, int]) -> torch.Tensor:
+    return torch.tensor(colour, dtype=torch.uint8).expand(t, H, W, 3).clone()
+
+
+def _region(slot: str, start: int, end: int, x0: int = 0, x1: int = W, z: int = 0) -> Region:
+    return Region(slot_id=slot, start=start, end=end, x0=x0, x1=x1, z=z, closed=frozenset())
+
+
+def _area() -> torch.Tensor:
+    area = torch.zeros(H, W, dtype=torch.bool)
+    area[SUBJECT] = True
+    return area
+
+
+def test_hold_over_continues_its_clip() -> None:
+    # clip A (0-10) shows a subject; clip B cuts in at 10 but the subject stays until 15
+    frames = torch.cat([_plain(10, (40, 60, 80)), _plain(30, (150, 90, 30))])
+    frames[:15][(slice(None), *SUBJECT)] = torch.tensor([200, 30, 30], dtype=torch.uint8)
+    regions = [_region("a", 0, 10), _region("b", 10, 40)]
+    found = cutouts.detect(frames, regions, CFG)
+    assert [(c.start, c.end, c.continues, c.flash) for c in found] == [(10, 15, "a", None)]
+    assert bool(found[0].seed[SUBJECT].all()) and found[0].seed_frame == 14
+
+
+def test_pre_roll_continues_the_incoming_clip() -> None:
+    # the subject of clip B (from 20) is already on screen from frame 14, over clip A
+    frames = torch.cat([_plain(20, (40, 60, 80)), _plain(20, (150, 90, 30))])
+    frames[14:][(slice(None), *SUBJECT)] = torch.tensor([20, 200, 40], dtype=torch.uint8)
+    regions = [_region("a", 0, 20), _region("b", 20, 40)]
+    found = cutouts.detect(frames, regions, CFG)
+    assert [(c.start, c.end, c.continues) for c in found] == [(14, 20, "b")]
+
+
+def test_pre_roll_of_other_footage_has_no_link() -> None:
+    frames = torch.cat([_plain(20, (40, 60, 80)), _plain(20, (150, 90, 30))])
+    frames[14:20][(slice(None), *SUBJECT)] = torch.tensor([20, 200, 40], dtype=torch.uint8)
+    found = cutouts.detect(frames, [_region("a", 0, 20), _region("b", 20, 40)], CFG)
+    assert [(c.start, c.end, c.continues) for c in found] == [(14, 20, None)]
+
+
+def test_white_silhouette_fade_is_fitted() -> None:
+    frames = torch.cat([_plain(10, (40, 60, 80)), _plain(30, (150, 90, 30))])
+    frames[:15][(slice(None), *SUBJECT)] = torch.tensor([60, 30, 30], dtype=torch.uint8)
+    frames[15:18][(slice(None), *SUBJECT)] = 250  # white, held for 3 frames
+    for i, a in enumerate((0.75, 0.5, 0.25, 0.0)):  # then a linear fade to the plate
+        plate = torch.tensor([150, 90, 30], dtype=torch.float32)
+        frames[18 + i][SUBJECT] = (a * 250 + (1 - a) * plate).round().to(torch.uint8)
+    found = cutouts.detect(frames, [_region("a", 0, 10), _region("b", 10, 40)], CFG)
+    assert len(found) == 1
+    assert (found[0].start, found[0].end, found[0].flash) == (10, 15, Fade(hold_end=17, zero=21))
+
+
+def test_full_cuts_and_motion_are_not_cut_outs() -> None:
+    frames = torch.cat([_plain(10, (40, 60, 80)), _plain(10, (150, 90, 30))])
+    for f in range(20):  # a small object moving every frame: never a spike
+        frames[f, 2:6, f : f + 4] = 255
+    assert cutouts.detect(frames, [_region("a", 0, 10), _region("b", 10, 20)], CFG) == []
+
+
+def test_events_ignore_an_animating_band() -> None:
+    frames = _plain(10, (40, 60, 80))
+    frames[5:][(slice(None), *SUBJECT)] = 200
+    closed = Region("a", 0, 10, 0, W, 0, frozenset({4, 5}))
+    assert cutouts.events(cutouts.change_maps(frames), [closed], CFG) == {}
+    assert list(cutouts.events(cutouts.change_maps(frames), [_region("a", 0, 10)], CFG)) == [5]
+
+
+def test_subject_only_from_what_pixels_show() -> None:
+    ground = torch.zeros(H, W, dtype=torch.bool)
+    ground[16:] = True
+    assert cutouts.subject_of(ground, CFG) == "foreground"
+    assert cutouts.subject_of(_area(), CFG) == "object"
+
+
+def test_regions_follow_the_mask() -> None:
+    template = json.loads((REPO / "templates/himachal_v1.json").read_text("utf-8"))
+    regions = cutouts.regions_of(template, 180, 1280)
+    assert all(r.slot_id not in {"shot_77", "shot_78"} for r in regions)  # cut-outs excluded
+    strip = next(r for r in regions if r.slot_id == "shot_02")
+    assert 20 not in strip.closed and 90 in strip.closed  # open while shown, closing later
+
+
+class FakeSegmenter:
+    def __init__(self) -> None:
+        self.seen: list[int] = []
+
+    def track(
+        self, frames: list[torch.Tensor], prompt_index: int, prompt: torch.Tensor
+    ) -> list[torch.Tensor]:
+        self.seen = [int(f[0, 0, 0]) for f in frames]
+        return [prompt.clone() for _ in frames]
+
+
+def test_segment_skips_frames_where_nothing_moved() -> None:
+    frames = _plain(8, (10, 10, 10))
+    for f in range(8):
+        frames[f, 0, 0, 0] = f  # frame id, outside the subject's surroundings
+    frames[5:][(slice(None), *SUBJECT)] = 200  # the subject changes once, at 5
+    fake = FakeSegmenter()
+    masks, ran = cutout_mattes.segment(frames, _area(), 2, fake, CFG)
+    assert fake.seen == [0, 2, 5] and ran == 3 and len(masks) == 8
+    assert all(bool(m[SUBJECT].all()) for m in masks)
+
+
+def test_layers_validate_in_a_template() -> None:
+    template = json.loads((REPO / "templates/himachal_v1.json").read_text("utf-8"))
+    template["layers"] = [la for la in template["layers"] if "cutout" not in la]
+    regions = cutouts.regions_of(template, 180, 1280)
+    seed = torch.zeros(4, 4, dtype=torch.bool)
+    found = [
+        Cutout(5, 37, seed, 36, "shot_01", "object", Fade(hold_end=39, zero=43)),
+        Cutout(475, 490, seed, 475, None, "foreground", None),
+    ]
+    rect = {"x": 0.0, "y": 0.2891, "w": 1.0, "h": 0.4219}
+    layers = cutouts.cutout_layers(found, regions, rect, 30, 90)
+    assert [(la["id"], la["zIndex"]) for la in layers] == [
+        ("cutout_090", 2), ("cutout_091", 2), ("cutout_092", 1)
+    ]  # fmt: skip
+    flash = layers[1]
+    assert flash["effects"] == [{"type": "silhouette_white"}]
+    assert [(k["tMs"], k["opacity"]) for k in flash["geometry"]["keyframes"]] == [
+        (0, 1), (67, 1), (200, 0)
+    ]  # fmt: skip
+    assert "continues" not in layers[2]["cutout"]
+    doc = copy.deepcopy(template)
+    doc["layers"] += layers
+    validate_project(doc)
+
+
+@pytest.mark.skipif(
+    not (Path(CFG["model_dir"]) / "model.safetensors").is_file(),
+    reason="SAM 2.1 weights not installed (make models)",
+)
+def test_sam2_tracks_a_plain_square() -> None:
+    frames = _plain(3, (30, 30, 30))
+    frames[(slice(None), *SUBJECT)] = torch.tensor([230, 200, 40], dtype=torch.uint8)
+    masks = cutout_mattes.Sam2Video(Path(CFG["model_dir"])).track(list(frames), 1, _area())
+    for m in masks:
+        inter = int((m & _area()).sum())
+        assert inter / int((m | _area()).sum()) > 0.7

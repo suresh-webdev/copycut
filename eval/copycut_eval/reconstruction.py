@@ -156,8 +156,14 @@ def _run(cmd: list[str], timeout: int = 600) -> None:
     subprocess.run(cmd, check=True, timeout=timeout)
 
 
-def split_reference(template: dict[str, Any], reference: Path, ref: RefInfo, public: Path) -> None:
-    """Write clean.mp4 (no title, no cut-out subjects) and cutouts.webm (subjects with alpha)."""
+def split_reference(
+    template: dict[str, Any], reference: Path, ref: RefInfo, public: Path,
+    matte: Path | None = None,
+) -> None:  # fmt: skip
+    """Write clean.mp4 (no title, no cut-out subjects) and cutouts.webm (subjects with alpha).
+
+    With `matte` (the analyzer's SAM 2.1 matte video) the cut-outs' alpha comes from it instead
+    of the difference key; the clean plate is the same either way."""
     work = public.parent / "plates"
     work.mkdir(parents=True, exist_ok=True)
     jobs = plates.plate_jobs(template, ref.width, ref.height, ref.fps)
@@ -182,15 +188,31 @@ def split_reference(template: dict[str, Any], reference: Path, ref: RefInfo, pub
         "-an", "-c:v", "libx264", "-crf", "6", "-g", "15", "-pix_fmt", "yuv420p", str(clean),
     ])  # fmt: skip
     episodes = plates.cutout_episodes(template, ref.fps)
+    graph = plates.cutouts_graph(episodes, plates.white_ranges(template, ref.fps))
+    if matte is not None:
+        graph = plates.matte_graph(episodes)
     _run([
-        "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(reference), "-i", str(clean),
-        "-filter_complex", plates.cutouts_graph(episodes, plates.white_ranges(template, ref.fps)),
+        "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(reference),
+        "-i", str(clean if matte is None else matte), "-filter_complex", graph,
         "-map", "[out]", "-an", "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-crf", "12",
         "-b:v", "0", "-auto-alt-ref", "0", "-g", "15", str(public / CUTOUTS_NAME),
     ])  # fmt: skip
 
 
-def recreate(template_path: Path, reference: Path, out_dir: Path, font: str | None) -> SsimSummary:
+def range_ssim(text: str, ranges: list[tuple[int, int]]) -> float | None:
+    """Mean SSIM over frame ranges [start, end) of an ffmpeg ssim log (n is 1-based)."""
+    picked = [
+        float(m[2])
+        for m in _SSIM_LINE.finditer(text)
+        if any(s <= int(m[1]) - 1 < e for s, e in ranges)
+    ]
+    return round(statistics.fmean(picked), 4) if picked else None
+
+
+def recreate(
+    template_path: Path, reference: Path, out_dir: Path, font: str | None,
+    matte: Path | None = None,
+) -> SsimSummary:  # fmt: skip
     from copycut_schema import validate_project  # local import: only the runner needs it
 
     public = out_dir / "public"
@@ -199,7 +221,7 @@ def recreate(template_path: Path, reference: Path, out_dir: Path, font: str | No
 
     ref = probe_reference(reference)
     template = json.loads(template_path.read_text("utf-8"))
-    split_reference(template, reference, ref, public)
+    split_reference(template, reference, ref, public, matte)
     project = build_recreation_project(template, ref, font)
     validate_project(project)
     props = out_dir / "props.json"
@@ -219,6 +241,10 @@ def recreate(template_path: Path, reference: Path, out_dir: Path, font: str | No
     ]  # fmt: skip
     subprocess.run(compare, check=True, timeout=600)
     summary = parse_ssim_stats(stats.read_text("utf-8"))
+    episodes = plates.cutout_episodes(template, ref.fps)
+    print(
+        f"SSIM over the cut-out frames {episodes}: {range_ssim(stats.read_text('utf-8'), episodes)}"
+    )
     (out_dir / "report.json").write_text(json.dumps(asdict(summary), indent=2), encoding="utf-8")
     return summary
 
@@ -229,8 +255,15 @@ def main() -> None:
     ap.add_argument("--reference", type=Path, default=REPO / "templates/videos/template.mp4")
     ap.add_argument("--out", type=Path, default=REPO / "build/recreate")
     ap.add_argument("--font", default=None, help="override text font (e.g. one installed locally)")
+    ap.add_argument(
+        "--matte",
+        type=Path,
+        default=None,
+        help="cut-out alpha from this matte video "
+        "(the analyzer's cutout_mattes.mkv) instead of the difference key",
+    )
     args = ap.parse_args()
-    s = recreate(args.template, args.reference, args.out, args.font)
+    s = recreate(args.template, args.reference, args.out, args.font, args.matte)
     print(f"recreated video: {args.out / 'recreated.mp4'}")
     print(
         f"SSIM vs reference over {s.frames} frames: mean {s.mean}, median {s.median}, "

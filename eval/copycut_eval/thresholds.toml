@@ -13,3 +13,22 @@ transition_accuracy_min = 0.97  # baseline 1.0 (75 of 75 boundaries; the key has
 false_soft_transitions_max = 0  # baseline 0: a fade/dip where the key has a hard cut changes the edit
 beat_alignment_ms_max = 50      # baseline 29 ms median |auto - key| over 42 matched beats (roadmap target)
 start_beat_recall_min = 0.8     # baseline 0.8182 (9 of 11 key startBeats; the 2 missed are intro strips that pop ~3 per beat, which the analyzer treats as subdivisions)
+# cut-out layers (cutout_compare.py), paired with the key's 5 by time overlap. One Reel, 5 items:
+# each miss moves a share by 0.2, so the share thresholds allow at most one.
+cutout_recall_min = 0.8         # baseline 1.0 (5 of 5)
+cutout_precision_min = 0.8      # baseline 1.0 (5 found, 0 extra)
+cutout_start_error_max = 2      # baseline 0 frames (worst over the 5)
+cutout_end_error_max = 4        # baseline 3 frames: the white silhouette ends where its measured fade reaches the plate (43), the key's hand-set linear fade at 46
+continues_accuracy_min = 0.8    # baseline 1.0 (3 linked to the same clip as the key, 2 unlinked as in the key)
+silhouette_accuracy_min = 0.8   # baseline 1.0 (the one white silhouette found, none extra)
+cutout_mask_iou_min = 0.48      # baseline 0.5185 (SAM 2.1 matte vs the key's difference-key alpha, mean over 95 frames); the answer key is itself noisy (it keys strip edges and plate drift), so ~0.5 is near its ceiling here
+# slot signatures (signature_compare.py), the key's 76 clips paired by start frame. One Reel;
+# the key's labels are one person's judgement (provenance confidence 0.6). Each threshold sits
+# a few clips below the baseline so a real regression fails but run-to-run order does not.
+shot_type_accuracy_min = 0.25         # baseline 0.2763 (21/76): SigLIP zero-shot; most misses are wide vs extreme_wide on vistas
+subject_accuracy_min = 0.6            # baseline 0.6447 (49/76)
+color_mood_accuracy_min = 0.42        # baseline 0.4474 (34/76); was 0.2763 when measured over the whole footage box (strips mixed with black)
+motion_type_accuracy_min = 0.8        # baseline 0.8421 (64/76)
+motion_dir_accuracy_min = 0.66        # baseline 0.6667 (2 of the key's 3 directions; the missed tilt is real but slower than move_rate)
+embedding_self_retrieval_min = 0.95   # baseline 1.0 (76/76 mid frames find their own slot)
+embedding_start_end_closer_min = 0.9  # baseline 0.9342 (71/76)

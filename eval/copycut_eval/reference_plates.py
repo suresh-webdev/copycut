@@ -194,3 +194,13 @@ def cutouts_graph(episodes: list[tuple[int, int]], white: list[tuple[int, int]])
         f"lut=y=0:enable='not({_between(episodes)})'[matte];"
         "[rgb][matte]alphamerge[out]"
     )
+
+
+def matte_graph(episodes: list[tuple[int, int]]) -> str:
+    """filter_complex for alpha cut-outs from a matte video (e.g. SAM 2.1 masks).
+    Inputs: 0 = reference, 1 = grey matte of the same size and frame count."""
+    return (
+        "[0:v]format=gbrp[rgb];"
+        f"[1:v]format=gray,lut=y=0:enable='not({_between(episodes)})'[matte];"
+        "[rgb][matte]alphamerge[out]"
+    )

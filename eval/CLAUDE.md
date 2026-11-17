@@ -7,9 +7,11 @@ No AI component "works" without a passing eval here (root CLAUDE.md §2.8, §7).
 | Path | Role |
 |---|---|
 | `copycut_eval/cuts.py` | `score_cuts(true_frames, pred_frames, tol_frames=1)` → recall within tolerance + false cut rate (one-to-one matching). |
-| `copycut_eval/reconstruction.py` | `make recreate`: splits the reference into template inputs, builds a project that replays them through the template, renders it, scores SSIM per frame against the original with ffmpeg. `build_recreation_project` and `parse_ssim_stats` are pure and tested. |
+| `copycut_eval/reconstruction.py` | `make recreate`: splits the reference into template inputs, builds a project that replays them through the template, renders it, scores SSIM per frame against the original with ffmpeg. `build_recreation_project` and `parse_ssim_stats` are pure and tested. `--matte FILE` takes the cut-outs' alpha from a matte video (the analyzer's SAM 2.1 `cutout_mattes.mkv`) instead of the difference key; every run also prints SSIM over the template's cut-out frames (`range_ssim`). |
 | `copycut_eval/reference_plates.py` | Plans and builds the split: clean plate (title removed with `removelogo`, cut-out subjects replaced by frozen subject-free frames) and alpha cut-outs (difference key). ffmpeg only, no extra Python deps. Assumes the shots under a cut-out are locked-off. |
+| `copycut_eval/cutout_compare.py` | Called by `template_compare`: cut-out layers paired with the key's by time overlap (recall, precision, worst start/end frame error, `continues` to the same clip, white silhouette, subject as a diagnostic) and the mask IoU of the analyzer's SAM matte vs the key's difference-key alpha over the key's cut-out frames (skipped when no matte was written). |
 | `copycut_eval/template_compare.py` + `thresholds.toml` | `make eval`: scores an automatically analysed template against the hand-made key (cut recall and false rate, transition type accuracy and false soft transitions, beat alignment, clip `startBeat` recall (compared through beat times, not indices), text exact match, position, timing, size and font) and fails below the thresholds. |
+| `copycut_eval/signature_compare.py` | Slot signatures vs the key (called by `template_compare`): shotType, subject, colorMood, motion type and direction accuracy over clips paired by start frame, plus refFrames embedding sanity from `embeddings.npz` next to the auto template (read with the standard library). |
 | `tests/` | Unit tests for the metrics themselves. |
 | `THRESHOLDS.md` | Targets per metric. Set only after a first baseline run; every change needs a reason. |
 | `README.md` | Fixture and media policy. |
@@ -17,7 +19,10 @@ No AI component "works" without a passing eval here (root CLAUDE.md §2.8, §7).
 Not built yet: layout IoU over time, footage matching, export checks.
 Reconstruction of the AUTOMATIC template: `python -m copycut_eval.reconstruction --template
 build/analyze/template.json --out <dir>` (use another `--out` than `build/recreate`, which the
-editor reads). 2026-11-17: SSIM mean 0.9954 (was 0.9953, 0.992).
+editor reads). 2026-11-17: SSIM mean 0.9936 now that its 5 cut-out layers are rebuilt from
+layers (0.9954 before, when the subjects rode inside the clips). Add `--matte
+build/analyze/cutout_mattes.mkv` for SAM 2.1 alpha: on the key's cut-out frames the hand key
+scores 0.9786 with it vs 0.9857 with the difference key.
 Reconstruction baseline (Himachal, hand-made key, all elements rebuilt from layers):
 SSIM mean 0.994, worst frame 0.962.
 

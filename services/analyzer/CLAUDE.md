@@ -3,7 +3,7 @@
 Takes a Reel a user likes and produces a template that passes `validate_project`, with
 `provenance.createdBy = "analyzer"` and warnings for what it could not detect.
 
-    make analyze REEL=<file>     # → build/analyze/template.json  (about 10 s for a 22 s Reel)
+    make analyze REEL=<file>     # → build/analyze/template.json  (~20 s without models; SAM 2.1 cut-outs add ~60 s)
     make eval                    # analyse the Himachal reference and score it against the key
 
 ## What it handles today
@@ -13,8 +13,10 @@ side by side, and text that appears at least once on the bare background. On the
 benchmark it finds 76 of 76 cuts with zero false fades, the six strips with their closing mask,
 the re-opening mask, all four texts (content, position, size, own start/end, scramble), the
 key's font (Gill Sans, nearest of the installed candidates), beats within a median 29 ms of
-the key (42 of 42, no extra), 9 of the key's 11 clip `startBeat`s and the same 64 masked clips.
-Its template rebuilds the reference at SSIM 0.9954 (hand key: 0.994), measured with
+the key (42 of 42, no extra), 9 of the key's 11 clip `startBeat`s, the same 64 masked clips
+and the key's 5 cut-outs (timing, links, white silhouette; SAM 2.1 mattes).
+Its template rebuilds the reference at SSIM 0.9936 with its cut-outs rebuilt from layers
+(0.9954 before they were detected; hand key: 0.994), measured with
 `python -m copycut_eval.reconstruction --template build/analyze/template.json --out <dir>`.
 
 **Those numbers come from one Reel that the settings were tuned on.** They do not show the
@@ -34,6 +36,10 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | `transitions.py` | Fade / dip-to-black vs hard cut at each boundary, fitted on small luma grids. |
 | `audio.py` | Band-split log-spectral flux onset curve, tempo, dynamic-programming beat tracker. |
 | `build.py` | Measured pieces → template JSON (pure). |
+| `signatures.py` | Slot signatures (after `analyze`, in `run.main`): SigLIP 2 zero-shot `shotType`/`subject`, `colorMood`, `refFrames` embeddings → `embeddings.npz` next to the template. Needs `make models`. |
+| `motion.py` | Camera motion of a clip: phase correlation on 2x2 quadrants of a greyscale proxy → pan/tilt/zoom/orbit/handheld/static. |
+| `cutouts.py` | Cut-out layers (after `analyze`, in `run.main`): partial-change events on a proxy of the footage box, explained as hold-over / pre-roll / white silhouette; mattes from `cutout_mattes.py`. |
+| `cutout_mattes.py` | SAM 2.1 video masks prompted with each cut-out's event area, skipping frames where the subject did not change → `cutout_mattes.mkv` (grey, FFV1) next to the template. Needs `make models`; without it the layers are still found, no matte is written. |
 | `run.py` | The pipeline and CLI. |
 
 ## How the key ideas work
@@ -74,15 +80,45 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
   show footage the whole time; the longest window that fits wins, and it is reported only when
   its residual is ≤ 25% of the hard-cut residual. On the benchmark the nearest rejected
   candidate sits at 80%.
+- **Cut-outs** never leave the band here. They show as a PARTIAL change: one area changes
+  abruptly while the rest of the band is still (`[cutouts]` event rules), which a cut or a pop
+  never does. Walking back from the event over cuts/pops that covered the area: if the area
+  stayed there (diff < 32, a regrade under a soft edge still moves ~15-25), the subject was
+  HELD; the layer starts at the first boundary or event inside the clip it came from (other
+  footage is drawn over that clip from there) and `continues` it unless the area already
+  jumped at that start. Otherwise the subject is a PRE-ROLL up to the next cut, linked to the
+  incoming clip when its area changes at most half as much as the rest at that cut. A held
+  area that turns white is a `silhouette_white` layer whose opacity keyframes come from its
+  brightness between the white frame and the plate it settles on. Hold-overs are resolved
+  first (they claim the events at their start and fade). Benchmark: 5 of 5 key cut-outs, same
+  start frames, `continues` and silhouette as the key; the flash ends at 43 (measured) vs the
+  key's hand-set 46. SAM 2.1 is prompted with each event's area as a MASK (box + points
+  scored 0.40 vs 0.76 IoU on the hikers) and propagated both ways; frames where the subject's
+  own area did not change reuse the last mask (36 of 92 frames go through the model). Mask
+  IoU vs the key's difference key 0.52 (static event area: 0.48). The step takes ~60 s on an M-series
+  Mac (MPS, fp32, ~1.5 s a SAM frame; ~140 s when other model jobs share the GPU).
 
 ## Not detected (each is stated in the template's warnings)
 
-- Cut-outs (a subject layered over another clip). They stay inside the clips.
+- What a cut-out shows: only `foreground` (the matte spans the band's bottom edge) is read
+  from pixels; everything else is `object` + `LOW_CONFIDENCE` (benchmark: 2 of 5 match the
+  key). Cut-outs that leave the band, move between regions or start mid-clip without a
+  partial change are not looked for.
 - Wipes, zooms and other soft transitions besides fades and dips: reported as hard cuts.
   Dissolves the cut detector itself misses are not looked for (only detected boundaries are
   fitted).
-- What a shot shows (`shotType`, `subject`) and camera direction. `colorMood` and
-  static/handheld come from averages and are rough.
+- `shotType` and `subject` are SigLIP 2 zero-shot labels (generic prompts in
+  `[signatures.prompts]`), not a trained classifier: on the benchmark they agree with the
+  hand labels for 28% (shot type) and 64% (subject) of the clips; the wide / extreme_wide
+  boundary (which the key itself draws inconsistently) is the main disagreement. The step
+  adds ~20 s to `make analyze` (6 s model load; more on a busy machine). Weak labels get a per-layer
+  `LOW_CONFIDENCE` warning and `provenance.confidence` carries the mean label probability.
+  Montage clips that are only a sliver of footage (the band opening) or mostly overlay text
+  cannot be labelled: their confidence is 0. Template text rows are cut out of the crops, and
+  frames under a higher layer (strips, cut-outs) are skipped, so neither decides a label or
+  the camera motion.
+- Camera motion below `move_rate` (feat_09's slow tilt) is reported static; a dolly is
+  reported as a zoom; motion in 4-frame montage clips rests on 3 frame steps.
 - The exact font: only the nearest installed candidate (`FONT_APPROXIMATED` per text layer).
   Candidates are macOS family names; `text2image` is part of the Tesseract install on macOS,
   but Linux workers need Tesseract's training tools and their own `font_dir`/list. Without it
@@ -101,8 +137,8 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
   give 121.6 over 4- and 8-beat spans: 123.05 is its single-interval median, quantised to the
   librosa hop.
 
-Next steps need models (all free and open source, to be approved in `guardrails.toml`): an
-image-embedding model for `refFrames` and shot labels, a segmentation model for cut-outs.
+Models (SigLIP 2, SAM 2.1) are approved in `guardrails.toml` and load offline from
+`make models`. Next for cut-outs: segment the USER's footage for linked cut-outs (roadmap 4).
 
 ## Rules
 

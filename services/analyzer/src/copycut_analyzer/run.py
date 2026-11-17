@@ -15,13 +15,14 @@ import argparse
 import itertools
 import json
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
 from copycut_media import MediaLimits
 from copycut_schema import validate_project
 
-from . import audio, cuts, layout, profiles, text, transitions
+from . import audio, cutouts, cuts, layout, profiles, signatures, text, transitions
 from .build import Measured, build_template, footage_box, ms
 from .config import AnalyzerConfig
 from .fonts import FontMatch, RefText, match_fonts
@@ -302,20 +303,34 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     return template
 
 
+def describe_slots(src: Path, template: dict[str, Any], cfg: AnalyzerConfig, out: Path) -> None:
+    """Slot signatures with SigLIP 2 (signatures.py); embeddings go to `out`/embeddings.npz."""
+    began = time.monotonic()
+    embedder = signatures.Siglip(signatures.model_dir(cfg.models))
+    vectors = signatures.describe(src, template, cfg.signatures, cfg.mood, embedder)
+    validate_project(template)
+    signatures.save_npz(out / "embeddings.npz", vectors)
+    print(f"signatures: {len(vectors)} embeddings in {time.monotonic() - began:.1f} s")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Turn a reference Reel into a template JSON.")
     ap.add_argument("--reel", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=REPO / "build/analyze")
     ap.add_argument("--id", default="analyzed", help="template id")
     args = ap.parse_args()
-    template = analyze(args.reel, args.id, AnalyzerConfig.load())
+    cfg = AnalyzerConfig.load()
+    template = analyze(args.reel, args.id, cfg)
     args.out.mkdir(parents=True, exist_ok=True)
+    cutouts.add_cutouts(args.reel, template, args.out)  # cut-out layers + SAM 2.1 mattes
+    validate_project(template)
+    describe_slots(args.reel, template, cfg, args.out)
     target = args.out / "template.json"
     target.write_text(json.dumps(template, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     clips = sum(1 for la in template["layers"] if la["type"] == "video_region")
     texts = len(template["layers"]) - clips
     beats = len(template["music"]["beatsMs"])
-    print(f"template: {target}  ({clips} clips, {texts} text layers, {beats} beats)")
+    print(f"template: written ({clips} clips, {texts} text layers, {beats} beats)")
 
 
 if __name__ == "__main__":

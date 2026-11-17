@@ -124,3 +124,68 @@ files = ["config.json", "model.safetensors", "preprocessor_config.json", "specia
 "tokenizer.json" = "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"
 "tokenizer.model" = "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
 "tokenizer_config.json" = "14afe629fe4959b9e0d51e1852b8d9f7ad074f90a1a7125a4fcdd17f06e78fc8"
+
+[signatures]                 # slot signatures (signatures.py): labels, camera motion, colour, refFrames
+margin_frames = 2            # start/end frames are taken this far inside the clip (away from the cuts); short clips use less
+inset_px = 2                 # crops stay this far inside the visible rectangle (soft edges, mask rounding)
+min_crop_px = 64             # footage thinner than this (a band still opening, or what is left beside overlay text) is upscaled > 3x to the model's 224 px: the clip's most visible frame is used, and if even that is too thin the labels get confidence 0
+tile_max_aspect = 1.6        # the model squashes images to a square; longer crops are cut into tiles up to this aspect ...
+max_tiles = 4                # ... at most this many, whose embeddings are averaged
+min_confidence = 0.5         # zero-shot top-label probability below this adds a LOW_CONFIDENCE warning on the layer
+proxy_width = 360            # greyscale proxy width (px) for camera motion; half of a 720 px Reel keeps narrow strips ~55 px wide
+text_pad_px = 4              # rows of the template's own text layers (± half the font size + this) are cut out of crops: overlay text is not footage
+
+[signatures.motion]          # rates are in frame widths per second, measured at the 2x2 quadrant centres
+min_quadrant_px = 12         # a stable rectangle with quadrants smaller than this cannot be measured
+move_rate = 0.03             # a pan/tilt/zoom/roll moving at least this fast ...
+coherence_min = 0.6          # ... and in a consistent direction (|mean step| / mean |step|) is reported as that move
+handheld_rate = 0.03         # otherwise frame-to-frame shake at least this large is handheld, below it static
+medium_rate = 0.1            # speed: below this slow ...
+fast_rate = 0.3              # ... below this medium, above fast
+
+# Zero-shot prompts per schema enum value. Kept GENERIC on purpose: they describe the category,
+# never a particular Reel's shots (tuning them on the one benchmark Reel would overfit it).
+# Each class is the mean of its prompts' embeddings.
+[signatures.prompts.shotType]
+# Framing words alone ("an extreme long shot", "a mid shot") were tried once and scored far
+# worse (SigLIP knows little film vocabulary), so each class pairs the framing word with the
+# typical thing it frames.
+extreme_wide = ["an extreme wide shot of a vast landscape", "a very distant aerial view"]
+wide = ["a wide shot", "a wide shot showing the whole scene"]
+medium = ["a medium shot", "a medium shot of a person from the waist up"]
+close = ["a close-up shot", "a close-up of a person's face"]
+extreme_close = ["an extreme close-up shot", "a macro photo"]
+detail = ["a detail shot of a small object", "a close-up of hands holding something"]
+
+[signatures.prompts.subject]
+scenery = ["a photo of a landscape", "a photo of nature scenery"]
+person = ["a photo of a person", "a photo of one person"]
+people = ["a photo of a group of people", "a photo of two people"]
+object = ["a photo of an object", "a photo of a thing"]
+food = ["a photo of food", "a photo of a meal"]
+vehicle = ["a photo of a vehicle", "a photo of a car or a motorbike"]
+animal = ["a photo of an animal", "a photo of animals"]
+text = ["a photo of text", "a sign with writing on it"]
+other = ["a photo of a building", "a photo of something"]
+
+[cutouts]                    # cut-out layers (cutouts.py). Tuned on ONE Reel (Himachal): starting points only.
+detect_width = 180           # proxy width (px) of the footage box for detection; height keeps its ratio
+pixel_change = 12            # a proxy pixel "changed" when a colour channel differs by more than this from the previous frame
+stay_change = 32             # ... and "stayed" across a cut/pop below this: a held subject under a soft edge or regrade still moves ~15-25
+event_min_share = 0.04       # a partial change covers at least this share of the band (smaller ones are motion or noise) ...
+event_max_share = 0.6        # ... and at most this (more is a cut)
+event_rise = 2.0             # ... and is this many times the share that changed on the frame before (a spike, not motion)
+hold_min_overlap = 0.2       # a cut/pop takes part in a hold-over when its columns cover this share of the subject's area ...
+hold_stay_share = 0.8        # ... and this share of what it covered stayed (below it: the subject changed there, the walk back stops)
+continue_change_max = 0.05   # a hold-over continues its parent clip unless this share of the subject's area changed where the layer starts
+preroll_max_frames = 30      # an early subject must reach its own cut within this many frames (1 s at 30 fps)
+preroll_continue_ratio = 0.5 # a pre-roll continues the incoming clip when its area changes at most this share of what the rest of the band changes at the cut
+white_luma = 200             # a held subject turning this bright (median luma) ...
+white_chroma = 48            # ... with this little colour (mean max-min channel spread) is a white silhouette
+fade_change_share = 0.5      # silhouette frames where this share of its area changes are fading
+flash_max_frames = 30        # the silhouette must settle on its plate within this many frames, or no flash is reported
+opacity_tolerance = 0.02     # silhouette opacity this close to 1 (or 0) counts as fully on (off)
+foreground_rows = 0.1        # bottom share of the band rows checked for a foreground subject ...
+foreground_bottom_share = 0.6 # ... the subject is `foreground` when it covers this share of them; else unknown (`object` + warning)
+sam_width = 360              # frames given to SAM 2.1 (it resizes to 1024 internally; this only bounds decoding and mask detail)
+dedupe_share = 0.05          # a frame is only segmented when this share of the subject's area changed since the last one segmented (a still subject reads ~0.01-0.02 from compression noise)

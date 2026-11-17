@@ -54,6 +54,24 @@ def footage_box(band: list[Band | None]) -> Band:
     return min(b[0] for b in present), max(b[1] for b in present)
 
 
+def colour_mood(luma: float, u: float, v: float, cfg: dict[str, Any]) -> str:
+    """`colorMood` of an average colour: mean Y and U, V centred on 0 (8-bit scale)."""
+    saturation = (u * u + v * v) ** 0.5
+    if luma <= cfg["dark_luma"]:
+        return "dark"
+    if v - u >= cfg["warm_cool_split"]:
+        return "warm"
+    if u - v >= cfg["warm_cool_split"]:
+        return "cool"
+    if luma >= cfg["bright_luma"]:
+        return "bright"
+    if saturation >= cfg["saturated_saturation"]:
+        return "saturated"
+    if saturation <= cfg["muted_saturation"]:
+        return "muted"
+    return "neutral"
+
+
 def mood_and_motion(m: Measured, start: int, end: int, cfg: dict[str, Any]) -> dict[str, Any]:
     """Colour mood and camera motion of frames [start, end), from averages only."""
     frames = range(start, min(end, len(m.colour)))
@@ -61,21 +79,7 @@ def mood_and_motion(m: Measured, start: int, end: int, cfg: dict[str, Any]) -> d
     luma = sum(m.colour[f][0] for f in frames) / n
     u = sum(m.colour[f][1] for f in frames) / n - 128
     v = sum(m.colour[f][2] for f in frames) / n - 128
-    saturation = (u * u + v * v) ** 0.5
-    if luma <= cfg["dark_luma"]:
-        mood = "dark"
-    elif v - u >= cfg["warm_cool_split"]:
-        mood = "warm"
-    elif u - v >= cfg["warm_cool_split"]:
-        mood = "cool"
-    elif luma >= cfg["bright_luma"]:
-        mood = "bright"
-    elif saturation >= cfg["saturated_saturation"]:
-        mood = "saturated"
-    elif saturation <= cfg["muted_saturation"]:
-        mood = "muted"
-    else:
-        mood = "neutral"
+    mood = colour_mood(luma, u, v, cfg)
     inner = [m.change[f] for f in range(start + 1, min(end, len(m.change)))]
     moving = (sum(inner) / len(inner)) if inner else 0.0
     if moving <= cfg["still_motion"]:
@@ -260,9 +264,10 @@ def build_template(
     warnings = [
         {
             "code": "LOW_CONFIDENCE",
-            "message": "Produced automatically. Not detected: what each shot shows (shot type, "
-            "subject), camera direction, and cut-outs (a subject layered over another clip stays "
-            "inside its clip). Fades and dips to black are fitted at every boundary; other soft "
+            "message": "Produced automatically. Shot type and subject are zero-shot model labels "
+            "(weak ones are flagged per layer). Cut-outs are found only as a subject held over "
+            "a cut/pop or arriving before its own cut, inside the band. Fades and dips to black "
+            "are fitted at every boundary; other soft "
             "transitions (wipes, zooms) are reported as cuts. Review before publishing.",
         }
     ]

@@ -146,9 +146,11 @@ Checkpoints:
 **Why:** `make analyze` was tuned on the Himachal Reel only.
 
 **Status 2026-11-17 (one Reel):** beat phase (median 29 ms), per-text timing, fade/dip
-detection and font matching are built; the automatic template rebuilds the Himachal Reel at
-SSIM 0.9953 (hand key 0.994). Still open: cut-outs (task 4), slot descriptions (task 3
-models), and every checkpoint below, which needs more Reels.
+detection and font matching are built. The AI step (SAM 2.1 + SigLIP 2, `make models`) finds
+all 5 cut-outs (start/link/silhouette match the key, mask IoU 0.52 vs the difference key) and
+describes every slot (motion 84 %, subject 64 %, shot type 28 % — weak, partly the key's own
+inconsistency). The automatic template rebuilds the Reel at SSIM 0.9936 (hand key 0.994).
+Every checkpoint below still needs more Reels.
 
 Build (no new dependencies needed for the first three):
 - Per-text timing: each text layer gets its own start/end.
