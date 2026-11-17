@@ -38,6 +38,7 @@ class FootageAsset:
     height: int
     fps: float
     uri: str
+    hdr: str = "none"  # carried so preview/export know to tone-map HLG/PQ footage
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +88,7 @@ def fill_project(
             "height": a.height,
             "fps": a.fps,
             "uri": a.uri,
+            "hdr": a.hdr,
         }
         for a in assets
     ]

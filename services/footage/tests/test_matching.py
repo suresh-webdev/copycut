@@ -164,3 +164,9 @@ def test_candidates_skip_cutout_layers(template: dict[str, Any]) -> None:
     frames = {"a": [_frame(t) for t in range(0, 30_000, 200)]}
     slots, cands = build_candidates(template, [Shot("a", 0, 30_000)], frames, CFG)
     assert len(slots) == 76 and all(cands[s.slot_id] for s in slots)
+
+
+def test_fill_project_keeps_hdr_flag(template: dict[str, Any]) -> None:
+    asset = FootageAsset("clip_01", 600_000, 1080, 1920, 30.0, "clip_01.mp4", "hlg")
+    project, _ = fill_project(template, [asset], {}, CFG)
+    assert project["assets"][0]["hdr"] == "hlg"

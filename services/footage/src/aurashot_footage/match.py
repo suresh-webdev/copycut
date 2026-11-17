@@ -85,7 +85,15 @@ def match(
         found = split_shots(asset_id, cuts, info.duration_ms, cfg.scene_threshold, cfg.min_shot_ms)
         shots += found
         assets.append(
-            FootageAsset(asset_id, info.duration_ms, info.width, info.height, info.fps or 30.0, uri)
+            FootageAsset(
+                asset_id,
+                info.duration_ms,
+                info.width,
+                info.height,
+                info.fps or 30.0,
+                uri,
+                info.hdr,
+            )
         )
         print(f"{asset_id}: {info.duration_ms / 1000:.1f} s, {len(found)} shot(s)")
     if not assets:
