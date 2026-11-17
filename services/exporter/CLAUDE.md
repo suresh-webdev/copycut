@@ -29,6 +29,10 @@ Fades and masks become hole opacity/shape, so the timeline needs only plain cuts
 Colour-graded clips (`color_grade`) stay real clips but go to the editor UNGRADED; `text.txt`
 lists each one's look and strength, and `reference.mp4` shows it.
 
+Clips with a motion transition (`zoom_blur`, `glitch`, `flash`, `shape_wipe`, `grid_reveal`)
+or an `invert`/`grid_lines` effect are not clip-exported: an editor timeline has cuts and
+dissolves only, so they are baked into the overlay (`EDITABLE_TRANSITIONS`).
+
 ### Known limits
 
 - **Clip framing** (FCPXML only): each clip gets `adjust-crop` (trim), `adjust-conform fit` and

@@ -360,3 +360,12 @@ def test_music_clip_starts_at_the_music_offset(project: dict[str, Any]) -> None:
     assert _frames(music.source_range.start_time) == ms_to_frame(5900, FPS)
     # 30 s song from 5.9 s: 24.1 s left, the 21.8 s timeline still fits
     assert _frames(music.source_range.duration) == ms_to_frame(21800, FPS)
+
+
+def test_motion_transition_is_baked_into_the_overlay(project: dict[str, Any]) -> None:
+    hero = next(la for la in project["layers"] if la["id"] == "hero")
+    assert exports_as_clip(hero)
+    hero["transitionIn"] = {"type": "zoom_blur", "durationMs": 300}  # no editor can rebuild it
+    assert not exports_as_clip(hero)
+    hero["transitionIn"] = {"type": "fade", "durationMs": 300}  # the overlay matte carries a fade
+    assert exports_as_clip(hero)
