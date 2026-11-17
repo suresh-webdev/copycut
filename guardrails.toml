@@ -47,9 +47,11 @@ otio-fcp-adapter = { where = ["services/exporter"], why = "OTIO plugin: Final Cu
 # Weights: SAM 2.1 small (Meta, Apache-2.0) and SigLIP 2 base (Google, Apache-2.0), pinned by
 # revision + sha256 in analyzer_config.toml, fetched by scripts/fetch_models.py, loaded offline.
 # NOT the PyPI "sam2" package: it is an unofficial fork; SAM 2.1 runs through transformers.
-torch = { where = ["services/analyzer"], why = "runs the self-hosted SAM 2.1 and SigLIP 2 models" }
-transformers = { where = ["services/analyzer"], why = "loads SAM 2.1 (video segmentation) and SigLIP 2 (image embeddings) from local weights" }
-torchvision = { where = ["services/analyzer"], why = "required by the official SAM 2 / SigLIP 2 pre-processing in transformers (BSD-3)" }
+# 2026-11-18: also services/footage (user-approved): the matcher compares footage frames with the
+# template's reference frames using the SAME pinned SigLIP 2 weights. Offline, sandboxed worker.
+torch = { where = ["services/analyzer", "services/footage"], why = "runs the self-hosted SAM 2.1 and SigLIP 2 models" }
+transformers = { where = ["services/analyzer", "services/footage"], why = "loads SAM 2.1 (video segmentation) and SigLIP 2 (image embeddings) from local weights" }
+torchvision = { where = ["services/analyzer", "services/footage"], why = "required by the official SAM 2 / SigLIP 2 pre-processing in transformers (BSD-3)" }
 pillow = { where = ["services/analyzer"], why = "image I/O for the model pre-processing (HPND licence)" }
 # Model weights approved 2026-11-18: Florence-2 base (MIT, florence-community conversion, no remote
 # code) for stylised text the classic paths miss. Pinned in analyzer_config.toml [models.florence2].
