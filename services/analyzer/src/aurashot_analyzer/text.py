@@ -2,8 +2,8 @@
 
 Glyphs are found on a frame where the text sits alone on the background (no footage on
 screen), which makes them trivial to separate. What they say is read with Tesseract, a free
-open-source OCR engine run as a local binary. The font itself is NOT identified: the reported
-family is a configured default and the template says so (FONT_APPROXIMATED).
+open-source OCR engine run as a local binary. The font is the nearest of a configured candidate
+list (fonts.py); it is never claimed to be the exact font (FONT_APPROXIMATED).
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 from typing import Any
+
+from .fonts import FontMatch
 
 OCR_TIMEOUT_S = 60
 
@@ -96,12 +98,31 @@ def find_groups(rgb: bytes, width: int, height: int, cfg: dict[str, Any]) -> lis
     return groups
 
 
-def style_of(group: TextGroup, frame_height: int, cfg: dict[str, Any]) -> tuple[float, float]:
-    """(sizeRel, letterSpacing in em) estimated from cap height and glyph gaps."""
+def style_of(
+    group: TextGroup, frame_height: int, cfg: dict[str, Any], font: FontMatch | None = None
+) -> tuple[float, float]:
+    """(sizeRel, letterSpacing in em) from cap height and glyph gaps.
+
+    With a matched font its own proportions are used; otherwise typical sans-serif ones.
+    """
+    if font is not None:
+        size_px = group.height / font.ink_height_em
+        return round(size_px / frame_height, 4), round(max(0.0, font.tracking_em), 3)
     size_px = group.height / cfg["cap_height_ratio"]
     gap = median(group.glyph_gaps) if group.glyph_gaps else 0.0
     spacing = max(0.0, gap / size_px - cfg["side_bearing_em"])
     return round(size_px / frame_height, 4), round(spacing, 3)
+
+
+def ink_coverage(rgb: bytes, width: int, group: TextGroup) -> list[float]:
+    """The group's ink box as coverage 0-1 (anti-aliasing kept), row-major. Black is 0; the
+    group's own colour is 1."""
+    core = max(int(group.colour[i : i + 2], 16) for i in (1, 3, 5))
+    return [
+        min(1.0, (299 * rgb[i] + 587 * rgb[i + 1] + 114 * rgb[i + 2]) / 1000 / max(1, core))
+        for y in range(group.y0, group.y1)
+        for i in range((y * width + group.x0) * 3, (y * width + group.x1) * 3, 3)
+    ]
 
 
 def clean_ocr(raw: str) -> str:

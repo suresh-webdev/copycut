@@ -10,6 +10,8 @@ Each profile has one entry per frame, in frame order:
 - change columns: per column of a box, share of pixels that changed
 - edge columns:   per column of a box, share of rows with a strong horizontal gradient
 - mean colour:    average Y, U, V of a box
+- lit share:      share of a box brighter than a level
+- luma grid:      a box shrunk to a small grid of cells
 """
 
 from __future__ import annotations
@@ -101,19 +103,52 @@ def mean_colour(src: Path, box: Box) -> list[tuple[int, int, int]]:
     return [(data[i], data[i + 1], data[i + 2]) for i in range(0, len(data) - 2, 3)]
 
 
+def luma_grid(src: Path, box: Box, cols: int, rows: int) -> list[list[float]]:
+    """Per frame: the box shrunk to cols x rows luma cells (area average), row-major."""
+    data = _run(src, f"{box.crop},format=gray,scale={cols}:{rows}:flags=area")
+    return [[float(v) for v in cell] for cell in _split(data, cols * rows)]
+
+
+def lit_share(src: Path, box: Box, luma: int) -> list[int]:
+    """Per frame: share (0-255) of the box's pixels brighter than `luma`."""
+    data = _run(src, f"{box.crop},format=gray,{_threshold(luma)},scale=1:1:flags=area")
+    return list(data)
+
+
 def frame_rgb(src: Path, frame: int, width: int, height: int) -> bytes:
     """One full frame as packed RGB bytes."""
     data = _run(src, f"select=eq(n\\,{frame})", "rgb24")
     return data[: width * height * 3]
 
 
-def decode_audio(src: Path, sample_rate: int) -> bytes:
-    """Mono signed 16-bit little-endian PCM, or b"" when the Reel has no audio."""
+def decode_audio_bands(src: Path, sample_rate: int, edges_hz: list[float]) -> tuple[bytes, int]:
+    """(interleaved signed 16-bit PCM, band count): the mono mix split at `edges_hz` into
+    len(edges_hz) + 1 bands. (b"", n) when the Reel has no audio."""
+    bands = len(edges_hz) + 1
+    # two cascaded 2-pole filters per side give a 24 dB/octave slope between bands
+    chains = []
+    for i in range(bands):
+        parts = []
+        if i > 0:
+            parts += [f"highpass=f={edges_hz[i - 1]}:poles=2"] * 2
+        if i < len(edges_hz):
+            parts += [f"lowpass=f={edges_hz[i]}:poles=2"] * 2
+        # amerge needs every input in one fixed format
+        chains.append(",".join([*parts, "aformat=sample_fmts=fltp:channel_layouts=mono"]))
+    graph = (
+        f"[0:a:0]aformat=channel_layouts=mono,aresample={sample_rate},asplit={bands}"
+        + "".join(f"[s{i}]" for i in range(bands))
+        + ";"
+        + "".join(f"[s{i}]{c}[b{i}];" for i, c in enumerate(chains))
+        + "".join(f"[b{i}]" for i in range(bands))
+        + f"amerge=inputs={bands}[out]"
+    )
     cmd = [
-        "ffmpeg", "-nostdin", "-v", "error", "-i", str(src), "-map", "0:a:0?", "-vn",
-        "-ac", "1", "-ar", str(sample_rate), "-f", "s16le", "-",
+        "ffmpeg", "-nostdin", "-v", "error", "-i", str(src), "-filter_complex", graph,
+        "-map", "[out]", "-vn", "-f", "s16le", "-",
     ]  # fmt: skip
-    return subprocess.run(cmd, capture_output=True, check=False, timeout=TIMEOUT_S).stdout
+    out = subprocess.run(cmd, capture_output=True, check=False, timeout=TIMEOUT_S)
+    return (out.stdout if out.returncode == 0 else b""), bands
 
 
 def masked_mean(src: Path, box: Box, mask_pgm: Path, cells: int = 32) -> list[float]:

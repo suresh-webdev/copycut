@@ -8,6 +8,7 @@ from typing import Any
 
 from .cuts import Pop
 from .layout import Band, band_keyframes
+from .transitions import Soft
 
 SIDE_TOLERANCE_PX = 2  # a band edge this close to the footage box is "fully open"
 SHORT_SIDE = 1080  # delivery size of the canvas short side (CLAUDE.md §6); ratio is the reference's
@@ -30,6 +31,7 @@ class Measured:
     texts: list[dict[str, Any]]  # ready text layers
     bpm: float | None
     beats_ms: list[int]
+    soft: dict[int, Soft]  # boundary frame (cut or pop) → measured soft transition
 
 
 def canvas_size(width: int, height: int) -> dict[str, int]:
@@ -119,12 +121,54 @@ def _spans(m: Measured) -> list[tuple[int, int, int, int, int]]:
     return sorted(out)
 
 
+def _apply_soft(
+    m: Measured, spans: list[tuple[int, int, int, int, int]], layers: list[dict[str, Any]]
+) -> None:
+    """Turn measured soft transitions into layer timing (in place).
+
+    Fade: the incoming clip starts at the first in-between frame and ramps in over the outgoing
+    one, which stays until the fade ends. Dip: the outgoing clip ramps out to black up to the
+    detected cut, the incoming one ramps in from black after it.
+    """
+    for i, (start, _, x0, x1, z) in enumerate(spans):
+        soft = m.soft.get(start)
+        before = next(
+            (j for j, sp in enumerate(spans) if sp[1] == start and sp[2:] == (x0, x1, z)), None
+        )
+        if soft is None or before is None:
+            continue
+        incoming, outgoing = layers[i], layers[before]
+        if soft.kind == "fade":
+            moved = ms(start, m.fps) - ms(soft.start, m.fps)
+            incoming["startMs"] = ms(soft.start, m.fps)
+            incoming["slot"]["signature"]["minContinuousMs"] += moved
+            if "mask" in incoming:
+                for key in incoming["mask"]["keyframes"]:
+                    key["tMs"] += moved
+            outgoing["endMs"] = ms(soft.end, m.fps)
+            outgoing["slot"]["signature"]["minContinuousMs"] += ms(soft.end, m.fps) - ms(
+                start, m.fps
+            )
+            duration = ms(soft.end, m.fps) - ms(soft.start, m.fps)
+            incoming["transitionIn"] = {"type": "fade", "durationMs": duration}
+        else:
+            outgoing["transitionOut"] = {
+                "type": "dip_to_black",
+                "durationMs": ms(start, m.fps) - ms(soft.start, m.fps),
+            }
+            incoming["transitionIn"] = {
+                "type": "dip_to_black",
+                "durationMs": ms(soft.end, m.fps) - ms(start, m.fps),
+            }
+
+
 def build_template(
     m: Measured, template_id: str, cfg_layout: dict[str, Any], cfg_mood: dict[str, Any]
 ) -> dict[str, Any]:
     top, bottom = footage_box(m.band)
     layers: list[dict[str, Any]] = []
-    for number, (start, end, x0, x1, z) in enumerate(_spans(m), start=1):
+    spans = _spans(m)
+    for number, (start, end, x0, x1, z) in enumerate(spans, start=1):
         slot_id = f"shot_{number:03d}"
         layer: dict[str, Any] = {
             "id": f"clip_{number:03d}",
@@ -167,6 +211,7 @@ def build_template(
                 ]
             }
         layers.append(layer)
+    _apply_soft(m, spans, layers)
     layers.extend(m.texts)
 
     sections = [{"name": "section_1", "startMs": 0}]
@@ -179,15 +224,18 @@ def build_template(
             "code": "LOW_CONFIDENCE",
             "message": "Produced automatically. Not detected: what each shot shows (shot type, "
             "subject), camera direction, and cut-outs (a subject layered over another clip stays "
-            "inside its clip). Review before publishing.",
+            "inside its clip). Fades and dips to black are fitted at every boundary; other soft "
+            "transitions (wipes, zooms) are reported as cuts. Review before publishing.",
         }
     ]
-    if m.texts:
+    for layer in m.texts:
         warnings.append(
             {
                 "code": "FONT_APPROXIMATED",
-                "message": "The font is not identified; a default family is reported. Size, "
-                "position, colour and letter spacing are measured from pixels.",
+                "layerId": layer["id"],
+                "message": "The font is the nearest of the candidate fonts installed where the "
+                "analyzer ran (or a default family when none fits), not an identification of the "
+                "exact font. Size, position, colour and letter spacing are measured from pixels.",
             }
         )
     music: dict[str, Any] = {"assetId": None, "beatsMs": m.beats_ms, "sections": sections}

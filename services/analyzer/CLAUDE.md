@@ -3,16 +3,18 @@
 Takes a Reel a user likes and produces a template that passes `validate_project`, with
 `provenance.createdBy = "analyzer"` and warnings for what it could not detect.
 
-    make analyze REEL=<file>     # → build/analyze/template.json  (about 5 s for a 22 s Reel)
+    make analyze REEL=<file>     # → build/analyze/template.json  (about 10 s for a 22 s Reel)
     make eval                    # analyse the Himachal reference and score it against the key
 
 ## What it handles today
 
 One style family: footage in a band on a plain dark background, hard cuts, regions that pop in
 side by side, and text that appears at least once on the bare background. On the Himachal
-benchmark it finds 76 of 76 cuts, the six strips with their closing mask, the re-opening mask,
-and all four texts (content, position, size, scramble timing). Its template rebuilds the
-reference at SSIM 0.992 (`make recreate` with `--template build/analyze/template.json`).
+benchmark it finds 76 of 76 cuts with zero false fades, the six strips with their closing mask,
+the re-opening mask, all four texts (content, position, size, own start/end, scramble), the
+key's font (Gill Sans, nearest of the installed candidates) and beats within a median 29 ms of
+the key. Its template rebuilds the reference at SSIM 0.9953 (hand key: 0.994), measured with
+`python -m aurashot_eval.reconstruction --template build/analyze/template.json --out <dir>`.
 
 **Those numbers come from one Reel that the settings were tuned on.** They do not show the
 analyzer generalises. Treat any other Reel as unproven until a hand-made key exists for it.
@@ -27,7 +29,9 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | `layout.py` | Band per frame, episodes, dark-footage fix, keyframe simplification. |
 | `cuts.py` | Full cuts (spike rule), region pops (rectangle of changed columns), boundary snapping. |
 | `text.py` | Glyph groups on a text-only frame, style from pixels, OCR with the Tesseract binary. |
-| `audio.py` | Pure-Python onset curve, tempo and beats. |
+| `fonts.py` | Nearest font: renders each configured candidate with Tesseract's `text2image`, fits size and tracking, compares ink coverage. |
+| `transitions.py` | Fade / dip-to-black vs hard cut at each boundary, fitted on small luma grids. |
+| `audio.py` | Band-split log-spectral flux onset curve, tempo, dynamic-programming beat tracker. |
 | `build.py` | Measured pieces → template JSON (pure). |
 | `run.py` | The pipeline and CLI. |
 
@@ -41,19 +45,42 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 - **Dark footage shrinks the measured band** for exactly one clip. Because that error is
   one-sided and aligned to the clip's cuts, it is replaced by the neighbours' trend.
 - **The band animating over still footage is a `mask`**, never a `geometry` resize. This is
-  assumed, not measured, for this family.
+  assumed, not measured, for this family. Dark footage covering only part of a clip (a run of
+  frames ending or starting on a cut) is undone the same way as a whole dark clip.
+- **Beats**: ffmpeg splits the audio into octave bands; the onset curve is the mean rise of log
+  band energy; beats are chosen globally by dynamic programming (Ellis 2007). The old greedy
+  follower anchored on the strongest early onset and could not follow the phase shifts between
+  sections, which put it ~0.3 s off the key in the intro and the features section.
+- **Each text is followed on its own** (glyph mask brightness vs the ring around it); frames
+  where the footage is as bright as the glyphs give no evidence and are skipped. A steady
+  brightness ramp is a `fade` in/out, changing glyphs without a ramp are a `scramble`.
+- **Fonts**: small text (under `font_min_height_px`) cannot separate families and takes the
+  Reel-wide best family (area-weighted). Size comes from the matched font's own ink height,
+  and `position` is the centre of the renderer's layout box (ink centre moved by the font's
+  side bearings and ascent/descent, measured from an "H"-bracketed render).
+- **Soft transitions** are fitted only between the neighbouring boundaries, on grid cells that
+  show footage the whole time; the longest window that fits wins, and it is reported only when
+  its residual is ≤ 25% of the hard-cut residual. On the benchmark the nearest rejected
+  candidate sits at 80%.
 
 ## Not detected (each is stated in the template's warnings)
 
 - Cut-outs (a subject layered over another clip). They stay inside the clips.
-- Fades, wipes and other soft transitions: everything is reported as a hard cut.
+- Wipes, zooms and other soft transitions besides fades and dips: reported as hard cuts.
+  Dissolves the cut detector itself misses are not looked for (only detected boundaries are
+  fitted).
 - What a shot shows (`shotType`, `subject`) and camera direction. `colorMood` and
   static/handheld come from averages and are rough.
-- The font. A default family is reported with `FONT_APPROXIMATED`.
-- Text that never appears on the bare background, and text with its own start/end times
-  (all text layers share one start and end today).
+- The exact font: only the nearest installed candidate (`FONT_APPROXIMATED` per text layer).
+  Candidates are macOS family names; `text2image` is part of the Tesseract install on macOS,
+  but Linux workers need Tesseract's training tools and their own `font_dir`/list. Without it
+  the default family is reported.
+- Text that never appears on the bare background.
+- `startBeat` on clips (the key sets it; it does not change the render).
 - Reels outside the family: full-frame edits, moving/scaled layouts, non-dark backgrounds.
-- Beat phase is a baseline (energy only); tempo is within ~1% on the benchmark.
+- Beat phase where the music has equally strong hits on every 16th note is ambiguous from
+  energy alone (one 7-beat stretch on the benchmark is ~80 ms off the key). The key's own
+  beats (librosa) lag the onsets we measure by a constant ~30-40 ms; it is not offset away.
 
 Next steps need models (all free and open source, to be approved in `guardrails.toml`): an
 image-embedding model for `refFrames` and shot labels, a segmentation model for cut-outs.

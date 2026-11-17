@@ -145,6 +145,11 @@ Checkpoints:
 
 **Why:** `make analyze` was tuned on the Himachal Reel only.
 
+**Status 2026-11-17 (one Reel):** beat phase (median 29 ms), per-text timing, fade/dip
+detection and font matching are built; the automatic template rebuilds the Himachal Reel at
+SSIM 0.9953 (hand key 0.994). Still open: cut-outs (task 4), slot descriptions (task 3
+models), and every checkpoint below, which needs more Reels.
+
 Build (no new dependencies needed for the first three):
 - Per-text timing: each text layer gets its own start/end.
 - Soft transitions: fit fade (A·α + B·(1−α)) at each boundary; report `fade` with duration
@@ -216,7 +221,7 @@ Build:
   Transition, Remove were never exercised by hand).
 
 Checkpoints:
-- [ ] Each new operation: pure, re-validated, rejects bad input, undo restores the previous
+- [x] Each new operation: pure, re-validated, rejects bad input, undo restores the previous
       version (tests in `packages/schema/python/tests/test_operations.py` and the API tests).
 - [ ] Preview after a single text edit is ready in ≤ 8 s on the dev machine (measure and
       record).

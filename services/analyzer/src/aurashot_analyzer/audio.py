@@ -1,33 +1,64 @@
 """Beats of the soundtrack (CLAUDE.md §5.1 step 6), in plain Python.
 
-Onset strength comes from rises in short-time energy, tempo from the autocorrelation of that
-curve, and beat times from following its peaks at roughly one tempo period apart. Each beat is
-re-anchored on the nearest onset, so a track whose phase shifts between sections is still
-followed. This is a baseline: it has no spectral analysis and suits percussive music best.
+ffmpeg splits the audio into frequency bands (profiles.decode_audio_bands). The onset curve is
+a log-spectral flux: the mean over bands of the rise in log energy (dB) from one step to the
+next. Working per band in dB matters: a hi-hat or snare rise is invisible in the broadband
+energy, which the bass dominates, and that made the old energy-only curve lock onto off-beats.
+
+Tempo comes from the autocorrelation of that curve. Beats are then chosen GLOBALLY by dynamic
+programming (Ellis 2007, the method librosa uses): every step scores its onset strength plus
+the best previous beat, minus a penalty for an interval that differs from the tempo period.
+A greedy tracker that starts on the strongest early onset and follows it locally cannot
+recover once it starts on an off-beat, nor follow the phase shifts this kind of edit has
+between sections; that was the cause of the ~0.3 s phase error on the benchmark.
 """
 
 from __future__ import annotations
 
-import itertools
 import math
+import statistics
 from array import array
 
 HOP = 128  # samples per analysis step
 
 
-def onset_envelope(pcm: bytes) -> list[float]:
-    """Onset strength per HOP samples from mono 16-bit little-endian PCM."""
+def band_energies(pcm: bytes, channels: int) -> list[list[float]]:
+    """Mean power per HOP samples for each band of interleaved 16-bit little-endian PCM."""
     samples = array("h")
-    samples.frombytes(pcm[: len(pcm) - len(pcm) % 2])
-    energy = [
-        math.log1p(sum(s * s for s in samples[i : i + HOP]) / HOP)
-        for i in range(0, len(samples) - HOP + 1, HOP)
+    usable = len(pcm) - len(pcm) % (2 * channels)
+    samples.frombytes(pcm[:usable])
+    out = []
+    for c in range(channels):
+        band = samples[c::channels]
+        out.append(
+            [
+                sum(s * s for s in band[i : i + HOP]) / HOP
+                for i in range(0, len(band) - HOP + 1, HOP)
+            ]
+        )
+    return out
+
+
+def onset_envelope(energies: list[list[float]], floor_db: float) -> list[float]:
+    """Onset strength per step: mean positive rise of log band energy, lightly smoothed.
+
+    Each band is clipped `floor_db` below its loudest step so that near-silent noise does not
+    produce huge log rises.
+    """
+    if not energies or not energies[0]:
+        return []
+    steps = min(len(e) for e in energies)
+    db_bands = []
+    for e in energies:
+        db = [10 * math.log10(max(v, 1e-10)) for v in e[:steps]]
+        floor = max(db) - floor_db
+        db_bands.append([max(v, floor) for v in db])
+    flux = [0.0] + [
+        sum(max(0.0, b[i] - b[i - 1]) for b in db_bands) / len(db_bands) for i in range(1, steps)
     ]
-    rises = [0.0] + [max(0.0, b - a) for a, b in itertools.pairwise(energy)]
     # light smoothing so a hit split across two steps counts once
     return [
-        (rises[max(i - 1, 0)] + 2 * rises[i] + rises[min(i + 1, len(rises) - 1)]) / 4
-        for i in range(len(rises))
+        (flux[max(i - 1, 0)] + 2 * flux[i] + flux[min(i + 1, steps - 1)]) / 4 for i in range(steps)
     ]
 
 
@@ -48,30 +79,62 @@ def tempo(env: list[float], steps_per_s: float, min_bpm: float, max_bpm: float) 
     return 60 * steps_per_s / (best + shift)
 
 
-def beat_times(env: list[float], steps_per_s: float, bpm: float) -> list[float]:
-    """Beat times in seconds: peaks of the onset curve about one period apart."""
-    period = steps_per_s * 60 / bpm
-    if not env or period < 2:
+def beat_steps(env: list[float], period: float, tightness: float) -> list[int]:
+    """Beat positions (steps) maximising onset strength at beats minus interval penalties."""
+    n = len(env)
+    sd = statistics.pstdev(env)
+    if n == 0 or period < 2 or sd == 0:
         return []
-    start = max(range(min(len(env), int(period) + 1)), key=lambda i: env[i])
-    beats = [float(start)]
-    reach = max(1, round(0.12 * period))
-    while beats[-1] + period < len(env):
-        centre = beats[-1] + period
-        window = range(max(0, round(centre) - reach), min(len(env), round(centre) + reach + 1))
-        # prefer strong onsets, and among them the one closest to where the beat is expected
-        best = max(window, key=lambda i: env[i] * (1 - 0.5 * abs(i - centre) / reach))
-        beats.append(float(best) if env[best] > 0 else centre)
-    return [b / steps_per_s for b in beats]
+    # onset strength smoothed with a narrow Gaussian (sigma = period / 32, as in Ellis 2007)
+    reach = round(period)
+    kernel = [math.exp(-0.5 * (d * 32 / period) ** 2) for d in range(-reach, reach + 1)]
+    local = [
+        sum(
+            kernel[d + reach] * env[i + d]
+            for d in range(max(-reach, -i), min(reach, n - 1 - i) + 1)
+        )
+        / sd
+        for i in range(n)
+    ]
+    score = [0.0] * n
+    back = [-1] * n
+    far, near = round(2 * period), max(1, round(period / 2))
+    for i in range(n):
+        best, prev = 0.0, -1
+        for p in range(max(0, i - far), i - near + 1):
+            s = score[p] - tightness * math.log((i - p) / period) ** 2
+            if s > best:
+                best, prev = s, p
+        score[i] = local[i] + best
+        back[i] = prev
+    # last beat: the latest local maximum of the cumulative score that is not weak
+    peaks = [i for i in range(1, n - 1) if score[i - 1] <= score[i] > score[i + 1]]
+    if not peaks:
+        return []
+    strong = 0.5 * statistics.median(score[i] for i in peaks)
+    beats = [max(i for i in peaks if score[i] >= strong)]
+    while back[beats[-1]] >= 0:
+        beats.append(back[beats[-1]])
+    beats.reverse()
+    # drop weak beats at the ends (silence before the music starts or after it stops)
+    rms = math.sqrt(sum(local[b] ** 2 for b in beats) / len(beats))
+    while beats and local[beats[0]] < 0.5 * rms:
+        beats.pop(0)
+    while beats and local[beats[-1]] < 0.5 * rms:
+        beats.pop()
+    return beats
 
 
 def analyze_audio(
-    pcm: bytes, sample_rate: int, min_bpm: float, max_bpm: float
+    pcm: bytes, channels: int, sample_rate: int, cfg: dict[str, float]
 ) -> tuple[float | None, list[int]]:
-    """(bpm, beat times in ms). (None, []) for silence or no audio."""
-    env = onset_envelope(pcm)
+    """(bpm, beat times in ms) from band-split PCM. (None, []) for silence or no audio."""
+    env = onset_envelope(band_energies(pcm, channels), cfg["floor_db"])
     steps_per_s = sample_rate / HOP
-    bpm = tempo(env, steps_per_s, min_bpm, max_bpm)
+    bpm = tempo(env, steps_per_s, cfg["min_bpm"], cfg["max_bpm"])
     if bpm is None:
         return None, []
-    return round(bpm, 2), [round(t * 1000) for t in beat_times(env, steps_per_s, bpm)]
+    steps = beat_steps(env, steps_per_s * 60 / bpm, cfg["tightness"])
+    # A step's energy covers samples [i*HOP, (i+1)*HOP): an onset found there lies, on
+    # average, at the window's centre, so step i is time (i + 0.5) * HOP.
+    return round(bpm, 2), [round((s + 0.5) / steps_per_s * 1000) for s in steps]

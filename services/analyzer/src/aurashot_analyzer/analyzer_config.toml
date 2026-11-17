@@ -31,14 +31,37 @@ ink_luma = 100              # glyph pixels on a bare background
 cap_height_ratio = 0.72     # cap height / font size for common sans faces
 side_bearing_em = 0.12      # typical gap between glyphs at zero letter-spacing
 word_gap_lines = 0.8        # a gap wider than this x line height splits text into separate layers
-default_font = "Inter"      # reported family; real font matching is not implemented
+default_font = "Inter"      # reported family when no candidate font could be compared
+# Font match (fonts.py): each candidate is rendered with Tesseract's text2image and compared
+# glyph by glyph. Only fonts already installed are used; a missing one is skipped. The list is
+# a curated set of common display sans/serif families found on macOS; on other machines
+# (e.g. the Linux workers) set font_dir and the list to what is installed there. The result is
+# the NEAREST candidate, never a claim of the exact font (FONT_APPROXIMATED stays).
+font_dir = "/System/Library/Fonts"   # searched recursively by fontconfig
+font_candidates = [
+  "Gill Sans", "Futura Medium", "Avenir", "Avenir Next", "Helvetica", "Helvetica Neue",
+  "Arial", "Optima", "Verdana", "Trebuchet MS", "Georgia", "Baskerville", "Didot",
+]
+font_render_ptsize = 48     # with font_render_dpi = 300 the em is 200 px: well above the Reel's text
+font_render_dpi = 300
+font_min_score = 0.5        # glyph-shape soft IoU below this means no candidate fits: report the default
+font_min_height_px = 24     # text shorter than this (ink height) takes the Reel-wide best family
 present_contrast = 20       # glyphs must be this much brighter than their surroundings
 scramble_change = 0.02      # share of a text box that must change for it to count as animating
+appear_luma = 40            # a pixel this bright on the bare background shows text is on screen (low, so fade-ins count from their first frame)
+appear_share = 0.25         # ... over at least this share of what the text covers once settled
+fade_min_frames = 3         # a steady brightness ramp at least this long is a fade, not a cut
 
 [audio]
 sample_rate = 11025
 min_bpm = 80
 max_bpm = 170
+# Octave-spaced band edges (Hz) for the log-spectral flux onset curve: kick, bass, low/high
+# mids, presence and hats each get a band, so rises in quiet high bands are not drowned by
+# the bass (which made the old broadband curve pick off-beats).
+band_edges_hz = [60, 120, 240, 480, 960, 1920, 3840]
+floor_db = 80.0             # band energy is clipped this far below its loudest step (as librosa's top_db)
+tightness = 100.0           # penalty weight for beat intervals off the tempo period (Ellis 2007 default)
 
 [mood]                      # how a slot's average colour is described
 warm_cool_split = 5.0
@@ -47,3 +70,15 @@ bright_luma = 150.0
 muted_saturation = 12.0     # chroma distance of the AVERAGE colour, so smaller than per-pixel values
 saturated_saturation = 30.0
 still_motion = 0.12         # share of the band changing per frame at or below which a shot is static
+
+[transitions]               # fade / dip-to-black vs hard cut at each boundary (transitions.py)
+grid_cols = 32              # footage box shrunk to this many luma cells per frame for the fit
+grid_rows = 24
+min_cells = 16              # fewer cells fully inside the footage than this: no fit (e.g. a band only a few px tall)
+max_side_frames = 8         # a transition may start/end this many frames from the detected cut (fades up to ~0.5 s)
+min_frames = 2              # in-between frames needed to call anything soft
+min_mismatch = 10.0         # RMS luma difference (0-255) the in-between frames must have from BOTH ends; below it they are just A or B with motion
+alpha_min = 0.05            # fade weights must lie strictly inside (0, 1) ...
+alpha_max = 0.95
+max_residual_ratio = 0.25   # ... and the fade/dip model must leave at most this share of the hard-cut residual
+dip_dark_gain = 0.35        # a dip must darken its darkest frame to at most this share of A or B

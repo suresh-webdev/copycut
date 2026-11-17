@@ -125,24 +125,49 @@ def test_text_style_and_ocr_cleanup() -> None:
     assert text.clean_ocr("") == ""
 
 
-def _click_track(bpm: float, seconds: float, rate: int) -> bytes:
-    period = round(rate * 60 / bpm)
-    samples = []
-    for i in range(round(seconds * rate)):
-        since = i % period
-        level = 20000 * math.exp(-since / 300) * math.sin(since / 3) if since < 1500 else 0.0
-        samples.append(struct.pack("<h", int(level)))
-    return b"".join(samples)
+def _click_track(
+    bpm: float, seconds: float, rate: int, shift_at: float = 0, shift: float = 0
+) -> bytes:
+    """Clicks every beat; from `shift_at` seconds on, every click is `shift` seconds later."""
+    period = rate * 60 / bpm
+    clicks = [round(k * period) for k in range(int(seconds * bpm / 60) + 1)]
+    clicks = [c + round(shift * rate) if c >= shift_at * rate else c for c in clicks]
+    level = [0.0] * round(seconds * rate)
+    for c in clicks:
+        for i in range(c, min(len(level), c + 1500)):
+            level[i] += 20000 * math.exp(-(i - c) / 300) * math.sin((i - c) / 3)
+    return b"".join(struct.pack("<h", int(max(-32767, min(32767, v)))) for v in level)
 
 
 def test_tempo_and_beats_of_a_click_track() -> None:
     rate = CFG.audio["sample_rate"]
-    bpm, beats = audio.analyze_audio(_click_track(120, 8, rate), rate, 80, 170)
+    bpm, beats = audio.analyze_audio(_click_track(120, 8, rate), 1, rate, CFG.audio)
     assert bpm == pytest.approx(120, abs=2)
     gaps = [b - a for a, b in itertools.pairwise(beats)]
     assert len(beats) >= 14 and all(abs(g - 500) <= 25 for g in gaps)
-    assert audio.analyze_audio(b"", rate, 80, 170) == (None, [])
-    assert audio.analyze_audio(bytes(rate * 2), rate, 80, 170) == (None, [])  # silence
+    assert all(min(b % 500, 500 - b % 500) <= 20 for b in beats)  # on the clicks, not between
+    assert audio.analyze_audio(b"", 1, rate, CFG.audio) == (None, [])
+    assert audio.analyze_audio(bytes(rate * 2), 1, rate, CFG.audio) == (None, [])  # silence
+
+
+def test_beats_follow_a_phase_shift() -> None:
+    """The beat grid jumps 200 ms at 4 s (as at a section change): the tracker must follow
+    instead of staying on the old phase, which a greedy follower does not do."""
+    rate = CFG.audio["sample_rate"]
+    _, beats = audio.analyze_audio(_click_track(120, 9, rate, 4.0, 0.2), 1, rate, CFG.audio)
+    early = [b for b in beats if b < 3800]
+    late = [b for b in beats if b > 4500]
+    assert early and late
+    assert all(min(b % 500, 500 - b % 500) <= 20 for b in early)
+    assert all(min((b - 200) % 500, 500 - (b - 200) % 500) <= 20 for b in late)
+
+
+def test_onset_curve_sees_a_quiet_high_band_hit() -> None:
+    """A rise in a quiet band counts as much as one in a loud band (log energy per band)."""
+    loud = [1e8] * 10
+    quiet = [1.0] * 5 + [100.0] * 5
+    env = audio.onset_envelope([loud, quiet], floor_db=80)
+    assert max(range(10), key=lambda i: env[i]) == 5
 
 
 def test_build_template_is_valid_with_strips_and_mask() -> None:
@@ -151,7 +176,7 @@ def test_build_template_is_valid_with_strips_and_mask() -> None:
     m = Measured(
         width=300, height=400, fps=30, frames=frames, band=band, episodes=[(0, frames)],
         cuts=[40], pops=[Pop(5, 0, 150), Pop(10, 150, 300)], change=[0.0] * frames,
-        colour=[(120, 110, 150)] * frames, texts=[], bpm=None, beats_ms=[],
+        colour=[(120, 110, 150)] * frames, texts=[], bpm=None, beats_ms=[], soft={},
     )  # fmt: skip
     template = build_template(m, "demo", CFG.layout, CFG.mood)
     assert check_project(template) == []

@@ -3,14 +3,17 @@
     python -m aurashot_eval.template_compare --key KEY.json --auto AUTO.json [--thresholds FILE]
 
 Metrics: cut recall within ±1 frame and false cut rate (cut-out layers are excluded: the
-analyzer does not detect them), text exact match, text position error, and how many layers
-carry a mask. Exits non-zero when a metric is below its threshold.
+analyzer does not detect them), transition type accuracy and false soft transitions, beat
+alignment, text exact match, position, timing, size and font, and how many layers carry a
+mask. Exits non-zero when a metric is worse than its threshold.
 """
 
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
+import statistics
 import tomllib
 from dataclasses import asdict, dataclass
 from importlib import resources
@@ -29,6 +32,15 @@ class TemplateScore:
     text_true: int
     text_exact: float  # share of the key's texts found with the same characters
     text_position_error: float  # mean centre distance of matched texts, in frame heights
+    text_timing_error_ms: int  # worst |start| or |end| difference over matched texts
+    text_size_error: float  # mean relative sizeRel difference of matched texts (diagnostic)
+    font_match: float  # share of matched texts whose fontFamily equals the key's
+    transitions_true: int
+    transition_accuracy: float  # share of key boundaries with the same transition type
+    false_soft_transitions: int  # fades/dips reported where the key has a hard cut
+    beats_true: int
+    beats_matched: int
+    beat_alignment_ms: float  # median |auto - key| over one-to-one matched beats
     masks_true: int
     masks_found: int
 
@@ -39,6 +51,57 @@ def _frame(ms: int, fps: float) -> int:
 
 def _clips(template: dict[str, Any]) -> list[dict[str, Any]]:
     return [la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la]
+
+
+def match_beats(key_ms: list[int], auto_ms: list[int]) -> list[tuple[int, int]]:
+    """One-to-one (key, auto) beat pairs, closest first, each within half a key beat period."""
+    if len(key_ms) < 2 or not auto_ms:
+        return []
+    reach = statistics.median(b - a for a, b in itertools.pairwise(key_ms)) / 2
+    pairs = sorted((abs(a - k), k, a) for k in key_ms for a in auto_ms if abs(a - k) < reach)
+    used_k: set[int] = set()
+    used_a: set[int] = set()
+    out = []
+    for _, k, a in pairs:
+        if k not in used_k and a not in used_a:
+            used_k.add(k)
+            used_a.add(a)
+            out.append((k, a))
+    return sorted(out)
+
+
+def _transition_scores(
+    key: dict[str, Any], auto: dict[str, Any], fps: float
+) -> tuple[int, float, int]:
+    """(key boundaries, type accuracy, false soft transitions).
+
+    A boundary is a clip start after time 0. An auto clip answers it when it starts within
+    ±1 frame or, for a fade (which starts early), when the fade covers the key's cut.
+    """
+
+    def kind(layer: dict[str, Any]) -> str:
+        return str(layer.get("transitionIn", {}).get("type", "cut"))
+
+    auto_clips = [la for la in _clips(auto) if la["startMs"] > 0]
+    truth = [la for la in _clips(key) if la["startMs"] > 0]
+    right = false_soft = 0
+    for k in truth:
+        frame = _frame(k["startMs"], fps)
+        same = [a for a in auto_clips if abs(_frame(a["startMs"], fps) - frame) <= 1]
+        covering = [
+            a
+            for a in auto_clips
+            if kind(a) == "fade"
+            and _frame(a["startMs"], fps)
+            <= frame
+            <= _frame(a["startMs"] + a["transitionIn"].get("durationMs", 0), fps)
+        ]
+        answer = next(iter(same or covering), None)
+        if answer is not None:
+            right += kind(answer) == kind(k)
+            false_soft += kind(k) == "cut" and kind(answer) != "cut"
+    accuracy = right / len(truth) if truth else 1.0
+    return len(truth), round(accuracy, 4), false_soft
 
 
 def compare(key: dict[str, Any], auto: dict[str, Any]) -> TemplateScore:
@@ -65,6 +128,16 @@ def compare(key: dict[str, Any], auto: dict[str, Any]) -> TemplateScore:
         for k, a in matched
         if "position" in k and "position" in a
     ]
+    timing = [
+        max(abs(k["startMs"] - a["startMs"]), abs(k["endMs"] - a["endMs"])) for k, a in matched
+    ]
+    sizes = [
+        abs(a["style"]["sizeRel"] - k["style"]["sizeRel"]) / k["style"]["sizeRel"]
+        for k, a in matched
+    ]
+    fonts = [k["style"]["fontFamily"] == a["style"]["fontFamily"] for k, a in matched]
+    transitions_true, transition_accuracy, false_soft = _transition_scores(key, auto, fps)
+    beats = match_beats(key["music"].get("beatsMs", []), auto["music"].get("beatsMs", []))
     return TemplateScore(
         cuts_true=cuts.n_true,
         cuts_found=cuts.n_pred,
@@ -73,6 +146,18 @@ def compare(key: dict[str, Any], auto: dict[str, Any]) -> TemplateScore:
         text_true=len(key_texts),
         text_exact=round(len(matched) / len(key_texts), 4) if key_texts else 1.0,
         text_position_error=round(sum(errors) / len(errors), 4) if errors else 0.0,
+        text_timing_error_ms=max(timing, default=0),
+        text_size_error=round(sum(sizes) / len(sizes), 4) if sizes else 0.0,
+        font_match=round(sum(fonts) / len(fonts), 4) if fonts else 1.0,
+        transitions_true=transitions_true,
+        transition_accuracy=transition_accuracy,
+        false_soft_transitions=false_soft,
+        beats_true=len(key["music"].get("beatsMs", [])),
+        beats_matched=len(beats),
+        # no matched beat at all is as bad as it gets
+        beat_alignment_ms=(
+            float(statistics.median(abs(a - k) for k, a in beats)) if beats else float("inf")
+        ),
         masks_true=sum(1 for la in _clips(key) if "mask" in la),
         masks_found=sum(1 for la in _clips(auto) if "mask" in la),
     )
@@ -91,6 +176,27 @@ def failures(score: TemplateScore, thresholds: dict[str, float]) -> list[str]:
         out.append(
             f"text position error {score.text_position_error} > "
             f"{thresholds['text_position_error_max']}"
+        )
+    if score.text_timing_error_ms > thresholds["text_timing_error_ms_max"]:
+        out.append(
+            f"text timing error {score.text_timing_error_ms} ms > "
+            f"{thresholds['text_timing_error_ms_max']}"
+        )
+    if score.font_match < thresholds["font_match_min"]:
+        out.append(f"font match {score.font_match} < {thresholds['font_match_min']}")
+    if score.transition_accuracy < thresholds["transition_accuracy_min"]:
+        out.append(
+            f"transition accuracy {score.transition_accuracy} < "
+            f"{thresholds['transition_accuracy_min']}"
+        )
+    if score.false_soft_transitions > thresholds["false_soft_transitions_max"]:
+        out.append(
+            f"false soft transitions {score.false_soft_transitions} > "
+            f"{thresholds['false_soft_transitions_max']}"
+        )
+    if score.beat_alignment_ms > thresholds["beat_alignment_ms_max"]:
+        out.append(
+            f"beat alignment {score.beat_alignment_ms} ms > {thresholds['beat_alignment_ms_max']}"
         )
     return out
 

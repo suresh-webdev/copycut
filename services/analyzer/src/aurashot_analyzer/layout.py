@@ -48,7 +48,8 @@ def fix_dark_footage(
     frames of that clip. The error is one-sided (the band can only look smaller), and it starts
     and ends on the clip's cuts. So for each clip (`segments`, [start, end) between cuts), an
     edge that sits inside the straight line joining its neighbours' edges is replaced by that
-    line. Real layout moves are not aligned to a single clip, so they are left alone.
+    line, over the whole clip or over a run of it that touches one of its cuts. Real layout
+    moves are not aligned to a single clip, so they are left alone.
     """
     fixed = list(band)
 
@@ -70,12 +71,28 @@ def fix_dark_footage(
             actual = [edge(f, side) for f in range(start, end)]
             if any(v is None for v in actual):
                 continue
-            shrunk = [(v - t) * inward for v, t in zip(actual, trend, strict=True) if v is not None]
-            if min(shrunk) > tolerance:  # the whole clip sits inside the trend
-                for f, t in zip(range(start, end), trend, strict=True):
+            shrunk = [
+                (v - t) * inward > tolerance
+                for v, t in zip(actual, trend, strict=True)
+                if v is not None
+            ]
+            inside = [f for f, s in zip(range(start, end), shrunk, strict=True) if s]
+            if not inside:
+                continue
+            whole = len(inside) == end - start
+            # Dark footage can also cover only part of a clip (a dark foreground entering or
+            # leaving the shot). Then the shrunk frames are one run that starts or ends on a
+            # cut with footage on both sides of the clip, and the edge is on the trend
+            # elsewhere. A real layout move (e.g. the band closing at the end of an episode)
+            # does not snap back to the trend on a cut.
+            run = inside == list(range(inside[0], inside[-1] + 1))
+            on_cut = inside[0] == start or inside[-1] == end - 1
+            partial = run and on_cut and before is not None and after is not None
+            if whole or partial:
+                for f in inside:
                     current = fixed[f]
                     if current is not None:
-                        value = round(t)
+                        value = round(trend[f - start])
                         fixed[f] = (value, current[1]) if side == 0 else (current[0], value)
     return fixed
 

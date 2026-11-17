@@ -45,3 +45,34 @@ def test_cuts_one_frame_off_still_count(key: dict[str, Any]) -> None:
         if layer["type"] == "video_region" and layer["startMs"] > 0:
             layer["startMs"] += 33  # one frame late
     assert compare(key, auto).cut_recall == 1.0
+
+
+def test_new_metrics_are_perfect_against_itself(key: dict[str, Any]) -> None:
+    score = compare(key, key)
+    assert score.beat_alignment_ms == 0 and score.beats_matched == score.beats_true == 42
+    assert score.text_timing_error_ms == 0 and score.font_match == 1.0
+    assert score.transition_accuracy == 1.0 and score.false_soft_transitions == 0
+    assert score.transitions_true == 75  # every clip start after 0, cut-outs excluded
+
+
+def test_late_beats_wrong_text_timing_and_a_false_fade_are_caught(key: dict[str, Any]) -> None:
+    auto = copy.deepcopy(key)
+    auto["music"]["beatsMs"] = [b + 120 for b in key["music"]["beatsMs"]]
+    text = next(la for la in auto["layers"] if la["type"] == "text")
+    text["endMs"] -= 200
+    text["style"]["fontFamily"] = "Inter"
+    clip = next(la for la in auto["layers"] if la["type"] == "video_region" and la["startMs"] > 0)
+    clip["transitionIn"] = {"type": "fade", "durationMs": 200}
+    score = compare(key, auto)
+    assert score.beat_alignment_ms == 120
+    assert score.text_timing_error_ms == 200 and score.font_match == 0.75
+    assert score.false_soft_transitions == 1 and score.transition_accuracy < 1.0
+    problems = " ".join(failures(score, load_thresholds()))
+    for name in ("beat alignment", "text timing", "font match", "false soft"):
+        assert name in problems
+
+
+def test_no_beats_at_all_fails_beat_alignment(key: dict[str, Any]) -> None:
+    auto = copy.deepcopy(key)
+    auto["music"]["beatsMs"] = []
+    assert any("beat alignment" in p for p in failures(compare(key, auto), load_thresholds()))
