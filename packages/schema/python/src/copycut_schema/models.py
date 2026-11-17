@@ -315,6 +315,8 @@ class Type2(StrEnum):
     vignette = "vignette"
     grain = "grain"
     silhouette_white = "silhouette_white"
+    invert = "invert"
+    grid_lines = "grid_lines"
 
 
 class Effect(BaseModel):
@@ -331,6 +333,11 @@ class Type3(StrEnum):
     dip_to_black = "dip_to_black"
     zoom = "zoom"
     wipe = "wipe"
+    zoom_blur = "zoom_blur"
+    glitch = "glitch"
+    flash = "flash"
+    shape_wipe = "shape_wipe"
+    grid_reveal = "grid_reveal"
 
 
 class Dir1(StrEnum):
@@ -340,6 +347,19 @@ class Dir1(StrEnum):
     down = "down"
 
 
+class Shape(StrEnum):
+    """
+    shape_wipe: the opening shape, grown from the centre.
+    """
+
+    star = "star"
+    circle = "circle"
+
+
+class OrderItem(RootModel[int]):
+    root: Annotated[int, Field(ge=0, le=255)]
+
+
 class Transition(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -347,6 +367,18 @@ class Transition(BaseModel):
     type: Type3
     durationMs: Annotated[int | None, Field(ge=0)] = 0
     dir: Dir1 | None = None
+    shape: Annotated[
+        Shape | None, Field(description="shape_wipe: the opening shape, grown from the centre.")
+    ] = None
+    cols: Annotated[int | None, Field(description="grid_reveal: tiles across.", ge=1, le=16)] = None
+    rows: Annotated[int | None, Field(description="grid_reveal: tiles down.", ge=1, le=16)] = None
+    order: Annotated[
+        list[OrderItem] | None,
+        Field(
+            description="grid_reveal: tile indices (row-major) in the order they show the incoming clip, evenly spread over durationMs. A permutation of 0..cols*rows-1.",
+            max_length=256,
+        ),
+    ] = None
 
 
 class Subject1(StrEnum):
@@ -412,6 +444,9 @@ class TextStyle(BaseModel):
     color: Color
     letterSpacing: Annotated[float | None, Field(description="In em.", ge=-0.5, le=2.0)] = 0
     align: Align | None = "center"
+    italic: Annotated[bool | None, Field(description="Italic (or oblique) face of fontFamily.")] = (
+        False
+    )
 
 
 class Position(BaseModel):

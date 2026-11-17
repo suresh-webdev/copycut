@@ -238,7 +238,16 @@ export interface SlotSource {
  * via the `definition` "Effect".
  */
 export interface Effect {
-  type: "color_grade" | "zoom_in" | "zoom_out" | "blur" | "vignette" | "grain" | "silhouette_white";
+  type:
+    | "color_grade"
+    | "zoom_in"
+    | "zoom_out"
+    | "blur"
+    | "vignette"
+    | "grain"
+    | "silhouette_white"
+    | "invert"
+    | "grid_lines";
   params?: {
     [k: string]: unknown;
   };
@@ -248,9 +257,28 @@ export interface Effect {
  * via the `definition` "Transition".
  */
 export interface Transition {
-  type: "cut" | "fade" | "dip_to_black" | "zoom" | "wipe";
+  type:
+    "cut" | "fade" | "dip_to_black" | "zoom" | "wipe" | "zoom_blur" | "glitch" | "flash" | "shape_wipe" | "grid_reveal";
   durationMs?: number;
   dir?: "left" | "right" | "up" | "down";
+  /**
+   * shape_wipe: the opening shape, grown from the centre.
+   */
+  shape?: "star" | "circle";
+  /**
+   * grid_reveal: tiles across.
+   */
+  cols?: number;
+  /**
+   * grid_reveal: tiles down.
+   */
+  rows?: number;
+  /**
+   * grid_reveal: tile indices (row-major) in the order they show the incoming clip, evenly spread over durationMs. A permutation of 0..cols*rows-1.
+   *
+   * @maxItems 256
+   */
+  order?: number[];
 }
 /**
  * Animated rectangular clip window in OUTPUT-relative units. The footage is laid out by `geometry` (position, size, fit) and only the part inside the mask is visible. Use it when a region opens/closes without the footage moving or rescaling (a reveal), which resizing `geometry` cannot express because cover-fit would rescale the footage.
@@ -327,6 +355,10 @@ export interface TextStyle {
    */
   letterSpacing?: number;
   align?: "left" | "center" | "right";
+  /**
+   * Italic (or oblique) face of fontFamily.
+   */
+  italic?: boolean;
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema

@@ -559,7 +559,9 @@
             "blur",
             "vignette",
             "grain",
-            "silhouette_white"
+            "silhouette_white",
+            "invert",
+            "grid_lines"
           ]
         },
         "params": {
@@ -581,7 +583,12 @@
             "fade",
             "dip_to_black",
             "zoom",
-            "wipe"
+            "wipe",
+            "zoom_blur",
+            "glitch",
+            "flash",
+            "shape_wipe",
+            "grid_reveal"
           ]
         },
         "durationMs": {
@@ -597,6 +604,36 @@
             "up",
             "down"
           ]
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "star",
+            "circle"
+          ],
+          "description": "shape_wipe: the opening shape, grown from the centre."
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "description": "grid_reveal: tiles across."
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "description": "grid_reveal: tiles down."
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "maxItems": 256,
+          "description": "grid_reveal: tile indices (row-major) in the order they show the incoming clip, evenly spread over durationMs. A permutation of 0..cols*rows-1."
         }
       }
     },
@@ -748,6 +785,11 @@
             "right"
           ],
           "default": "center"
+        },
+        "italic": {
+          "type": "boolean",
+          "default": false,
+          "description": "Italic (or oblique) face of fontFamily."
         }
       }
     },

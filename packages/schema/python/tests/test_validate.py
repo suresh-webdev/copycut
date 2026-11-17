@@ -248,3 +248,66 @@ class TestCutout:
         doc = _fill(template)
         doc["assets"][1]["derivedFrom"] = {"assetId": "nope"}
         assert "UNKNOWN_ASSET" in _codes(doc)
+
+
+def _first_clip(doc: dict[str, Any]) -> dict[str, Any]:
+    clip: dict[str, Any] = next(la for la in doc["layers"] if la["type"] == "video_region")
+    return clip
+
+
+def _codes(doc: dict[str, Any]) -> set[str]:
+    return {i.code for i in check_project(doc)}
+
+
+def test_motion_effects_and_transitions_from_full_frame_reels(template: dict[str, Any]) -> None:
+    clip = _first_clip(template)
+    length = clip["endMs"] - clip["startMs"]
+    clip["effects"] = [
+        {"type": "invert", "params": {"fromMs": 0, "toMs": length}},
+        {
+            "type": "grid_lines",
+            "params": {"cols": 8, "rows": 6, "color": "#202020", "width": 0.002},
+        },
+        {"type": "color_grade", "params": {"look": "sepia", "strength": 1.0}},
+    ]
+    clip["transitionIn"] = {
+        "type": "grid_reveal",
+        "durationMs": 400,
+        "cols": 2,
+        "rows": 2,
+        "order": [3, 0, 2, 1],
+    }
+    clip["transitionOut"] = {"type": "shape_wipe", "durationMs": 300, "shape": "star"}
+    title = next(la for la in template["layers"] if la["type"] == "text")
+    title["style"]["italic"] = True
+    assert check_project(template) == []
+
+
+@pytest.mark.parametrize(
+    ("effect", "transition"),
+    [
+        ({"type": "invert", "params": {"fromMs": 100, "toMs": 50}}, None),
+        ({"type": "invert", "params": {"fromMs": 0, "toMs": 10**6}}, None),  # past the layer end
+        (
+            {
+                "type": "grid_lines",
+                "params": {"cols": 0, "rows": 6, "color": "#000000", "width": 0.002},
+            },
+            None,
+        ),
+        (
+            None,
+            {"type": "grid_reveal", "durationMs": 400, "cols": 2, "rows": 2, "order": [0, 1, 1, 3]},
+        ),
+        (None, {"type": "shape_wipe", "durationMs": 300}),
+    ],
+)
+def test_bad_motion_params_are_refused(
+    template: dict[str, Any], effect: dict[str, Any] | None, transition: dict[str, Any] | None
+) -> None:
+    clip = _first_clip(template)
+    if effect:
+        clip["effects"] = [effect]
+    if transition:
+        clip["transitionIn"] = transition
+    assert _codes(template) & {"EFFECT_PARAMS", "TRANSITION_PARAMS"}

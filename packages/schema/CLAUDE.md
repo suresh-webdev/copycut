@@ -61,6 +61,16 @@ existing field needs a version bump plus a migration for stored projects.
   operation and after footage matching. Threshold `MAX_UPSCALE` = 1.25 (root CLAUDE.md §6).
   It needs `asset.width/height` as shown upright (`copycut_media.probe` applies rotation).
 
+## Full-frame Reel additions (2026-11-18, approved; all optional)
+
+- `style.italic` on text.
+- Effects: `invert {fromMs?, toMs?}` — negative inside that window of the layer (several per
+  layer allowed); `grid_lines {cols, rows 1-16, color, width 0-0.02 of the height}`;
+  `color_grade` also takes `{look: "sepia" | "bw", strength 0..1}` (checked by the renderer).
+- Transitions: `zoom_blur`, `glitch`, `flash`, `shape_wipe` (needs `shape`: star | circle),
+  `grid_reveal` (needs `cols`, `rows` and an `order` that shows every tile exactly once).
+- `validate.py` (`_check_motion_effects`): `EFFECT_PARAMS` / `TRANSITION_PARAMS` issues.
+
 ## Editor operations (`operations.py`)
 
 All take `layerId` like the older ones (layers and slots are 1:1). Each result is re-validated.
