@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -42,6 +43,7 @@ import app.copycut.data.ClipItem
 import app.copycut.data.Ops
 import app.copycut.data.ProjectView
 import app.copycut.data.TextItem
+import app.copycut.data.snapToFrame
 import app.copycut.data.zoomCrop
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -71,7 +73,7 @@ fun ToolSheet(
                 tool == Tool.EditText && text != null -> EditTextTool(text, onApply)
                 tool == Tool.TextStyle && text != null -> TextStyleTool(text, onApply)
                 tool == Tool.Replace && clip != null -> ReplaceTool(clip, view, onApply)
-                tool == Tool.Timing && clip != null -> TimingTool(clip, onApply)
+                tool == Tool.Timing && clip != null -> TimingTool(clip, view, onApply)
                 tool == Tool.Reframe && clip != null -> ReframeTool(clip, onApply)
                 tool == Tool.Transition && clip != null -> TransitionTool(clip, onApply)
                 tool == Tool.Remove && clip != null -> RemoveTool(clip, onApply, onDismiss)
@@ -111,7 +113,9 @@ private fun LabeledSlider(
     onChange: (Float) -> Unit,
 ) {
     Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Slider(value = value, onValueChange = onChange, valueRange = range)
+    // sliders run edge to edge: without this, dragging a thumb at either end is taken by the
+    // system back gesture and closes the sheet
+    Slider(value = value, onValueChange = onChange, valueRange = range, modifier = Modifier.systemGestureExclusion())
 }
 
 @Composable
@@ -173,21 +177,23 @@ private fun ReplaceTool(clip: ClipItem, view: ProjectView, onApply: (JSONObject)
     Spacer(Modifier.height(8.dp))
     LabeledSlider("Starts at ${seconds(start.roundToLong())}", start, 0f..latest.toFloat().coerceAtLeast(1f)) { start = it }
     ApplyButton("Use this footage") {
-        // whole frames at 30 fps keep cuts frame-exact
-        val frameMs = (start / FRAME_MS).roundToLong() * FRAME_MS
-        onApply(Ops.replace(clip.id, chosen.id, frameMs.toLong().coerceAtMost(latest)))
+        onApply(Ops.replace(clip.id, chosen.id, snapToFrame(start.toDouble(), view.fps).coerceAtMost(latest)))
     }
 }
 
 @Composable
-private fun TimingTool(clip: ClipItem, onApply: (JSONObject) -> Unit) {
+private fun TimingTool(clip: ClipItem, view: ProjectView, onApply: (JSONObject) -> Unit) {
     Heading(
         "Timing",
         "Uses an earlier or later moment of the same footage. Now starts at ${seconds(clip.inMs ?: 0)}.",
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((label, delta) in listOf("−1 s" to -1000L, "−0.2 s" to -200L, "+0.2 s" to 200L, "+1 s" to 1000L)) {
-            OutlinedButton(onClick = { onApply(Ops.slide(clip.id, delta)) }, modifier = Modifier.weight(1f)) {
+            OutlinedButton(
+                onClick = { onApply(Ops.slide(clip.id, delta)) },
+                enabled = view.canSlide(clip, delta),
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(label)
             }
         }
@@ -296,8 +302,8 @@ private fun SectionTool(view: ProjectView, onApply: (JSONObject) -> Unit) {
     var chosen by remember { mutableStateOf(view.sections.first()) }
     Heading(
         "Use one section",
-        "Keeps only this part of the template as a shorter video. For now only the opening " +
-            "section can be used, so the music stays in sync. You can undo this.",
+        "Keeps only this part of the template as a shorter video, with the music from the " +
+            "same moment. You can undo this.",
     )
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (name in view.sections) {
@@ -334,8 +340,10 @@ private fun AddClipTool(view: ProjectView, onApply: (JSONObject) -> Unit) {
         0f..latest.toFloat().coerceAtLeast(1f),
     ) { start = it }
     ApplyButton("Add clip") {
-        val inMs = start.roundToLong().coerceAtMost(latest)
-        onApply(Ops.addClip(chosen.id, inMs, inMs + length.roundToLong()))
+        // both ends on whole frames keep the new cut frame-exact
+        val inMs = snapToFrame(start.toDouble().coerceAtMost(latest.toDouble()), view.fps)
+        val outMs = snapToFrame(inMs + length.toDouble(), view.fps)
+        onApply(Ops.addClip(chosen.id, inMs, outMs))
     }
 }
 

@@ -15,10 +15,10 @@ picker, media import (proxies, EXIF strip), upload of selected intervals, and si
 |---|---|
 | `app/src/main/java/app/copycut/MainActivity.kt` | Single activity; shows the editor. |
 | `.../data/ApiClient.kt` | Calls `services/api` with `HttpURLConnection` + `org.json` (no networking library). Server errors become readable messages. |
-| `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. Pure, unit tested. |
+| `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. `canSlide`: Timing stays inside the footage. `snapToFrame`: whole-frame times (frame-exact cuts). Pure, unit tested. |
 | `.../editor/EditorViewModel.kt` | `EditorUiState` as a `StateFlow`; sends operations/undo and polls preview/export jobs. The server's reply is always the new truth. |
 | `.../editor/EditorScreen.kt` | Layout: top bar (status, Export, Undo), preview, timeline (text chips + clip strip), tool bar. |
-| `.../editor/ToolSheets.kt` | One bottom sheet per tool: edit text, text style, replace, timing, reframe, transition, beat, swap, colour, remove; with nothing selected: colour look (all clips), section, add clip. |
+| `.../editor/ToolSheets.kt` | One bottom sheet per tool: edit text, text style, replace, timing, reframe, transition, beat, swap, colour, remove; with nothing selected: colour look (all clips), section, add clip. Sliders opt out of the system back gesture (edge-to-edge thumbs). |
 | `.../editor/PreviewPlayer.kt` | Media3 player for the server-rendered preview (fetched with the user's credentials). |
 | `app/src/debug/` | Debug-only: plain HTTP allowed to `10.0.2.2` (the emulator's name for the host). |
 | `app/src/test/` | JVM unit tests for parsing, operation shapes, reframe maths, error messages. |
@@ -31,6 +31,12 @@ cd apps/android
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:installDebug
 ./gradlew :app:testDebugUnitTest        # unit tests
 ```
+Port 8000 busy? Run the `make editor` uvicorn command on another port and change `API_BASE` in
+`app/build.gradle.kts` locally (don't commit it). On an emulator, drag sliders with
+`adb shell input swipe x y x y 150`: an instant `input tap` doesn't move a Compose slider.
+All 12 tool sheets were tapped through on the emulator (apply + undo) on 2026-11-17.
+Screenshots are not committed: they show frames of the reference Reel (creator content).
+
 Or open `apps/android` in Android Studio and press Run with an emulator. `local.properties`
 (`sdk.dir=...`) is git-ignored; Android Studio writes it.
 

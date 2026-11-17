@@ -138,4 +138,23 @@ class ProjectViewTest {
         )
         assertEquals("Request failed (500)", ApiClient.errorMessage(500, "<html>"))
     }
+
+    @Test
+    fun timingStaysInsideTheFootage() {
+        val view = parseProject(project)
+        val b = view.clips.last() // footage 4000..6000 of a 9000 ms asset
+        assertTrue(view.canSlide(b, -4000))
+        assertFalse(view.canSlide(b, -4001))
+        assertTrue(view.canSlide(b, 3000))
+        assertFalse(view.canSlide(b, 3001))
+        assertFalse(view.canSlide(view.clips.first(), 200)) // empty slot: nothing to slide
+    }
+
+    @Test
+    fun snapsTimesToWholeFrames() {
+        assertEquals(5000L, snapToFrame(5007.0, 30))
+        assertEquals(5033L, snapToFrame(5020.0, 30))
+        assertEquals(6533L, snapToFrame(6530.0, 30)) // frame 196 = round_half_up(6533.33)
+        assertEquals(40L, snapToFrame(30.0, 25))
+    }
 }

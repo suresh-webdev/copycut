@@ -1,5 +1,6 @@
 package app.copycut.data
 
+import kotlin.math.roundToLong
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -49,7 +50,20 @@ data class ProjectView(
     val clips: List<ClipItem>,
     val sections: List<String>,
     val footage: List<FootageItem>,
-)
+    val fps: Int = 30,
+) {
+    /** Whether Timing can move this clip by `deltaMs` and stay inside its footage. */
+    fun canSlide(clip: ClipItem, deltaMs: Long): Boolean {
+        val inMs = clip.inMs ?: return false
+        val newIn = inMs + deltaMs
+        // footage of unknown length: only the start is checked here, the server checks the end
+        val duration = footage.firstOrNull { it.id == clip.assetId }?.durationMs ?: 0
+        return newIn >= 0 && (duration <= 0 || newIn + clip.lengthMs <= duration)
+    }
+}
+
+/** Nearest whole-frame time, so cuts stay frame-exact. */
+fun snapToFrame(ms: Double, fps: Int): Long = (Math.round(ms * fps / 1000.0) * 1000.0 / fps).roundToLong()
 
 fun parseProject(doc: JSONObject): ProjectView {
     val meta = doc.getJSONObject("meta")
@@ -135,6 +149,7 @@ fun parseProject(doc: JSONObject): ProjectView {
         clips = clips.sortedBy { it.startMs },
         sections = sections.map { it.first },
         footage = footage,
+        fps = meta.optInt("fps", 30),
     )
 }
 
