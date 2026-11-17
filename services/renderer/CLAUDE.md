@@ -15,6 +15,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/lib/media.ts` | `mediaSrc`: asset uri → loadable source (URL or public-dir file). |
 | `src/lib/scramble.ts` | Deterministic "scramble" text decode (hash based, no `Math.random`). |
 | `src/lib/time.ts` | `msToFrame`, round half up. MUST match `services/exporter/timecode.py`. |
+| `src/lib/matte.ts` | Export overlay: `exportsAsClip` (MUST match `services/exporter/timeline.py`), `holesAt` (visible box ∩ mask, with fade opacity), `transitionOpacity`. |
 | `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. |
 | `src/lib/lib.test.ts` | Vitest unit tests (uses `templates/himachal_v1.json`). |
 
@@ -50,5 +51,9 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   must be declared as `UNSUPPORTED_EFFECT`.
 - Quality bar for final renders is root CLAUDE.md §6 (originals only, tone-map HDR first,
   encode once). `make render-project` stages/tone-maps media before invoking this renderer.
+- `overlay: true` in the props renders the editor-export overlay: transparent frame, the
+  background drawn as an SVG matte with a hole for every clip-exported region, then text,
+  cut-outs and footage with effects as usual. No soundtrack. Compositing it over the normal
+  render must give the normal render back (checked: SSIM 0.9998 on the Himachal project).
 - Composition width and height always come from project `meta` (the reference's ratio, short
   side 1080); there is no renderer-side override and no way for users to change it.

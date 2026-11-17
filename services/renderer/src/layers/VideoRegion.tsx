@@ -1,28 +1,14 @@
 import type React from "react";
-import { AbsoluteFill, Img, OffthreadVideo, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Asset, VideoRegionLayer } from "../../../../packages/schema/ts/project";
 import { boxAt, clipInset, placeCropped } from "../lib/geometry";
+import { transitionOpacity } from "../lib/matte";
 import { mediaSrc } from "../lib/media";
 import { msToFrame } from "../lib/time";
 
 interface Props {
   layer: VideoRegionLayer;
   assets: Map<string, Asset>;
-}
-
-function transitionOpacity(layer: VideoRegionLayer, frame: number, fps: number, total: number): number {
-  let o = 1;
-  const tin = layer.transitionIn;
-  if (tin && tin.type !== "cut" && (tin.durationMs ?? 0) > 0) {
-    const d = msToFrame(tin.durationMs ?? 0, fps);
-    o *= interpolate(frame, [0, d], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  }
-  const tout = layer.transitionOut;
-  if (tout && tout.type !== "cut" && (tout.durationMs ?? 0) > 0) {
-    const d = msToFrame(tout.durationMs ?? 0, fps);
-    o *= interpolate(frame, [total - d, total], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  }
-  return o;
 }
 
 export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Keyframe, Project } from "../../../../packages/schema/ts/project";
+import type { Keyframe, Project, VideoRegionLayer } from "../../../../packages/schema/ts/project";
 import himachal from "../../../../templates/himachal_v1.json";
 import { boxAt, clipInset, placeCropped } from "./geometry";
+import { exportsAsClip, holesAt } from "./matte";
 import { scrambleText } from "./scramble";
 import { findUnsupported, undeclaredUnsupported } from "./support";
 import { msToFrame } from "./time";
@@ -112,5 +113,56 @@ describe("placeCropped (slot.source.crop)", () => {
     const p = placeCropped(400, 400, 1000, 1000, { x: 0.25, y: 0, w: 0.5, h: 1 }, "contain");
     expect(p.height).toBeCloseTo(400);
     expect(p.clipPath).toBe("inset(0.0000% 25.0000% 0.0000% 25.0000%)");
+  });
+});
+
+describe("export overlay holes", () => {
+  const base = himachal as unknown as Project;
+  const filled = (p: Project): Project => ({
+    ...p,
+    kind: "project",
+    layers: p.layers.map((l) =>
+      l.type === "video_region" && !l.cutout
+        ? { ...l, slot: { ...l.slot, source: { assetId: "a", inMs: 0, outMs: l.endMs - l.startMs } } }
+        : l,
+    ),
+  });
+
+  it("has no holes for empty slots", () => {
+    expect(holesAt(base, 0)).toEqual([]);
+  });
+
+  it("opens the hero box on frame 0 of a filled project", () => {
+    const holes = holesAt(filled(base), 0);
+    expect(holes).toHaveLength(1);
+    expect(holes[0]).toMatchObject({ x: 0, w: 1, opacity: 1 });
+    expect(holes[0]!.y).toBeCloseTo(0.2891);
+  });
+
+  it("intersects a region with its mask and fades with transitionIn", () => {
+    const p = filled(base);
+    const region = p.layers.find((l) => l.type === "video_region" && !l.cutout)!;
+    if (region.type !== "video_region") throw new Error("unreachable");
+    const masked: VideoRegionLayer = {
+      ...region,
+      startMs: 0,
+      endMs: 1000,
+      geometry: { keyframes: [{ tMs: 0, x: 0, y: 0, w: 1, h: 1 }] },
+      mask: { keyframes: [{ tMs: 0, x: 0.5, y: 0.25, w: 1, h: 0.5 }] },
+      transitionIn: { type: "fade" as const, durationMs: 1000 },
+    };
+    const holes = holesAt({ ...p, layers: [masked] }, 15);
+    expect(holes).toHaveLength(1);
+    expect(holes[0]!.x).toBeCloseTo(0.5);
+    expect(holes[0]!.w).toBeCloseTo(0.5);
+    expect(holes[0]!.h).toBeCloseTo(0.5);
+    expect(holes[0]!.opacity).toBeCloseTo(0.5);
+  });
+
+  it("never exports cut-outs or footage with effects as clips", () => {
+    for (const l of filled(base).layers) {
+      if (l.type !== "video_region") continue;
+      expect(exportsAsClip(l)).toBe(!l.cutout && (l.effects ?? []).length === 0);
+    }
   });
 });
