@@ -47,7 +47,7 @@ Facts worth knowing before touching it:
 ## Self-check (analysis by synthesis, §5.1 step 9)
 
 `make recreate` turns the JSON back into the reference video with nothing riding along in the
-footage. The reference is first split into template inputs (`eval/aurashot_eval/
+footage. The reference is first split into template inputs (`eval/copycut_eval/
 reference_plates.py`): a clean plate with the title and the cut-out subjects removed, and an
 alpha video holding only the cut-out subjects. Normal slots read the clean plate, cut-out
 layers read the alpha video, the reference audio is the music, and the render is compared with

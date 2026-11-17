@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from aurashot_eval.template_compare import compare, failures, load_thresholds
+from copycut_eval.template_compare import compare, failures, load_thresholds
 
 REPO = Path(__file__).resolve().parents[2]
 

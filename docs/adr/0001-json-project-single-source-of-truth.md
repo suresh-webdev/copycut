@@ -13,7 +13,7 @@ state directly, they would drift apart and the AI would be impossible to evaluat
 - Typed bindings are generated (`make schema`): Pydantic (Python), TypeScript (renderer),
   Kotlin (Android, later). Generated files are committed and never hand-edited.
 - Cross-field rules the schema can't express (continuity, timing, references) live in
-  `aurashot_schema.validate`. Every service validates before accepting a project.
+  `copycut_schema.validate`. Every service validates before accepting a project.
 - The renderer and exporters are pure functions of the JSON + media.
 - AI components only read and write this JSON (via validated operations).
 

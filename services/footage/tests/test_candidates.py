@@ -1,6 +1,6 @@
 import pytest
 
-from aurashot_footage.candidates import Shot, Window, candidate_windows
+from copycut_footage.candidates import Shot, Window, candidate_windows
 
 
 def test_windows_stay_inside_one_shot() -> None:

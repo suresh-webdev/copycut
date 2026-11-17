@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from aurashot_assistant.config import AssistantConfig
+from copycut_assistant.config import AssistantConfig
 
 
 def test_default_config_loads() -> None:

@@ -23,7 +23,7 @@ regresses below its threshold. Every change here needs a one-line reason and the
 | Footage matching | Top-3 hit rate | — | TBD | 3–5 footage sets / template | — |
 | Export | Imports in Resolve; clip count/timing identical | — | must pass | eval/export | — |
 
-Machine-readable copies live in `aurashot_eval/thresholds.toml` and are enforced by `make eval`.
+Machine-readable copies live in `copycut_eval/thresholds.toml` and are enforced by `make eval`.
 
 **Caveat on the analyzer baselines:** they come from ONE Reel, and the analyzer's settings were
 chosen while looking at that same Reel. They show the method works on this style; they do not

@@ -14,7 +14,7 @@ benchmark it finds 76 of 76 cuts with zero false fades, the six strips with thei
 the re-opening mask, all four texts (content, position, size, own start/end, scramble), the
 key's font (Gill Sans, nearest of the installed candidates) and beats within a median 29 ms of
 the key. Its template rebuilds the reference at SSIM 0.9953 (hand key: 0.994), measured with
-`python -m aurashot_eval.reconstruction --template build/analyze/template.json --out <dir>`.
+`python -m copycut_eval.reconstruction --template build/analyze/template.json --out <dir>`.
 
 **Those numbers come from one Reel that the settings were tuned on.** They do not show the
 analyzer generalises. Treat any other Reel as unproven until a hand-made key exists for it.

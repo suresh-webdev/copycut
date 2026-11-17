@@ -5,7 +5,7 @@
 ## Decision
 Single repo with the layout in CLAUDE.md §3, plus one addition:
 
-- `packages/media` (`aurashot_media`): the ffprobe gate + limits for untrusted media. Both the
+- `packages/media` (`copycut_media`): the ffprobe gate + limits for untrusted media. Both the
   analyzer and the footage service need identical validation, so it lives in one place.
 
 Each Python package/service has its own `pyproject.toml` (deployable independently). Root

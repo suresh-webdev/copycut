@@ -9,11 +9,11 @@ repo reads or writes documents that pass this package.
 |---|---|
 | `project.schema.json` | **Authoritative** JSON Schema (draft 2020-12). Edit only this. |
 | `scripts/generate.sh` | `make schema`: copies the schema into the Python package, regenerates the bindings below. |
-| `python/src/aurashot_schema/models.py` | GENERATED Pydantic v2 models. Never edit. |
-| `python/src/aurashot_schema/project.schema.json` | GENERATED copy (a test fails if it drifts). |
+| `python/src/copycut_schema/models.py` | GENERATED Pydantic v2 models. Never edit. |
+| `python/src/copycut_schema/project.schema.json` | GENERATED copy (a test fails if it drifts). |
 | `ts/project.ts` | GENERATED TypeScript types used by `services/renderer`. Never edit. |
-| `python/src/aurashot_schema/validate.py` | Hand-written cross-field rules the schema cannot express. |
-| `python/src/aurashot_schema/operations.py` | Editor operations (`apply_operation`). Pure and re-validated; the single implementation used by the API, editors and later text commands. |
+| `python/src/copycut_schema/validate.py` | Hand-written cross-field rules the schema cannot express. |
+| `python/src/copycut_schema/operations.py` | Editor operations (`apply_operation`). Pure and re-validated; the single implementation used by the API, editors and later text commands. |
 | `python/tests/test_validate.py` | Tests; several use `templates/himachal_v1.json` as the fixture. |
 
 ## How to change the schema
@@ -56,7 +56,7 @@ existing field needs a version bump plus a migration for stored projects.
 - **UPSCALE** warnings are derived, never hand-written: `refresh_upscale_warnings` recomputes
   them (same cover/contain + crop maths as the renderer, largest box over time) after every
   operation and after footage matching. Threshold `MAX_UPSCALE` = 1.25 (root CLAUDE.md §6).
-  It needs `asset.width/height` as shown upright (`aurashot_media.probe` applies rotation).
+  It needs `asset.width/height` as shown upright (`copycut_media.probe` applies rotation).
 
 ## Editor operations (`operations.py`)
 

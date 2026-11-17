@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-INTERNAL_PREFIX = "aurashot-"
+INTERNAL_PREFIX = "copycut-"
 _SPEC_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 _SECRETS = [
     re.compile(r"AKIA[0-9A-Z]{16}"),  # AWS access key id

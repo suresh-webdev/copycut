@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "app.aurashot"
+    namespace = "app.copycut"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.aurashot"
+        applicationId = "app.copycut"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

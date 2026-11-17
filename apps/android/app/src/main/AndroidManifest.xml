@@ -7,7 +7,7 @@
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
-        android:label="AuraShot"
+        android:label="CopyCut"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity

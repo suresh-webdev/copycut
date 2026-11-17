@@ -55,7 +55,7 @@ report it; do not "fix" it by loosening a test, threshold or guardrail.
 and does not enforce the output spec in root `CLAUDE.md` §6.
 
 Build:
-- A final-render step: HDR phone footage (HLG/PQ, detected by `aurashot_media.probe`) is
+- A final-render step: HDR phone footage (HLG/PQ, detected by `copycut_media.probe`) is
   tone-mapped to SDR BT.709 with ffmpeg BEFORE rendering; SDR footage is used as is.
 - Output 1080×1920, H.264 High, CRF ≤ 16 (or equivalent), BT.709 colour tags, `+faststart`,
   constant frame rate.
@@ -78,7 +78,7 @@ Checkpoints:
 
 Build in `services/exporter` (dependency to approve: **OpenTimelineIO**, Apache-2.0):
 - Project JSON → OTIO timeline: one clip per filled slot with exact in/out, tracks by zIndex,
-  cuts and cross-dissolves, beat markers. Use `aurashot_exporter.timecode.ms_to_frame` for
+  cuts and cross-dissolves, beat markers. Use `copycut_exporter.timecode.ms_to_frame` for
   every time so cuts match the renderer frame for frame.
 - Adapters: FCPXML (Resolve, Final Cut), FCP7 XML (Premiere), `.otio`.
 - What an editor cannot represent (masks, scramble text, cut-outs) is pre-rendered as a
@@ -118,7 +118,7 @@ Checkpoints:
 - [ ] An eval set exists: 3–5 footage sets for Himachal with a **human-picked** best segment
       per slot (manifest in `eval/fixtures/`, media NOT committed).
 - [ ] `make eval` reports top-3 hit rate per footage set; a threshold is recorded in
-      `eval/THRESHOLDS.md` and `eval/aurashot_eval/thresholds.toml`.
+      `eval/THRESHOLDS.md` and `eval/copycut_eval/thresholds.toml`.
 - [ ] The model-based matcher beats the current baseline matcher on that metric (record both).
 - [ ] No pick ever crosses a shot boundary (existing tests still pass).
 
@@ -214,7 +214,7 @@ Checkpoints:
 Build:
 - Remaining operations from root `CLAUDE.md` §5.3: `snap_to_beat`, `reorder_slots`,
   `add_clip`, `set_color_strength`, `use_template_section` — in
-  `aurashot_schema.operations` with tests, then in both editors.
+  `copycut_schema.operations` with tests, then in both editors.
 - Thumbnails on timeline clips; empty and weak slots clearly marked with what to shoot.
 - Faster preview: render only the changed time range and splice, or a lower-res live preview.
 - Android: tap through every tool sheet on the emulator (Style, Replace, Timing, Reframe,

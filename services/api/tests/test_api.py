@@ -9,11 +9,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from aurashot_api.config import Settings, get_settings
-from aurashot_api.export import ExportState, LocalExportRunner
-from aurashot_api.main import app, get_export, get_preview, get_store
-from aurashot_api.preview import PreviewState
-from aurashot_api.store import InMemoryProjectStore
+from copycut_api.config import Settings, get_settings
+from copycut_api.export import ExportState, LocalExportRunner
+from copycut_api.main import app, get_export, get_preview, get_store
+from copycut_api.preview import PreviewState
+from copycut_api.store import InMemoryProjectStore
 
 REPO = Path(__file__).resolve().parents[3]
 TEMPLATE: dict[str, Any] = json.loads((REPO / "templates/himachal_v1.json").read_text())
@@ -49,8 +49,8 @@ def test_auth_fails_closed_without_dev_auth() -> None:
 
 
 def test_dev_auth_refused_outside_dev(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("AURASHOT_API_ENV", "prod")
-    monkeypatch.setenv("AURASHOT_API_DEV_AUTH", "true")
+    monkeypatch.setenv("COPYCUT_API_ENV", "prod")
+    monkeypatch.setenv("COPYCUT_API_DEV_AUTH", "true")
     get_settings.cache_clear()
     with pytest.raises(RuntimeError):
         get_settings()
@@ -325,7 +325,7 @@ def test_local_export_publishes_finished_render(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     runner = LocalExportRunner(tmp_path, tmp_path, tmp_path / "out")
-    monkeypatch.setattr("aurashot_api.export.subprocess.run", _fake_render(runner))
+    monkeypatch.setattr("copycut_api.export.subprocess.run", _fake_render(runner))
     runner._states["p1"] = ExportState(1, "rendering")
     runner._render("p1", 1, {})
     assert runner.state("p1") == ExportState(1, "ready")
@@ -338,7 +338,7 @@ def test_local_export_deleted_mid_render_leaves_no_video(
     out = tmp_path / "out"
     runner = LocalExportRunner(tmp_path, tmp_path, out)
     monkeypatch.setattr(
-        "aurashot_api.export.subprocess.run",
+        "copycut_api.export.subprocess.run",
         _fake_render(runner, during=lambda: runner.forget(["p1"])),
     )
     runner._states["p1"] = ExportState(1, "rendering")
@@ -351,7 +351,7 @@ def test_local_export_skips_job_forgotten_while_queued(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[Any] = []
-    monkeypatch.setattr("aurashot_api.export.subprocess.run", lambda *a, **k: calls.append(a))
+    monkeypatch.setattr("copycut_api.export.subprocess.run", lambda *a, **k: calls.append(a))
     runner = LocalExportRunner(tmp_path, tmp_path, tmp_path / "out")
     runner._render("p1", 1, {})
     assert calls == []

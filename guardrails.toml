@@ -19,13 +19,13 @@ max_source_lines = 500   # split a file before it gets here
 max_file_kb = 1024       # media and datasets never go in git
 source_ext = [".py", ".ts", ".tsx", ".kt", ".kts"]
 generated = [            # produced by `make schema` / npm; exempt from size limits
-  "packages/schema/python/src/aurashot_schema/models.py",
+  "packages/schema/python/src/copycut_schema/models.py",
   "packages/schema/ts/project.ts",
   "services/renderer/package-lock.json",
 ]
 
 # Every third-party dependency: which manifests may declare it, and why it earns its place.
-# Prefer the standard library or an existing dependency. Internal aurashot-* packages are
+# Prefer the standard library or an existing dependency. Internal copycut-* packages are
 # checked automatically (they must exist and actually be imported by the declaring package).
 [deps.python]
 pydantic = { where = ["packages/schema/python"], why = "typed project models generated from the schema" }

@@ -8,16 +8,16 @@ from typing import Any
 import opentimelineio as otio
 import pytest
 
-from aurashot_exporter import package
-from aurashot_exporter.timecode import ms_to_frame
-from aurashot_exporter.timeline import (
+from copycut_exporter import package
+from copycut_exporter.timecode import ms_to_frame
+from copycut_exporter.timeline import (
     Framing,
     build_timeline,
     exports_as_clip,
     framing,
     write_timelines,
 )
-from aurashot_schema.validate import check_project
+from copycut_schema.validate import check_project
 
 # The FCPXML adapter's reader triggers an ElementTree deprecation; not our code.
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
@@ -90,7 +90,7 @@ def test_one_clip_per_filled_slot_with_exact_frames(project: dict[str, Any]) -> 
     expected = [la for la in project["layers"] if exports_as_clip(la)]
     assert len(clips) == len(expected) == 76
     for clip in clips:
-        layer = layers[clip.metadata["aurashot"]["layerId"]]
+        layer = layers[clip.metadata["copycut"]["layerId"]]
         start = ms_to_frame(layer["startMs"], FPS)
         name, at, length, in_frame = _timing(clip)
         assert name == layer["slot"]["slotId"]
@@ -106,15 +106,13 @@ def test_tracks_never_overlap_and_follow_zindex(project: dict[str, Any]) -> None
     for track in timeline.video_tracks():
         if not track.name.startswith("V"):
             continue
-        zs = {
-            layers[c.metadata["aurashot"]["layerId"]].get("zIndex", 0) for c in track.find_clips()
-        }
+        zs = {layers[c.metadata["copycut"]["layerId"]].get("zIndex", 0) for c in track.find_clips()}
         assert len(zs) == 1  # a track holds one zIndex
         assert zs.pop() >= last_z
         last_z = max(
             last_z,
             *(
-                layers[c.metadata["aurashot"]["layerId"]].get("zIndex", 0)
+                layers[c.metadata["copycut"]["layerId"]].get("zIndex", 0)
                 for c in track.find_clips()
             ),
         )

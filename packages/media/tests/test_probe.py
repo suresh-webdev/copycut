@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from aurashot_media import MediaLimits, MediaRejected, interpret, probe
+from copycut_media import MediaLimits, MediaRejected, interpret, probe
 
 LIMITS = MediaLimits.load()
 

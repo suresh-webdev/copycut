@@ -10,11 +10,11 @@ from typing import Any
 
 import pytest
 
-from aurashot_schema import ProjectValidationError, check_project, validate_project
+from copycut_schema import ProjectValidationError, check_project, validate_project
 
 REPO = Path(__file__).resolve().parents[4]
 SCHEMA_SRC = REPO / "packages/schema/project.schema.json"
-SCHEMA_PKG = REPO / "packages/schema/python/src/aurashot_schema/project.schema.json"
+SCHEMA_PKG = REPO / "packages/schema/python/src/copycut_schema/project.schema.json"
 TEMPLATES = sorted((REPO / "templates").glob("*.json"))
 
 

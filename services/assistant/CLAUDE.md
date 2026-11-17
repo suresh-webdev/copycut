@@ -10,7 +10,7 @@ Two jobs (root CLAUDE.md §5.1 step 8, §5.4):
 
 ## Status
 
-Config only: `src/aurashot_assistant/config.py` loads `config.toml` (`provider`, `model`,
+Config only: `src/copycut_assistant/config.py` loads `config.toml` (`provider`, `model`,
 `timeout_s`, `max_retries`, `max_frames_per_request`) and rejects more than 8 frames per
 request.
 

@@ -13,7 +13,7 @@ picker, media import (proxies, EXIF strip), upload of selected intervals, and si
 
 | Path | Role |
 |---|---|
-| `app/src/main/java/app/aurashot/MainActivity.kt` | Single activity; shows the editor. |
+| `app/src/main/java/app/copycut/MainActivity.kt` | Single activity; shows the editor. |
 | `.../data/ApiClient.kt` | Calls `services/api` with `HttpURLConnection` + `org.json` (no networking library). Server errors become readable messages. |
 | `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. Pure, unit tested. |
 | `.../editor/EditorViewModel.kt` | `EditorUiState` as a `StateFlow`; sends operations/undo and polls preview/export jobs. The server's reply is always the new truth. |
@@ -37,7 +37,7 @@ Or open `apps/android` in Android Studio and press Run with an emulator. `local.
 ## Rules
 
 - It is a guided helper, not a timeline NLE: a small set of tools, each one bottom sheet that
-  builds ONE operation. New tools must map to an operation in `aurashot_schema.operations`.
+  builds ONE operation. New tools must map to an operation in `copycut_schema.operations`.
 - The app never edits the project JSON itself. It sends operations (root CLAUDE.md §5.3) and
   displays the validated project the server returns.
 - Do not hand-write a full model of the project schema; `ProjectView` holds display fields

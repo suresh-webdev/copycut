@@ -1,10 +1,10 @@
 [project]
-name = "aurashot-api"
+name = "copycut-api"
 version = "0.1.0"
-description = "AuraShot public API (FastAPI): auth, projects, jobs, signed URLs"
+description = "CopyCut public API (FastAPI): auth, projects, jobs, signed URLs"
 requires-python = ">=3.12"
 dependencies = [
-  "aurashot-schema",
+  "copycut-schema",
   "fastapi>=0.115",
   "pydantic-settings>=2.4",
   "uvicorn[standard]>=0.30",
@@ -18,4 +18,4 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/aurashot_api"]
+packages = ["src/copycut_api"]

@@ -1,4 +1,4 @@
-from aurashot_eval.cuts import score_cuts
+from copycut_eval.cuts import score_cuts
 
 
 def test_perfect() -> None:

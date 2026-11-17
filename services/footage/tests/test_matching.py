@@ -8,14 +8,14 @@ from typing import Any
 
 import pytest
 
-from aurashot_footage.assign import Candidate, SlotSpec, assign
-from aurashot_footage.candidates import Shot, Window
-from aurashot_footage.config import MatchConfig
-from aurashot_footage.features import FrameFeat, parse_metadata, split_shots
-from aurashot_footage.fill import FootageAsset, describe_needed, fill_project
-from aurashot_footage.match import build_candidates, match
-from aurashot_footage.scoring import WindowStats, score_window, window_stats
-from aurashot_schema import check_project
+from copycut_footage.assign import Candidate, SlotSpec, assign
+from copycut_footage.candidates import Shot, Window
+from copycut_footage.config import MatchConfig
+from copycut_footage.features import FrameFeat, parse_metadata, split_shots
+from copycut_footage.fill import FootageAsset, describe_needed, fill_project
+from copycut_footage.match import build_candidates, match
+from copycut_footage.scoring import WindowStats, score_window, window_stats
+from copycut_schema import check_project
 
 REPO = Path(__file__).resolve().parents[3]
 CFG = MatchConfig.load()

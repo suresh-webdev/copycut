@@ -3,7 +3,7 @@
 Benchmarks, fixtures and metric scripts. No component is "working" without a passing eval here.
 
 ```
-aurashot_eval/   metric implementations (cuts.py implemented; layout, text, transitions, matching TBD)
+copycut_eval/   metric implementations (cuts.py implemented; layout, text, transitions, matching TBD)
 fixtures/        benchmark inputs — NOT committed if they contain media; see below
 export/          Resolve/Premiere import fixtures and expected clip lists
 THRESHOLDS.md    targets, set after the first baseline run

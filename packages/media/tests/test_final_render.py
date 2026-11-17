@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 
-from aurashot_media.final_render import (
+from copycut_media.final_render import (
     _tone_map,
     frame_count,
     media_path,
     output_size,
     prepare_media,
 )
-from aurashot_media.probe import ProbeResult
+from copycut_media.probe import ProbeResult
 
 
 def _probe(hdr: str) -> ProbeResult:
@@ -70,12 +70,12 @@ def test_prepare_media_tone_maps_only_detected_hdr(
         ]
     }
     monkeypatch.setattr(
-        "aurashot_media.final_render.probe",
+        "copycut_media.final_render.probe",
         lambda path, _limits: _probe("hlg" if path.name == "hdr.mov" else "none"),
     )
     calls: list[tuple[Path, Path, str]] = []
     monkeypatch.setattr(
-        "aurashot_media.final_render._tone_map",
+        "copycut_media.final_render._tone_map",
         lambda source, destination, hdr: calls.append((source, destination, hdr)),
     )
 

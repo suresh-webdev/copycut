@@ -15,7 +15,7 @@ the result in `eval/export/` and `eval/THRESHOLDS.md`).
 |---|---|
 | `timecode.py` | `ms_to_frame`, `frame_to_ms`, `exact_rate` (29.97/59.94/23.976 exact), round half up. |
 | `timeline.py` | `build_timeline`: project → OTIO. One clip per clip-exported slot (`exports_as_clip`), static `framing` in clip metadata, lanes packed per `zIndex`, overlay clip on top carrying beat (blue) and section (yellow) markers, music on A1. `write_timelines` writes `.fcpxml`, FCP7 `.xml`, `.otio` and sets the frame size the adapters get wrong. |
-| `package.py` | `build_package`: validates, writes timelines, renders `reference.mp4` and `overlays/overlay.mov` via `aurashot_media.final_render.render`, copies the originals the timeline uses into `media/`, writes `text.txt` and `project.json`, zips (media stored, not re-deflated). Prints counts only. |
+| `package.py` | `build_package`: validates, writes timelines, renders `reference.mp4` and `overlays/overlay.mov` via `copycut_media.final_render.render`, copies the originals the timeline uses into `media/`, writes `text.txt` and `project.json`, zips (media stored, not re-deflated). Prints counts only. |
 
 Package layout: `timeline.fcpxml`, `timeline.xml`, `timeline.otio`, `overlays/overlay.mov`,
 `media/<asset uri>`, `text.txt`, `project.json`, `reference.mp4`.

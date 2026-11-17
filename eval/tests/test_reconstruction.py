@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from aurashot_eval import reference_plates as plates
-from aurashot_eval.reconstruction import RefInfo, build_recreation_project, parse_ssim_stats
-from aurashot_schema import check_project
+from copycut_eval import reference_plates as plates
+from copycut_eval.reconstruction import RefInfo, build_recreation_project, parse_ssim_stats
+from copycut_schema import check_project
 
 REPO = Path(__file__).resolve().parents[2]
 REF = RefInfo(width=720, height=1280, fps=30.0, duration_ms=21800, has_audio=True)

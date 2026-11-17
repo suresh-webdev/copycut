@@ -5,7 +5,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 SCHEMA="$ROOT/packages/schema/project.schema.json"
-PY_PKG="$ROOT/packages/schema/python/src/aurashot_schema"
+PY_PKG="$ROOT/packages/schema/python/src/copycut_schema"
 TS_OUT="$ROOT/packages/schema/ts/project.ts"
 PY_BIN="${PYTHON_BIN:-$ROOT/.venv/bin}"
 

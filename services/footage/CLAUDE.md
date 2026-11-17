@@ -13,7 +13,7 @@ rank candidates, they do not guarantee quality.
 
 | Path | Role |
 |---|---|
-| `src/aurashot_footage/match_config.toml` + `config.py` | Every threshold and weight, with comments. Baseline values, untuned. |
+| `src/copycut_footage/match_config.toml` + `config.py` | Every threshold and weight, with comments. Baseline values, untuned. |
 | `features.py` | ffmpeg-only analysis: per-frame brightness, saturation, warmth, blur, motion on a 5 fps proxy (`analyze`), and a scene-cut score for EVERY frame (`scene_scores`). `split_shots` cuts at every spike and drops shots under `min_shot_ms`. |
 | `candidates.py` | Windows of a slot's length inside ONE shot of ONE asset (continuity rule). |
 | `scoring.py` | `score_window`: colour mood + camera motion + technical quality, each 0-1. |
@@ -44,4 +44,4 @@ All three models are new heavy dependencies and need approval in `guardrails.tom
 - Assign globally, not greedily per slot.
 - Never force bad footage: leave the slot empty and say what is missing.
 - Detection is for quality and framing only; nothing identifying is stored.
-- No network imports; runs in isolated workers. Every file passes `aurashot_media.probe` first.
+- No network imports; runs in isolated workers. Every file passes `copycut_media.probe` first.

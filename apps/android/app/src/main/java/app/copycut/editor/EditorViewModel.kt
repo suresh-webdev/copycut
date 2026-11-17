@@ -1,0 +1,204 @@
+package app.copycut.editor
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.copycut.BuildConfig
+import app.copycut.data.ApiClient
+import app.copycut.data.ApiException
+import app.copycut.data.ProjectView
+import app.copycut.data.parseProject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+sealed interface Selection {
+    val id: String
+
+    data class Text(override val id: String) : Selection
+    data class Clip(override val id: String) : Selection
+}
+
+enum class PreviewStatus { None, Rendering, Ready, Failed }
+enum class ExportStatus { None, Rendering, Ready, Failed }
+
+data class EditorUiState(
+    val loading: Boolean = true,
+    val busy: Boolean = false, // an operation is on its way to the server
+    val projectId: String? = null,
+    val version: Int = 0,
+    val canUndo: Boolean = false,
+    val view: ProjectView? = null,
+    val selection: Selection? = null,
+    val preview: PreviewStatus = PreviewStatus.None,
+    val export: ExportStatus = ExportStatus.None,
+    val shownVersion: Int? = null, // project version the player is showing
+    val seek: SeekRequest? = null,
+    val error: String? = null,
+)
+
+/** Ask the player to jump; `token` makes repeated jumps to the same time distinct. */
+data class SeekRequest(val ms: Long, val token: Int)
+
+class EditorViewModel @JvmOverloads constructor(
+    val api: ApiClient = ApiClient(BuildConfig.API_BASE, BuildConfig.DEV_TOKEN),
+) : ViewModel() {
+    private val _state = MutableStateFlow(EditorUiState())
+    val state: StateFlow<EditorUiState> = _state.asStateFlow()
+    private var previewJob: Job? = null
+    private var seekCount = 0
+
+    init {
+        start()
+    }
+
+    /** Development flow: open the sample project the server offers and start editing it. */
+    fun start() {
+        _state.update { EditorUiState() }
+        viewModelScope.launch {
+            call {
+                val created = api.createProject(api.sampleProject())
+                _state.update { it.copy(projectId = created.getString("id"), loading = false) }
+                adopt(created)
+            }
+            _state.update { it.copy(loading = false) }
+        }
+    }
+
+    fun select(selection: Selection?) {
+        val view = _state.value.view
+        val startMs = when (selection) {
+            is Selection.Text -> view?.texts?.firstOrNull { it.id == selection.id }?.startMs
+            is Selection.Clip -> view?.clips?.firstOrNull { it.id == selection.id }?.startMs
+            null -> null
+        }
+        _state.update {
+            it.copy(
+                selection = selection,
+                seek = startMs?.let { ms -> SeekRequest(ms, ++seekCount) } ?: it.seek,
+            )
+        }
+    }
+
+    fun send(op: JSONObject) {
+        val id = _state.value.projectId ?: return
+        if (_state.value.busy) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            call { adopt(api.applyOperation(id, op)) }
+            _state.update { it.copy(busy = false) }
+        }
+    }
+
+    fun undo() {
+        val id = _state.value.projectId ?: return
+        if (_state.value.busy) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            call { adopt(api.undo(id)) }
+            _state.update { it.copy(busy = false) }
+        }
+    }
+
+    fun dismissError() = _state.update { it.copy(error = null) }
+
+    fun export() {
+        val id = _state.value.projectId ?: return
+        if (_state.value.export == ExportStatus.Rendering) return
+        viewModelScope.launch {
+            _state.update { it.copy(export = ExportStatus.Rendering) }
+            try {
+                api.requestExport(id)
+                while (true) {
+                    when (api.exportState(id).optString("status")) {
+                        "ready" -> {
+                            _state.update { it.copy(export = ExportStatus.Ready) }
+                            return@launch
+                        }
+                        "rendering" -> Unit
+                        // "failed", or "none" when the server lost the job (restart): stop polling.
+                        else -> {
+                            _state.update { it.copy(export = ExportStatus.Failed) }
+                            return@launch
+                        }
+                    }
+                    delay(POLL_MS)
+                }
+            } catch (e: ApiException) {
+                _state.update { it.copy(export = ExportStatus.Failed, error = e.message) }
+            } catch (e: java.io.IOException) {
+                _state.update { it.copy(export = ExportStatus.Failed, error = OFFLINE) }
+            }
+        }
+    }
+
+    /** Take the server's answer as the new truth, then ask for a fresh preview. */
+    private fun adopt(body: JSONObject) {
+        val view = parseProject(body.getJSONObject("project"))
+        _state.update { old ->
+            // a removed layer cannot stay selected
+            val stillThere = when (val s = old.selection) {
+                is Selection.Text -> view.texts.any { it.id == s.id }
+                is Selection.Clip -> view.clips.any { it.id == s.id }
+                null -> false
+            }
+            old.copy(
+                version = body.getInt("version"),
+                canUndo = body.optBoolean("canUndo", false),
+                view = view,
+                selection = old.selection.takeIf { stillThere },
+                export = if (old.export == ExportStatus.Rendering) old.export else ExportStatus.None,
+            )
+        }
+        refreshPreview()
+    }
+
+    private fun refreshPreview() {
+        val id = _state.value.projectId ?: return
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
+            _state.update { it.copy(preview = PreviewStatus.Rendering) }
+            try {
+                api.requestPreview(id)
+                while (true) {
+                    val status = api.previewState(id)
+                    val wanted = _state.value.version
+                    if (status.optString("status") == "failed") {
+                        _state.update { it.copy(preview = PreviewStatus.Failed) }
+                        return@launch
+                    }
+                    if (status.optInt("readyVersion", -1) == wanted) {
+                        _state.update {
+                            it.copy(preview = PreviewStatus.Ready, shownVersion = wanted)
+                        }
+                        return@launch
+                    }
+                    delay(POLL_MS)
+                }
+            } catch (e: ApiException) {
+                _state.update { it.copy(preview = PreviewStatus.Failed, error = e.message) }
+            } catch (e: java.io.IOException) {
+                _state.update { it.copy(preview = PreviewStatus.Failed, error = OFFLINE) }
+            }
+        }
+    }
+
+    private suspend fun call(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: ApiException) {
+            _state.update { it.copy(error = e.message) }
+        } catch (e: java.io.IOException) {
+            _state.update { it.copy(error = OFFLINE) }
+        }
+    }
+
+    private companion object {
+        const val POLL_MS = 1000L
+        const val OFFLINE = "Can't reach the server. Check that it is running, then try again."
+    }
+}

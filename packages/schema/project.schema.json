@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://aurashot.app/schema/project/1.0.json",
+  "$id": "https://copycut.app/schema/project/1.0.json",
   "title": "Project",
-  "description": "AuraShot project / template. Single source of truth for every edit (CLAUDE.md §2.1). A template is a project with kind=template and empty slot sources (§2.2). Structural rules live here; cross-field rules (continuity, timing, references) live in the validators in packages/schema/python and must be kept in sync.",
+  "description": "CopyCut project / template. Single source of truth for every edit (CLAUDE.md §2.1). A template is a project with kind=template and empty slot sources (§2.2). Structural rules live here; cross-field rules (continuity, timing, references) live in the validators in packages/schema/python and must be kept in sync.",
   "type": "object",
   "additionalProperties": false,
   "required": [

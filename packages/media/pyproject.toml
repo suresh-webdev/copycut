@@ -1,7 +1,7 @@
 [project]
-name = "aurashot-media"
+name = "copycut-media"
 version = "0.1.0"
-description = "Shared media gate (ffprobe + limits) for AuraShot workers"
+description = "Shared media gate (ffprobe + limits) for CopyCut workers"
 requires-python = ">=3.12"
 dependencies = []
 
@@ -10,4 +10,4 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/aurashot_media"]
+packages = ["src/copycut_media"]

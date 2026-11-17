@@ -34,7 +34,7 @@ export type Color = string;
 export type Ease = "linear" | "easeIn" | "easeOut" | "easeInOut" | "hold";
 
 /**
- * AuraShot project / template. Single source of truth for every edit (CLAUDE.md §2.1). A template is a project with kind=template and empty slot sources (§2.2). Structural rules live here; cross-field rules (continuity, timing, references) live in the validators in packages/schema/python and must be kept in sync.
+ * CopyCut project / template. Single source of truth for every edit (CLAUDE.md §2.1). A template is a project with kind=template and empty slot sources (§2.2). Structural rules live here; cross-field rules (continuity, timing, references) live in the validators in packages/schema/python and must be kept in sync.
  */
 export interface Project {
   schemaVersion: "1.0";

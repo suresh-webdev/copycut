@@ -1,5 +1,5 @@
 {
-  "name": "@aurashot/renderer",
+  "name": "@copycut/renderer",
   "version": "0.1.0",
   "private": true,
   "description": "JSON project + media → MP4 (Remotion). Compositions are pure functions of the project JSON.",

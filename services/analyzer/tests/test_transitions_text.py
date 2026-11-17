@@ -5,11 +5,11 @@ import shutil
 
 import pytest
 
-from aurashot_analyzer import fonts, layout, text, transitions
-from aurashot_analyzer.build import Measured, build_template, ms
-from aurashot_analyzer.config import AnalyzerConfig
-from aurashot_analyzer.run import _anchor, _text_timing
-from aurashot_schema import check_project
+from copycut_analyzer import fonts, layout, text, transitions
+from copycut_analyzer.build import Measured, build_template, ms
+from copycut_analyzer.config import AnalyzerConfig
+from copycut_analyzer.run import _anchor, _text_timing
+from copycut_schema import check_project
 
 CFG = AnalyzerConfig.load()
 CELLS = 32 * 24

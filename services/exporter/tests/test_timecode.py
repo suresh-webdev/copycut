@@ -1,6 +1,6 @@
 import pytest
 
-from aurashot_exporter.timecode import exact_rate, frame_to_ms, ms_to_frame
+from copycut_exporter.timecode import exact_rate, frame_to_ms, ms_to_frame
 
 
 @pytest.mark.parametrize("fps", [24, 25, 30, 60, 29.97, 59.94])

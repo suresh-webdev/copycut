@@ -3,7 +3,7 @@
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-extend-exclude = ["packages/schema/python/src/aurashot_schema/models.py"]
+extend-exclude = ["packages/schema/python/src/copycut_schema/models.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S", "PTH"]
@@ -16,8 +16,8 @@ ignore = [
 "**/tests/**" = ["S101"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["aurashot_schema", "aurashot_media", "aurashot_api", "aurashot_analyzer",
-                     "aurashot_footage", "aurashot_exporter", "aurashot_assistant", "aurashot_eval"]
+known-first-party = ["copycut_schema", "copycut_media", "copycut_api", "copycut_analyzer",
+                     "copycut_footage", "copycut_exporter", "copycut_assistant", "copycut_eval"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -25,7 +25,7 @@ strict = true
 exclude = ["/build/"]
 
 [[tool.mypy.overrides]]
-module = "aurashot_schema.models"
+module = "copycut_schema.models"
 ignore_errors = true
 
 [[tool.mypy.overrides]]

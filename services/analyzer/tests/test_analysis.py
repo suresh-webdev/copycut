@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from aurashot_analyzer import audio, cuts, layout, text
-from aurashot_analyzer.build import Measured, build_template, canvas_size, ms
-from aurashot_analyzer.config import AnalyzerConfig
-from aurashot_analyzer.cuts import Pop
-from aurashot_analyzer.run import analyze
-from aurashot_schema import check_project
+from copycut_analyzer import audio, cuts, layout, text
+from copycut_analyzer.build import Measured, build_template, canvas_size, ms
+from copycut_analyzer.config import AnalyzerConfig
+from copycut_analyzer.cuts import Pop
+from copycut_analyzer.run import analyze
+from copycut_schema import check_project
 
 CFG = AnalyzerConfig.load()
 

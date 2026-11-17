@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AuraShot"
+rootProject.name = "CopyCut"
 include(":app")

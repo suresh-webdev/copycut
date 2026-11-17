@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from aurashot_schema import (
+from copycut_schema import (
     OperationError,
     ProjectValidationError,
     apply_operation,

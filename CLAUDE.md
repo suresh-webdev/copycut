@@ -10,7 +10,7 @@ This file tells Claude Code how to build and work in this repository. Read it fu
 
 **Product:** A user picks (or uploads) a reference Reel, uploads their own videos/photos, and the app recreates that edit with their footage — no editing knowledge needed. Users can make light changes in a simple in-app editor, and export to professional editors (DaVinci Resolve first, then Premiere Pro, Final Cut Pro) to go further.
 
-**Scope:** video editing only — Reel recreation + basic editor + export. Photo features belong to the separate AuraShot repo; don't build them here. Code packages still use the legacy `aurashot_` / `app.aurashot` prefix.
+**Scope:** video editing only — Reel recreation + basic editor + export. Photo features belong to the separate AuraShot repo; don't build them here.
 
 **The app is a helper, not a full NLE.** Never try to replace DaVinci/Premiere. Do the hard, tedious, skill-heavy parts automatically and hand off cleanly.
 

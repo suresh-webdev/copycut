@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from aurashot_analyzer.ingest import audio_command, proxy_command
+from copycut_analyzer.ingest import audio_command, proxy_command
 
 
 def test_proxy_is_720p_cfr_without_metadata() -> None:

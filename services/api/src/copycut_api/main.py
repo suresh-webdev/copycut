@@ -1,0 +1,291 @@
+"""CopyCut public API — the ONLY public entry point (CLAUDE.md §3).
+
+No heavy work inline: analysis/matching/render/export are enqueued as jobs (not wired yet).
+Logs carry IDs only — never media, filenames, text content or PII (§10).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from functools import cache
+from importlib import resources
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import Body, Depends, FastAPI, HTTPException, Request, status
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+
+from copycut_schema import (
+    OperationError,
+    ProjectValidationError,
+    apply_operation,
+    check_project,
+)
+
+from .auth import CurrentUser
+from .config import Settings, get_settings
+from .export import ExportRunner, ExportState, LocalExportRunner
+from .preview import LocalPreviewRunner, PreviewRunner, PreviewState
+from .store import InMemoryProjectStore, ProjectStore, StoredProject
+
+log = logging.getLogger("copycut.api")
+
+app = FastAPI(title="CopyCut API", version="0.1.0", docs_url=None, redoc_url=None)
+_store = InMemoryProjectStore()
+
+
+def get_store() -> ProjectStore:
+    return _store
+
+
+Store = Annotated[ProjectStore, Depends(get_store)]
+Config = Annotated[Settings, Depends(get_settings)]
+
+
+@cache
+def _runner_for(renderer: Path, media: Path, out: Path, scale: float) -> LocalPreviewRunner:
+    return LocalPreviewRunner(renderer_dir=renderer, media_dir=media, out_dir=out, scale=scale)
+
+
+def _local_runner(settings: Settings) -> LocalPreviewRunner | None:
+    """One runner per configuration, and only in development with a media folder set."""
+    if settings.env != "dev" or settings.dev_media_dir is None:
+        return None
+    return _runner_for(
+        settings.dev_renderer_dir,
+        settings.dev_media_dir,
+        settings.dev_preview_dir,
+        settings.preview_scale,
+    )
+
+
+def get_preview(settings: Config) -> PreviewRunner:
+    """Preview renderer. Local runner in development; the job queue is not wired yet."""
+    runner = _local_runner(settings)
+    if runner is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
+    return runner
+
+
+Preview = Annotated[PreviewRunner, Depends(get_preview)]
+
+
+@cache
+def _export_runner_for(renderer: Path, media: Path, out: Path) -> LocalExportRunner:
+    return LocalExportRunner(renderer_dir=renderer, media_dir=media, out_dir=out)
+
+
+def get_export(settings: Config) -> ExportRunner:
+    """Final renderer. Local queue in development; the production queue is not wired yet."""
+    if settings.env != "dev" or settings.dev_media_dir is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
+    return _export_runner_for(
+        settings.dev_renderer_dir,
+        settings.dev_media_dir,
+        settings.dev_export_dir,
+    )
+
+
+Export = Annotated[ExportRunner, Depends(get_export)]
+
+
+@app.middleware("http")
+async def limit_body(request: Request, call_next: Any) -> Any:
+    length = request.headers.get("content-length")
+    if length is not None:
+        if not length.isdigit():
+            return JSONResponse({"detail": "bad content-length"}, status_code=400)
+        if int(length) > get_settings().max_project_bytes:
+            return JSONResponse({"detail": "payload too large"}, status_code=413)
+    return await call_next(request)
+
+
+@app.get("/healthz")
+def healthz() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+def _owned(store: ProjectStore, project_id: str, user_id: str) -> StoredProject:
+    sp = store.get(project_id)
+    # Same 404 whether missing or owned by someone else: don't leak existence (IDOR).
+    if sp is None or sp.owner_id != user_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
+    return sp
+
+
+@app.post("/v1/projects", status_code=status.HTTP_201_CREATED)
+def create_project(
+    user: CurrentUser, store: Store, doc: Annotated[dict[str, Any], Body()]
+) -> dict[str, Any]:
+    doc = {**doc, "id": "pending"}
+    issues = check_project(doc)
+    if issues:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            [{"code": i.code, "path": i.path, "message": i.message} for i in issues],
+        )
+    sp = store.create(user.id, doc)
+    log.info("project.created project_id=%s", sp.id)
+    return {"id": sp.id, "version": sp.version, "project": sp.doc}
+
+
+@app.get("/v1/projects")
+def list_projects(user: CurrentUser, store: Store) -> dict[str, Any]:
+    return {"items": [{"id": p.id, "version": p.version} for p in store.list_for(user.id)]}
+
+
+@app.get("/v1/projects/{project_id}")
+def get_project(project_id: str, user: CurrentUser, store: Store) -> dict[str, Any]:
+    sp = _owned(store, project_id, user.id)
+    return {"id": sp.id, "version": sp.version, "project": sp.doc}
+
+
+@app.post("/v1/projects/{project_id}/operations")
+def apply_project_operation(
+    project_id: str, user: CurrentUser, store: Store, op: Annotated[dict[str, Any], Body()]
+) -> dict[str, Any]:
+    """Apply one editor operation (§5.3). Validated here, never trusted from the client."""
+    sp = _owned(store, project_id, user.id)
+    try:
+        doc = apply_operation(sp.doc, op)
+    except OperationError as e:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, [{"code": e.code, "message": str(e)}]
+        ) from e
+    except ProjectValidationError as e:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            [{"code": i.code, "path": i.path, "message": i.message} for i in e.issues],
+        ) from e
+    sp = store.update(sp.id, doc, keep=get_settings().undo_depth)
+    log.info("project.operation project_id=%s op=%s version=%d", sp.id, op["op"], sp.version)
+    return {"id": sp.id, "version": sp.version, "canUndo": True, "project": sp.doc}
+
+
+@app.post("/v1/projects/{project_id}/undo")
+def undo_project_operation(project_id: str, user: CurrentUser, store: Store) -> dict[str, Any]:
+    sp = _owned(store, project_id, user.id)
+    restored = store.undo(sp.id)
+    if restored is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "nothing to undo")
+    log.info("project.undo project_id=%s version=%d", restored.id, restored.version)
+    return {
+        "id": restored.id,
+        "version": restored.version,
+        "canUndo": bool(restored.history),
+        "project": restored.doc,
+    }
+
+
+def _preview_body(sp: StoredProject, state: PreviewState | None) -> dict[str, Any]:
+    if state is None:
+        return {"projectVersion": sp.version, "status": "none", "readyVersion": None}
+    return {
+        "projectVersion": sp.version,
+        "status": state.status,
+        "previewVersion": state.version,
+        "readyVersion": state.ready_version,
+    }
+
+
+@app.post("/v1/projects/{project_id}/preview", status_code=status.HTTP_202_ACCEPTED)
+def request_preview(
+    project_id: str, user: CurrentUser, store: Store, preview: Preview
+) -> dict[str, Any]:
+    """Ask for a low-res render of the current version. Returns at once; poll the GET."""
+    sp = _owned(store, project_id, user.id)
+    return _preview_body(sp, preview.request(sp.id, sp.version, sp.doc))
+
+
+@app.get("/v1/projects/{project_id}/preview")
+def get_preview_state(
+    project_id: str, user: CurrentUser, store: Store, preview: Preview
+) -> dict[str, Any]:
+    sp = _owned(store, project_id, user.id)
+    return _preview_body(sp, preview.state(sp.id))
+
+
+@app.get("/v1/projects/{project_id}/preview/video")
+def get_preview_video(
+    project_id: str, user: CurrentUser, store: Store, preview: Preview
+) -> FileResponse:
+    sp = _owned(store, project_id, user.id)
+    video = preview.video(sp.id)
+    if video is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
+    return FileResponse(video, media_type="video/mp4", headers={"Cache-Control": "no-store"})
+
+
+def _export_body(sp: StoredProject, state: ExportState | None) -> dict[str, Any]:
+    return {
+        "projectVersion": sp.version,
+        "exportVersion": state.version if state is not None else None,
+        "status": state.status if state is not None else "none",
+    }
+
+
+@app.post("/v1/projects/{project_id}/export", status_code=status.HTTP_202_ACCEPTED)
+def request_export(
+    project_id: str, user: CurrentUser, store: Store, export: Export
+) -> dict[str, Any]:
+    sp = _owned(store, project_id, user.id)
+    return _export_body(sp, export.request(sp.id, sp.version, sp.doc))
+
+
+@app.get("/v1/projects/{project_id}/export")
+def get_export_state(
+    project_id: str, user: CurrentUser, store: Store, export: Export
+) -> dict[str, Any]:
+    sp = _owned(store, project_id, user.id)
+    return _export_body(sp, export.state(sp.id))
+
+
+@app.get("/v1/projects/{project_id}/export/video")
+def get_export_video(
+    project_id: str, user: CurrentUser, store: Store, export: Export
+) -> FileResponse:
+    sp = _owned(store, project_id, user.id)
+    video = export.video(sp.id)
+    if video is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
+    return FileResponse(
+        video,
+        media_type="video/mp4",
+        filename="copycut.mp4",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/dev/editor", include_in_schema=False)
+def dev_editor(settings: Config) -> HTMLResponse:
+    """The local guided editor page. Development only; all its data calls are authenticated."""
+    if _local_runner(settings) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
+    page = resources.files("copycut_api").joinpath("dev_editor.html").read_text("utf-8")
+    return HTMLResponse(page, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/dev/sample-project", include_in_schema=False)
+def dev_sample_project(user: CurrentUser, settings: Config) -> dict[str, Any]:
+    """The project written by `make recreate` next to the dev media folder, to start editing."""
+    if _local_runner(settings) is None or settings.dev_media_dir is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
+    props = settings.dev_media_dir.parent / "props.json"
+    if not props.is_file():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "run `make recreate` first")
+    project: dict[str, Any] = json.loads(props.read_text("utf-8"))["project"]
+    return project
+
+
+@app.delete("/v1/me/data", status_code=status.HTTP_202_ACCEPTED)
+def delete_my_data(user: CurrentUser, store: Store, settings: Config) -> dict[str, Any]:
+    """'Delete my data' (§10). Projects deleted here; media/derived-data deletion jobs TODO."""
+    runner = _local_runner(settings)
+    if runner is not None:
+        runner.forget([p.id for p in store.list_for(user.id)])
+    if settings.env == "dev" and settings.dev_media_dir is not None:
+        get_export(settings).forget([p.id for p in store.list_for(user.id)])
+    n = store.delete_all_for(user.id)
+    log.info("audit.delete_user_data projects=%d", n)
+    return {"deletedProjects": n, "mediaDeletion": "pending"}
