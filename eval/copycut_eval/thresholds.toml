@@ -12,3 +12,4 @@ font_match_min = 1.0            # baseline 1.0 (4 of 4 texts: nearest installed 
 transition_accuracy_min = 0.97  # baseline 1.0 (75 of 75 boundaries; the key has hard cuts only)
 false_soft_transitions_max = 0  # baseline 0: a fade/dip where the key has a hard cut changes the edit
 beat_alignment_ms_max = 50      # baseline 29 ms median |auto - key| over 42 matched beats (roadmap target)
+start_beat_recall_min = 0.8     # baseline 0.8182 (9 of 11 key startBeats; the 2 missed are intro strips that pop ~3 per beat, which the analyzer treats as subdivisions)

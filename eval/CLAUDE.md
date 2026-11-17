@@ -9,7 +9,7 @@ No AI component "works" without a passing eval here (root CLAUDE.md §2.8, §7).
 | `copycut_eval/cuts.py` | `score_cuts(true_frames, pred_frames, tol_frames=1)` → recall within tolerance + false cut rate (one-to-one matching). |
 | `copycut_eval/reconstruction.py` | `make recreate`: splits the reference into template inputs, builds a project that replays them through the template, renders it, scores SSIM per frame against the original with ffmpeg. `build_recreation_project` and `parse_ssim_stats` are pure and tested. |
 | `copycut_eval/reference_plates.py` | Plans and builds the split: clean plate (title removed with `removelogo`, cut-out subjects replaced by frozen subject-free frames) and alpha cut-outs (difference key). ffmpeg only, no extra Python deps. Assumes the shots under a cut-out are locked-off. |
-| `copycut_eval/template_compare.py` + `thresholds.toml` | `make eval`: scores an automatically analysed template against the hand-made key (cut recall and false rate, transition type accuracy and false soft transitions, beat alignment, text exact match, position, timing, size and font) and fails below the thresholds. |
+| `copycut_eval/template_compare.py` + `thresholds.toml` | `make eval`: scores an automatically analysed template against the hand-made key (cut recall and false rate, transition type accuracy and false soft transitions, beat alignment, clip `startBeat` recall (compared through beat times, not indices), text exact match, position, timing, size and font) and fails below the thresholds. |
 | `tests/` | Unit tests for the metrics themselves. |
 | `THRESHOLDS.md` | Targets per metric. Set only after a first baseline run; every change needs a reason. |
 | `README.md` | Fixture and media policy. |
@@ -17,7 +17,7 @@ No AI component "works" without a passing eval here (root CLAUDE.md §2.8, §7).
 Not built yet: layout IoU over time, footage matching, export checks.
 Reconstruction of the AUTOMATIC template: `python -m copycut_eval.reconstruction --template
 build/analyze/template.json --out <dir>` (use another `--out` than `build/recreate`, which the
-editor reads). 2026-11-17: SSIM mean 0.9953 (was 0.992).
+editor reads). 2026-11-17: SSIM mean 0.9954 (was 0.9953, 0.992).
 Reconstruction baseline (Himachal, hand-made key, all elements rebuilt from layers):
 SSIM mean 0.994, worst frame 0.962.
 

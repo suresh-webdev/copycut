@@ -81,7 +81,9 @@ def find_groups(rgb: bytes, width: int, height: int, cfg: dict[str, Any]) -> lis
         for piece in pieces:
             x0, x1 = piece[0][0], piece[-1][1]
             # Colour from the solid core of the glyphs: anti-aliased edge pixels are blended
-            # with the background and would make the text look darker than it is.
+            # with the background and would make the text look darker than it is. The median
+            # of the core, not its mean: the fill is the value most core pixels share, and
+            # the core's last half-blended edge pixels would still pull a mean below it.
             pixels = [
                 rgb[(y * width + x) * 3 : (y * width + x) * 3 + 3]
                 for y in range(y0, y1)
@@ -90,9 +92,7 @@ def find_groups(rgb: bytes, width: int, height: int, cfg: dict[str, Any]) -> lis
             ]
             brightest = max(sum(p) for p in pixels)
             core = [p for p in pixels if sum(p) >= 0.9 * brightest]
-            colour = "#" + "".join(
-                f"{round(sum(p[c] for p in core) / len(core)):02X}" for c in range(3)
-            )
+            colour = "#" + "".join(f"{round(median(p[c] for p in core)):02X}" for c in range(3))
             inner = tuple(b[0] - a[1] for a, b in itertools.pairwise(piece))
             groups.append(TextGroup(x0, y0, x1, y1, inner, colour))
     return groups

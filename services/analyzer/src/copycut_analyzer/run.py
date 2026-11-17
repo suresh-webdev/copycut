@@ -265,8 +265,9 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     change = cuts.change_fraction(changed_rows, raw_band)
     cut_frames = cuts.full_cuts(change, raw_band, cfg.cuts)
     band = layout.fix_dark_footage(
-        raw_band, _clip_segments(episodes, cut_frames), cfg.layout["dark_fix_tolerance_px"]
-    )
+        raw_band, _clip_segments(episodes, cut_frames), cfg.layout["dark_fix_tolerance_px"],
+        cfg.layout["still_edge_px"], cfg.layout["still_dark_fix_tolerance_px"],
+    )  # fmt: skip
 
     top, bottom = footage_box(band)
     box = profiles.Box(0, top, width, bottom - top)
@@ -296,7 +297,7 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
         texts=measure_text(src, band, width, height, fps, occupancy, cfg.text),
         bpm=bpm, beats_ms=beats, soft=soft,
     )  # fmt: skip
-    template = build_template(measured, template_id, cfg.layout, cfg.mood)
+    template = build_template(measured, template_id, cfg.layout, cfg.mood, cfg.audio)
     validate_project(template)
     return template
 

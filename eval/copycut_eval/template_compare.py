@@ -4,8 +4,8 @@
 
 Metrics: cut recall within ±1 frame and false cut rate (cut-out layers are excluded: the
 analyzer does not detect them), transition type accuracy and false soft transitions, beat
-alignment, text exact match, position, timing, size and font, and how many layers carry a
-mask. Exits non-zero when a metric is worse than its threshold.
+alignment, clip startBeat recall, text exact match, position, timing, size and font, and how
+many layers carry a mask. Exits non-zero when a metric is worse than its threshold.
 """
 
 from __future__ import annotations
@@ -41,6 +41,9 @@ class TemplateScore:
     beats_true: int
     beats_matched: int
     beat_alignment_ms: float  # median |auto - key| over one-to-one matched beats
+    start_beats_true: int
+    start_beat_recall: float  # share of the key's clip startBeats reproduced (same clip, same beat)
+    start_beats_extra: int  # auto startBeats on clips where the key has none (diagnostic)
     masks_true: int
     masks_found: int
 
@@ -68,6 +71,38 @@ def match_beats(key_ms: list[int], auto_ms: list[int]) -> list[tuple[int, int]]:
             used_a.add(a)
             out.append((k, a))
     return sorted(out)
+
+
+def _start_beat_scores(
+    key: dict[str, Any], auto: dict[str, Any], beats: list[tuple[int, int]], fps: float
+) -> tuple[int, float, int]:
+    """(key clips with startBeat, share reproduced, extra auto startBeats).
+
+    Beat lists differ between templates, so indices are compared through beat times: an auto
+    clip starting within ±1 frame of the key clip must point at the auto beat paired with the
+    key's beat.
+    """
+    key_beats, auto_beats = key["music"].get("beatsMs", []), auto["music"].get("beatsMs", [])
+    paired = set(beats)
+    auto_by_frame = {_frame(a["startMs"], fps): a for a in _clips(auto)}
+    truth = [k for k in _clips(key) if "startBeat" in k]
+    hit = 0
+    for k in truth:
+        frame = _frame(k["startMs"], fps)
+        answer = next(
+            (auto_by_frame[f] for f in (frame, frame - 1, frame + 1) if f in auto_by_frame), None
+        )
+        if answer is not None and answer.get("startBeat", len(auto_beats)) < len(auto_beats):
+            pair = (key_beats[k["startBeat"]], auto_beats[answer["startBeat"]])
+            hit += pair in paired
+    key_frames = {_frame(k["startMs"], fps) for k in truth}
+    extra = sum(
+        1
+        for a in _clips(auto)
+        if "startBeat" in a and not {_frame(a["startMs"], fps) + d for d in (-1, 0, 1)} & key_frames
+    )
+    recall = hit / len(truth) if truth else 1.0
+    return len(truth), round(recall, 4), extra
 
 
 def _transition_scores(
@@ -138,6 +173,9 @@ def compare(key: dict[str, Any], auto: dict[str, Any]) -> TemplateScore:
     fonts = [k["style"]["fontFamily"] == a["style"]["fontFamily"] for k, a in matched]
     transitions_true, transition_accuracy, false_soft = _transition_scores(key, auto, fps)
     beats = match_beats(key["music"].get("beatsMs", []), auto["music"].get("beatsMs", []))
+    start_beats_true, start_beat_recall, start_beats_extra = _start_beat_scores(
+        key, auto, beats, fps
+    )
     return TemplateScore(
         cuts_true=cuts.n_true,
         cuts_found=cuts.n_pred,
@@ -158,6 +196,9 @@ def compare(key: dict[str, Any], auto: dict[str, Any]) -> TemplateScore:
         beat_alignment_ms=(
             float(statistics.median(abs(a - k) for k, a in beats)) if beats else float("inf")
         ),
+        start_beats_true=start_beats_true,
+        start_beat_recall=start_beat_recall,
+        start_beats_extra=start_beats_extra,
         masks_true=sum(1 for la in _clips(key) if "mask" in la),
         masks_found=sum(1 for la in _clips(auto) if "mask" in la),
     )
@@ -197,6 +238,10 @@ def failures(score: TemplateScore, thresholds: dict[str, float]) -> list[str]:
     if score.beat_alignment_ms > thresholds["beat_alignment_ms_max"]:
         out.append(
             f"beat alignment {score.beat_alignment_ms} ms > {thresholds['beat_alignment_ms_max']}"
+        )
+    if score.start_beat_recall < thresholds["start_beat_recall_min"]:
+        out.append(
+            f"startBeat recall {score.start_beat_recall} < {thresholds['start_beat_recall_min']}"
         )
     return out
 

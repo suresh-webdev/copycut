@@ -40,8 +40,9 @@ def episodes(band: list[Band | None], min_frames: int) -> list[tuple[int, int]]:
 
 
 def fix_dark_footage(
-    band: list[Band | None], segments: list[tuple[int, int]], tolerance: int
-) -> list[Band | None]:
+    band: list[Band | None], segments: list[tuple[int, int]], tolerance: int,
+    still_px: int, still_tolerance: int,
+) -> list[Band | None]:  # fmt: skip
     """Undo band shrinkage caused by dark footage.
 
     Dark pixels read as background, so a dark clip makes the band look smaller for exactly the
@@ -71,8 +72,15 @@ def fix_dark_footage(
             actual = [edge(f, side) for f in range(start, end)]
             if any(v is None for v in actual):
                 continue
+            # The tolerance keeps slow layout moves that the neighbours' trend does not quite
+            # follow. When the edge is in the same place (within `still_px`) on both sides of
+            # the clip, the layout is not moving and cannot have moved for this one clip only:
+            # a smaller shrink (beyond `still_tolerance`), e.g. a few dark rows at the edge of
+            # the footage, is footage too.
+            still = before is not None and after is not None and abs(before - after) <= still_px
+            limit = still_tolerance if still else tolerance
             shrunk = [
-                (v - t) * inward > tolerance
+                (v - t) * inward > limit
                 for v, t in zip(actual, trend, strict=True)
                 if v is not None
             ]

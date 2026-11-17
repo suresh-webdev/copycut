@@ -48,14 +48,27 @@ def onset_envelope(energies: list[list[float]], floor_db: float) -> list[float]:
     if not energies or not energies[0]:
         return []
     steps = min(len(e) for e in energies)
-    db_bands = []
+    db_bands, floors = [], []
     for e in energies:
         db = [10 * math.log10(max(v, 1e-10)) for v in e[:steps]]
         floor = max(db) - floor_db
         db_bands.append([max(v, floor) for v in db])
+        floors.append(floor)
     flux = [0.0] + [
         sum(max(0.0, b[i] - b[i - 1]) for b in db_bands) / len(db_bands) for i in range(1, steps)
     ]
+    # A track cut from a longer song starts at full level out of digital silence. That jump is
+    # the edit point, not a hit, and its size is set by floor_db, not by the music (on the
+    # benchmark it was the largest onset of the intro and pulled the beat phase ~150 ms off).
+    # The first step out of silence is a partial window, so the step after it still measures
+    # the start: neither counts.
+    first = next(
+        (i for i in range(steps) if any(b[i] > f for b, f in zip(db_bands, floors, strict=True))),
+        steps,
+    )
+    if first > 0:
+        for i in range(first, min(first + 2, steps)):
+            flux[i] = 0.0
     # light smoothing so a hit split across two steps counts once
     return [
         (flux[max(i - 1, 0)] + 2 * flux[i] + flux[min(i + 1, steps - 1)]) / 4 for i in range(steps)

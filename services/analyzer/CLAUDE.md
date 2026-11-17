@@ -12,8 +12,9 @@ One style family: footage in a band on a plain dark background, hard cuts, regio
 side by side, and text that appears at least once on the bare background. On the Himachal
 benchmark it finds 76 of 76 cuts with zero false fades, the six strips with their closing mask,
 the re-opening mask, all four texts (content, position, size, own start/end, scramble), the
-key's font (Gill Sans, nearest of the installed candidates) and beats within a median 29 ms of
-the key. Its template rebuilds the reference at SSIM 0.9953 (hand key: 0.994), measured with
+key's font (Gill Sans, nearest of the installed candidates), beats within a median 29 ms of
+the key (42 of 42, no extra), 9 of the key's 11 clip `startBeat`s and the same 64 masked clips.
+Its template rebuilds the reference at SSIM 0.9954 (hand key: 0.994), measured with
 `python -m copycut_eval.reconstruction --template build/analyze/template.json --out <dir>`.
 
 **Those numbers come from one Reel that the settings were tuned on.** They do not show the
@@ -51,6 +52,17 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
   band energy; beats are chosen globally by dynamic programming (Ellis 2007). The old greedy
   follower anchored on the strongest early onset and could not follow the phase shifts between
   sections, which put it ~0.3 s off the key in the intro and the features section.
+  A track that starts out of digital silence (a song excerpt) jumps to full level: that rise is
+  the edit point, not a hit, so its two steps carry no onset. It used to add a beat at 110 ms
+  and pull the intro beats 64-145 ms off; without it they are 6-40 ms off the key.
+- **`startBeat`** is set when a beat falls up to 4 frames after a clip's cut or 1 before it.
+  Cuts closer than half a beat to a neighbouring boundary are subdivisions (the 16th-note
+  montage, the intro strips popping ~3 per beat) and get none; the key does give two strips one.
+- **A few dark rows at the footage's edge** (feat_02: 3 px): where the band edge is in the same
+  place (±2 px) on both sides of a clip the layout is not moving, so any shrink over 1 px in
+  that clip is footage. The end of the band opening (mont_58, 3.5 px) keeps its mask because
+  the edge moves across it.
+- **Text colour** is the median of the glyph core, not its mean (edge pixels pulled it to #FCFCFC).
 - **Each text is followed on its own** (glyph mask brightness vs the ring around it); frames
   where the footage is as bright as the glyphs give no evidence and are skipped. A steady
   brightness ramp is a `fade` in/out, changing glyphs without a ramp are a `scramble`.
@@ -76,11 +88,18 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
   but Linux workers need Tesseract's training tools and their own `font_dir`/list. Without it
   the default family is reported.
 - Text that never appears on the bare background.
-- `startBeat` on clips (the key sets it; it does not change the render).
+- `endBeat` on clips (the key sets none either).
+- Small-text letter spacing is fitted per word from its ink width; at 13 px a pixel of width is
+  ~0.01-0.02 em, so it differs from the key's hand-tuned values by that much (0.015/0/0.054 vs
+  0.03/0.02/0.03). The coverage-weighted ink height of those words is 13.0 px, so their size
+  (0.0145) is kept rather than the key's 0.014.
 - Reels outside the family: full-frame edits, moving/scaled layouts, non-dark backgrounds.
 - Beat phase where the music has equally strong hits on every 16th note is ambiguous from
   energy alone (one 7-beat stretch on the benchmark is ~80 ms off the key). The key's own
   beats (librosa) lag the onsets we measure by a constant ~30-40 ms; it is not offset away.
+  The tempo (121.5 BPM, autocorrelation) differs from the key's 123.05, but the key's own beats
+  give 121.6 over 4- and 8-beat spans: 123.05 is its single-interval median, quantised to the
+  librosa hop.
 
 Next steps need models (all free and open source, to be approved in `guardrails.toml`): an
 image-embedding model for `refFrames` and shot labels, a segmentation model for cut-outs.

@@ -76,3 +76,30 @@ def test_no_beats_at_all_fails_beat_alignment(key: dict[str, Any]) -> None:
     auto = copy.deepcopy(key)
     auto["music"]["beatsMs"] = []
     assert any("beat alignment" in p for p in failures(compare(key, auto), load_thresholds()))
+
+
+def test_start_beats_compare_by_beat_time_not_index(key: dict[str, Any]) -> None:
+    score = compare(key, key)
+    assert score.start_beats_true == 11 and score.start_beat_recall == 1.0
+    assert score.start_beats_extra == 0
+    auto = copy.deepcopy(key)
+    # an extra early beat shifts every index by one; the same beats must still count
+    auto["music"]["beatsMs"] = [100, *key["music"]["beatsMs"]]
+    for layer in auto["layers"]:
+        if "startBeat" in layer:
+            layer["startBeat"] += 1
+    assert compare(key, auto).start_beat_recall == 1.0
+
+
+def test_missing_wrong_and_extra_start_beats_are_caught(key: dict[str, Any]) -> None:
+    auto = copy.deepcopy(key)
+    with_beat = [la for la in auto["layers"] if "startBeat" in la]
+    for layer in with_beat[:3]:
+        del layer["startBeat"]
+    with_beat[3]["startBeat"] += 1  # the neighbouring beat
+    clips = [la for la in auto["layers"] if la["type"] == "video_region" and "cutout" not in la]
+    next(la for la in clips if "startBeat" not in la and la["startMs"] > 0)["startBeat"] = 0
+    score = compare(key, auto)
+    assert score.start_beat_recall == pytest.approx(7 / 11, abs=1e-3)
+    assert score.start_beats_extra == 1
+    assert any("startBeat recall" in p for p in failures(score, load_thresholds()))

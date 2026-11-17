@@ -72,7 +72,7 @@ def test_a_measured_fade_overlaps_the_two_clips() -> None:
         cuts=[30], pops=[], change=[0.0] * frames, colour=[(120, 128, 128)] * frames, texts=[],
         bpm=None, beats_ms=[], soft={30: transitions.Soft("fade", 27, 33, 0.01)},
     )  # fmt: skip
-    template = build_template(m, "fade", CFG.layout, CFG.mood)
+    template = build_template(m, "fade", CFG.layout, CFG.mood, CFG.audio)
     assert check_project(template) == []
     first, second = (la for la in template["layers"] if la["type"] == "video_region")
     assert first["endMs"] == ms(33, 30) and second["startMs"] == ms(27, 30)

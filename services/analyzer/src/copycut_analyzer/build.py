@@ -162,12 +162,48 @@ def _apply_soft(
             }
 
 
+def start_beats(
+    starts: list[int], bounds: list[int], beats: list[int], bpm: float | None, fps: int,
+    cfg: dict[str, Any],
+) -> list[int | None]:  # fmt: skip
+    """Index of the beat each clip start (ms) lands on, or None.
+
+    A start lands on a beat when one falls from `start_beat_lag_frames` before it to
+    `start_beat_lead_frames` after it (editors cut slightly ahead of the hit). Cuts closer to
+    a neighbouring boundary (`bounds`, ms) than `start_beat_min_gap` beats come faster than
+    the beat: they sit on subdivisions, and a beat near one of them is not a choice the edit
+    made, so they get no index.
+    """
+    if bpm is None or not beats:
+        return [None] * len(starts)
+    period = 60000 / bpm
+    frame = 1000 / fps
+    out: list[int | None] = []
+    for start in starts:
+        gaps = [abs(b - start) for b in bounds if b != start]
+        if gaps and min(gaps) < cfg["start_beat_min_gap"] * period:
+            out.append(None)
+            continue
+        idx = min(range(len(beats)), key=lambda i: abs(beats[i] - start))
+        lead = beats[idx] - start
+        fits = (
+            -cfg["start_beat_lag_frames"] * frame <= lead <= cfg["start_beat_lead_frames"] * frame
+        )
+        out.append(idx if fits else None)
+    return out
+
+
 def build_template(
-    m: Measured, template_id: str, cfg_layout: dict[str, Any], cfg_mood: dict[str, Any]
-) -> dict[str, Any]:
+    m: Measured, template_id: str, cfg_layout: dict[str, Any], cfg_mood: dict[str, Any],
+    cfg_audio: dict[str, Any],
+) -> dict[str, Any]:  # fmt: skip
     top, bottom = footage_box(m.band)
     layers: list[dict[str, Any]] = []
     spans = _spans(m)
+    bounds = sorted({ms(f, m.fps) for sp in spans for f in sp[:2]})
+    beat_of = start_beats(
+        [ms(sp[0], m.fps) for sp in spans], bounds, m.beats_ms, m.bpm, m.fps, cfg_audio
+    )
     for number, (start, end, x0, x1, z) in enumerate(spans, start=1):
         slot_id = f"shot_{number:03d}"
         layer: dict[str, Any] = {
@@ -193,6 +229,8 @@ def build_template(
             "effects": [],
             "transitionIn": {"type": "cut"},
         }
+        if beat_of[number - 1] is not None:
+            layer["startBeat"] = beat_of[number - 1]
         keys = band_keyframes(m.band, start, end, cfg_layout["keyframe_tolerance_px"])
         open_all_along = all(
             abs(t - top) <= SIDE_TOLERANCE_PX and abs(b - bottom) <= SIDE_TOLERANCE_PX

@@ -7,6 +7,8 @@ background_luma = 14        # 8-bit luma at or below this counts as background
 row_fill = 0.6              # a row belongs to a footage band if this share of it is not background
 min_episode_frames = 3      # shorter flashes of content are ignored
 dark_fix_tolerance_px = 6   # a band edge this far inside its neighbours' trend is dark footage, not layout
+still_edge_px = 2           # neighbours' edges this close on both sides of a clip: the layout is not moving there ...
+still_dark_fix_tolerance_px = 1  # ... so a clip edge more than this inside the trend is dark footage (1 px = row rounding)
 keyframe_tolerance_px = 2.0 # max deviation allowed when simplifying a band edge into keyframes
 
 [cuts]
@@ -62,6 +64,12 @@ max_bpm = 170
 band_edges_hz = [60, 120, 240, 480, 960, 1920, 3840]
 floor_db = 80.0             # band energy is clipped this far below its loudest step (as librosa's top_db)
 tightness = 100.0           # penalty weight for beat intervals off the tempo period (Ellis 2007 default)
+# startBeat on clips (build.py). Editors cut slightly ahead of the hit so the new shot is seen
+# on it: a clip starts on a beat when one falls up to `lead` frames after its cut, or up to
+# `lag` frames before it (the cut is rounded to whole frames).
+start_beat_lead_frames = 4
+start_beat_lag_frames = 1
+start_beat_min_gap = 0.5    # in beats: cuts closer than this to a neighbouring boundary are on subdivisions (e.g. a 16th-note montage) and get no startBeat
 
 [mood]                      # how a slot's average colour is described
 warm_cool_split = 5.0

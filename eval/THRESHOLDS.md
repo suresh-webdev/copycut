@@ -17,9 +17,10 @@ regresses below its threshold. Every change here needs a one-line reason and the
 | Text | Text box IoU | — | TBD | himachal | — |
 | Transitions | Type accuracy | 100% (75/75) | ≥ 97% | himachal | 2026-11-17 |
 | Transitions | False soft transitions (fade/dip where the key cuts) | 0 | 0 | himachal | 2026-11-17 |
-| Audio | Beat alignment, median \|auto − key\| (ms) | 29 (42/42 matched) | ≤ 50 | himachal | 2026-11-17 |
+| Audio | Beat alignment, median \|auto − key\| (ms) | 29 (42/42 matched, 0 extra) | ≤ 50 | himachal | 2026-11-17 |
+| Audio | Clip startBeat recall (same clip, paired beat) | 81.8% (9/11, 0 extra) | ≥ 80% | himachal | 2026-11-17 |
 | Reconstruction | SSIM, hand-made key (diagnostic only) | mean 0.994 | n/a | himachal | 2026-11-16 |
-| Reconstruction | SSIM, automatic template (diagnostic only) | mean 0.9953 (was 0.992; hand key 0.994) | n/a | himachal | 2026-11-17 |
+| Reconstruction | SSIM, automatic template (diagnostic only) | mean 0.9954 (was 0.9953, 0.992; hand key 0.994) | n/a | himachal | 2026-11-17 |
 | Footage matching | Top-3 hit rate | — | TBD | 3–5 footage sets / template | — |
 | Export | Imports in Resolve; clip count/timing identical | — | must pass | eval/export | — |
 
@@ -44,3 +45,9 @@ hand-made keys (different Reels of the same family) are needed before trusting t
 - Text `position` is now the renderer's layout-box centre derived from the matched font's side
   bearings and ascent/descent (the key was tuned to the same anchor by hand): title x 0.4845 vs
   key 0.484. This is what lifted the automatic reconstruction from 0.9935 to 0.9953.
+- startBeat recall (new): the 2 missed key values are intro strips that pop ~3 per beat; the
+  analyzer treats cuts closer than half a beat to a neighbour as subdivisions (as the key does
+  for the montage). Threshold just below the baseline.
+- Dropping the onset at the track's start (rise out of digital silence) removed one extra beat
+  at 110 ms (43 → 42 beats) and moved the first four beats from 145/64/29/29 ms to 29/40/6/17 ms
+  off the key; the median stays 29 ms.

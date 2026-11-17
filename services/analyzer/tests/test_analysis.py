@@ -35,13 +35,30 @@ def test_dark_clip_does_not_shrink_the_band() -> None:
     band: list[layout.Band | None] = [(40, 60)] * 12
     for f in range(4, 8):  # a dark clip: its lower rows read as background
         band[f] = (40, 50)
-    fixed = layout.fix_dark_footage(band, [(0, 4), (4, 8), (8, 12)], tolerance=6)
+    fixed = layout.fix_dark_footage(band, [(0, 4), (4, 8), (8, 12)], 6, 2, 1)
     assert fixed == [(40, 60)] * 12
 
 
 def test_real_layout_moves_are_kept() -> None:
     band: list[layout.Band | None] = [(40 + f, 60 - f) for f in range(10)]  # band closing
-    assert layout.fix_dark_footage(band, [(0, 10)], tolerance=6) == band
+    assert layout.fix_dark_footage(band, [(0, 10)], 6, 2, 1) == band
+
+
+def test_a_few_dark_rows_in_a_still_layout_are_footage() -> None:
+    """A clip whose bottom 3 rows are dark, between clips that fill the same band: the layout
+    is not moving, so even this small shrink is footage, not a mask."""
+    band: list[layout.Band | None] = [(40, 60)] * 4 + [(40, 57)] * 4 + [(40, 59)] * 4
+    fixed = layout.fix_dark_footage(band, [(0, 4), (4, 8), (8, 12)], 6, 2, 1)
+    assert all(b is not None and b[1] >= 59 for b in fixed[4:8])  # on the 60 → 59 trend
+
+
+def test_the_end_of_a_band_opening_is_kept() -> None:
+    """The last clip of a band opening sits a few px inside the full band. Its neighbours'
+    edges differ (the band is moving), so the small shrink stays a mask."""
+    opening = [(52 - f, 48 + f) for f in range(1, 9)]  # 1 px per frame, reaches (44, 56)
+    band: list[layout.Band | None] = [*opening, (44, 56), (44, 56)]
+    segments = [(0, 4), (4, 8), (8, 10)]
+    assert layout.fix_dark_footage(band, segments, 6, 2, 1) == band
 
 
 def test_simplify_keeps_corners_only() -> None:
@@ -115,6 +132,21 @@ def test_text_groups_split_on_wide_gaps_only() -> None:
     assert groups[0].glyph_gaps == (2, 2) and groups[0].colour == "#FFFFFF"
 
 
+def test_text_colour_is_the_fill_not_the_soft_edges() -> None:
+    """Orange glyph fill with a ring of slightly blended edge pixels just inside the core
+    band: the colour is the fill, not pulled down by the edges."""
+    width, height = 40, 20
+    pixels = bytearray(width * height * 3)
+    for y in range(4, 16):
+        for x in range(8, 30):
+            edge = y in (4, 15) or x in (8, 29)
+            pixels[(y * width + x) * 3 : (y * width + x) * 3 + 3] = (
+                bytes((236, 120, 40)) if edge else bytes((250, 128, 40))
+            )
+    group = text.find_groups(bytes(pixels), width, height, CFG.text)[0]
+    assert group.colour == "#FA8028"
+
+
 def test_text_style_and_ocr_cleanup() -> None:
     group = text.TextGroup(0, 0, 400, 46, (30, 30, 30), "#FFFFFF")
     size_rel, spacing = text.style_of(group, 1280, CFG.text)
@@ -178,7 +210,7 @@ def test_build_template_is_valid_with_strips_and_mask() -> None:
         cuts=[40], pops=[Pop(5, 0, 150), Pop(10, 150, 300)], change=[0.0] * frames,
         colour=[(120, 110, 150)] * frames, texts=[], bpm=None, beats_ms=[], soft={},
     )  # fmt: skip
-    template = build_template(m, "demo", CFG.layout, CFG.mood)
+    template = build_template(m, "demo", CFG.layout, CFG.mood, CFG.audio)
     assert check_project(template) == []
     clips = [la for la in template["layers"] if la["type"] == "video_region"]
     spans = [(la["startMs"], la["endMs"], la["zIndex"]) for la in clips]
@@ -229,3 +261,30 @@ def test_analyze_a_generated_reel(tmp_path: Path) -> None:
 )
 def test_canvas_keeps_reference_ratio(ref: tuple[int, int], canvas: tuple[int, int]) -> None:
     assert canvas_size(*ref) == {"width": canvas[0], "height": canvas[1]}
+
+
+def test_a_track_starting_out_of_silence_is_not_an_onset() -> None:
+    """Audio cut from a longer song jumps from digital silence to full level: that edit point
+    must not be the strongest onset (it pulled the benchmark's intro beats ~150 ms off)."""
+    silent_then_steady = [0.0] * 5 + [1e6] * 10
+    env = audio.onset_envelope([silent_then_steady, silent_then_steady], floor_db=80)
+    assert max(env) == 0.0
+    hit = [0.0] * 5 + [1e4] * 5 + [1e6] * 5  # a real rise later on still counts
+    env = audio.onset_envelope([hit, hit], floor_db=80)
+    assert max(range(15), key=lambda i: env[i]) == 10
+
+
+def test_start_beats_only_for_cuts_on_the_beat_grid() -> None:
+    from copycut_analyzer.build import start_beats
+
+    cfg = {"start_beat_lead_frames": 4, "start_beat_lag_frames": 1, "start_beat_min_gap": 0.5}
+    beats = [0, 500, 1000, 1500, 2000]  # 120 BPM
+    # 480: beat 20 ms after the cut; 1060: beat 60 ms before; 1900: 100 ms ahead; 2200: 200 ms ahead
+    starts = [480, 1060, 1900]
+    bounds = [0, 480, 1060, 1900, 2600]
+    assert start_beats(starts, bounds, beats, 120.0, 30, cfg) == [1, None, 4]
+    assert start_beats([2200], [0, 2200, 3000], beats, 120.0, 30, cfg) == [None]
+    # cuts 125 ms apart (16th notes) sit on subdivisions even when one is near a beat
+    fast = [875, 1000, 1125]
+    assert start_beats(fast, [750, *fast, 1250], beats, 120.0, 30, cfg) == [None] * 3
+    assert start_beats([480], [0, 480], beats, None, 30, cfg) == [None]
