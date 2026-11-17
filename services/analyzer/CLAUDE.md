@@ -38,6 +38,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | `audio.py` | Band-split log-spectral flux onset curve, tempo, dynamic-programming beat tracker. |
 | `build.py` | Measured pieces → template JSON (pure). |
 | `signatures.py` | Slot signatures (after `analyze`, in `run.main`): SigLIP 2 zero-shot `shotType`/`subject`, `colorMood`, `refFrames` embeddings → `embeddings.npz` next to the template. Needs `make models`. |
+| `embed_template.py` | `make embeddings`: reference-frame embeddings for an EXISTING template (e.g. the hand-made Himachal key) via `signatures.describe` on a copy (hand labels untouched) → `build/embeddings/<template>.npz` for the footage matcher. |
 | `motion.py` | Camera motion of a clip: phase correlation on 2x2 quadrants of a greyscale proxy → pan/tilt/zoom/orbit/handheld/static. |
 | `cutouts.py` | Cut-out layers (after `analyze`, in `run.main`): partial-change events on a proxy of the footage box, explained as hold-over / pre-roll / white silhouette; mattes from `cutout_mattes.py`. |
 | `cutout_mattes.py` | SAM 2.1 video masks prompted with each cut-out's event area, skipping frames where the subject did not change → `cutout_mattes.mkv` (grey, FFV1) next to the template. Needs `make models`; without it the layers are still found, no matte is written. |
