@@ -7,15 +7,16 @@ never mutates its input, so callers keep the previous version for undo.
 Every result is re-validated with `check_project`, so an operation can never produce a project
 that breaks the continuity rule or any other invariant — it is rejected instead.
 
-Implemented: edit_text, set_text_style, swap_source, slide_interval, set_crop, set_transition,
-remove_slot, set_music.
-Still to add from §5.3: snap_to_beat, set_color_strength, reorder_slots, add_clip,
-use_template_section.
+Implemented (all of §5.3): edit_text, set_text_style, swap_source, slide_interval, set_crop,
+set_transition, remove_slot, set_music, snap_to_beat, reorder_slots, add_clip,
+set_color_strength, use_template_section. Their exact meaning is in packages/schema/CLAUDE.md.
 """
 
 from __future__ import annotations
 
 import copy
+import itertools
+import math
 from collections.abc import Callable
 from typing import Any
 
@@ -29,6 +30,10 @@ _TRANSITION_SLOTS = {"in": "transitionIn", "out": "transitionOut"}
 # Text style fields the editor may change (values are still checked by the schema).
 _STYLE_FIELDS = frozenset({"fontFamily", "weight", "sizeRel", "color", "letterSpacing", "align"})
 MAX_UPSCALE = 1.25  # CLAUDE.md §6: enlarging more than this needs a user-facing warning
+# set_color_strength: the one look the renderer reproduces (services/renderer/src/lib/support.ts).
+COLOR_LOOK = "cinematic"
+ALL_LAYERS = "all"
+_FULL_FRAME = {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}], "fit": "cover"}
 
 
 class OperationError(ValueError):
@@ -60,6 +65,68 @@ def _layer(doc: Doc, layer_id: str, layer_type: str) -> Doc:
 def _linked_cutouts(doc: Doc, slot_id: str) -> list[Doc]:
     """Cut-out layers that show the same footage as `slot_id` (cutout.continues)."""
     return [la for la in doc["layers"] if la.get("cutout", {}).get("continues") == slot_id]
+
+
+def _frame_ms(frame: int, fps: float) -> int:
+    """Frame start in ms, round half up (same rule as the renderer and exporter)."""
+    return math.floor(frame * 1000 / fps + 0.5)
+
+
+def _ms_frame(ms: int, fps: float) -> int:
+    return math.floor(ms * fps / 1000 + 0.5)
+
+
+def _fit_source_to_slot(layer: Doc) -> None:
+    """After a slot's length changed: the interval keeps its start and takes the new length.
+
+    `minContinuousMs` describes how long the template's slot was; when the user shortens the
+    slot on purpose it is capped to the new length, otherwise the slot could never be shortened.
+    """
+    length = layer["endMs"] - layer["startMs"]
+    source = layer["slot"]["source"]
+    if source is not None:
+        source["outMs"] = source["inMs"] + length
+    signature = layer["slot"].get("signature")
+    if signature and signature.get("minContinuousMs", 0) > length:
+        signature["minContinuousMs"] = length
+
+
+def _relink_cutouts(doc: Doc, layer: Doc) -> None:
+    """Point the slot's cut-outs at the moment of its (new) footage, or empty them.
+
+    A cut-out may only show the same original footage at the same source-to-timeline offset as
+    its slot (CUTOUT_CONTINUITY). If its matted asset comes from the slot's new footage and
+    covers the needed interval, it is moved there; otherwise it is emptied to be re-matted.
+    """
+    assets = {a["id"]: a for a in doc.get("assets", [])}
+    source = layer["slot"]["source"]
+    for cut in _linked_cutouts(doc, layer["slot"]["slotId"]):
+        cut_src = cut["slot"]["source"]
+        if cut_src is None:
+            continue
+        cut_asset = assets.get(cut_src["assetId"], {})
+        parent = cut_asset.get("derivedFrom") or {"assetId": cut_src["assetId"], "offsetMs": 0}
+        length = cut["endMs"] - cut["startMs"]
+        if source is not None and parent["assetId"] == source["assetId"]:
+            moment = source["inMs"] + cut["startMs"] - layer["startMs"]
+            in_ms: int = moment - parent.get("offsetMs", 0)
+            if in_ms >= 0 and in_ms + length <= cut_asset.get("durationMs", in_ms + length):
+                cut_src["inMs"] = in_ms
+                cut_src["outMs"] = in_ms + length
+                continue
+        cut["slot"]["source"] = None
+
+
+def _keyframes(layer: Doc) -> list[Doc]:
+    """Every geometry and mask keyframe of a region."""
+    return [*layer["geometry"]["keyframes"], *layer.get("mask", {}).get("keyframes", [])]
+
+
+def _retime_keyframes(layer: Doc, old_len: int) -> None:
+    """Stretch the layer's own box/mask animation to its new length (shape kept, not cut off)."""
+    new_len = layer["endMs"] - layer["startMs"]
+    for k in _keyframes(layer):
+        k["tMs"] = round(k["tMs"] * new_len / old_len)
 
 
 def _edit_text(doc: Doc, op: Op) -> None:
@@ -169,6 +236,182 @@ def _set_music(doc: Doc, op: Op) -> None:
     doc["music"] = {**(doc.get("music") or {}), "assetId": asset_id}
 
 
+def _snap_to_beat(doc: Doc, op: Op) -> None:
+    """Move the cut at the END of this clip to the nearest beat (rounded to a whole frame).
+
+    The cut is shared with the next clip on the same track (a non-cut-out region with the same
+    zIndex that starts exactly where this one ends). Both clips keep showing the same footage
+    at every moment: this one's outMs and the next one's inMs move with the cut, so each source
+    stays one continuous interval of its asset and linked cut-outs keep their offset.
+    """
+    layer = _layer(doc, _need(op, "layerId", str), "video_region")
+    if "cutout" in layer:
+        raise OperationError("WRONG_LAYER_TYPE", "cut-outs follow their clip; snap the clip")
+    beats: list[int] = (doc.get("music") or {}).get("beatsMs", [])
+    if not beats:
+        raise OperationError("NO_BEATS", "the music has no beats to snap to")
+    track = (layer.get("zIndex", 0), layer["endMs"])
+    following = [
+        la
+        for la in doc["layers"]
+        if la["type"] == "video_region"
+        and "cutout" not in la
+        and (la.get("zIndex", 0), la["startMs"]) == track
+    ]
+    if len(following) != 1:
+        raise OperationError("NO_NEXT_CLIP", "no single clip follows this one on its track")
+    nxt = following[0]
+    fps = float(doc["meta"]["fps"])
+    cut = layer["endMs"]
+    beat = min(beats, key=lambda b: abs(b - cut))
+    target = _frame_ms(_ms_frame(beat, fps), fps)
+    if target == cut:
+        raise OperationError("ALREADY_ON_BEAT", "this cut is already on a beat")
+    at = _ms_frame(target, fps)
+    if at <= _ms_frame(layer["startMs"], fps) or _ms_frame(nxt["endMs"], fps) <= at:
+        raise OperationError("OUT_OF_RANGE", "the nearest beat would leave a clip under 1 frame")
+    delta = target - cut
+    old_lengths = (layer["endMs"] - layer["startMs"], nxt["endMs"] - nxt["startMs"])
+    layer["endMs"] = target
+    nxt["startMs"] = target
+    nxt_src = nxt["slot"]["source"]
+    if nxt_src is not None:
+        if nxt_src["inMs"] + delta < 0:
+            raise OperationError("OUT_OF_RANGE", "the next clip would start before its footage")
+        nxt_src["inMs"] += delta
+    for la, old_len in zip((layer, nxt), old_lengths, strict=True):
+        _retime_keyframes(la, old_len)
+        _fit_source_to_slot(la)
+    if "endBeat" in layer:
+        layer["endBeat"] = beats.index(beat)
+    nxt["startBeat"] = beats.index(beat)
+
+
+def _reorder_slots(doc: Doc, op: Op) -> None:
+    """Change which footage goes where; the template's timing and layout stay fixed.
+
+    `layerIds` lists clips in their new order: the footage of layerIds[k] moves to the k-th of
+    those clips in timeline order. Each moved interval keeps its asset and start and takes the
+    length of its new slot. Linked cut-outs stay with their slot and follow its new footage.
+    """
+    ids = _need(op, "layerIds", list)
+    if len(ids) < 2 or len(set(ids)) != len(ids) or not all(isinstance(i, str) for i in ids):
+        raise OperationError("BAD_OPERATION", "'layerIds' needs two or more different layer ids")
+    layers = [_layer(doc, i, "video_region") for i in ids]
+    if any("cutout" in la for la in layers):
+        raise OperationError("WRONG_LAYER_TYPE", "cut-outs follow their clip; reorder the clips")
+    slots = sorted(layers, key=lambda la: (la["startMs"], la["id"]))
+    sources = [copy.deepcopy(la["slot"]["source"]) for la in layers]
+    assets = {a["id"]: a for a in doc.get("assets", [])}
+    for slot, source, origin in zip(slots, sources, layers, strict=True):
+        if source is not None:
+            source["outMs"] = source["inMs"] + slot["endMs"] - slot["startMs"]
+            duration = assets.get(source["assetId"], {}).get("durationMs")
+            if duration is not None and source["outMs"] > duration:
+                raise OperationError(
+                    "OUT_OF_RANGE",
+                    f"the footage of {origin['id']} is too short for {slot['id']}",
+                )
+        slot["slot"]["source"] = source
+    for slot in slots:
+        _relink_cutouts(doc, slot)
+
+
+def _add_clip(doc: Doc, op: Op) -> None:
+    """Append one full-frame clip after the end of the video; the video gets longer."""
+    asset_id = _need(op, "assetId", str)
+    in_ms = _need(op, "inMs", int)
+    out_ms = _need(op, "outMs", int)
+    if in_ms < 0 or out_ms <= in_ms:
+        raise OperationError("BAD_OPERATION", "need 0 <= inMs < outMs")
+    asset = next((a for a in doc.get("assets", []) if a["id"] == asset_id), None)
+    if asset is not None and asset.get("alpha", False):
+        raise OperationError("ASSET_KIND", "cut-out elements cannot be added as a clip")
+    fps = float(doc["meta"]["fps"])
+    frames = _ms_frame(out_ms - in_ms, fps)
+    if frames < 1:
+        raise OperationError("OUT_OF_RANGE", "the clip must be at least one frame long")
+    start = doc["meta"]["durationMs"]
+    end = _frame_ms(_ms_frame(start, fps) + frames, fps)
+    taken = {la["id"] for la in doc["layers"]} | {
+        la["slot"]["slotId"] for la in doc["layers"] if la["type"] == "video_region"
+    }
+    new_id = next(f"added_{n:02d}" for n in itertools.count(1) if f"added_{n:02d}" not in taken)
+    source = {"assetId": asset_id, "inMs": in_ms, "outMs": in_ms + end - start}
+    doc["layers"].append(
+        {"id": new_id, "type": "video_region", "startMs": start, "endMs": end, "zIndex": 0}
+        | {"geometry": copy.deepcopy(_FULL_FRAME), "slot": {"slotId": new_id, "source": source}}
+        | {"effects": [], "transitionIn": {"type": "cut"}}
+    )
+    doc["meta"]["durationMs"] = end
+
+
+def _set_color_strength(doc: Doc, op: Op) -> None:
+    """Apply the cinematic colour look at `strength` (0 removes it) to one clip or all clips.
+
+    The look itself lives in the renderer (subtle contrast up, saturation slightly down, a touch
+    of warmth; kept gentle to protect skin tones). A clip's cut-outs get the same grade, so the
+    matted subject never looks different from the footage it was cut from.
+    """
+    target = _need(op, "layerId", str)
+    strength = _need(op, "strength", (int, float))
+    if not 0 <= strength <= 1:
+        raise OperationError("OUT_OF_RANGE", "'strength' must be between 0 and 1")
+    if target == ALL_LAYERS:
+        layers = [la for la in doc["layers"] if la["type"] == "video_region"]
+    else:
+        layer = _layer(doc, target, "video_region")
+        layers = [layer, *_linked_cutouts(doc, layer["slot"]["slotId"])]
+    for la in layers:
+        effects = [e for e in la.get("effects", []) if e["type"] != "color_grade"]
+        if strength > 0:
+            # graded before any other effect (e.g. a white silhouette flash stays white)
+            grade = {"type": "color_grade", "params": {"look": COLOR_LOOK, "strength": strength}}
+            effects.insert(0, grade)
+        la["effects"] = effects
+
+
+def _use_template_section(doc: Doc, op: Op) -> None:
+    """Keep only one named music section of the template, as a shorter video.
+
+    Sections run from their startMs to the next section (or the end). Layers overlapping the
+    range are kept, the ones running past its end are trimmed. Only a section that starts at 0
+    can be used: a later one would need the music to start part-way in, and schema 1.0 has no
+    music offset field, so it is rejected instead of drifting out of sync.
+    """
+    name = _need(op, "section", str)
+    sections = sorted((doc.get("music") or {}).get("sections", []), key=lambda s: s["startMs"])
+    index = next((i for i, s in enumerate(sections) if s["name"] == name), None)
+    if index is None:
+        raise OperationError("UNKNOWN_SECTION", "the music has no section with that name")
+    if sections[index]["startMs"] != 0:
+        reason = "only the opening section can be used: music cannot start part-way in yet"
+        raise OperationError("MUSIC_OFFSET_UNSUPPORTED", reason)
+    end = min([s["startMs"] for s in sections[index + 1 : index + 2]] + [doc["meta"]["durationMs"]])
+    if end <= 0:
+        raise OperationError("OUT_OF_RANGE", "that section is empty")
+    kept = [la for la in doc["layers"] if la["startMs"] < end]
+    regions = {la["slot"]["slotId"] for la in kept if la["type"] == "video_region"}
+    # a cut-out whose slot is gone would be left pointing at nothing: it goes with its slot
+    kept = [la for la in kept if la.get("cutout", {}).get("continues", None) in (None, *regions)]
+    for la in kept:
+        if la["endMs"] <= end:
+            continue
+        la["endMs"] = end
+        if la["type"] != "video_region":
+            continue
+        if any(k["tMs"] > end - la["startMs"] for k in _keyframes(la)):
+            raise OperationError(
+                "SECTION_SPLITS_ANIMATION",
+                f"{la['id']} is animated across the end of the section and cannot be cut there",
+            )
+        _fit_source_to_slot(la)
+    ids = {la["id"] for la in kept}
+    doc["layers"] = kept
+    doc["warnings"] = [w for w in doc.get("warnings", []) if w.get("layerId", None) in (None, *ids)]
+    doc["meta"]["durationMs"] = end
+
+
 def upscale_factor(doc: Doc, layer: Doc) -> float | None:
     """How much the slot's footage is enlarged at its largest box (same maths as the renderer)."""
     source = layer.get("slot", {}).get("source")
@@ -214,6 +457,11 @@ _HANDLERS: dict[str, Callable[[Doc, Op], None]] = {
     "set_transition": _set_transition,
     "remove_slot": _remove_slot,
     "set_music": _set_music,
+    "snap_to_beat": _snap_to_beat,
+    "reorder_slots": _reorder_slots,
+    "add_clip": _add_clip,
+    "set_color_strength": _set_color_strength,
+    "use_template_section": _use_template_section,
 }
 
 OPERATIONS = frozenset(_HANDLERS)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -140,6 +141,62 @@ def test_templates_cannot_be_edited_through_the_api(client: TestClient) -> None:
     pid = client.post("/v1/projects", json=TEMPLATE, headers=ALICE).json()["id"]
     op = {"op": "edit_text", "layerId": "title_main", "text": "x"}
     assert client.post(f"/v1/projects/{pid}/operations", json=op, headers=ALICE).status_code == 422
+
+
+def _project_with_footage() -> dict[str, Any]:
+    """One clip of footage, used by feat_01 only (timing ops work on empty slots too)."""
+    doc = copy.deepcopy(_project())
+    doc["assets"] = [{"id": "clip", "kind": "video", "durationMs": 60_000}]
+    feat = next(la for la in doc["layers"] if la["id"] == "feat_01")
+    feat["slot"]["source"] = {"assetId": "clip", "inMs": 0, "outMs": 867}
+    return doc
+
+
+NEW_OPERATIONS = [
+    {"op": "snap_to_beat", "layerId": "feat_01"},
+    {"op": "reorder_slots", "layerIds": ["feat_02", "feat_01"]},
+    {"op": "add_clip", "assetId": "clip", "inMs": 0, "outMs": 2000},
+    {"op": "set_color_strength", "layerId": "all", "strength": 0.5},
+    {"op": "use_template_section", "section": "intro_strips"},
+]
+
+
+@pytest.mark.parametrize("op", NEW_OPERATIONS, ids=lambda op: op["op"])
+def test_new_operations_apply_and_undo_restores(client: TestClient, op: dict[str, Any]) -> None:
+    created = client.post("/v1/projects", json=_project_with_footage(), headers=ALICE).json()
+    pid = created["id"]
+    r = client.post(f"/v1/projects/{pid}/operations", json=op, headers=ALICE)
+    assert r.status_code == 200, r.text
+    assert r.json()["version"] == 2 and r.json()["project"] != created["project"]
+    r = client.post(f"/v1/projects/{pid}/undo", headers=ALICE)
+    assert r.status_code == 200
+    assert r.json()["project"] == created["project"]
+
+
+@pytest.mark.parametrize("op", NEW_OPERATIONS, ids=lambda op: op["op"])
+def test_new_operations_are_owner_only(client: TestClient, op: dict[str, Any]) -> None:
+    pid = client.post("/v1/projects", json=_project_with_footage(), headers=ALICE).json()["id"]
+    assert client.post(f"/v1/projects/{pid}/operations", json=op, headers=BOB).status_code == 404
+    assert client.post(f"/v1/projects/{pid}/operations", json=op).status_code == 401
+    assert client.get(f"/v1/projects/{pid}", headers=ALICE).json()["version"] == 1
+
+
+@pytest.mark.parametrize(
+    ("op", "code"),
+    [
+        ({"op": "snap_to_beat", "layerId": "hero"}, "NO_NEXT_CLIP"),
+        ({"op": "reorder_slots", "layerIds": ["feat_01"]}, "BAD_OPERATION"),
+        ({"op": "add_clip", "assetId": "clip", "inMs": 0, "outMs": 99_000}, "CONTINUITY"),
+        ({"op": "set_color_strength", "layerId": "all", "strength": 3}, "OUT_OF_RANGE"),
+        ({"op": "use_template_section", "section": "montage"}, "MUSIC_OFFSET_UNSUPPORTED"),
+    ],
+)
+def test_new_operations_reject_bad_input(client: TestClient, op: dict[str, Any], code: str) -> None:
+    pid = client.post("/v1/projects", json=_project_with_footage(), headers=ALICE).json()["id"]
+    r = client.post(f"/v1/projects/{pid}/operations", json=op, headers=ALICE)
+    assert r.status_code == 422
+    assert r.json()["detail"][0]["code"] == code
+    assert client.get(f"/v1/projects/{pid}", headers=ALICE).json()["version"] == 1
 
 
 class FakePreview:

@@ -58,6 +58,33 @@ existing field needs a version bump plus a migration for stored projects.
   operation and after footage matching. Threshold `MAX_UPSCALE` = 1.25 (root CLAUDE.md §6).
   It needs `asset.width/height` as shown upright (`aurashot_media.probe` applies rotation).
 
+## Editor operations (`operations.py`)
+
+All take `layerId` like the older ones (layers and slots are 1:1). Each result is re-validated.
+
+- **snap_to_beat** `{layerId}`: moves the cut at the END of this clip to the nearest
+  `music.beatsMs` beat, rounded to a whole frame. The cut is shared with the next clip on the
+  same track (non-cut-out region, same `zIndex`, starting where this one ends); this clip's
+  `outMs` and the next one's `inMs` move with it, so every moment shows the same footage and
+  linked cut-outs stay continuous. Both clips' own keyframes are stretched to their new length.
+  Errors: `NO_BEATS`, `NO_NEXT_CLIP`, `ALREADY_ON_BEAT`, `OUT_OF_RANGE` (< 1 frame or footage).
+- **reorder_slots** `{layerIds}`: the footage of `layerIds[k]` moves to the k-th of those clips in
+  timeline order (timing and layout stay the template's). Each interval keeps asset and `inMs`
+  and takes its new slot's length. Linked cut-outs stay with their slot: moved to the new
+  footage's moment when their matted asset derives from it, otherwise emptied.
+- **add_clip** `{assetId, inMs, outMs}`: appends `added_NN`, a full-frame cover clip with a cut,
+  after `meta.durationMs` (length rounded to whole frames) and extends `durationMs`.
+- **set_color_strength** `{layerId | "all", strength 0..1}`: sets
+  `color_grade {look: "cinematic", strength}` first in the clip's effects (and its cut-outs');
+  0 removes it. The look is defined in `services/renderer/src/lib/support.ts`.
+- **use_template_section** `{section}`: keeps the layers overlapping the section (start → next
+  section or the end), trims those running past its end, shortens `durationMs`. Only sections
+  starting at 0 are accepted (`MUSIC_OFFSET_UNSUPPORTED` otherwise): schema 1.0 has no music
+  start offset, so a later section would play out of sync. Proposed additive field to lift
+  this: `music.offsetMs` (TimeMs, default 0, where the song starts at project time 0).
+
+When an operation shortens a slot, its `signature.minContinuousMs` is capped to the new length.
+
 ## Entry points
 
 `validate_project(doc)` raises `ProjectValidationError`; `check_project(doc)` returns a list of

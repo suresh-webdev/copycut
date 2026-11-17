@@ -1,5 +1,6 @@
 package app.aurashot.data
 
+import org.json.JSONArray
 import org.json.JSONObject
 
 /*
@@ -33,6 +34,7 @@ data class ClipItem(
     val crop: Crop?,
     val description: String,
     val warnings: List<String> = emptyList(), // server-computed notes for this clip (e.g. upscaled)
+    val colorStrength: Double = 0.0, // cinematic colour look, 0 = none
 ) {
     val lengthMs: Long get() = endMs - startMs
 }
@@ -95,6 +97,9 @@ fun parseProject(doc: JSONObject): ProjectView {
         val cropJson = source?.optJSONObject("crop")
         val transition = layer.optJSONObject("transitionIn")
         val fades = transition?.optString("type") == "fade"
+        val effects = layer.optJSONArray("effects")
+        val grade = (0 until (effects?.length() ?: 0)).map { effects!!.getJSONObject(it) }
+            .firstOrNull { it.optString("type") == "color_grade" }
         clips += ClipItem(
             id = layer.getString("id"),
             startMs = start,
@@ -109,6 +114,7 @@ fun parseProject(doc: JSONObject): ProjectView {
             },
             description = slot.optJSONObject("signature")?.optString("notes").orEmpty(),
             warnings = warningsByLayer[layer.getString("id")].orEmpty(),
+            colorStrength = grade?.optJSONObject("params")?.optDouble("strength", 0.0) ?: 0.0,
         )
     }
 
@@ -168,6 +174,25 @@ object Ops {
     )
 
     fun remove(layerId: String): JSONObject = op("remove_slot", layerId)
+
+    /** Move the cut at the end of this clip to the nearest beat. */
+    fun snapToBeat(layerId: String): JSONObject = op("snap_to_beat", layerId)
+
+    /** Footage in its new order: the footage of layerIds[k] goes to the k-th of those clips. */
+    fun reorder(layerIds: List<String>): JSONObject =
+        JSONObject().put("op", "reorder_slots").put("layerIds", JSONArray(layerIds))
+
+    fun addClip(assetId: String, inMs: Long, outMs: Long): JSONObject =
+        JSONObject().put("op", "add_clip").put("assetId", assetId).put("inMs", inMs).put("outMs", outMs)
+
+    /** `layerId` may be [ALL_CLIPS]. Strength 0 removes the look. */
+    fun colorStrength(layerId: String, strength: Double): JSONObject =
+        op("set_color_strength", layerId).put("strength", strength)
+
+    fun useSection(section: String): JSONObject =
+        JSONObject().put("op", "use_template_section").put("section", section)
+
+    const val ALL_CLIPS = "all"
 }
 
 /**

@@ -4,6 +4,7 @@ import type { Asset, VideoRegionLayer } from "../../../../packages/schema/ts/pro
 import { boxAt, clipInset, placeCropped } from "../lib/geometry";
 import { transitionOpacity } from "../lib/matte";
 import { mediaSrc } from "../lib/media";
+import { effectsFilter } from "../lib/support";
 import { msToFrame } from "../lib/time";
 
 interface Props {
@@ -51,9 +52,7 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
   }
 
   let mediaStyle: React.CSSProperties = { width: "100%", height: "100%", objectFit: fit };
-  // silhouette_white: every visible pixel becomes white, alpha is kept (cut-out flash).
-  const silhouette = (layer.effects ?? []).some((e) => e.type === "silhouette_white");
-  const filter = silhouette ? "brightness(0) invert(1)" : undefined;
+  const filter = effectsFilter(layer.effects ?? []);
   if (src.crop) {
     // Source-space crop: fit the cropped sub-rectangle (not the whole frame) to the box.
     if (!asset.width || !asset.height) {

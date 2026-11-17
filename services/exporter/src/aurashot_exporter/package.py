@@ -73,6 +73,25 @@ def text_sheet(project: dict[str, Any]) -> str:
             layer["text"],
             "",
         ]
+    graded = [
+        (la, e["params"])
+        for la in project["layers"]
+        if exports_as_clip(la)
+        for e in la.get("effects", [])
+        if e["type"] == "color_grade"
+    ]
+    if graded:
+        lines += [
+            "Colour looks. These clips are in the timeline UNGRADED (originals); reference.mp4",
+            "shows the look. Re-create it in your editor if you want it.",
+            "",
+        ]
+        for layer, params in sorted(graded, key=lambda g: g[0]["startMs"]):
+            lines.append(
+                f"{tc(layer['startMs'])} - {tc(layer['endMs'])}  {layer['slot']['slotId']}"
+                f"  look={params.get('look')} strength={params.get('strength')}"
+            )
+        lines.append("")
     return "\n".join(lines)
 
 

@@ -29,7 +29,8 @@ _TR = otio.opentime.TimeRange
 
 def exports_as_clip(layer: dict[str, Any]) -> bool:
     """MUST match `exportsAsClip` in services/renderer/src/lib/matte.ts: filled, not a cut-out,
-    no effects, and a box that never moves or resizes (one static transform per clip)."""
+    no effects but `color_grade` (exported ungraded, listed in text.txt), and a box that never
+    moves or resizes (one static transform per clip)."""
     if layer.get("type") != "video_region":
         return False
     first, *rest = layer["geometry"]["keyframes"]
@@ -37,7 +38,7 @@ def exports_as_clip(layer: dict[str, Any]) -> bool:
     return (
         (layer.get("slot") or {}).get("source") is not None
         and "cutout" not in layer
-        and not layer.get("effects")
+        and all(e["type"] == "color_grade" for e in layer.get("effects", []))
         and still
     )
 

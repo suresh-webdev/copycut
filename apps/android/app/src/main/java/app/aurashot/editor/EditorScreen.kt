@@ -79,7 +79,10 @@ fun EditorTheme(content: @Composable () -> Unit) {
     )
 }
 
-enum class Tool { EditText, TextStyle, Replace, Timing, Reframe, Transition, Remove }
+enum class Tool(val wholeVideo: Boolean = false) {
+    EditText, TextStyle, Replace, Timing, Reframe, Transition, Remove, Beat, Swap, Colour,
+    ColourAll(wholeVideo = true), Section(wholeVideo = true), AddClip(wholeVideo = true),
+}
 
 @Composable
 fun EditorScreen(vm: EditorViewModel = viewModel()) {
@@ -127,7 +130,7 @@ fun EditorScreen(vm: EditorViewModel = viewModel()) {
 
     val open = tool
     val selection = state.selection
-    if (open != null && view != null && selection != null) {
+    if (open != null && view != null && (selection != null || open.wholeVideo)) {
         ToolSheet(
             tool = open,
             view = view,
@@ -260,6 +263,26 @@ private fun ClipChip(clip: ClipItem, color: Color, selected: Boolean, onClick: (
     }
 }
 
+/** Nothing selected: tools that change the whole video. */
+@Composable
+private fun WholeVideoBar(busy: Boolean, onTool: (Tool) -> Unit) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Text("Tap a clip or a text to edit it, or change the whole video:", color = Muted, fontSize = 12.sp)
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for ((tool, label) in listOf(
+                Tool.ColourAll to "Colour look",
+                Tool.Section to "Section",
+                Tool.AddClip to "Add clip",
+            )) {
+                OutlinedButton(onClick = { onTool(tool) }, enabled = !busy) { Text(label) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ToolBar(
     view: ProjectView,
@@ -280,16 +303,14 @@ private fun ToolBar(
                 Tool.Timing to "Timing",
                 Tool.Reframe to "Reframe",
                 Tool.Transition to "Transition",
+                Tool.Beat to "Beat",
+                Tool.Swap to "Swap",
+                Tool.Colour to "Colour",
                 Tool.Remove to "Remove",
             )
         }
         if (tools.isEmpty()) {
-            Text(
-                "Tap a clip or a text to edit it",
-                color = Muted,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(16.dp),
-            )
+            WholeVideoBar(busy, onTool)
             return@Surface
         }
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {

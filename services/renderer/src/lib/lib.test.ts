@@ -4,7 +4,7 @@ import himachal from "../../../../templates/himachal_v1.json";
 import { boxAt, clipInset, placeCropped } from "./geometry";
 import { exportsAsClip, holesAt } from "./matte";
 import { scrambleText } from "./scramble";
-import { findUnsupported, undeclaredUnsupported } from "./support";
+import { colorGradeFilter, effectsFilter, findUnsupported, undeclaredUnsupported } from "./support";
 import { msToFrame } from "./time";
 
 describe("msToFrame (must match services/exporter/timecode.py)", () => {
@@ -166,6 +166,14 @@ describe("export overlay holes", () => {
     }
   });
 
+  it("exports a colour-graded clip as a clip, but not one with another effect", () => {
+    const region = filled(base).layers.find((l) => l.type === "video_region" && !l.cutout)!;
+    if (region.type !== "video_region") throw new Error("unreachable");
+    const grade = { type: "color_grade" as const, params: { look: "cinematic", strength: 0.5 } };
+    expect(exportsAsClip({ ...region, effects: [grade] })).toBe(true);
+    expect(exportsAsClip({ ...region, effects: [grade, { type: "silhouette_white" }] })).toBe(false);
+  });
+
   it("bakes a region whose box moves into the overlay, but not one that only fades", () => {
     const region = filled(base).layers.find((l) => l.type === "video_region" && !l.cutout)!;
     if (region.type !== "video_region") throw new Error("unreachable");
@@ -174,5 +182,45 @@ describe("export overlay holes", () => {
     const moving: VideoRegionLayer = { ...region, geometry: { keyframes: [k, { ...k, tMs: 500, x: k.x + 0.1 }] } };
     expect(exportsAsClip(fading)).toBe(true);
     expect(exportsAsClip(moving)).toBe(false);
+  });
+});
+
+describe("color_grade (set_color_strength)", () => {
+  const grade = (params: Record<string, unknown>) => ({ type: "color_grade" as const, params });
+
+  it("is the identity at strength 0 and a subtle, fixed look at 1", () => {
+    expect(colorGradeFilter(grade({ look: "cinematic", strength: 0 }))).toBe(
+      "contrast(1.0000) saturate(1.0000) sepia(0.0000) brightness(1.0000)",
+    );
+    expect(colorGradeFilter(grade({ look: "cinematic", strength: 1 }))).toBe(
+      "contrast(1.1200) saturate(0.9000) sepia(0.0800) brightness(0.9800)",
+    );
+    expect(colorGradeFilter(grade({ look: "cinematic", strength: 0.5 }))).toBe(
+      "contrast(1.0600) saturate(0.9500) sepia(0.0400) brightness(0.9900)",
+    );
+  });
+
+  it("refuses looks and strengths it cannot reproduce", () => {
+    for (const params of [{ look: "teal_orange", strength: 1 }, { look: "cinematic", strength: 2 }, { look: "cinematic" }, {}]) {
+      expect(colorGradeFilter(grade(params))).toBeNull();
+    }
+  });
+
+  it("grades before the silhouette flash, so the flash stays white", () => {
+    expect(effectsFilter([grade({ look: "cinematic", strength: 1 }), { type: "silhouette_white" }])).toBe(
+      "contrast(1.1200) saturate(0.9000) sepia(0.0800) brightness(0.9800) brightness(0) invert(1)",
+    );
+    expect(effectsFilter([])).toBeUndefined();
+  });
+
+  it("is supported when the editor set it, refused otherwise", () => {
+    const p = structuredClone(himachal as unknown as Project);
+    const warned = new Set((p.warnings ?? []).map((w) => w.layerId));
+    const region = p.layers.find((l) => l.type === "video_region" && !warned.has(l.id))!;
+    if (region.type !== "video_region") throw new Error("unreachable");
+    region.effects = [grade({ look: "cinematic", strength: 0.7 })];
+    expect(findUnsupported(p)).toEqual([]);
+    region.effects = [grade({ lut: "film.cube" })];
+    expect(undeclaredUnsupported(p)).toEqual([{ layerId: region.id, feature: "effect:color_grade" }]);
   });
 });

@@ -3,6 +3,7 @@ package app.aurashot.editor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,7 +59,7 @@ private fun seconds(ms: Long): String = String.format(Locale.US, "%.2f s", ms / 
 fun ToolSheet(
     tool: Tool,
     view: ProjectView,
-    selection: Selection,
+    selection: Selection?,
     onApply: (JSONObject) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -73,6 +75,16 @@ fun ToolSheet(
                 tool == Tool.Reframe && clip != null -> ReframeTool(clip, onApply)
                 tool == Tool.Transition && clip != null -> TransitionTool(clip, onApply)
                 tool == Tool.Remove && clip != null -> RemoveTool(clip, onApply, onDismiss)
+                tool == Tool.Beat && clip != null -> BeatTool(clip, onApply)
+                tool == Tool.Swap && clip != null -> SwapTool(clip, view, onApply)
+                tool == Tool.Colour && clip != null -> ColourTool(clip.id, clip.colorStrength, onApply)
+                tool == Tool.ColourAll -> ColourTool(
+                    Ops.ALL_CLIPS,
+                    view.clips.maxOfOrNull { it.colorStrength } ?: 0.0,
+                    onApply,
+                )
+                tool == Tool.Section -> SectionTool(view, onApply)
+                tool == Tool.AddClip -> AddClipTool(view, onApply)
             }
         }
     }
@@ -230,4 +242,102 @@ private fun RemoveTool(clip: ClipItem, onApply: (JSONObject) -> Unit, onDismiss:
     }
 }
 
+@Composable
+private fun BeatTool(clip: ClipItem, onApply: (JSONObject) -> Unit) {
+    Heading(
+        "Cut on the beat",
+        "Moves the cut at the end of this clip to the nearest beat of the music. The next clip " +
+            "starts there; both keep the same footage.",
+    )
+    ApplyButton("Snap to beat") { onApply(Ops.snapToBeat(clip.id)) }
+}
+
+@Composable
+private fun SwapTool(clip: ClipItem, view: ProjectView, onApply: (JSONObject) -> Unit) {
+    // only clips with their own footage; cut-outs follow their clip
+    val clips = view.clips.filter { !it.isCutout }
+    val index = clips.indexOfFirst { it.id == clip.id }
+    val previous = clips.getOrNull(index - 1)
+    val next = clips.getOrNull(index + 1)
+    Heading("Swap footage", "Exchange footage with a neighbouring clip. Timing and layout stay the same.")
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // the list is the footage in its new order: the other clip's footage comes first
+        OutlinedButton(
+            onClick = { previous?.let { onApply(Ops.reorder(listOf(clip.id, it.id))) } },
+            enabled = previous != null,
+            modifier = Modifier.weight(1f),
+        ) { Text("◀ With previous") }
+        OutlinedButton(
+            onClick = { next?.let { onApply(Ops.reorder(listOf(it.id, clip.id))) } },
+            enabled = next != null,
+            modifier = Modifier.weight(1f),
+        ) { Text("With next ▶") }
+    }
+}
+
+@Composable
+private fun ColourTool(layerId: String, current: Double, onApply: (JSONObject) -> Unit) {
+    var strength by remember { mutableFloatStateOf(current.toFloat()) }
+    val all = layerId == Ops.ALL_CLIPS
+    Heading(
+        if (all) "Colour look (all clips)" else "Colour look",
+        "A subtle cinematic grade: a little more contrast, softer colour, a touch of warmth. 0 turns it off.",
+    )
+    LabeledSlider("Strength ${(strength * 100).roundToInt()} %", strength, 0f..1f) { strength = it }
+    ApplyButton { onApply(Ops.colorStrength(layerId, (strength * 100).roundToInt() / 100.0)) }
+}
+
+@Composable
+private fun SectionTool(view: ProjectView, onApply: (JSONObject) -> Unit) {
+    if (view.sections.isEmpty()) {
+        Heading("Use one section", "This template has no named sections.")
+        return
+    }
+    var chosen by remember { mutableStateOf(view.sections.first()) }
+    Heading(
+        "Use one section",
+        "Keeps only this part of the template as a shorter video. For now only the opening " +
+            "section can be used, so the music stays in sync. You can undo this.",
+    )
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (name in view.sections) {
+            FilterChip(selected = name == chosen, onClick = { chosen = name }, label = { Text(name.replace('_', ' ')) })
+        }
+    }
+    ApplyButton("Keep only this section") { onApply(Ops.useSection(chosen)) }
+}
+
+@Composable
+private fun AddClipTool(view: ProjectView, onApply: (JSONObject) -> Unit) {
+    if (view.footage.isEmpty()) {
+        Heading("Add a clip", "This project has no footage to choose from yet.")
+        return
+    }
+    var chosen by remember { mutableStateOf(view.footage.first()) }
+    val longest = chosen.durationMs.coerceIn(1, MAX_ADD_MS).toFloat()
+    var length by remember(chosen) { mutableFloatStateOf(longest.coerceAtMost(2000f)) }
+    val latest = (chosen.durationMs - length.roundToLong()).coerceAtLeast(0)
+    var start by remember(chosen) { mutableFloatStateOf(0f) }
+    Heading("Add a clip", "Adds full-frame footage after the end of the video, which gets longer.")
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (item in view.footage) {
+            FilterChip(selected = item == chosen, onClick = { chosen = item }, label = { Text(item.id.replace('_', ' ')) })
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    LabeledSlider("Length ${seconds(length.roundToLong())}", length, FRAME_MS..longest.coerceAtLeast(FRAME_MS + 1)) {
+        length = it
+    }
+    LabeledSlider(
+        "Starts at ${seconds(start.roundToLong().coerceAtMost(latest))}",
+        start.coerceAtMost(latest.toFloat()),
+        0f..latest.toFloat().coerceAtLeast(1f),
+    ) { start = it }
+    ApplyButton("Add clip") {
+        val inMs = start.roundToLong().coerceAtMost(latest)
+        onApply(Ops.addClip(chosen.id, inMs, inMs + length.roundToLong()))
+    }
+}
+
+private const val MAX_ADD_MS = 10_000L // slider range only; the server checks the footage
 private const val FRAME_MS = 1000f / 30f

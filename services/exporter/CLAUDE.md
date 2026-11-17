@@ -26,6 +26,8 @@ Everything an editor cannot rebuild (background, strip masks, fades, text animat
 cut-outs, effects) lives in ONE transparent overlay: the background is drawn as a matte with
 holes exactly where clip-exported footage is visible (`services/renderer/src/lib/matte.ts`).
 Fades and masks become hole opacity/shape, so the timeline needs only plain cuts.
+Colour-graded clips (`color_grade`) stay real clips but go to the editor UNGRADED; `text.txt`
+lists each one's look and strength, and `reference.mp4` shows it.
 
 ### Known limits
 

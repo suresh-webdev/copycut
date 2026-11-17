@@ -67,6 +67,7 @@
   </div>
   <div>
     <div id="error"></div>
+    <section><h2>Whole video</h2><div id="whole"></div></section>
     <section><h2>Text</h2><div id="texts"></div></section>
     <div id="clips"></div>
   </div>
@@ -81,6 +82,7 @@ const el = (tag, props = {}, ...kids) => {
   for (const kid of kids) node.append(kid);
   return node;
 };
+let nextClip = new Map(); // layer id -> the next footage clip in timeline order (for swapping)
 let project = null, projectId = null, version = 0, canUndo = false, shownVersion = null, pollTimer = null, exportTimer = null;
 
 async function api(path, options = {}) {
@@ -188,6 +190,41 @@ function textRow(layer) {
   return el("div", { className: "row" }, name, input, apply);
 }
 
+const footageAssets = () => (project.assets ?? []).filter((a) => a.kind !== "audio" && !a.alpha);
+const gradeOf = (layer) => layer.effects?.find((e) => e.type === "color_grade")?.params?.strength ?? 0;
+
+function wholeRows() {
+  // Colour look on every clip (0 removes it).
+  const regions = project.layers.filter((l) => l.type === "video_region");
+  const strength = el("input", { type: "range", min: 0, max: 1, step: 0.05,
+    value: regions.length ? Math.max(...regions.map(gradeOf)) : 0, title: "Cinematic colour strength" });
+  const label = el("span", { className: "meta", textContent: `colour look ${Number(strength.value).toFixed(2)}` });
+  strength.oninput = () => { label.textContent = `colour look ${Number(strength.value).toFixed(2)}`; };
+  const grade = el("button", { textContent: "Apply to all" });
+  grade.onclick = () => sendOp({ op: "set_color_strength", layerId: "all", strength: Number(strength.value) });
+
+  // Keep only one section of the template.
+  const sections = project.music?.sections ?? [];
+  const section = el("select", { title: "Section of the template" });
+  for (const s of sections) section.append(el("option", { value: s.name, textContent: s.name.replaceAll("_", " ") }));
+  const useSection = el("button", { textContent: "Keep only this section", disabled: sections.length === 0 });
+  useSection.onclick = () => sendOp({ op: "use_template_section", section: section.value });
+
+  // Append a full-frame clip after the end.
+  const pick = el("select", { title: "Footage to add" });
+  for (const a of footageAssets()) pick.append(el("option", { value: a.id, textContent: a.id }));
+  const from = el("input", { type: "number", min: 0, step: 100, value: 0, title: "From (ms in the footage)" });
+  const to = el("input", { type: "number", min: 0, step: 100, value: 2000, title: "To (ms in the footage)" });
+  const add = el("button", { textContent: "Add clip at the end", disabled: footageAssets().length === 0 });
+  add.onclick = () => sendOp({ op: "add_clip", assetId: pick.value, inMs: Number(from.value), outMs: Number(to.value) });
+
+  return [
+    el("div", { className: "row" }, label, strength, grade),
+    el("div", { className: "row" }, el("span", { className: "meta", textContent: "section" }), section, useSection),
+    el("div", { className: "row" }, el("span", { className: "meta", textContent: "add footage" }), pick, from, to, add),
+  ];
+}
+
 function clipRow(layer) {
   const src = layer.slot.source;
   const name = el("span", { className: "name", textContent: layer.id, title: "Jump to this clip" });
@@ -209,7 +246,7 @@ function clipRow(layer) {
   fade.onchange = () => sendOp({ op: "set_transition", layerId: layer.id,
     transition: fade.value === "fade" ? { type: "fade", durationMs: 200 } : { type: "cut" } });
 
-  const clips = (project.assets ?? []).filter((a) => a.kind !== "audio" && !a.alpha);
+  const clips = footageAssets();
   const pick = el("select", { title: "Footage to use" });
   for (const a of clips) pick.append(el("option", { value: a.id, textContent: a.id }));
   if (src && clips.some((a) => a.id === src.assetId)) pick.value = src.assetId;
@@ -220,8 +257,19 @@ function clipRow(layer) {
   const remove = el("button", { textContent: "Remove", className: "danger" });
   remove.onclick = () => sendOp({ op: "remove_slot", layerId: layer.id });
 
+  const snap = el("button", { textContent: "snap end to beat", title: "Move the cut after this clip to the nearest beat" });
+  snap.onclick = () => sendOp({ op: "snap_to_beat", layerId: layer.id });
+  const next = nextClip.get(layer.id);
+  const order = el("button", { textContent: "swap with next ⇄", disabled: !next, title: "Exchange footage with the next clip" });
+  // layerIds lists the footage in its new order: the next clip's footage comes first
+  order.onclick = () => sendOp({ op: "reorder_slots", layerIds: [next.id, layer.id] });
+  const grade = el("select", { title: "Cinematic colour look on this clip" },
+    ...[0, 0.25, 0.5, 0.75, 1].map((v) => el("option", { value: v, textContent: `colour ${v}` })));
+  grade.value = String(gradeOf(layer));
+  grade.onchange = () => sendOp({ op: "set_color_strength", layerId: layer.id, strength: Number(grade.value) });
+
   if (layer.cutout) row.append(remove); // cut-outs follow their slot; they are not edited directly
-  else row.append(back, fwd, fade, pick, at, swap, remove);
+  else row.append(back, fwd, fade, pick, at, swap, snap, order, grade, remove);
   // Server-computed notes (weak/missing footage, upscaled clip): the user must see them.
   for (const w of (project.warnings ?? []).filter((w) => w.layerId === layer.id)) {
     row.append(el("div", { className: "warn", textContent: `⚠ ${w.message}` }));
@@ -235,8 +283,11 @@ function draw() {
   $("video").style.aspectRatio = `${meta.width} / ${meta.height}`;
   const texts = project.layers.filter((l) => l.type === "text");
   $("texts").replaceChildren(...texts.map(textRow));
+  $("whole").replaceChildren(...wholeRows());
 
   const regions = project.layers.filter((l) => l.type === "video_region").sort((a, b) => a.startMs - b.startMs);
+  const footage = regions.filter((l) => !l.cutout);
+  nextClip = new Map(footage.slice(0, -1).map((l, i) => [l.id, footage[i + 1]]));
   const sections = [...(project.music?.sections ?? [{ name: "clips", startMs: 0 }])].sort((a, b) => a.startMs - b.startMs);
   const blocks = sections.map((s, i) => {
     const end = sections[i + 1]?.startMs ?? Infinity;

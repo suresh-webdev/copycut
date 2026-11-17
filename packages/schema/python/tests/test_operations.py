@@ -263,3 +263,237 @@ def test_operations_keep_upscale_warnings_current(project: dict[str, Any]) -> No
     assert {"UPSCALE"} == {w["code"] for w in zoomed["warnings"] if w.get("layerId") == "feat_05"}
     reset = apply_operation(zoomed, {"op": "set_crop", "layerId": "feat_05", "crop": None})
     assert not [w for w in reset["warnings"] if w.get("layerId") == "feat_05"]
+
+
+def test_snap_to_beat_moves_the_shared_cut_and_keeps_footage_in_place(
+    project: dict[str, Any],
+) -> None:
+    before = {i: copy.deepcopy(_layer(project, i)) for i in ("feat_01", "feat_02")}
+    out = apply_operation(project, {"op": "snap_to_beat", "layerId": "feat_01"})
+    a, b = _layer(out, "feat_01"), _layer(out, "feat_02")
+    # cut 14367 -> beat 14466, on the nearest frame at 30 fps (434) = 14467
+    assert a["endMs"] == b["startMs"] == 14467
+    assert b["startBeat"] == project["music"]["beatsMs"].index(14466)
+    # the footage shown at every moment is unchanged: only the cut moved
+    assert a["slot"]["source"]["inMs"] == before["feat_01"]["slot"]["source"]["inMs"]
+    assert a["slot"]["source"]["outMs"] == before["feat_01"]["slot"]["source"]["outMs"] + 100
+    assert b["slot"]["source"]["inMs"] == before["feat_02"]["slot"]["source"]["inMs"] + 100
+    assert b["slot"]["source"]["outMs"] == before["feat_02"]["slot"]["source"]["outMs"]
+    assert b["slot"]["signature"]["minContinuousMs"] == 933  # capped to the shorter slot
+    assert _code(out, {"op": "snap_to_beat", "layerId": "feat_01"}) == "ALREADY_ON_BEAT"
+
+
+def test_snap_to_beat_keeps_linked_cutouts_continuous(project: dict[str, Any]) -> None:
+    cut_before = _layer(project, "feat_04_pre")["slot"]["source"]
+    out = apply_operation(project, {"op": "snap_to_beat", "layerId": "feat_03"})
+    assert _layer(out, "feat_04")["startMs"] == 16467
+    assert _layer(out, "feat_04_pre")["slot"]["source"] == cut_before
+    assert check_project(out) == []
+
+
+def test_snap_to_beat_stretches_the_clip_animation(project: dict[str, Any]) -> None:
+    out = apply_operation(project, {"op": "snap_to_beat", "layerId": "mont_09"})
+    for layer_id in ("mont_09", "mont_10"):
+        layer = _layer(out, layer_id)
+        assert layer["mask"]["keyframes"][-1]["tMs"] == layer["endMs"] - layer["startMs"]
+    assert _layer(out, "mont_09")["endMs"] == 7000
+
+
+@pytest.mark.parametrize(
+    ("layer_id", "code"),
+    [
+        ("hero", "NO_NEXT_CLIP"),  # the strips above it are another track
+        ("feat_11", "NO_NEXT_CLIP"),  # last clip
+        ("mont_01", "ALREADY_ON_BEAT"),
+        ("mont_02", "OUT_OF_RANGE"),  # nearest beat would leave mont_02 with no frames
+        ("hero_cut", "WRONG_LAYER_TYPE"),
+        ("title_main", "WRONG_LAYER_TYPE"),
+    ],
+)
+def test_snap_to_beat_rejects(project: dict[str, Any], layer_id: str, code: str) -> None:
+    assert _code(project, {"op": "snap_to_beat", "layerId": layer_id}) == code
+
+
+def test_snap_to_beat_needs_beats_and_footage(project: dict[str, Any]) -> None:
+    # the cut 20000 -> beat 19876 starts feat_10 earlier, but it already uses clip_b's first frame
+    _layer(project, "feat_10")["slot"]["source"] = {"assetId": "clip_b", "inMs": 0, "outMs": 267}
+    assert _code(project, {"op": "snap_to_beat", "layerId": "feat_09"}) == "OUT_OF_RANGE"
+    project["music"]["beatsMs"] = []
+    assert _code(project, {"op": "snap_to_beat", "layerId": "feat_01"}) == "NO_BEATS"
+
+
+def test_reorder_slots_moves_footage_not_layout(project: dict[str, Any]) -> None:
+    src5 = _layer(project, "feat_05")["slot"]["source"]
+    src6 = _layer(project, "feat_06")["slot"]["source"]
+    out = apply_operation(project, {"op": "reorder_slots", "layerIds": ["feat_06", "feat_05"]})
+    a, b = _layer(out, "feat_05"), _layer(out, "feat_06")
+    assert (a["startMs"], a["endMs"]) == (16800, 17833)  # timing stays the template's
+    assert a["slot"]["source"] == {
+        "assetId": "clip",
+        "inMs": src6["inMs"],
+        "outMs": src6["inMs"] + 1033,
+    }
+    assert b["slot"]["source"] == {
+        "assetId": "clip",
+        "inMs": src5["inMs"],
+        "outMs": src5["inMs"] + 500,
+    }
+
+
+def test_reorder_slots_cutouts_follow_their_slot(project: dict[str, Any]) -> None:
+    new_in = _layer(project, "feat_05")["slot"]["source"]["inMs"]
+    out = apply_operation(project, {"op": "reorder_slots", "layerIds": ["feat_05", "feat_04"]})
+    # feat_04_pre is matted from the same clip: it moves to the moment feat_04 now shows
+    cut = _layer(out, "feat_04_pre")["slot"]["source"]
+    assert cut["inMs"] == new_in + 15833 - 16333
+    # footage the cut-out was not matted from: emptied, never stitched from another clip
+    swapped = apply_operation(
+        project, {"op": "swap_source", "layerId": "feat_05", "assetId": "clip_b", "inMs": 0}
+    )
+    out = apply_operation(swapped, {"op": "reorder_slots", "layerIds": ["feat_05", "feat_04"]})
+    assert _layer(out, "feat_04_pre")["slot"]["source"] is None
+
+
+def test_reorder_slots_rejects_footage_too_short_for_its_new_slot(
+    project: dict[str, Any],
+) -> None:
+    _layer(project, "feat_06")["slot"]["source"] = {
+        "assetId": "clip_b",
+        "inMs": 59_500,
+        "outMs": 60_000,
+    }
+    op = {"op": "reorder_slots", "layerIds": ["feat_06", "feat_05"]}
+    assert _code(project, op) == "OUT_OF_RANGE"
+
+
+@pytest.mark.parametrize(
+    ("ids", "code"),
+    [
+        (["feat_05"], "BAD_OPERATION"),
+        (["feat_05", "feat_05"], "BAD_OPERATION"),
+        (["feat_05", 3], "BAD_OPERATION"),
+        (["feat_05", "nope"], "UNKNOWN_LAYER"),
+        (["feat_05", "title_main"], "WRONG_LAYER_TYPE"),
+        (["feat_04", "feat_04_pre"], "WRONG_LAYER_TYPE"),
+    ],
+)
+def test_reorder_slots_rejects(project: dict[str, Any], ids: list[Any], code: str) -> None:
+    assert _code(project, {"op": "reorder_slots", "layerIds": ids}) == code
+
+
+def test_add_clip_appends_a_full_frame_clip(project: dict[str, Any]) -> None:
+    out = apply_operation(
+        project, {"op": "add_clip", "assetId": "clip_b", "inMs": 1000, "outMs": 2500}
+    )
+    layer = _layer(out, "added_01")
+    assert (layer["startMs"], layer["endMs"]) == (21800, 23300)
+    assert out["meta"]["durationMs"] == 23300
+    assert layer["slot"]["source"] == {"assetId": "clip_b", "inMs": 1000, "outMs": 2500}
+    assert layer["geometry"]["fit"] == "cover"
+    assert layer["transitionIn"] == {"type": "cut"}
+    again = apply_operation(out, {"op": "add_clip", "assetId": "clip", "inMs": 0, "outMs": 50})
+    second = _layer(again, "added_02")  # unique id; 50 ms rounds to 2 whole frames
+    assert (second["startMs"], second["endMs"]) == (23300, 23367)
+    assert second["slot"]["source"]["outMs"] == 67
+
+
+def test_add_clip_rejects(project: dict[str, Any]) -> None:
+    op = {"op": "add_clip", "assetId": "clip_b", "inMs": 1000, "outMs": 1000}
+    assert _code(project, op) == "BAD_OPERATION"
+    assert _code(project, {**op, "outMs": 1010}) == "OUT_OF_RANGE"  # under one frame
+    assert _code(project, {**op, "assetId": "clip_cut", "outMs": 2000}) == "ASSET_KIND"
+    for bad in ({"assetId": "ghost", "outMs": 2000}, {"inMs": 59_000, "outMs": 61_000}):
+        with pytest.raises(ProjectValidationError):
+            apply_operation(project, {**op, **bad})
+    with pytest.raises(ProjectValidationError):  # audio cannot be a clip
+        apply_operation(project, {**op, "assetId": "song", "outMs": 2000})
+
+
+def test_set_color_strength_grades_a_clip_and_its_cutouts(project: dict[str, Any]) -> None:
+    out = apply_operation(
+        project, {"op": "set_color_strength", "layerId": "feat_04", "strength": 0.6}
+    )
+    grade = {"type": "color_grade", "params": {"look": "cinematic", "strength": 0.6}}
+    assert _layer(out, "feat_04")["effects"] == [grade]
+    assert _layer(out, "feat_04_pre")["effects"] == [grade]
+    assert _layer(out, "feat_05")["effects"] == []
+    off = apply_operation(out, {"op": "set_color_strength", "layerId": "feat_04", "strength": 0})
+    assert _layer(off, "feat_04")["effects"] == []
+
+
+def test_set_color_strength_all_keeps_other_effects(project: dict[str, Any]) -> None:
+    out = apply_operation(project, {"op": "set_color_strength", "layerId": "all", "strength": 1})
+    regions = [la for la in out["layers"] if la["type"] == "video_region"]
+    assert all(la["effects"][0]["type"] == "color_grade" for la in regions)
+    assert [e["type"] for e in _layer(out, "hero_flash")["effects"]] == [
+        "color_grade",
+        "silhouette_white",
+    ]
+    off = apply_operation(out, {"op": "set_color_strength", "layerId": "all", "strength": 0})
+    assert [e["type"] for e in _layer(off, "hero_flash")["effects"]] == ["silhouette_white"]
+
+
+@pytest.mark.parametrize(
+    ("op", "code"),
+    [
+        ({"layerId": "feat_04", "strength": 1.5}, "OUT_OF_RANGE"),
+        ({"layerId": "feat_04", "strength": -0.1}, "OUT_OF_RANGE"),
+        ({"layerId": "feat_04", "strength": True}, "BAD_OPERATION"),
+        ({"layerId": "feat_04"}, "BAD_OPERATION"),
+        ({"layerId": "title_main", "strength": 0.5}, "WRONG_LAYER_TYPE"),
+    ],
+)
+def test_set_color_strength_rejects(project: dict[str, Any], op: dict[str, Any], code: str) -> None:
+    assert _code(project, {"op": "set_color_strength", **op}) == code
+
+
+def test_use_template_section_keeps_only_that_section(project: dict[str, Any]) -> None:
+    out = apply_operation(project, {"op": "use_template_section", "section": "intro_strips"})
+    assert out["meta"]["durationMs"] == 3567
+    ids = {la["id"] for la in out["layers"]}
+    assert ids == {"hero", *(f"strip_{i}" for i in range(1, 7)), "hero_cut", "hero_flash"}
+    # notes about layers that are gone go with them; project-wide notes stay
+    assert all(w.get("layerId") in (None, *ids) for w in out["warnings"])
+    assert any("layerId" not in w for w in out["warnings"])
+    assert out["music"] == project["music"]  # the music still starts at 0: beats stay in sync
+
+
+def test_use_template_section_trims_clips_running_past_its_end(
+    project: dict[str, Any],
+) -> None:
+    project["layers"] = [la for la in project["layers"] if not la["id"].startswith("strip_")]
+    project["music"]["sections"] = [{"name": "a", "startMs": 0}, {"name": "b", "startMs": 1000}]
+    out = apply_operation(project, {"op": "use_template_section", "section": "a"})
+    assert {la["id"] for la in out["layers"]} == {"hero", "hero_cut"}
+    for layer in out["layers"]:
+        source = layer["slot"]["source"]
+        assert layer["endMs"] == 1000
+        assert source["outMs"] - source["inMs"] == 1000 - layer["startMs"]
+
+
+def test_use_template_section_rejects(project: dict[str, Any]) -> None:
+    op = {"op": "use_template_section", "section": "montage"}
+    assert _code(project, op) == "MUSIC_OFFSET_UNSUPPORTED"  # no music offset in schema 1.0
+    assert _code(project, {**op, "section": "nope"}) == "UNKNOWN_SECTION"
+    assert _code(project, {**op, "section": 3}) == "BAD_OPERATION"
+    # the strips' closing animation runs past 1000 ms: cutting it there would change it
+    project["music"]["sections"] = [{"name": "a", "startMs": 0}, {"name": "b", "startMs": 1000}]
+    assert _code(project, {**op, "section": "a"}) == "SECTION_SPLITS_ANIMATION"
+
+
+@pytest.mark.parametrize(
+    "op",
+    [
+        {"op": "snap_to_beat", "layerId": "feat_03"},
+        {"op": "reorder_slots", "layerIds": ["feat_05", "feat_04"]},
+        {"op": "add_clip", "assetId": "clip_b", "inMs": 0, "outMs": 1000},
+        {"op": "set_color_strength", "layerId": "all", "strength": 0.5},
+        {"op": "use_template_section", "section": "intro_strips"},
+    ],
+)
+def test_new_operations_never_mutate_their_input(
+    project: dict[str, Any], op: dict[str, Any]
+) -> None:
+    before = copy.deepcopy(project)
+    assert check_project(apply_operation(project, op)) == []
+    assert project == before

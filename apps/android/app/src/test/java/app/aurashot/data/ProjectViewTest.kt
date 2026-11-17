@@ -24,6 +24,7 @@ class ProjectViewTest {
                      "source": {"assetId": "clip", "inMs": 4000, "outMs": 6000,
                                 "crop": {"x": 0.2, "y": 0.2, "w": 0.6, "h": 0.6}}}},
            {"id": "a", "type": "video_region", "startMs": 0, "endMs": 1000,
+            "effects": [{"type": "color_grade", "params": {"look": "cinematic", "strength": 0.4}}],
             "transitionIn": {"type": "cut"}, "slot": {"slotId": "s1", "source": null}},
            {"id": "a_cut", "type": "video_region", "startMs": 500, "endMs": 1000,
             "cutout": {"subject": "person"}, "slot": {"slotId": "s3", "source": null}},
@@ -79,6 +80,28 @@ class ProjectViewTest {
         assertEquals(300, fade.getInt("durationMs"))
         assertTrue(Ops.crop("a", null).isNull("crop"))
         assertEquals(0.5, Ops.crop("a", Crop(0.0, 0.0, 0.5, 0.5)).getJSONObject("crop").getDouble("w"), 0.0)
+    }
+
+    @Test
+    fun readsTheColourLook() {
+        val clips = parseProject(project).clips.associateBy { it.id }
+        assertEquals(0.4, clips.getValue("a").colorStrength, 0.0)
+        assertEquals(0.0, clips.getValue("b").colorStrength, 0.0)
+    }
+
+    @Test
+    fun newOperationsHaveTheSharedShape() {
+        assertEquals("snap_to_beat", Ops.snapToBeat("a").getString("op"))
+        val reorder = Ops.reorder(listOf("b", "a"))
+        assertEquals("reorder_slots", reorder.getString("op"))
+        assertEquals("b", reorder.getJSONArray("layerIds").getString(0))
+        val add = Ops.addClip("clip", 1000, 3000)
+        assertEquals(listOf("add_clip", "clip"), listOf(add.getString("op"), add.getString("assetId")))
+        assertEquals(3000L, add.getLong("outMs"))
+        val colour = Ops.colorStrength(Ops.ALL_CLIPS, 0.5)
+        assertEquals("all", colour.getString("layerId"))
+        assertEquals(0.5, colour.getDouble("strength"), 0.0)
+        assertEquals("intro", Ops.useSection("intro").getString("section"))
     }
 
     @Test

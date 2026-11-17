@@ -20,14 +20,17 @@ export function transitionOpacity(layer: VideoRegionLayer, frame: number, fps: n
 
 /**
  * Footage an editor (Resolve, Premiere) can show as a plain clip with ONE static transform: a
- * filled slot that is not a cut-out, has no effects and whose box never moves or resizes
- * (opacity may animate: the matte carries it). MUST match `exports_as_clip` in
- * services/exporter/timeline.py. Everything else is baked into the export overlay.
+ * filled slot that is not a cut-out, has no effects other than `color_grade` and whose box
+ * never moves or resizes (opacity may animate: the matte carries it). A graded clip goes to the
+ * editor ungraded, the look listed in the package's text sheet, so the colourist starts from
+ * the original. MUST match `exports_as_clip` in services/exporter/timeline.py. Everything else
+ * is baked into the export overlay.
  */
 export function exportsAsClip(layer: VideoRegionLayer): boolean {
   const [first, ...rest] = layer.geometry.keyframes;
   const still = rest.every((k) => k.x === first.x && k.y === first.y && k.w === first.w && k.h === first.h);
-  return layer.slot.source != null && !layer.cutout && (layer.effects ?? []).length === 0 && still;
+  const plain = (layer.effects ?? []).every((e) => e.type === "color_grade");
+  return layer.slot.source != null && !layer.cutout && plain && still;
 }
 
 export interface Hole {

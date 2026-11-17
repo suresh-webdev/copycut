@@ -16,7 +16,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/lib/scramble.ts` | Deterministic "scramble" text decode (hash based, no `Math.random`). |
 | `src/lib/time.ts` | `msToFrame`, round half up. MUST match `services/exporter/timecode.py`. |
 | `src/lib/matte.ts` | Export overlay: `exportsAsClip` (MUST match `services/exporter/timeline.py`), `holesAt` (visible box ∩ mask, with fade opacity), `transitionOpacity`. |
-| `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. |
+| `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. Also the effects → CSS filter mapping (`colorGradeFilter`, `effectsFilter`). |
 | `src/lib/lib.test.ts` | Vitest unit tests (uses `templates/himachal_v1.json`). |
 
 Types come from `packages/schema/ts/project.ts` (generated — never edit; run `make schema`).
@@ -43,7 +43,10 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
 - `slot.source.crop` fits the cropped sub-rectangle of the source to the box (`placeCropped`);
   the asset must carry `width` and `height`.
 - Text `position` is the centre of the visible ink: trailing letter-spacing is compensated.
-- Supported transitions: `cut`, `fade`, `dip_to_black`. Supported effects: `silhouette_white`.
+- Supported transitions: `cut`, `fade`, `dip_to_black`. Supported effects: `silhouette_white`,
+  and `color_grade` only as `{look: "cinematic", strength: 0..1}` (a subtle CSS filter set by
+  the editor's `set_color_strength`; any other params are unsupported). Effects are one CSS
+  filter in list order (`effectsFilter` in `lib/support.ts`).
 - Assets with `alpha: true` (cut-out elements, e.g. VP9 WebM with alpha) render transparent.
 - Fonts are not bundled yet (TODO in `TextLayer.tsx`): a family renders only if installed on the
   render machine, otherwise it falls back to Noto Sans / sans-serif.

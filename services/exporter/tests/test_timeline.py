@@ -343,3 +343,14 @@ def test_fcpxml_carries_each_clips_framing(project: dict[str, Any], tmp_path: Pa
     # centred on the band: centre y = 0.2891 + 0.4219/2 = 0.50005 → 0.005 % of height lower.
     assert transform.get("scale") == "1 1"
     assert transform.get("position") == "0 -0.005"
+
+
+def test_graded_clip_exports_ungraded_and_is_listed(project: dict[str, Any]) -> None:
+    hero = next(la for la in project["layers"] if la["id"] == "hero")
+    hero["effects"] = [{"type": "color_grade", "params": {"look": "cinematic", "strength": 0.6}}]
+    assert exports_as_clip(hero)
+    assert len(_clips(build_timeline(project))) == 76
+    sheet = package.text_sheet(project)
+    assert "UNGRADED" in sheet and "shot_01  look=cinematic strength=0.6" in sheet
+    hero["effects"].append({"type": "silhouette_white"})
+    assert not exports_as_clip(hero)
