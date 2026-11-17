@@ -16,6 +16,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/lib/scramble.ts` | Deterministic "scramble" text decode (hash based, no `Math.random`). |
 | `src/lib/time.ts` | `msToFrame`, round half up. MUST match `services/exporter/timecode.py`. |
 | `src/lib/matte.ts` | Export overlay: `exportsAsClip` (MUST match `services/exporter/timeline.py`), `holesAt` (visible box ∩ mask, with fade opacity), `transitionOpacity`. |
+| `src/lib/transitions.ts` | Motion transitions (`transitionLook`): zoom blur (scale + blur ramp), flash (white overlay peaking at the cut), shape wipe (star/circle clip grown from the centre), grid reveal (tiles in the stored order as one clip path), glitch (six horizontal bands, offsets from a hash of the layer id and frame: deterministic). Pure. |
 | `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. Also the effects → CSS filter mapping (`colorGradeFilter`, `effectsFilter`). |
 | `src/lib/lib.test.ts` | Vitest unit tests (uses `templates/himachal_v1.json`). |
 
@@ -48,6 +49,14 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   and `color_grade` only as `{look: "cinematic", strength: 0..1}` (a subtle CSS filter set by
   the editor's `set_color_strength`; any other params are unsupported). Effects are one CSS
   filter in list order (`effectsFilter` in `lib/support.ts`).
+- Full-frame Reel features (2026-11-18): transitions `zoom_blur`, `glitch`, `flash`,
+  `shape_wipe {shape}`, `grid_reveal {cols, rows, order}` (`lib/transitions.ts`; a fade/dip
+  ramp applies only to `fade` and `dip_to_black`); effects `invert {fromMs, toMs}` (a window of
+  negative), `grid_lines {cols, rows, color, width}` (SVG over the clip, outside the filters),
+  `color_grade` looks `sepia` and `bw` with `strength`; text `style.italic`. VideoRegion draws
+  two boxes: the outer one carries the mask and fade, the inner one the effects, the
+  transition's clip path, zoom and blur (CSS allows one clip-path per element). Checked on
+  real footage (frames of each), unit tested in `lib/transitions.test.ts`.
 - Assets with `alpha: true` (cut-out elements, e.g. VP9 WebM with alpha) render transparent.
 - Fonts are not bundled yet (TODO in `TextLayer.tsx`): a family renders only if installed on the
   render machine, otherwise it falls back to Noto Sans / sans-serif.

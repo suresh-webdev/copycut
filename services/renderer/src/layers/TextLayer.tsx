@@ -84,6 +84,7 @@ export const TextLayer: React.FC<{ layer: TextLayerT }> = ({ layer }) => {
         // TODO(phase-0): load curated fonts (incl. Noto for Indic scripts) via @remotion/fonts.
         fontFamily: `"${s.fontFamily}", "Noto Sans", sans-serif`,
         fontWeight: s.weight ?? 400,
+        fontStyle: s.italic ? "italic" : "normal",
         fontSize: s.sizeRel * height,
         letterSpacing: `${letterSpacing}em`,
         // CSS adds the spacing after the last glyph too; pad the left side by the same amount so
