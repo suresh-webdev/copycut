@@ -64,17 +64,17 @@ Build:
 - An **Export** button in the web editor and the Android editor.
 
 Checkpoints:
-- [ ] `ffprobe` on the output shows `h264`, profile `High`, `1080x1920`, `color_primaries=bt709`,
+- [x] `ffprobe` on the output shows `h264`, profile `High`, `1080x1920`, `color_primaries=bt709`,
       `color_transfer=bt709`, and the `moov` atom before `mdat` (faststart).
-- [ ] A test with a generated HLG clip (`ffmpeg -f lavfi ... -color_trc arib-std-b67`) proves
+- [x] A test with a generated HLG clip (`ffmpeg -f lavfi ... -color_trc arib-std-b67`) proves
       the tone-map step runs and the output is tagged SDR.
-- [ ] Frame count of the output equals `round(durationMs * fps / 1000)` of the project.
-- [ ] API tests: export is owner-only (404 for other users, 401 without auth).
-- [ ] `make check` and `make guardrails` pass.
+- [x] Frame count of the output equals `round(durationMs * fps / 1000)` of the project.
+- [x] API tests: export is owner-only (404 for other users, 401 without auth).
+- [x] `make check` and `make guardrails` pass.
 
 ## 2. Editor export package (DaVinci Resolve first, then Premiere)
 
-**Why:** root `CLAUDE.md` §5.6. `make export` is a stub.
+**Why:** root `CLAUDE.md` §5.6. Built 2026-11-17 (`make export`); see `services/exporter/CLAUDE.md`.
 
 Build in `services/exporter` (dependency to approve: **OpenTimelineIO**, Apache-2.0):
 - Project JSON → OTIO timeline: one clip per filled slot with exact in/out, tracks by zIndex,
@@ -87,11 +87,11 @@ Build in `services/exporter` (dependency to approve: **OpenTimelineIO**, Apache-
   every text layer, the master JSON, the finished MP4.
 
 Checkpoints:
-- [ ] Unit tests: for the filled Himachal project, the timeline has exactly as many clips as
+- [x] Unit tests: for the filled Himachal project, the timeline has exactly as many clips as
       filled slots, and every clip's in/out frame equals `ms_to_frame` of the JSON.
-- [ ] Round trip: reading the written FCPXML back with OTIO gives the same clip count and
+- [x] Round trip: reading the written FCPXML back with OTIO gives the same clip count and
       times.
-- [ ] The overlay video has an alpha channel (`ffprobe` pix_fmt contains `a`, e.g.
+- [x] The overlay video has an alpha channel (`ffprobe` pix_fmt contains `a`, e.g.
       `yuva444p10le`).
 - [ ] **Human step:** import the FCPXML into DaVinci Resolve (free). Record "imports without
       errors, clip count and timing identical" in `eval/export/` and `eval/THRESHOLDS.md`.
@@ -241,5 +241,7 @@ Checkpoints:
 - Analyzer and matcher numbers come from one Reel; do not claim generality.
 - The matcher has no eval yet; its scores rank candidates, nothing more.
 - Previews re-render the whole video (about 25–35 s).
+- Editor export: clip framing (position/scale per region) is not in the timeline yet; clips
+  sit full-frame under the overlay matte. Not yet imported into Resolve by a human.
 - Gill Sans in the Himachal template is a licensed macOS font; other machines fall back.
 - Nothing is deployed: `infra/` provisions nothing yet.

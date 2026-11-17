@@ -39,6 +39,10 @@ ruff = { where = ["."], why = "lint + format (also the security lint: S rules)" 
 mypy = { where = ["."], why = "strict type checking" }
 types-jsonschema = { where = ["."], why = "type stubs for mypy" }
 datamodel-code-generator = { where = ["."], why = "generates Pydantic models in `make schema`" }
+# Approved 2026-11-17 for the editor export package (phase 2). Apache-2.0, Academy Software Foundation.
+opentimelineio = { where = ["services/exporter"], why = "timeline model shared by all editor formats (CLAUDE.md §5.6)" }
+otio-fcpx-xml-adapter = { where = ["services/exporter"], why = "OTIO plugin: FCPXML for DaVinci Resolve and Final Cut Pro" }
+otio-fcp-adapter = { where = ["services/exporter"], why = "OTIO plugin: Final Cut Pro 7 XML for Premiere Pro" }
 
 [deps.npm]
 remotion = { where = ["services/renderer"], why = "renderer engine" }

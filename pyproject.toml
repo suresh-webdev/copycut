@@ -28,6 +28,11 @@ exclude = ["/build/"]
 module = "aurashot_schema.models"
 ignore_errors = true
 
+[[tool.mypy.overrides]]
+# OpenTimelineIO ships no type hints (C++ bindings); our own code stays strictly checked.
+module = ["opentimelineio", "opentimelineio.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 addopts = "-q --import-mode=importlib"
 testpaths = [

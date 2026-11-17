@@ -85,8 +85,11 @@ recreate: ## Rebuild the reference Reel from its template JSON and score it (bui
 	$(BIN)/python -m aurashot_eval.reconstruction \
 		--template templates/$(FIXTURE)_v1.json --reference templates/videos/template.mp4
 
-export: ## Build the editor export package (Phase 2 — not implemented)
-	@echo "Exporter not implemented yet (Phase 2). See services/exporter."; exit 1
+export: ## Editor package (Resolve/Premiere): make export PROJECT=<json> MEDIA=<dir> [OUT=<zip>]
+	@test -n "$(PROJECT)" || (echo "usage: make export PROJECT=<json> MEDIA=<dir> [OUT=<zip>]"; exit 1)
+	@test -n "$(MEDIA)" || (echo "usage: make export PROJECT=<json> MEDIA=<dir> [OUT=<zip>]"; exit 1)
+	@$(BIN)/python -m aurashot_exporter.package --project "$(PROJECT)" --media "$(MEDIA)" \
+		--out "$(if $(OUT),$(OUT),$(BUILD)/export-package.zip)" --renderer "$(RENDERER)"
 
 api: ## Run the API locally with dev auth (Bearer dev:<user_id>)
 	AURASHOT_API_ENV=dev AURASHOT_API_DEV_AUTH=true $(BIN)/uvicorn aurashot_api.main:app --reload --port 8000
