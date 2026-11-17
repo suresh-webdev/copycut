@@ -38,7 +38,7 @@ def template() -> dict[str, Any]:
 
 
 def test_weights_are_normalised() -> None:
-    assert CFG.weight_color + CFG.weight_motion + CFG.weight_quality == pytest.approx(1.0)
+    assert CFG.weight_similarity + CFG.weight_motion + CFG.weight_quality == pytest.approx(1.0)
     assert CFG.usable < CFG.good
 
 
@@ -77,8 +77,9 @@ def test_window_stats_uses_frames_inside_or_the_nearest_one() -> None:
 
 def test_scoring_prefers_footage_that_fits_the_slot() -> None:
     still_warm = {"colorMood": "warm", "motion": {"type": "static", "speed": "slow"}}
-    assert score_window(still_warm, _stats(warmth=15), CFG) > score_window(
-        still_warm, _stats(warmth=-15), CFG
+    # colour is not scored: ungraded footage must not lose to footage that looks pre-graded
+    assert score_window(still_warm, _stats(warmth=15), CFG) == score_window(
+        still_warm, _stats(warmth=-15, luma=40, sat=10), CFG
     )
     assert score_window(still_warm, _stats(motion=0.5), CFG) > score_window(
         still_warm, _stats(motion=8.0), CFG
@@ -89,6 +90,19 @@ def test_scoring_prefers_footage_that_fits_the_slot() -> None:
     )
     assert score_window({}, _stats(blur=2.0), CFG) > score_window({}, _stats(blur=12.0), CFG)
     assert 0.0 <= score_window(still_warm, _stats(blur=50, luma=5, motion=90), CFG) <= 1.0
+
+
+def test_assign_spreads_picks_over_files() -> None:
+    def cand(asset: str, start: int, score: float) -> Candidate:
+        return Candidate(Window(asset, start, start + 1000), score, _stats())
+
+    slots = [SlotSpec(f"s{i}", 1000) for i in range(4)]
+    options = {
+        s.slot_id: [cand("a", 2000 * i, 0.9), cand("b", 2000 * i, 0.8)] for i, s in enumerate(slots)
+    }
+    picks = assign(slots, options, CFG)
+    assets = [p.window.asset_id for p in picks.values() if p]
+    assert assets.count("b") >= 1  # a slightly better file does not take every slot
 
 
 def test_assign_does_not_reuse_the_same_footage() -> None:
@@ -170,3 +184,21 @@ def test_fill_project_keeps_hdr_flag(template: dict[str, Any]) -> None:
     asset = FootageAsset("clip_01", 600_000, 1080, 1920, 30.0, "clip_01.mp4", "hlg")
     project, _ = fill_project(template, [asset], {}, CFG)
     assert project["assets"][0]["hdr"] == "hlg"
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+@pytest.mark.parametrize("hwaccel", ["", "videotoolbox"])
+def test_one_decode_feeds_analysis_cuts_and_embedding_frames(tmp_path: Path, hwaccel: str) -> None:
+    from copycut_footage.features import decode
+
+    clip = tmp_path / "c.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30:duration=2",
+         "-pix_fmt", "yuv420p", str(clip)],
+        check=True, timeout=60,
+    )  # fmt: skip
+    got = decode(clip, 5, 160, (1.0, 64, 36), hwaccel)  # unsupported hwaccel falls back
+    assert len(got.frames) == 10  # 5 fps x 2 s
+    assert len(got.scenes) == 60  # every frame: cuts need full frame rate
+    assert len(got.rgb) == 2 * 64 * 36 * 3  # 1 fps x 2 s embedding frames
+    assert decode(clip, 5, 160, None, "").rgb == b""

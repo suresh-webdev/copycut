@@ -1,7 +1,9 @@
 """Score a candidate window of footage against one slot (CLAUDE.md §5.2 step 4).
 
-Baseline terms: colour mood, camera motion, technical quality. Each is 0-1; the total is their
-weighted mean. Reference similarity, crop fit and pose are not scored yet (they need models).
+Terms: similarity to the reference shot (content.py), camera motion and technical quality.
+Each is 0-1; the total is their weighted mean. Colour is deliberately not scored: the
+reference's colour is its grade, and the footage is graded after matching (grade.py). Crop fit
+and pose are not scored yet.
 """
 
 from __future__ import annotations
@@ -60,25 +62,6 @@ def _ramp(value: float, zero_at: float, one_at: float) -> float:
     return min(1.0, max(0.0, (value - zero_at) / (one_at - zero_at)))
 
 
-def color_score(mood: str | None, s: WindowStats, cfg: MatchConfig) -> float:
-    split = cfg.warm_cool_split
-    if mood == "warm":
-        return _ramp(s.warmth, -split, split)
-    if mood == "cool":
-        return _ramp(s.warmth, split, -split)
-    if mood == "neutral":
-        return 1.0 - _ramp(abs(s.warmth), split, 3 * split)
-    if mood == "dark":
-        return _ramp(s.luma, cfg.bright_luma, cfg.dark_luma)
-    if mood == "bright":
-        return _ramp(s.luma, cfg.dark_luma, cfg.bright_luma)
-    if mood == "saturated":
-        return _ramp(s.sat, cfg.muted_saturation, cfg.saturated_saturation)
-    if mood == "muted":
-        return _ramp(s.sat, cfg.saturated_saturation, cfg.muted_saturation)
-    return 0.5  # slot states no mood: colour neither helps nor hurts
-
-
 def motion_score(motion: dict[str, Any] | None, s: WindowStats, cfg: MatchConfig) -> float:
     kind = (motion or {}).get("type")
     if kind is None:
@@ -107,10 +90,13 @@ def quality_score(s: WindowStats, cfg: MatchConfig) -> float:
     return 0.5 * sharp + 0.25 * exposed + 0.25 * steady
 
 
-def score_window(signature: dict[str, Any], s: WindowStats, cfg: MatchConfig) -> float:
-    """0-1 fit of a window to a slot signature (higher is better)."""
-    return (
-        cfg.weight_color * color_score(signature.get("colorMood"), s, cfg)
-        + cfg.weight_motion * motion_score(signature.get("motion"), s, cfg)
-        + cfg.weight_quality * quality_score(s, cfg)
-    )
+def score_window(
+    signature: dict[str, Any], s: WindowStats, cfg: MatchConfig, similarity: float | None = None
+) -> float:
+    """0-1 fit of a window to a slot signature (higher is better). `similarity` (0-1, content.py)
+    is None when the template has no reference embeddings: the other terms are renormalised."""
+    motion = motion_score(signature.get("motion"), s, cfg)
+    rest = cfg.weight_motion * motion + cfg.weight_quality * quality_score(s, cfg)
+    if similarity is None:
+        return rest / (cfg.weight_motion + cfg.weight_quality)
+    return rest + cfg.weight_similarity * similarity

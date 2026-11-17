@@ -15,12 +15,8 @@ class MatchConfig:
     window_step_ms: int
     handle_ms: int
     min_shot_ms: int
+    hwaccel: str
     scene_threshold: float
-    warm_cool_split: float
-    dark_luma: float
-    bright_luma: float
-    muted_saturation: float
-    saturated_saturation: float
     still_max: float
     slow_max: float
     medium_max: float
@@ -28,13 +24,21 @@ class MatchConfig:
     blur_bad: float
     under_exposed: float
     over_exposed: float
-    weight_color: float
+    models_dir: str
+    embed_fps: float
+    embed_height: int
+    tile_max_aspect: float
+    max_tiles: int
+    cos_low: float
+    cos_high: float
+    weight_similarity: float
     weight_motion: float
     weight_quality: float
     beam_width: int
     top_k: int
     penalty_repeat_overlap: float
     penalty_color_jump: float
+    penalty_asset_share: float
     good: float
     usable: float
 
@@ -56,12 +60,8 @@ class MatchConfig:
             window_step_ms=int(c["sampling"]["window_step_ms"]),
             handle_ms=int(c["sampling"]["handle_ms"]),
             min_shot_ms=int(c["sampling"]["min_shot_ms"]),
+            hwaccel=str(c["sampling"]["hwaccel"]),
             scene_threshold=float(c["shots"]["scene_threshold"]),
-            warm_cool_split=float(c["color"]["warm_cool_split"]),
-            dark_luma=float(c["color"]["dark_luma"]),
-            bright_luma=float(c["color"]["bright_luma"]),
-            muted_saturation=float(c["color"]["muted_saturation"]),
-            saturated_saturation=float(c["color"]["saturated_saturation"]),
             still_max=float(c["motion"]["still_max"]),
             slow_max=float(c["motion"]["slow_max"]),
             medium_max=float(c["motion"]["medium_max"]),
@@ -69,13 +69,21 @@ class MatchConfig:
             blur_bad=float(c["quality"]["blur_bad"]),
             under_exposed=float(c["quality"]["under_exposed"]),
             over_exposed=float(c["quality"]["over_exposed"]),
-            weight_color=float(weights["color"]) / total,
+            models_dir=str(c["content"]["models_dir"]),
+            embed_fps=float(c["content"]["embed_fps"]),
+            embed_height=int(c["content"]["embed_height"]),
+            tile_max_aspect=float(c["content"]["tile_max_aspect"]),
+            max_tiles=int(c["content"]["max_tiles"]),
+            cos_low=float(c["content"]["cos_low"]),
+            cos_high=float(c["content"]["cos_high"]),
+            weight_similarity=float(weights["similarity"]) / total,
             weight_motion=float(weights["motion"]) / total,
             weight_quality=float(weights["quality"]) / total,
             beam_width=int(c["assign"]["beam_width"]),
             top_k=int(c["assign"]["top_k"]),
             penalty_repeat_overlap=float(c["assign"]["penalty_repeat_overlap"]),
             penalty_color_jump=float(c["assign"]["penalty_color_jump"]),
+            penalty_asset_share=float(c["assign"]["penalty_asset_share"]),
             good=float(c["outcome"]["good"]),
             usable=float(c["outcome"]["usable"]),
         )

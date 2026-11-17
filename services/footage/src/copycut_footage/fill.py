@@ -59,10 +59,9 @@ def describe_needed(layer: dict[str, Any]) -> str:
     )
     motion = (sig.get("motion") or {}).get("type")
     how = _MOTION.get(motion or "", f"with a {motion}" if motion else "")
-    mood = sig.get("colorMood")
     parts = [f"{shot} shot" + (f" of {subject}" if subject else ""), how]
     text = " ".join(p for p in parts if p)
-    text += f", at least {seconds:.1f} s long" + (f", {mood} in tone" if mood else "")
+    text += f", at least {seconds:.1f} s long"  # no colour: the footage is graded afterwards
     notes = sig.get("notes")
     return (f"Needs {text}." + (f" In the original: {notes}" if notes else ""))[:MAX_MESSAGE]
 

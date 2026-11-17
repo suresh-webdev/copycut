@@ -1,9 +1,9 @@
 """Global assignment of footage windows to slots (CLAUDE.md §5.2 step 5).
 
 Beam search over the whole Reel in timeline order, not per-slot greedy: a window that is the
-best for one slot may be needed more by another, and the same footage should not be reused or
-make the Reel jump between unrelated looks. Every pick is one window of one asset, so the
-continuity rule holds by construction.
+best for one slot may be needed more by another, the same footage should not be reused, one
+file should not fill the Reel, and the Reel should not jump between unrelated looks. Every pick
+is one window of one asset, so the continuity rule holds by construction.
 """
 
 from __future__ import annotations
@@ -58,6 +58,10 @@ def assign(
                     _overlap_fraction(option.window, p.window) for p in picks if p is not None
                 )
                 value = option.score - cfg.penalty_repeat_overlap * min(1.0, reuse)
+                earlier = [p for p in picks if p is not None]
+                if earlier:
+                    same = sum(p.window.asset_id == option.window.asset_id for p in earlier)
+                    value -= cfg.penalty_asset_share * same / len(earlier)
                 if previous is not None:
                     value -= cfg.penalty_color_jump * _color_jump(previous.stats, option.stats)
                 grown.append((total + value, (*picks, option)))

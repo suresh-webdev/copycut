@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
@@ -43,16 +44,59 @@ class FrameFeat:
     scene: float  # ffmpeg scdet score 0-100: likelihood this frame starts a new shot
 
 
-def analyze_command(src: Path, fps: int, width: int, ffmpeg_bin: str = "ffmpeg") -> list[str]:
-    """ffmpeg argv that prints per-frame metadata for a small proxy of `src` to stdout."""
-    chain = (
-        f"fps={fps},scale={width}:-2:flags=bilinear,signalstats,blurdetect,"
-        "scdet=t=0:sc_pass=0,metadata=print:file=-"
+def decode_command(
+    src: Path,
+    fps: int,
+    width: int,
+    meta_frames: Path,
+    meta_scenes: Path,
+    embed: tuple[float, int, int] | None = None,
+    hwaccel: str = "",
+) -> list[str]:
+    """ffmpeg argv that decodes `src` ONCE and feeds every analysis from that one decode:
+    - per-frame metadata of a `width`-px proxy at `fps` → `meta_frames`;
+    - a scene-cut score for EVERY frame of the proxy (cuts need full frame rate) → `meta_scenes`;
+    - with `embed` = (fps, width, height): RGB frames for the content embeddings → stdout.
+    Decoding 4K is the expensive part, so one decode instead of three is ~3x faster."""
+    graph = (
+        f"[0:v]split=2[proxy][big];[proxy]scale={width}:-2:flags=bilinear,split=2[p][q];"
+        f"[p]fps={fps},signalstats,blurdetect,scdet=t=0:sc_pass=0,"
+        f"metadata=print:file='{meta_frames}'[a];"
+        f"[q]scdet=t=0:sc_pass=0,metadata=print:file='{meta_scenes}'[b]"
     )
+    outputs = ["-map", "[a]", "-f", "null", "-", "-map", "[b]", "-f", "null", "-"]
+    if embed is not None:
+        e_fps, e_w, e_h = embed
+        graph += f";[big]fps={e_fps},scale={e_w}:{e_h}:flags=area,format=rgb24[e]"
+        outputs += ["-map", "[e]", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    else:
+        graph += ";[big]nullsink"
+    accel = ["-hwaccel", hwaccel] if hwaccel else []  # falls back to software when unsupported
     return [
-        ffmpeg_bin, "-nostdin", "-v", "error", "-i", str(src), "-map", "0:v:0", "-an",
-        "-vf", chain, "-f", "null", "-",
+        "ffmpeg", "-nostdin", "-v", "error", *accel, "-i", str(src), "-an",
+        "-filter_complex", graph, *outputs,
     ]  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Decoded:
+    frames: list[FrameFeat]  # the `fps` proxy analysis
+    scenes: list[FrameFeat]  # a scene score for every frame
+    rgb: bytes  # embedding frames, back to back (empty without `embed`)
+
+
+def decode(
+    src: Path, fps: int, width: int, embed: tuple[float, int, int] | None, hwaccel: str
+) -> Decoded:
+    with tempfile.TemporaryDirectory(prefix="copycut-features-") as tmp:
+        a, b = Path(tmp) / "frames.txt", Path(tmp) / "scenes.txt"
+        cmd = decode_command(src, fps, width, a, b, embed, hwaccel)
+        out = subprocess.run(cmd, capture_output=True, check=True, timeout=ANALYZE_TIMEOUT_S)
+        return Decoded(
+            parse_metadata(a.read_text("utf-8", "replace")),
+            parse_metadata(b.read_text("utf-8", "replace")),
+            out.stdout,
+        )
 
 
 def parse_metadata(text: str) -> list[FrameFeat]:
@@ -87,29 +131,6 @@ def parse_metadata(text: str) -> list[FrameFeat]:
             values[_KEYS[item[1]]] = float(item[2])
     flush()
     return frames
-
-
-def analyze(src: Path, fps: int, width: int) -> list[FrameFeat]:
-    out = subprocess.run(
-        analyze_command(src, fps, width), capture_output=True, check=True, timeout=ANALYZE_TIMEOUT_S
-    )
-    return parse_metadata(out.stdout.decode("utf-8", "replace"))
-
-
-def scene_command(src: Path, width: int, ffmpeg_bin: str = "ffmpeg") -> list[str]:
-    """ffmpeg argv that prints a scene-cut score for EVERY frame (cuts need full frame rate)."""
-    chain = f"scale={width}:-2:flags=bilinear,scdet=t=0:sc_pass=0,metadata=print:file=-"
-    return [
-        ffmpeg_bin, "-nostdin", "-v", "error", "-i", str(src), "-map", "0:v:0", "-an",
-        "-vf", chain, "-f", "null", "-",
-    ]  # fmt: skip
-
-
-def scene_scores(src: Path, width: int) -> list[FrameFeat]:
-    out = subprocess.run(
-        scene_command(src, width), capture_output=True, check=True, timeout=ANALYZE_TIMEOUT_S
-    )
-    return parse_metadata(out.stdout.decode("utf-8", "replace"))
 
 
 def split_shots(

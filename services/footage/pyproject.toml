@@ -3,7 +3,13 @@ name = "copycut-footage"
 version = "0.1.0"
 description = "User footage segmentation, features and slot matching"
 requires-python = ">=3.12"
-dependencies = ["copycut-media", "copycut-schema"]
+dependencies = [
+  "copycut-media",
+  "copycut-schema",
+  "torch>=2.5,<3",
+  "torchvision>=0.20",
+  "transformers>=4.57,<6",
+]
 
 [build-system]
 requires = ["hatchling"]

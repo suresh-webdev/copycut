@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -25,7 +26,19 @@ from copycut_schema import validate_project
 from .assign import Candidate, SlotSpec, assign
 from .candidates import Shot, candidate_windows
 from .config import MatchConfig
-from .features import FrameFeat, analyze, scene_scores, split_shots
+from .content import (
+    FrameEmbs,
+    Siglip,
+    Vectors,
+    embed_frames,
+    embed_size,
+    frames_from_raw,
+    model_dir,
+    read_npz,
+    slot_refs,
+)
+from .content import similarity as content_similarity
+from .features import FrameFeat, decode, split_shots
 from .fill import FootageAsset, MatchSummary, fill_project
 from .scoring import score_window, window_stats
 
@@ -33,13 +46,25 @@ REPO = Path(__file__).resolve().parents[4]
 VIDEO_SUFFIXES = {".mp4", ".mov", ".m4v", ".mkv", ".webm"}
 
 
+def _link_or_copy(source: Path, destination: Path) -> None:
+    """Hard link when possible: the footage is read-only here, so no multi-GB copy is needed."""
+    destination.unlink(missing_ok=True)
+    try:
+        os.link(source, destination)
+    except OSError:
+        shutil.copyfile(source, destination)
+
+
 def build_candidates(
     template: dict[str, Any],
     shots: list[Shot],
     frames: dict[str, list[FrameFeat]],
     cfg: MatchConfig,
+    embeddings: dict[str, FrameEmbs] | None = None,
+    refs: Vectors | None = None,
 ) -> tuple[list[SlotSpec], dict[str, list[Candidate]]]:
-    """Every scored window for every normal slot (cut-out layers are not matched here)."""
+    """Every scored window for every normal slot (cut-out layers are not matched here). With
+    reference vectors and footage embeddings, windows are also scored on what they show."""
     regions = [
         la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la
     ]
@@ -51,23 +76,36 @@ def build_candidates(
         length = layer["endMs"] - layer["startMs"]
         signature = layer["slot"].get("signature", {})
         slots.append(SlotSpec(slot_id, length))
+        ref = slot_refs(refs, slot_id) if refs is not None else None
         scored: list[Candidate] = []
         for window in candidate_windows(shots, length, cfg.window_step_ms, cfg.handle_ms):
             stats = window_stats(frames[window.asset_id], window.in_ms, window.out_ms)
-            if stats is not None:
-                scored.append(Candidate(window, score_window(signature, stats, cfg), stats))
+            if stats is None:
+                continue
+            sim = None
+            if ref is not None and embeddings is not None:
+                embs = embeddings[window.asset_id]
+                lo, hi = cfg.cos_low, cfg.cos_high
+                sim = content_similarity(embs, window.in_ms, window.out_ms, ref, lo, hi)
+            scored.append(Candidate(window, score_window(signature, stats, cfg, sim), stats))
         out[slot_id] = scored
     return slots, out
 
 
 def match(
-    template: dict[str, Any], footage: list[Path], public: Path, cfg: MatchConfig
+    template: dict[str, Any],
+    footage: list[Path],
+    public: Path,
+    cfg: MatchConfig,
+    refs: Vectors | None = None,
 ) -> tuple[dict[str, Any], MatchSummary]:
     limits = MediaLimits.load()
     public.mkdir(parents=True, exist_ok=True)
     assets: list[FootageAsset] = []
     shots: list[Shot] = []
     frames: dict[str, list[FrameFeat]] = {}
+    embeddings: dict[str, FrameEmbs] = {}
+    embedder = Siglip(model_dir(cfg.models_dir)) if refs is not None else None
     for index, path in enumerate(footage, start=1):
         asset_id = f"clip_{index:02d}"
         try:
@@ -79,11 +117,17 @@ def match(
             print(f"{asset_id}: skipped (NOT_VIDEO)")
             continue
         uri = f"{asset_id}{path.suffix.lower()}"
-        shutil.copyfile(path, public / uri)
-        frames[asset_id] = analyze(path, cfg.fps, cfg.proxy_width)
-        cuts = scene_scores(path, cfg.proxy_width)  # every frame, so no cut is missed
+        _link_or_copy(path, public / uri)
+        size = embed_size(info.width, info.height, cfg.embed_height)
+        embed = (cfg.embed_fps, *size) if embedder is not None else None
+        got = decode(path, cfg.fps, cfg.proxy_width, embed, cfg.hwaccel)  # one decode for all
+        frames[asset_id] = got.frames
+        cuts = got.scenes  # a score for every frame, so no cut is missed
         found = split_shots(asset_id, cuts, info.duration_ms, cfg.scene_threshold, cfg.min_shot_ms)
         shots += found
+        if embedder is not None:  # in memory for this run only (privacy: never stored)
+            pics = frames_from_raw(got.rgb, *size, cfg.embed_fps)
+            embeddings[asset_id] = embed_frames(embedder, pics, cfg.tile_max_aspect, cfg.max_tiles)
         assets.append(
             FootageAsset(
                 asset_id,
@@ -98,7 +142,9 @@ def match(
         print(f"{asset_id}: {info.duration_ms / 1000:.1f} s, {len(found)} shot(s)")
     if not assets:
         raise SystemExit("no usable video files found")
-    slots, candidates = build_candidates(template, shots, frames, cfg)
+    slots, candidates = build_candidates(
+        template, shots, frames, cfg, embeddings if refs is not None else None, refs
+    )
     project, summary = fill_project(template, assets, assign(slots, candidates, cfg), cfg)
     return project, summary
 
@@ -113,13 +159,21 @@ def main() -> None:
         "must be yours to use",
     )  # fmt: skip
     ap.add_argument("--out", type=Path, default=REPO / "build/match")
+    ap.add_argument(
+        "--embeddings", type=Path, default=None,
+        help="the template's reference embeddings (make embeddings); default "
+        "build/embeddings/<template name>.npz when it exists, else no content matching",
+    )  # fmt: skip
     ap.add_argument("--render", action="store_true", help="also render the finished MP4")
     args = ap.parse_args()
 
     files = sorted(p for p in args.footage.iterdir() if p.suffix.lower() in VIDEO_SUFFIXES)
     template = json.loads(args.template.read_text("utf-8"))
     public = args.out / "public"
-    project, summary = match(template, files, public, MatchConfig.load())
+    emb_path = args.embeddings or REPO / "build/embeddings" / f"{args.template.stem}.npz"
+    refs = read_npz(emb_path) if emb_path.is_file() else None
+    print("content matching: " + ("on" if refs is not None else "off (no reference embeddings)"))
+    project, summary = match(template, files, public, MatchConfig.load(), refs)
     if args.music is not None:
         info = probe(args.music, MediaLimits.load())
         uri = f"music{args.music.suffix.lower()}"
