@@ -5,7 +5,9 @@ import type { Effect, Project } from "../../../../packages/schema/ts/project";
 export const SUPPORTED_TRANSITIONS = new Set([
   "cut", "fade", "dip_to_black", "zoom_blur", "glitch", "flash", "shape_wipe", "grid_reveal",
 ]);
-export const SUPPORTED_EFFECTS = new Set<string>(["silhouette_white", "color_grade", "invert", "grid_lines"]);
+export const SUPPORTED_EFFECTS = new Set<string>([
+  "silhouette_white", "color_grade", "color_correct", "invert", "grid_lines",
+]);
 
 // color_grade {look: "cinematic", strength 0..1} (set by the editor's set_color_strength).
 // At full strength: a little more contrast, a little less saturation, a touch of warmth and a
@@ -33,28 +35,108 @@ export function colorGradeFilter(effect: Effect): string | null {
   );
 }
 
+/** color_correct params (set by the footage grader). MUST match `_CORRECT_BOUNDS` in
+ * packages/schema/python/src/copycut_schema/validate.py. */
+export interface ColorCorrect {
+  gains: [number, number, number];
+  scale: number;
+  offset: number;
+  gamma: number;
+}
+
+const CORRECT_BOUNDS = { gain: [0.5, 2], scale: [0.5, 2], offset: [-0.5, 0.5], gamma: [0.5, 2] } as const;
+
+function inBounds(v: unknown, [lo, hi]: readonly [number, number]): v is number {
+  return typeof v === "number" && v >= lo && v <= hi;
+}
+
+/** The params of a color_correct effect, or null when they are not a correction we reproduce. */
+export function colorCorrectParams(effect: Effect): ColorCorrect | null {
+  const p = effect.params ?? {};
+  const gains = p["gains"];
+  if (effect.type !== "color_correct" || Object.keys(p).length !== 4) return null;
+  if (!Array.isArray(gains) || gains.length !== 3 || !gains.every((g) => inBounds(g, CORRECT_BOUNDS.gain))) return null;
+  const { scale, offset, gamma } = p;
+  if (!inBounds(scale, CORRECT_BOUNDS.scale) || !inBounds(offset, CORRECT_BOUNDS.offset) || !inBounds(gamma, CORRECT_BOUNDS.gamma)) {
+    return null;
+  }
+  return { gains: gains as [number, number, number], scale, offset, gamma };
+}
+
+/** Id of the inline SVG filter that carries a layer's color_correct (layer ids are unique). */
+export function correctFilterId(layerId: string): string {
+  return `cc-${layerId.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+}
+
+/** color_grade auto look (footage grader, services/footage/look.py). MUST match AUTO_LOOKS and
+ * `_auto_look_ok` in packages/schema/python/src/copycut_schema/validate.py. */
+export interface AutoLook {
+  strength: number;
+  curves: { r: number[]; g: number[]; b: number[] };
+  saturation: number;
+  skinProtect: number;
+}
+
+const AUTO_LOOKS = new Set(["golden_warm", "lush_vivid", "muted_film", "clean_airy", "night"]);
+
+function isTable(t: unknown): t is number[] {
+  return Array.isArray(t) && t.length >= 2 && t.length <= 64 && t.every((v) => inBounds(v, [0, 1]));
+}
+
+/** The numbers of an auto look, or null when the effect is not a well-formed auto look. */
+export function autoLookParams(effect: Effect): AutoLook | null {
+  const p = effect.params ?? {};
+  if (effect.type !== "color_grade" || !AUTO_LOOKS.has(p["look"] as string) || Object.keys(p).length !== 5) return null;
+  const { strength, saturation, skinProtect } = p;
+  const curves = p["curves"] as Record<string, unknown> | undefined;
+  if (!inBounds(strength, [0, 1]) || !inBounds(saturation, [0.5, 1.5]) || !inBounds(skinProtect, [0, 1])) return null;
+  if (!curves || Object.keys(curves).length !== 3 || !isTable(curves["r"]) || !isTable(curves["g"]) || !isTable(curves["b"])) {
+    return null;
+  }
+  return { strength, saturation, skinProtect, curves: { r: curves["r"], g: curves["g"], b: curves["b"] } };
+}
+
+export function lookFilterId(layerId: string): string {
+  return `lk-${layerId.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+}
+
+/** A tone table at `strength`: blended with the straight line (0 = no change). */
+export function tableAt(t: number[], strength: number): number[] {
+  return t.map((y, i) => (1 - strength) * (i / (t.length - 1)) + strength * y);
+}
+
+// Skin-tone mask, as alpha rows of feColorMatrix: a product of three soft ramps on sRGB values.
+// MUST match SKIN_* in services/footage/src/copycut_footage/look.py.
+export const SKIN_RAMPS = [
+  [20, -20, 0, -0.2], // red above green: not foliage, sky or grey
+  [0, 15, -15, 0], // green above blue: not pink, magenta or blue
+  [-4, 0, 4, 2.4], // not strongly saturated orange (sunsets, paint)
+] as const;
+
 /**
- * The layer's effects as one CSS filter, applied in their listed order (the editor puts
- * color_grade first, so a silhouette flash after it stays pure white). Unsupported effects add
+ * The layer's effects as one CSS filter, applied in their listed order (color_correct first,
+ * then color_grade, so a silhouette flash after them stays pure white). color_correct points at
+ * the layer's inline SVG filter (`CorrectFilter` in VideoRegion). Unsupported effects add
  * nothing here: they are refused by `undeclaredUnsupported` before rendering.
  */
-export function effectsFilter(effects: Effect[], tMs = 0): string | undefined {
+export function effectsFilter(effects: Effect[], layerId: string, tMs = 0): string | undefined {
   const parts = effects.map((e) => {
     if (e.type === "silhouette_white") return "brightness(0) invert(1)";
-    if (e.type === "color_grade") return colorGradeFilter(e);
     if (e.type === "invert") {
-      // a flash of negative: only inside its window (ms from the layer start)
       const from = (e.params?.["fromMs"] as number | undefined) ?? 0;
       const to = (e.params?.["toMs"] as number | undefined) ?? Number.POSITIVE_INFINITY;
       return tMs >= from && tMs < to ? "invert(1)" : null;
     }
-    return null; // grid_lines is drawn by VideoRegion, not a filter
+    if (e.type === "color_grade") return autoLookParams(e) ? `url(#${lookFilterId(layerId)})` : colorGradeFilter(e);
+    if (e.type === "color_correct" && colorCorrectParams(e)) return `url(#${correctFilterId(layerId)})`;
+    return null;
   });
   return parts.filter((p): p is string => p !== null).join(" ") || undefined;
 }
 
 function isSupportedEffect(effect: Effect): boolean {
-  if (effect.type === "color_grade") return colorGradeFilter(effect) !== null;
+  if (effect.type === "color_grade") return colorGradeFilter(effect) !== null || autoLookParams(effect) !== null;
+  if (effect.type === "color_correct") return colorCorrectParams(effect) !== null;
   return SUPPORTED_EFFECTS.has(effect.type);
 }
 

@@ -21,10 +21,10 @@ export function transitionOpacity(layer: VideoRegionLayer, frame: number, fps: n
 
 /**
  * Footage an editor (Resolve, Premiere) can show as a plain clip with ONE static transform: a
- * filled slot that is not a cut-out, has no effects other than `color_grade`, only
- * cut/fade/dip transitions, and whose box
- * never moves or resizes (opacity may animate: the matte carries it). A graded clip goes to the
- * editor ungraded, the look listed in the package's text sheet, so the colourist starts from
+ * filled slot that is not a cut-out, has no effects other than `color_correct`/`color_grade`,
+ * only cut/fade/dip transitions,
+ * and whose box never moves or resizes (opacity may animate: the matte carries it). A corrected
+ * or graded clip goes to the editor as the untouched original, the look listed in the package's text sheet, so the colourist starts from
  * the original. MUST match `exports_as_clip` in services/exporter/timeline.py. Everything else
  * is baked into the export overlay.
  */
@@ -33,7 +33,7 @@ const EDITABLE_TRANSITIONS = new Set(["cut", "fade", "dip_to_black"]);
 export function exportsAsClip(layer: VideoRegionLayer): boolean {
   const [first, ...rest] = layer.geometry.keyframes;
   const still = rest.every((k) => k.x === first.x && k.y === first.y && k.w === first.w && k.h === first.h);
-  const plain = (layer.effects ?? []).every((e) => e.type === "color_grade");
+  const plain = (layer.effects ?? []).every((e) => e.type === "color_grade" || e.type === "color_correct");
   // an editor timeline has cuts and dissolves; any motion transition is baked into the overlay
   const editable = [layer.transitionIn, layer.transitionOut].every((t) => !t || EDITABLE_TRANSITIONS.has(t.type));
   return layer.slot.source != null && !layer.cutout && plain && still && editable;

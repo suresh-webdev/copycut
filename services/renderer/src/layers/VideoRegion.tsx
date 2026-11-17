@@ -4,9 +4,79 @@ import type { Asset, VideoRegionLayer } from "../../../../packages/schema/ts/pro
 import { boxAt, clipInset, placeCropped } from "../lib/geometry";
 import { transitionOpacity } from "../lib/matte";
 import { mediaSrc } from "../lib/media";
-import { effectsFilter } from "../lib/support";
+import {
+  type AutoLook,
+  autoLookParams,
+  type ColorCorrect,
+  colorCorrectParams,
+  correctFilterId,
+  effectsFilter,
+  lookFilterId,
+  SKIN_RAMPS,
+  tableAt,
+} from "../lib/support";
 import { msToFrame } from "../lib/time";
 import { transitionLook } from "../lib/transitions";
+
+/**
+ * The footage grader's per-clip correction as an SVG filter: per channel
+ * out = clamp(in * gain * scale + offset) ** gamma, on sRGB values like the grader's ffmpeg
+ * preview (feComponentTransfer clamps each stage to 0-1).
+ */
+const CorrectFilter: React.FC<{ id: string; c: ColorCorrect }> = ({ id, c }) => (
+  <svg width={0} height={0} style={{ position: "absolute" }} aria-hidden>
+    <filter id={id} colorInterpolationFilters="sRGB">
+      <feComponentTransfer>
+        <feFuncR type="linear" slope={c.gains[0] * c.scale} intercept={c.offset} />
+        <feFuncG type="linear" slope={c.gains[1] * c.scale} intercept={c.offset} />
+        <feFuncB type="linear" slope={c.gains[2] * c.scale} intercept={c.offset} />
+      </feComponentTransfer>
+      <feComponentTransfer>
+        <feFuncR type="gamma" amplitude={1} exponent={c.gamma} offset={0} />
+        <feFuncG type="gamma" amplitude={1} exponent={c.gamma} offset={0} />
+        <feFuncB type="gamma" amplitude={1} exponent={c.gamma} offset={0} />
+      </feComponentTransfer>
+    </filter>
+  </svg>
+);
+
+/**
+ * The footage grader's look with skin protected, as an SVG filter (same maths as `apply_look`
+ * in services/footage/look.py): tone tables at `strength` → saturation → blended back toward
+ * the input where the pixel is skin-coloured. The blend is Porter-Duff "over": the look,
+ * with alpha 1 - skinProtect * skinMask, laid over the unlooked picture.
+ */
+const LookFilter: React.FC<{ id: string; look: AutoLook }> = ({ id, look }) => {
+  const sat = 1 + look.strength * (look.saturation - 1);
+  const table = (t: number[]) => tableAt(t, look.strength).map((v) => v.toFixed(4)).join(" ");
+  return (
+    <svg width={0} height={0} style={{ position: "absolute" }} aria-hidden>
+      <filter id={id} colorInterpolationFilters="sRGB">
+        {SKIN_RAMPS.map((r, i) => (
+          <feColorMatrix key={i} in="SourceGraphic" type="matrix" values={alphaRow(r)} result={`skin${i}`} />
+        ))}
+        <feComposite in="skin0" in2="skin1" operator="in" result="skin01" />
+        <feComposite in="skin01" in2="skin2" operator="in" result="skin" />
+        <feComponentTransfer in="skin" result="keep">
+          <feFuncA type="linear" slope={-look.skinProtect} intercept={1} />
+        </feComponentTransfer>
+        <feComponentTransfer in="SourceGraphic" result="curved">
+          <feFuncR type="table" tableValues={table(look.curves.r)} />
+          <feFuncG type="table" tableValues={table(look.curves.g)} />
+          <feFuncB type="table" tableValues={table(look.curves.b)} />
+        </feComponentTransfer>
+        <feColorMatrix in="curved" type="saturate" values={sat.toFixed(4)} result="looked" />
+        <feComposite in="looked" in2="keep" operator="in" result="lookKept" />
+        <feComposite in="lookKept" in2="SourceGraphic" operator="over" />
+      </filter>
+    </svg>
+  );
+};
+
+/** feColorMatrix values with only the alpha row set: A = kr*R + kg*G + kb*B + c. */
+function alphaRow([kr, kg, kb, c]: readonly number[]): string {
+  return `0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${kr} ${kg} ${kb} 0 ${c}`;
+}
 
 interface Props {
   layer: VideoRegionLayer;
@@ -57,9 +127,13 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
   const boxH = box.h * height;
   const motion = transitionLook(layer, frame, fps, durationInFrames, boxW, boxH);
   const filter =
-    [effectsFilter(layer.effects ?? [], tMs), motion.blurPx > 0 ? `blur(${motion.blurPx.toFixed(2)}px)` : ""]
+    [effectsFilter(layer.effects ?? [], layer.id, tMs), motion.blurPx > 0 ? `blur(${motion.blurPx.toFixed(2)}px)` : ""]
       .filter(Boolean)
       .join(" ") || undefined;
+  const correctEffect = (layer.effects ?? []).find((e) => e.type === "color_correct");
+  const correct = correctEffect ? colorCorrectParams(correctEffect) : null;
+  const lookEffect = (layer.effects ?? []).find((e) => e.type === "color_grade");
+  const look = lookEffect ? autoLookParams(lookEffect) : null;
   if (src.crop) {
     // Source-space crop: fit the cropped sub-rectangle (not the whole frame) to the box.
     if (!asset.width || !asset.height) {
@@ -82,6 +156,8 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
   // one clip-path per element, so the mask and the transition's shape need one each).
   return (
     <div style={style}>
+      {correct ? <CorrectFilter id={correctFilterId(layer.id)} c={correct} /> : null}
+      {look ? <LookFilter id={lookFilterId(layer.id)} look={look} /> : null}
       <div style={{ ...fill, overflow: "hidden", filter, clipPath: motion.clipPath, transform: motion.scale !== 1 ? `scale(${motion.scale})` : undefined }}>
         {motion.slices
           ? motion.slices.map((sl, i) => (

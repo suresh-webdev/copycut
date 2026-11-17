@@ -17,7 +17,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/lib/time.ts` | `msToFrame`, round half up. MUST match `services/exporter/timecode.py`. |
 | `src/lib/matte.ts` | Export overlay: `exportsAsClip` (MUST match `services/exporter/timeline.py`), `holesAt` (visible box ∩ mask, with fade opacity), `transitionOpacity`. |
 | `src/lib/transitions.ts` | Motion transitions (`transitionLook`): zoom blur (scale + blur ramp), flash (white overlay peaking at the cut), shape wipe (star/circle clip grown from the centre), grid reveal (tiles in the stored order as one clip path), glitch (six horizontal bands, offsets from a hash of the layer id and frame: deterministic). Pure. |
-| `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. Also the effects → CSS filter mapping (`colorGradeFilter`, `effectsFilter`). |
+| `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. Also the effects → CSS filter mapping (`colorGradeFilter`, `colorCorrectParams`, `effectsFilter`). |
 | `src/lib/lib.test.ts` | Vitest unit tests (uses `templates/himachal_v1.json`). |
 
 Types come from `packages/schema/ts/project.ts` (generated — never edit; run `make schema`).
@@ -46,9 +46,15 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   the asset must carry `width` and `height`.
 - Text `position` is the centre of the visible ink: trailing letter-spacing is compensated.
 - Supported transitions: `cut`, `fade`, `dip_to_black`. Supported effects: `silhouette_white`,
-  and `color_grade` only as `{look: "cinematic", strength: 0..1}` (a subtle CSS filter set by
-  the editor's `set_color_strength`; any other params are unsupported). Effects are one CSS
-  filter in list order (`effectsFilter` in `lib/support.ts`).
+  `color_grade` as `{look: "cinematic", strength: 0..1}` (a subtle CSS filter set by the
+  editor's `set_color_strength`) or as an auto look from the footage grader (`autoLookParams`:
+  tone tables + saturation + skin protection, drawn by the inline SVG `LookFilter` in
+  `VideoRegion.tsx`; its skin mask `SKIN_RAMPS` MUST match `services/footage/look.py`; checked
+  on a real frame, ~1/255), any other params are unsupported; and `color_correct`
+  (the footage grader's per-clip correction: an inline SVG `feComponentTransfer` filter in
+  `VideoRegion.tsx`, sRGB, referenced as `url(#cc-<layerId>)`; checked against the maths on a
+  real frame, mean error about 1/255). Effects are one CSS filter in list order
+  (`effectsFilter` in `lib/support.ts`).
 - Full-frame Reel features (2026-11-18): transitions `zoom_blur`, `glitch`, `flash`,
   `shape_wipe {shape}`, `grid_reveal {cols, rows, order}` (`lib/transitions.ts`; a fade/dip
   ramp applies only to `fade` and `dip_to_black`); effects `invert {fromMs, toMs}` (a window of

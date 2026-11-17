@@ -61,8 +61,8 @@ describe("motion transitions", () => {
 describe("new effects", () => {
   it("invert only inside its window", () => {
     const fx = [{ type: "invert" as const, params: { fromMs: 100, toMs: 200 } }];
-    expect(effectsFilter(fx, 50)).toBeUndefined();
-    expect(effectsFilter(fx, 150)).toBe("invert(1)");
+    expect(effectsFilter(fx, "x", 50)).toBeUndefined();
+    expect(effectsFilter(fx, "x", 150)).toBe("invert(1)");
   });
 
   it("sepia and black-and-white looks with a strength", () => {

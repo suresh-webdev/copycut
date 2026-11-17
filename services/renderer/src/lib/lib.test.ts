@@ -4,7 +4,15 @@ import himachal from "../../../../templates/himachal_v1.json";
 import { boxAt, clipInset, placeCropped } from "./geometry";
 import { exportsAsClip, holesAt } from "./matte";
 import { scrambleText } from "./scramble";
-import { colorGradeFilter, effectsFilter, findUnsupported, undeclaredUnsupported } from "./support";
+import {
+  autoLookParams,
+  colorCorrectParams,
+  colorGradeFilter,
+  effectsFilter,
+  findUnsupported,
+  tableAt,
+  undeclaredUnsupported,
+} from "./support";
 import { msToFrame } from "./time";
 
 describe("msToFrame (must match services/exporter/timecode.py)", () => {
@@ -207,10 +215,10 @@ describe("color_grade (set_color_strength)", () => {
   });
 
   it("grades before the silhouette flash, so the flash stays white", () => {
-    expect(effectsFilter([grade({ look: "cinematic", strength: 1 }), { type: "silhouette_white" }])).toBe(
+    expect(effectsFilter([grade({ look: "cinematic", strength: 1 }), { type: "silhouette_white" }], "l1")).toBe(
       "contrast(1.1200) saturate(0.9000) sepia(0.0800) brightness(0.9800) brightness(0) invert(1)",
     );
-    expect(effectsFilter([])).toBeUndefined();
+    expect(effectsFilter([], "l1")).toBeUndefined();
   });
 
   it("is supported when the editor set it, refused otherwise", () => {
@@ -221,6 +229,83 @@ describe("color_grade (set_color_strength)", () => {
     region.effects = [grade({ look: "cinematic", strength: 0.7 })];
     expect(findUnsupported(p)).toEqual([]);
     region.effects = [grade({ lut: "film.cube" })];
+    expect(undeclaredUnsupported(p)).toEqual([{ layerId: region.id, feature: "effect:color_grade" }]);
+  });
+});
+
+describe("color_correct (footage grader)", () => {
+  const params = { gains: [0.98, 1, 1.02], scale: 1.1, offset: -0.02, gamma: 0.95 };
+  const correct = (p: Record<string, unknown>) => ({ type: "color_correct" as const, params: p });
+
+  it("points the CSS filter at the layer's SVG filter, before the look", () => {
+    const grade = { type: "color_grade" as const, params: { look: "cinematic", strength: 0 } };
+    expect(effectsFilter([correct(params), grade], "feat 04")).toBe(
+      "url(#cc-feat_04) contrast(1.0000) saturate(1.0000) sepia(0.0000) brightness(1.0000)",
+    );
+  });
+
+  it("accepts only the four params inside the schema's bounds", () => {
+    expect(colorCorrectParams(correct(params))).toEqual(params);
+    for (const bad of [{ ...params, gamma: 3 }, { ...params, gains: [1, 1] }, { ...params, lut: "x" }, {}]) {
+      expect(colorCorrectParams(correct(bad))).toBeNull();
+    }
+  });
+
+  it("is a supported effect, exported as a plain clip", () => {
+    const p = structuredClone(himachal as unknown as Project);
+    const warned = new Set((p.warnings ?? []).map((w) => w.layerId));
+    const region = p.layers.find((l) => l.type === "video_region" && !warned.has(l.id))!;
+    if (region.type !== "video_region") throw new Error("unreachable");
+    region.effects = [correct(params)];
+    expect(findUnsupported(p)).toEqual([]);
+    region.slot.source = { assetId: "a", inMs: 0, outMs: region.endMs - region.startMs };
+    expect(exportsAsClip(region)).toBe(region.geometry.keyframes.length === 1);
+    region.effects = [correct({ ...params, gamma: 9 })];
+    expect(undeclaredUnsupported(p)).toEqual([{ layerId: region.id, feature: "effect:color_correct" }]);
+  });
+});
+
+describe("color_grade auto look (footage grader)", () => {
+  const params = {
+    look: "golden_warm",
+    strength: 0.8,
+    curves: { r: [0, 0.55, 1], g: [0, 0.5, 0.98], b: [0.02, 0.45, 0.95] },
+    saturation: 1.05,
+    skinProtect: 0.6,
+  };
+  const grade = (p: Record<string, unknown>) => ({ type: "color_grade" as const, params: p });
+
+  it("becomes the layer's SVG look filter, after the correction", () => {
+    const correct = { type: "color_correct" as const, params: { gains: [1, 1, 1], scale: 1, offset: 0, gamma: 1 } };
+    expect(effectsFilter([correct, grade(params)], "hero")).toBe("url(#cc-hero) url(#lk-hero)");
+  });
+
+  it("accepts only well-formed numbers, like the schema", () => {
+    expect(autoLookParams(grade(params))?.skinProtect).toBe(0.6);
+    for (const bad of [
+      { ...params, look: "teal" },
+      { ...params, saturation: 2 },
+      { ...params, curves: { r: [0, 1], g: [0, 1] } },
+      { ...params, curves: { ...params.curves, r: [0, 1.2] } },
+      { ...params, extra: 1 },
+    ]) {
+      expect(autoLookParams(grade(bad))).toBeNull();
+    }
+  });
+
+  it("scales tables toward the straight line with strength", () => {
+    expect(tableAt([0.1, 0.6, 0.9], 0)).toEqual([0, 0.5, 1]);
+    expect(tableAt([0.1, 0.6, 0.9], 1)).toEqual([0.1, 0.6, 0.9]);
+  });
+
+  it("is supported; an unknown look is still refused", () => {
+    const p = structuredClone(himachal as unknown as Project);
+    const warned = new Set((p.warnings ?? []).map((w) => w.layerId));
+    const region = p.layers.find((l) => l.type === "video_region" && !warned.has(l.id))!;
+    if (region.type !== "video_region") throw new Error("unreachable");
+    region.effects = [grade(params)];
+    expect(findUnsupported(p)).toEqual([]);
+    region.effects = [grade({ ...params, saturation: 9 })];
     expect(undeclaredUnsupported(p)).toEqual([{ layerId: region.id, feature: "effect:color_grade" }]);
   });
 });
