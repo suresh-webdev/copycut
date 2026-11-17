@@ -10,7 +10,7 @@ BUILD := build
 PY_SRC := packages/schema/python/src packages/media/src services/api/src services/analyzer/src \
           services/footage/src services/exporter/src services/assistant/src eval/copycut_eval
 
-.PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks analyze eval render render-project still recreate match export api editor clean
+.PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks analyze eval render render-project still recreate match export api editor models clean
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -102,6 +102,9 @@ match: ## Fill the template from your own videos: make match FOOTAGE=dir [MUSIC=
 editor: ## Local guided editor with live preview at http://127.0.0.1:8000/dev/editor (run `make recreate` first)
 	COPYCUT_API_ENV=dev COPYCUT_API_DEV_AUTH=true COPYCUT_API_DEV_MEDIA_DIR=$(BUILD)/recreate/public \
 		$(BIN)/uvicorn copycut_api.main:app --port 8000
+
+models: ## Download the analyzer's open models once (pinned revision + sha256) → ~/.cache/copycut/models
+	$(BIN)/python scripts/fetch_models.py
 
 clean:
 	rm -rf $(BUILD) .pytest_cache .mypy_cache .ruff_cache

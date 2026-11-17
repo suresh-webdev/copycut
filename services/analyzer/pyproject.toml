@@ -3,7 +3,14 @@ name = "copycut-analyzer"
 version = "0.1.0"
 description = "Reference Reel analysis → template JSON"
 requires-python = ">=3.12"
-dependencies = ["copycut-media", "copycut-schema"]
+dependencies = [
+  "copycut-media",
+  "copycut-schema",
+  "pillow>=11",
+  "torch>=2.5,<3",
+  "torchvision>=0.20",
+  "transformers>=4.57,<6",
+]
 
 [build-system]
 requires = ["hatchling"]

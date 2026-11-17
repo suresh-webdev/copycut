@@ -90,3 +90,37 @@ alpha_min = 0.05            # fade weights must lie strictly inside (0, 1) ...
 alpha_max = 0.95
 max_residual_ratio = 0.25   # ... and the fade/dip model must leave at most this share of the hard-cut residual
 dip_dark_gain = 0.35        # a dip must darken its darkest frame to at most this share of A or B
+
+[models]
+# Self-hosted open models (CLAUDE.md §3, §10). Fetched once by `make models`
+# (scripts/fetch_models.py) into `dir`; analysis loads them offline and never downloads.
+# COPYCUT_MODELS_DIR overrides `dir`. Every file is pinned by repo revision and sha256.
+dir = "~/.cache/copycut/models"
+
+[models.sam2]                # SAM 2.1 small: subject cut-outs that follow the subject over a clip
+repo = "facebook/sam2.1-hiera-small"
+revision = "ee5bba1d82bb8749febdf90f45e84b687142ba03"
+licence = "Apache-2.0 (code and weights)"
+files = ["config.json", "model.safetensors", "preprocessor_config.json", "processor_config.json", "video_preprocessor_config.json"]
+
+[models.sam2.sha256]
+"config.json" = "97ff9f65b76d107acda4247885f0a5555d0048850ae3c5f97183df289aaecde9"
+"model.safetensors" = "0a4067b11ce1e23d5229203f11c718a823060d15a4b23fa2372a7d4b77cbbc60"
+"preprocessor_config.json" = "6ebf229ee259368ce4a8d4f2fe893a72b053023710853e257253939e601f583d"
+"processor_config.json" = "f8a68e865cfad115c1c2763f3d93eca7b1c622da06da2a9273eb437fb2389b6d"
+"video_preprocessor_config.json" = "9fccfe5f464ec38c2f236d0e6a68e95511c80c22132fc2fa4b9f7b65f24fad95"
+
+[models.siglip2]             # SigLIP 2 base: frame embeddings and zero-shot shot/subject labels
+repo = "google/siglip2-base-patch16-224"
+revision = "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"
+licence = "Apache-2.0"
+files = ["config.json", "model.safetensors", "preprocessor_config.json", "special_tokens_map.json", "tokenizer.json", "tokenizer.model", "tokenizer_config.json"]
+
+[models.siglip2.sha256]
+"config.json" = "fe8b5fe6d5734360678fd71c11c21e1ea3364bd8598d34295d9206335973ffd7"
+"model.safetensors" = "612923381c76ec5a9bed335d1c48827e3f2e506ac31b044b63b2031fadee6a0b"
+"preprocessor_config.json" = "9b36b57ebaf20f09bf4c22100ccc21877ea6bfe5aead0c00c59f8af8ccefacfc"
+"special_tokens_map.json" = "baec30ea10906f16adb8c18af7a34023002c1746542612b8b41c9f09e1351351"
+"tokenizer.json" = "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"
+"tokenizer.model" = "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+"tokenizer_config.json" = "14afe629fe4959b9e0d51e1852b8d9f7ad074f90a1a7125a4fcdd17f06e78fc8"
