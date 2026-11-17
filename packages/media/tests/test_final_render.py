@@ -8,9 +8,9 @@ from typing import Any
 import pytest
 
 from aurashot_media.final_render import (
-    _media_path,
     _tone_map,
     frame_count,
+    media_path,
     output_size,
     prepare_media,
 )
@@ -49,9 +49,9 @@ def test_output_size_keeps_the_template_ratio() -> None:
 
 def test_media_path_rejects_escape(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
-        _media_path(tmp_path, "../outside.mp4")
+        media_path(tmp_path, "../outside.mp4")
     with pytest.raises(ValueError):
-        _media_path(tmp_path, "https://example.invalid/video.mp4")
+        media_path(tmp_path, "https://example.invalid/video.mp4")
 
 
 def test_prepare_media_tone_maps_only_detected_hdr(

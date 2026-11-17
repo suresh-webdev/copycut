@@ -31,7 +31,7 @@ def output_size(project: dict[str, Any]) -> tuple[int, int]:
     return size
 
 
-def _media_path(media_dir: Path, uri: str) -> tuple[Path, Path]:
+def media_path(media_dir: Path, uri: str) -> tuple[Path, Path]:
     relative = PurePosixPath(uri)
     if relative.is_absolute() or ".." in relative.parts or "://" in uri:
         raise ValueError("asset uri must be relative to the media folder")
@@ -132,7 +132,7 @@ def prepare_media(project: dict[str, Any], media_dir: Path, public_dir: Path) ->
         uri = asset.get("uri")
         if not uri:
             continue
-        source, relative = _media_path(media_dir, uri)
+        source, relative = media_path(media_dir, uri)
         info = probe(source, limits)
         if asset.get("kind") == "video" and info.hdr != "none":
             relative = Path("tone-mapped") / f"asset-{index}.mp4"
@@ -145,13 +145,39 @@ def prepare_media(project: dict[str, Any], media_dir: Path, public_dir: Path) ->
     return hdr_count
 
 
+# Delivery MP4 (CLAUDE.md §6) vs. the editor-export overlay: ProRes 4444 keeps the alpha channel.
+_MP4_ARGS = [
+    "--codec=h264",
+    "--crf=16",
+    "--pixel-format=yuv420p",
+    "--color-space=bt709",
+    "--x264-preset=slow",
+]
+_OVERLAY_ARGS = [
+    "--codec=prores",
+    "--prores-profile=4444",
+    "--pixel-format=yuva444p10le",
+    "--image-format=png",
+]
+
+
 def render_project(project_path: Path, media_dir: Path, output: Path, renderer_dir: Path) -> None:
-    project_path = project_path.resolve()
+    loaded: dict[str, Any] = json.loads(project_path.read_text("utf-8"))
+    render(loaded.get("project", loaded), media_dir, output, renderer_dir)
+
+
+def render(
+    project: dict[str, Any],
+    media_dir: Path,
+    output: Path,
+    renderer_dir: Path,
+    overlay: bool = False,
+) -> None:
+    """Render `project` (not modified) to `output`; `overlay` → transparent ProRes 4444 .mov."""
+    project = json.loads(json.dumps(project))
     media_dir = media_dir.resolve()
     output = output.resolve()
     renderer_dir = renderer_dir.resolve()
-    loaded: dict[str, Any] = json.loads(project_path.read_text("utf-8"))
-    project: dict[str, Any] = loaded.get("project", loaded)
     size = output_size(project)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="aurashot-render-", dir=output.parent) as temp:
@@ -160,8 +186,8 @@ def render_project(project_path: Path, media_dir: Path, output: Path, renderer_d
         public.mkdir()
         hdr_count = prepare_media(project, media_dir, public)
         props = work / "props.json"
-        props.write_text(json.dumps({"project": project}), encoding="utf-8")
-        rendered = work / "output.mp4"
+        props.write_text(json.dumps({"project": project, "overlay": overlay}), encoding="utf-8")
+        rendered = work / ("output.mov" if overlay else "output.mp4")
         remotion = renderer_dir / "node_modules/.bin/remotion"
         subprocess.run(
             [
@@ -172,11 +198,7 @@ def render_project(project_path: Path, media_dir: Path, output: Path, renderer_d
                 str(rendered),
                 f"--props={props}",
                 f"--public-dir={public}",
-                "--codec=h264",
-                "--crf=16",
-                "--pixel-format=yuv420p",
-                "--color-space=bt709",
-                "--x264-preset=slow",
+                *(_OVERLAY_ARGS if overlay else _MP4_ARGS),
                 "--log=error",
             ],
             cwd=renderer_dir,
@@ -187,7 +209,7 @@ def render_project(project_path: Path, media_dir: Path, output: Path, renderer_d
         rendered.replace(output)
     frames = frame_count(int(project["meta"]["durationMs"]), int(project["meta"]["fps"]))
     print(
-        f"render: ok assets={len(project.get('assets', []))} hdr={hdr_count} "
+        f"render: ok overlay={overlay} assets={len(project.get('assets', []))} hdr={hdr_count} "
         f"frames={frames} width={size[0]} height={size[1]}"
     )
 
