@@ -32,8 +32,9 @@ EDITABLE_TRANSITIONS = frozenset({"cut", "fade", "dip_to_black"})
 
 def exports_as_clip(layer: dict[str, Any]) -> bool:
     """MUST match `exportsAsClip` in services/renderer/src/lib/matte.ts: filled, not a cut-out,
-    no effects but `color_grade` (exported ungraded, listed in text.txt), only cut/fade/dip
-    transitions, and a box that never moves or resizes (one static transform per clip)."""
+    no effects but `color_correct`/`color_grade` (exported as the untouched original; looks
+    are listed in text.txt), only cut/fade/dip transitions, and a box that never moves or
+    resizes (one static transform per clip)."""
     if layer.get("type") != "video_region":
         return False
     first, *rest = layer["geometry"]["keyframes"]
@@ -41,7 +42,7 @@ def exports_as_clip(layer: dict[str, Any]) -> bool:
     return (
         (layer.get("slot") or {}).get("source") is not None
         and "cutout" not in layer
-        and all(e["type"] == "color_grade" for e in layer.get("effects", []))
+        and all(e["type"] in ("color_correct", "color_grade") for e in layer.get("effects", []))
         and still
         # an editor timeline has cuts and dissolves: motion transitions are baked into the overlay
         and all(

@@ -354,6 +354,14 @@ def test_graded_clip_exports_ungraded_and_is_listed(project: dict[str, Any]) -> 
     assert not exports_as_clip(hero)
 
 
+def test_corrected_clip_exports_as_the_original(project: dict[str, Any]) -> None:
+    hero = next(la for la in project["layers"] if la["id"] == "hero")
+    params = {"gains": [1.0, 1.0, 1.0], "scale": 1.1, "offset": -0.02, "gamma": 0.95}
+    hero["effects"] = [{"type": "color_correct", "params": params}]
+    assert exports_as_clip(hero)
+    assert len(_clips(build_timeline(project))) == 76
+
+
 def test_music_clip_starts_at_the_music_offset(project: dict[str, Any]) -> None:
     project["music"]["offsetMs"] = 5900
     (music,) = build_timeline(project).audio_tracks()[0].find_clips()
