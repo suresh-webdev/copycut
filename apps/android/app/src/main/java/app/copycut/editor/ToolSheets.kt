@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,7 +44,9 @@ import app.copycut.data.ClipItem
 import app.copycut.data.Ops
 import app.copycut.data.ProjectView
 import app.copycut.data.TextItem
+import app.copycut.data.maxTextSize
 import app.copycut.data.snapToFrame
+import app.copycut.data.snapToStep
 import app.copycut.data.zoomCrop
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -71,11 +74,11 @@ fun ToolSheet(
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
             when {
                 tool == Tool.EditText && text != null -> EditTextTool(text, onApply)
-                tool == Tool.TextStyle && text != null -> TextStyleTool(text, onApply)
+                tool == Tool.TextStyle && text != null -> TextStyleTool(text, view, onApply)
                 tool == Tool.Replace && clip != null -> ReplaceTool(clip, view, onApply)
                 tool == Tool.Timing && clip != null -> TimingTool(clip, view, onApply)
                 tool == Tool.Reframe && clip != null -> ReframeTool(clip, onApply)
-                tool == Tool.Transition && clip != null -> TransitionTool(clip, onApply)
+                tool == Tool.Transition && clip != null -> TransitionTool(clip, view.fps, onApply)
                 tool == Tool.Remove && clip != null -> RemoveTool(clip, onApply, onDismiss)
                 tool == Tool.Beat && clip != null -> BeatTool(clip, onApply)
                 tool == Tool.Swap && clip != null -> SwapTool(clip, view, onApply)
@@ -134,12 +137,16 @@ private fun EditTextTool(text: TextItem, onApply: (JSONObject) -> Unit) {
 }
 
 @Composable
-private fun TextStyleTool(text: TextItem, onApply: (JSONObject) -> Unit) {
+private fun TextStyleTool(text: TextItem, view: ProjectView, onApply: (JSONObject) -> Unit) {
     var size by remember { mutableFloatStateOf(text.sizeRel.toFloat()) }
     var spacing by remember { mutableFloatStateOf(text.letterSpacing.toFloat()) }
     var color by remember { mutableStateOf(text.color.uppercase(Locale.US)) }
     Heading("Text style")
-    LabeledSlider("Size", size, 0.01f..0.12f) { size = it }
+    // the largest size that keeps this text inside the frame at the chosen spacing (UI guard only)
+    val largest = maxTextSize(text, spacing.toDouble(), view.width, view.height).toFloat()
+        .coerceAtLeast(MIN_TEXT_SIZE + 0.001f)
+    val shownSize = size.coerceAtMost(largest)
+    LabeledSlider("Size", shownSize, MIN_TEXT_SIZE..largest) { size = it }
     LabeledSlider("Letter spacing", spacing, 0f..0.6f) { spacing = it }
     Text("Colour", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -155,7 +162,8 @@ private fun TextStyleTool(text: TextItem, onApply: (JSONObject) -> Unit) {
     ApplyButton(enabled = text.editable) {
         // three decimals are plenty and keep the project JSON readable
         val round = { v: Float -> (v * 1000).roundToInt() / 1000.0 }
-        onApply(Ops.textStyle(text.id, round(size), color, round(spacing)))
+        // size rounds down so it never ends up past the limit
+        onApply(Ops.textStyle(text.id, (shownSize * 1000).toInt() / 1000.0, color, round(spacing)))
     }
 }
 
@@ -218,9 +226,9 @@ private fun ReframeTool(clip: ClipItem, onApply: (JSONObject) -> Unit) {
 }
 
 @Composable
-private fun TransitionTool(clip: ClipItem, onApply: (JSONObject) -> Unit) {
+private fun TransitionTool(clip: ClipItem, fps: Int, onApply: (JSONObject) -> Unit) {
     var fade by remember { mutableStateOf(clip.fadeInMs > 0) }
-    var duration by remember { mutableFloatStateOf(if (clip.fadeInMs > 0) clip.fadeInMs.toFloat() else 200f) }
+    var duration by remember { mutableLongStateOf(if (clip.fadeInMs > 0) clip.fadeInMs.toLong() else 200L) }
     Heading("Transition", "How this clip comes in.")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         FilterChip(selected = !fade, onClick = { fade = false }, label = { Text("Cut") })
@@ -228,12 +236,13 @@ private fun TransitionTool(clip: ClipItem, onApply: (JSONObject) -> Unit) {
     }
     if (fade) {
         Spacer(Modifier.height(8.dp))
-        val longest = clip.lengthMs.toFloat().coerceIn(100f, 600f)
-        LabeledSlider("Fade length ${duration.roundToInt()} ms", duration.coerceAtMost(longest), 100f..longest.coerceAtLeast(101f)) {
-            duration = it
+        val longest = clip.lengthMs.coerceIn(FADE_STEP_MS.toLong(), snapToFrame(MAX_FADE_MS, fps))
+        val shown = duration.coerceAtMost(longest)
+        LabeledSlider("Fade length $shown ms", shown.toFloat(), FADE_STEP_MS.toFloat()..longest.toFloat().coerceAtLeast(101f)) {
+            duration = snapToStep(it.toDouble(), FADE_STEP_MS, fps).coerceAtMost(longest)
         }
     }
-    ApplyButton { onApply(Ops.transitionIn(clip.id, if (fade) duration.roundToInt() else 0)) }
+    ApplyButton { onApply(Ops.transitionIn(clip.id, if (fade) duration.coerceAtMost(clip.lengthMs).toInt() else 0)) }
 }
 
 @Composable
@@ -349,3 +358,6 @@ private fun AddClipTool(view: ProjectView, onApply: (JSONObject) -> Unit) {
 
 private const val MAX_ADD_MS = 10_000L // slider range only; the server checks the footage
 private const val FRAME_MS = 1000f / 30f
+private const val MIN_TEXT_SIZE = 0.01f
+private const val FADE_STEP_MS = 100 // fade lengths people can tell apart
+private const val MAX_FADE_MS = 600.0

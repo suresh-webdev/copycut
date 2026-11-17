@@ -15,11 +15,11 @@ picker, media import (proxies, EXIF strip), upload of selected intervals, and si
 |---|---|
 | `app/src/main/java/app/copycut/MainActivity.kt` | Single activity; shows the editor. |
 | `.../data/ApiClient.kt` | Calls `services/api` with `HttpURLConnection` + `org.json` (no networking library). Server errors become readable messages. |
-| `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. `canSlide`: Timing stays inside the footage. `snapToFrame`: whole-frame times (frame-exact cuts). Pure, unit tested. |
+| `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. `canSlide`: Timing stays inside the footage. `snapToFrame`: whole-frame times (frame-exact cuts); `snapToStep`: 100 ms fade steps on whole frames. `maxTextSize`: largest text size that stays inside the frame (UI guard; the server has no such limit). Pure, unit tested. |
 | `.../editor/EditorViewModel.kt` | `EditorUiState` as a `StateFlow`; sends operations/undo and polls preview/export jobs. The server's reply is always the new truth. |
-| `.../editor/EditorScreen.kt` | Layout: top bar (status, Export, Undo), preview, timeline (text chips + clip strip), tool bar. |
+| `.../editor/EditorScreen.kt` | Layout: top bar (status, Export, Undo), preview, timeline (text chips + clip strip), tool bar. Done sits beside the selection title, outside the scrolling tools, so it is always visible. |
 | `.../editor/ToolSheets.kt` | One bottom sheet per tool: edit text, text style, replace, timing, reframe, transition, beat, swap, colour, remove; with nothing selected: colour look (all clips), section, add clip. Sliders opt out of the system back gesture (edge-to-edge thumbs). |
-| `.../editor/PreviewPlayer.kt` | Media3 player for the server-rendered preview (fetched with the user's credentials). |
+| `.../editor/PreviewPlayer.kt` | Media3 player for the server-rendered preview (fetched with the user's credentials). Controls appear on a tap and auto-hide, never parked over the picture. |
 | `app/src/debug/` | Debug-only: plain HTTP allowed to `10.0.2.2` (the emulator's name for the host). |
 | `app/src/test/` | JVM unit tests for parsing, operation shapes, reframe maths, error messages. |
 

@@ -157,4 +157,38 @@ class ProjectViewTest {
         assertEquals(6533L, snapToFrame(6530.0, 30)) // frame 196 = round_half_up(6533.33)
         assertEquals(40L, snapToFrame(30.0, 25))
     }
+
+    @Test
+    fun textSizeLimitKeepsTheTitleInsideTheFrame() {
+        // the Himachal title: 8 capitals, wide spacing, a little left of centre on a 9:16 canvas
+        val title = TextItem("t", "HIMACHAL", 0, 1, true, 0.05, "#FFFFFF", 0.386, x = 0.484, y = 0.52)
+        val max = maxTextSize(title, 0.386, 720, 1280)
+        assertTrue(max > 0.05) // the template's own size fits
+        assertTrue(max < 0.07) // 0.1 ran off both edges in the emulator tap-through
+        assertTrue(maxTextSize(title, 0.0, 720, 1280) > max) // tighter letters leave room to grow
+        assertTrue(maxTextSize(title.copy(text = "GOA"), 0.386, 720, 1280) > max) // so do fewer
+        assertTrue(maxTextSize(title, 0.386, 1920, 1080) > max) // and a wider canvas
+        // near an edge the text has less room on that side
+        assertTrue(maxTextSize(title.copy(x = 0.2), 0.386, 720, 1280) < max)
+        // a short word is limited by height instead: one line of height sizeRel fits in 2*min(y,1-y)
+        assertEquals(0.2, maxTextSize(title.copy(text = "A", y = 0.1), 0.0, 720, 1280), 1e-9)
+    }
+
+    @Test
+    fun readsTextPosition() {
+        val withPosition = JSONObject(project.toString())
+        withPosition.getJSONArray("layers").getJSONObject(3).put("position", JSONObject("{\"x\": 0.2, \"y\": 0.8}"))
+        val text = parseProject(withPosition).texts.single()
+        assertEquals(0.2, text.x, 0.0)
+        assertEquals(0.8, text.y, 0.0)
+        assertEquals(0.5, parseProject(project).texts.single().x, 0.0) // default: centred
+    }
+
+    @Test
+    fun fadeLengthsSnapToStepsOnWholeFrames() {
+        assertEquals(400L, snapToStep(399.0, 100, 30))
+        assertEquals(400L, snapToStep(351.0, 100, 30))
+        assertEquals(100L, snapToStep(20.0, 100, 30)) // never shorter than one step
+        assertEquals(320L, snapToStep(330.0, 100, 25)) // 300 ms is 7.5 frames at 25 fps: frame 8
+    }
 }

@@ -21,6 +21,8 @@ data class TextItem(
     val sizeRel: Double,
     val color: String,
     val letterSpacing: Double,
+    val x: Double = 0.5, // centre of the text box, relative to the canvas
+    val y: Double = 0.5,
 )
 
 data class ClipItem(
@@ -61,6 +63,29 @@ data class ProjectView(
         return newIn >= 0 && (duration <= 0 || newIn + clip.lengthMs <= duration)
     }
 }
+
+/**
+ * Largest `sizeRel` at which this text, centred where it is, stays inside the canvas. Mirrors the
+ * renderer's text box (services/renderer TextLayer: font size = sizeRel x height, letter spacing
+ * in em after every glyph plus the same padding on the left, line height 1). Glyph widths are
+ * unknown here, so each glyph is taken as [WIDE_GLYPH_EM] wide: generous for capitals in the
+ * curated sans fonts, so the guard errs on the side of keeping the text inside.
+ */
+fun maxTextSize(text: TextItem, spacing: Double, canvasWidth: Int, canvasHeight: Int): Double {
+    val lines = text.text.split('\n')
+    val glyphs = lines.maxOf { it.length }.coerceAtLeast(1)
+    val ems = glyphs * (WIDE_GLYPH_EM + spacing) + spacing.coerceAtLeast(0.0)
+    val room = 2 * minOf(text.x, 1 - text.x).coerceAtLeast(0.0) * canvasWidth
+    val byWidth = room / (ems.coerceAtLeast(WIDE_GLYPH_EM) * canvasHeight)
+    val byHeight = 2 * minOf(text.y, 1 - text.y).coerceAtLeast(0.0) / lines.size
+    return minOf(byWidth, byHeight)
+}
+
+const val WIDE_GLYPH_EM = 0.7
+
+/** A fade length on a [stepMs] grid, then on a whole frame so the cut stays frame-exact. */
+fun snapToStep(ms: Double, stepMs: Int, fps: Int): Long =
+    snapToFrame(Math.round(ms / stepMs).coerceAtLeast(1) * stepMs.toDouble(), fps)
 
 /** Nearest whole-frame time, so cuts stay frame-exact. */
 fun snapToFrame(ms: Double, fps: Int): Long = (Math.round(ms * fps / 1000.0) * 1000.0 / fps).roundToLong()
@@ -103,6 +128,8 @@ fun parseProject(doc: JSONObject): ProjectView {
                 sizeRel = style.getDouble("sizeRel"),
                 color = style.getString("color"),
                 letterSpacing = style.optDouble("letterSpacing", 0.0),
+                x = layer.optJSONObject("position")?.optDouble("x", 0.5) ?: 0.5,
+                y = layer.optJSONObject("position")?.optDouble("y", 0.5) ?: 0.5,
             )
             continue
         }

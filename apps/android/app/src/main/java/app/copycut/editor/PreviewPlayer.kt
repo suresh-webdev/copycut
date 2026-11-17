@@ -52,6 +52,18 @@ fun PreviewPlayer(
 
     AndroidView(
         modifier = modifier,
-        factory = { PlayerView(it).apply { this.player = player; setShowNextButton(false); setShowPreviousButton(false) } },
+        factory = {
+            PlayerView(it).apply {
+                this.player = player
+                setShowNextButton(false)
+                setShowPreviousButton(false)
+                // The preview is for looking at the edit: controls appear on a tap and hide again
+                // instead of staying over the picture whenever playback is paused.
+                controllerAutoShow = false
+                controllerShowTimeoutMs = CONTROLS_TIMEOUT_MS
+            }
+        },
     )
 }
+
+private const val CONTROLS_TIMEOUT_MS = 2500

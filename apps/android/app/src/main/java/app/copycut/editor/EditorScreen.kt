@@ -316,7 +316,18 @@ private fun ToolBar(
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             val title = clip?.let { it.description.ifBlank { it.id.replace('_', ' ') } }
                 ?: "Text · ${selection?.id?.replace('_', ' ')}"
-            Text(title, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Done sits beside the title, outside the scrolling tools, so it is always on screen
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    color = Muted,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onDone) { Text("Done") }
+            }
             for (warning in clip?.warnings.orEmpty()) {
                 Text("⚠ $warning", color = Color(0xFFF0C674), fontSize = 12.sp)
             }
@@ -332,7 +343,6 @@ private fun ToolBar(
                         Button(onClick = { onTool(tool) }, enabled = !busy) { Text(label) }
                     }
                 }
-                TextButton(onClick = onDone) { Text("Done") }
             }
         }
     }
