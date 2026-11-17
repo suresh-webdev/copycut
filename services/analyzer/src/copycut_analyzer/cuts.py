@@ -35,6 +35,18 @@ def change_fraction(changed_rows: list[bytes], band: list[Band | None]) -> list[
     return out
 
 
+DUPLICATE = 0.002  # a frame changing less than this share is a repeat of the one before
+
+
+def _previous(fraction: list[float], i: int) -> int:
+    """The frame to compare frame i with: the one before, unless that one only REPEATS its
+    predecessor (30 fps footage in a 60 fps file, v5: every other frame is a copy, so the
+    change alternates 0 / normal and every normal frame would look like a spike)."""
+    if i >= 2 and fraction[i - 1] < DUPLICATE:
+        return i - 2
+    return i - 1
+
+
 def full_cuts(fraction: list[float], band: list[Band | None], cfg: dict[str, Any]) -> list[int]:
     """Frames where the whole band shows new footage.
 
@@ -46,7 +58,7 @@ def full_cuts(fraction: list[float], band: list[Band | None], cfg: dict[str, Any
     for i in range(1, len(fraction)):
         if band[i] is None or band[i - 1] is None:
             continue  # the band appearing or disappearing is a layout event, not a cut
-        now, before = fraction[i], fraction[i - 1]
+        now, before = fraction[i], fraction[_previous(fraction, i)]
         spike = now >= cfg["cut_fraction"] and now >= cfg["cut_rise"] * before
         total = now >= cfg["total_change"] and now >= cfg["total_rise"] * before
         if spike or total:
@@ -76,6 +88,25 @@ def boundaries(edge_cols: list[bytes], frames: range, edge_rows: float) -> list[
     return out
 
 
+def _column_run(hot: list[bool], gap: int) -> tuple[int, int] | None:
+    """Pure: the widest run of hot columns, bridging gaps of at most `gap` columns."""
+    best: tuple[int, int] | None = None
+    x, width = 0, len(hot)
+    while x < width:
+        if not hot[x]:
+            x += 1
+            continue
+        start, end, cold = x, x + 1, 0
+        while end < width and cold <= gap:
+            cold = 0 if hot[end] else cold + 1
+            end += 1
+        end -= cold
+        if best is None or end - start > best[1] - best[0]:
+            best = (start, end)
+        x = end + 1
+    return best
+
+
 def region_pops(
     changed_cols: list[bytes],
     band: list[Band | None],
@@ -83,29 +114,65 @@ def region_pops(
     cuts: set[int],
     cfg: dict[str, Any],
 ) -> list[Pop]:
-    """Frames where one rectangle of columns changed while the rest of the band stayed still."""
+    """Frames where one rectangle of columns showed new footage while the rest did not.
+
+    Two rules. Still neighbours (Himachal's strips): one run of columns changed while the rest
+    of the band stayed still. Moving neighbours (v3's split screen, panels that keep playing):
+    one run of columns SPIKED (changed far more than on the frame before, like a cut) while the
+    rest changed no more than on the frame before. The second rule also runs on frames taken
+    for full cuts: a cut confined to some of the columns is a pop (the caller drops the cut)."""
     pops: list[Pop] = []
     for i, cols in enumerate(changed_cols):
         b = band[i]
-        if i == 0 or i in cuts or b is None or band[i - 1] is None:
+        if i == 0 or b is None or band[i - 1] is None:
             continue
         share = (b[1] - b[0]) / box_height
         if share < cfg["min_band_share"]:
             continue
         width = len(cols)
         level = [min(1.0, v / 255 / share) for v in cols]
-        hot = [x for x in range(width) if level[x] >= cfg["column_changed"]]
-        if not hot:
-            continue
-        x0, x1 = hot[0], hot[-1] + 1
-        span = (x1 - x0) / width
-        if not cfg["min_width"] <= span <= cfg["max_width"]:
-            continue
-        outside = [level[x] for x in range(width) if x < x0 or x >= x1]
-        quiet = (sum(outside) / len(outside)) if outside else 0.0
-        if len(hot) / (x1 - x0) >= 0.7 and quiet <= cfg["outside_quiet"]:
-            pops.append(Pop(i, x0, x1))
+        pop = None if i in cuts else _still_neighbours(level, cfg)
+        if pop is None:
+            totals = [sum(c) / 255 / width for c in changed_cols[max(0, i - 2) : i + 1]]
+            prev = i - 2 if len(totals) == 3 and totals[1] < DUPLICATE else i - 1
+            before = [min(1.0, v / 255 / share) for v in changed_cols[prev]]
+            pop = _spiking_columns(level, before, cfg)
+        if pop is not None and cfg["min_width"] <= (pop[1] - pop[0]) / width <= cfg["max_width"]:
+            pops.append(Pop(i, *pop))
     return pops
+
+
+def _still_neighbours(level: list[float], cfg: dict[str, Any]) -> tuple[int, int] | None:
+    width = len(level)
+    hot = [x for x in range(width) if level[x] >= cfg["column_changed"]]
+    if not hot:
+        return None
+    x0, x1 = hot[0], hot[-1] + 1
+    outside = [level[x] for x in range(width) if x < x0 or x >= x1]
+    quiet = (sum(outside) / len(outside)) if outside else 0.0
+    if len(hot) / (x1 - x0) >= 0.7 and quiet <= cfg["outside_quiet"]:
+        return x0, x1
+    return None
+
+
+def _spiking_columns(
+    level: list[float], before: list[float], cfg: dict[str, Any]
+) -> tuple[int, int] | None:
+    width = len(level)
+    rise = cfg["spike_rise"]
+    hot = [level[x] >= cfg["column_changed"] and level[x] >= rise * before[x] for x in range(width)]
+    run = _column_run(hot, round(cfg["spike_gap"] * width))
+    if run is None:
+        return None
+    x0, x1 = run
+    outside = [x for x in range(width) if x < x0 or x >= x1]
+    if not outside:
+        return None  # the whole width: a full cut
+    now = sum(level[x] for x in outside) / len(outside)
+    was = sum(before[x] for x in outside) / len(outside)
+    if sum(hot[x0:x1]) / (x1 - x0) >= 0.7 and now <= was * rise / 2 + cfg["outside_quiet"]:
+        return x0, x1
+    return None
 
 
 def snap(pop: Pop, lines: list[int], width: int, snap_width: float) -> Pop:

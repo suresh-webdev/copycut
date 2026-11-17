@@ -99,6 +99,11 @@ def _rect(m: Measured, x0: int, x1: int, top: int, bottom: int) -> dict[str, flo
     }
 
 
+def _covers(a: Pop, b: Pop) -> bool:
+    """`a` covers at least 90% of `b`'s columns."""
+    return min(a.x1, b.x1) - max(a.x0, b.x0) >= 0.9 * (b.x1 - b.x0)
+
+
 def _spans(m: Measured) -> list[tuple[int, int, int, int, int]]:
     """(start, end, x0, x1, zIndex) for every footage layer, in timeline order."""
     out: list[tuple[int, int, int, int, int]] = []
@@ -121,7 +126,10 @@ def _spans(m: Measured) -> list[tuple[int, int, int, int, int]]:
                         base_end = pop.frame
                         break
             out.append((start, base_end, 0, m.width, 0))
-            out.extend((p.frame, end, p.x0, p.x1, 1) for p in pops)
+            for n, p in enumerate(pops):
+                # a region lasts until a later pop covers it (a split screen replaces panels)
+                later = (q.frame for q in pops[n + 1 :] if _covers(q, p))
+                out.append((p.frame, next(later, end), p.x0, p.x1, 1))
     return sorted(out)
 
 

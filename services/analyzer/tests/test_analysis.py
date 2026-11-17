@@ -92,7 +92,24 @@ def test_region_pop_is_a_rectangle_of_columns() -> None:
     blob = bytes(120 if 20 <= x < 40 else 0 for x in range(width))  # only part of the height
     pops = cuts.region_pops([still, strip, blob, still], band, 50, set(), CFG.regions)
     assert pops == [Pop(1, 20, 40)]
-    assert cuts.region_pops([still, strip], band, 50, {1}, CFG.regions) == []  # a cut, not a pop
+    full = bytes([255] * width)
+    assert cuts.region_pops([still, full], band, 50, {1}, CFG.regions) == []  # a cut, not a pop
+    # a "cut" confined to some columns is a pop: the caller drops the cut
+    assert cuts.region_pops([still, strip], band, 50, {1}, CFG.regions) == [Pop(1, 20, 40)]
+
+
+def test_a_panel_pops_while_its_neighbours_keep_moving() -> None:
+    # v3's split screen: every panel plays (40% of each column changes per frame); the panel at
+    # columns 25-50 cuts to new footage (all of it changes, ~2.5x its usual)
+    width, band = 100, [(0, 50)] * 3
+    moving = bytes([100] * width)
+    panel_cut = bytes(255 if 25 <= x < 50 else 100 for x in range(width))
+    pops = cuts.region_pops([moving, moving, panel_cut], band, 50, set(), CFG.regions)
+    assert pops == []  # 2.55x is under spike_rise: motion, not a cut
+    calm = bytes([60] * width)
+    panel_cut = bytes(255 if 25 <= x < 50 else 60 for x in range(width))
+    pops = cuts.region_pops([calm, calm, panel_cut], band, 50, set(), CFG.regions)
+    assert pops == [Pop(2, 25, 50)]
 
 
 def test_snap_moves_sides_onto_boundaries() -> None:
@@ -132,10 +149,17 @@ def test_text_groups_split_on_wide_gaps_only() -> None:
     assert groups[0].glyph_gaps == (2, 2) and groups[0].colour == "#FFFFFF"
 
 
+def test_bright_footage_taller_than_a_text_line_is_not_text() -> None:
+    # v3: a full-frame Reel's bright picture was read as one word 1.39x the frame height
+    bars = [(10, 5, 90, 55), (10, 2, 14, 4)]  # 50 of 60 rows; the 2-row bar is a tiny text
+    groups = text.find_groups(_frame_with_bars(100, 60, bars), 100, 60, CFG.text)
+    assert groups == []  # rows 2..55 merge into one 53-row run: all of it is skipped
+
+
 def test_text_colour_is_the_fill_not_the_soft_edges() -> None:
     """Orange glyph fill with a ring of slightly blended edge pixels just inside the core
     band: the colour is the fill, not pulled down by the edges."""
-    width, height = 40, 20
+    width, height = 40, 60  # a 12-row glyph is 20% of the frame, a plausible text line
     pixels = bytearray(width * height * 3)
     for y in range(4, 16):
         for x in range(8, 30):
@@ -288,3 +312,26 @@ def test_start_beats_only_for_cuts_on_the_beat_grid() -> None:
     fast = [875, 1000, 1125]
     assert start_beats(fast, [750, *fast, 1250], beats, 120.0, 30, cfg) == [None] * 3
     assert start_beats([480], [0, 480], beats, None, 30, cfg) == [None]
+
+
+def test_a_photo_framed_on_the_background_is_an_inset() -> None:
+    framed = bytes(255 if 30 <= x < 70 else 0 for x in range(100))
+    full = bytes([255] * 100)
+    band = [(0, 50)] * 5
+    assert layout.inset_columns([framed] * 5, band, 50, range(5), 0.6, 0.02) == (30, 70)
+    assert layout.inset_columns([full] * 5, band, 50, range(5), 0.6, 0.02) is None
+    # a dark frame or two inside the clip does not decide it (median over the clip)
+    assert layout.inset_columns([full, framed, full], band, 50, range(3), 0.6, 0.02) is None
+
+
+def test_a_thin_band_across_the_width_is_not_an_inset() -> None:
+    # v1: a band 5 rows tall in a 50-row box fills only 10% of each column, all the way across
+    thin = bytes([26] * 100)
+    assert layout.inset_columns([thin] * 5, [(0, 5)] * 5, 50, range(5), 0.6, 0.02) is None
+
+
+def test_repeated_frames_do_not_make_every_change_a_cut() -> None:
+    # 30 fps footage in a 60 fps file: every other frame is a copy (change 0)
+    fraction = [0.42, 0.0, 0.4, 0.0, 0.45, 0.0, 0.5, 0.0, 0.95, 0.0, 0.5]
+    band = [(0, 10)] * len(fraction)
+    assert cuts.full_cuts(fraction, band, CFG.cuts) == [8]  # only the real cut

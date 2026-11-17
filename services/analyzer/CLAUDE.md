@@ -31,8 +31,9 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | `profiles.py` | ffmpeg reduces each frame to 1-pixel strips ("profiles"): row occupancy, changed rows/columns (any colour channel), edge columns, mean colour, masked means. No Python image library. |
 | `layout.py` | Band per frame, episodes, dark-footage fix, keyframe simplification. |
 | `cuts.py` | Full cuts (spike rule), region pops (rectangle of changed columns), boundary snapping. |
-| `text.py` | Glyph groups on a text-only frame, style from pixels, OCR with the Tesseract binary. |
-| `fonts.py` | Nearest font: renders each configured candidate with Tesseract's `text2image`, fits size and tracking, compares ink coverage. |
+| `text.py` | Glyph groups on a text-only frame (ink = strongest RGB channel, so red text counts; lines taller than `max_line_height` of the frame are footage), style from pixels, OCR with the Tesseract binary at several enlargements (best mean confidence wins). |
+| `overlay_text.py` | Text drawn over moving footage (full-frame Reels): held vertical strokes over a changing picture on a grey proxy → candidates linked in (x, y, time) → full-size "held" text-only crop → lines by connected shapes (a descender may touch the next line) → OCR with a confidence gate → each text followed through every frame by its own glyph colours → duplicates merged (same place and time, or part of a longer reading). The nearest font is always used (`nearest=True`): the held crop keeps some footage glow, so even the right family scores ~0.4. |
+| `fonts.py` | Nearest font (`css_font` turns a candidate like "Helvetica Neue Bold" into CSS family + weight; punctuation is left out of the comparison): renders each configured candidate with Tesseract's `text2image`, fits size and tracking, compares ink coverage. |
 | `transitions.py` | Fade / dip-to-black vs hard cut at each boundary, fitted on small luma grids. |
 | `audio.py` | Band-split log-spectral flux onset curve, tempo, dynamic-programming beat tracker. |
 | `build.py` | Measured pieces → template JSON (pure). |
@@ -40,7 +41,38 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | `motion.py` | Camera motion of a clip: phase correlation on 2x2 quadrants of a greyscale proxy → pan/tilt/zoom/orbit/handheld/static. |
 | `cutouts.py` | Cut-out layers (after `analyze`, in `run.main`): partial-change events on a proxy of the footage box, explained as hold-over / pre-roll / white silhouette; mattes from `cutout_mattes.py`. |
 | `cutout_mattes.py` | SAM 2.1 video masks prompted with each cut-out's event area, skipping frames where the subject did not change → `cutout_mattes.mkv` (grey, FFV1) next to the template. Needs `make models`; without it the layers are still found, no matte is written. |
+| `effects.py` | Picture effects (inside `analyze`): negative flashes (a frame anti-correlated with the one before toggles negative; a pair within `invert_max_ms` is a window) collapse the detector's extra cuts into one, with `invert` windows on both clips and `zoom_blur` where the frames around the cut go soft (v2's beat transition). |
+| `grid.py` | Grid mosaics (inside `analyze`): evenly spaced thin lines → `grid_lines`; per-tile switches grouped into reveals (closed when every tile has switched) → base clips rebuilt with `grid_reveal` and the outgoing clip playing on under the tiles; tiles switching more than once (a collage) get an UNSUPPORTED_EFFECT warning (v4). |
+| `florence_text.py` | Stylised text (after `analyze`, in `run.main`): Florence-2 base (MIT, pinned) reads a frame every `sample_ms`; readings linked across samples; scene text (moves, small), non-Latin misreadings and frame-tall boxes (invented text on dark frames) dropped; texts the pixel paths have are skipped. Fill and font are not measured: each layer carries an UNSUPPORTED_EFFECT warning. Mac GPU in half precision (~0.6 s a frame). |
 | `run.py` | The pipeline and CLI. |
+
+## Beyond the benchmark family (2026-11-18, five more Reels in `templates/videos/v1-v5.mp4`)
+
+- **Text over footage** (`overlay_text.py`): v2 all 8 texts (title, subtitle, two corner
+  labels over 24 s, heading, 3 paragraph lines), v3 its 6-text red title block. On Himachal it
+  adds nothing (it re-finds 3 key texts, merged into the bare-background ones).
+- **Both text paths together**: a text found by both keeps the bare-background reading and
+  style, over both time ranges (v3's title is over footage from 1.3 s, bare at 3.1 s). The
+  bare-background path tries each text-only run until one holds text (a fade in from black
+  is "text only" too).
+- **Split-screen panels**: a run of columns that SPIKES while the rest changes no more than
+  before is a pop even when the other panels keep moving; a "cut" confined to some columns is
+  such a pop. A pop's region ends when a later pop covers it. v3's sliding collage is only
+  approximated (panels as pops, not slides).
+- **Insets**: a base clip whose footage leaves dark margins on both sides
+  (`[layout] inset_margin`) gets that width (v3's framed photo, 12-13 s).
+- **Negative flashes + whip** (`effects.py`, v2): 58 clips instead of 66 fragments; each beat's
+  invert-out / whip / invert-in is one cut with `invert` windows and `zoom_blur`.
+- **Grid mosaic** (`grid.py`, v4): the 8x6 grid and 6 reveals (tile order measured); four of
+  them are photo collages, flagged.
+- **Repeated frames** (30 fps footage in a 60 fps file, v5): the spike rule compares with the
+  frame before a repeat (`cuts._previous`); v5 went from 123 clips to 45.
+- **Stylised text** (`florence_text.py`, v5): "I THINK", "I DIED", "ACCIDENT", "HEAVEN" found;
+  "CUZ", "MUST", "THIS" (mostly hidden by the presenter) are not.
+- Not yet: italic and sepia/black-and-white DETECTION (the schema and renderer have them),
+  glitch / flash / star-wipe detection (v5), text behind the subject (v5), picture-in-picture
+  that moves or grows (v5 at 4.5 s: still read as pops), v3's sliding collage, cut-outs that
+  leave the band (v1).
 
 ## How the key ideas work
 
@@ -123,13 +155,14 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
   Candidates are macOS family names; `text2image` is part of the Tesseract install on macOS,
   but Linux workers need Tesseract's training tools and their own `font_dir`/list. Without it
   the default family is reported.
-- Text that never appears on the bare background.
+- Text over footage that stays still with the footage (both still): no evidence separates them.
 - `endBeat` on clips (the key sets none either).
 - Small-text letter spacing is fitted per word from its ink width; at 13 px a pixel of width is
   ~0.01-0.02 em, so it differs from the key's hand-tuned values by that much (0.015/0/0.054 vs
   0.03/0.02/0.03). The coverage-weighted ink height of those words is 13.0 px, so their size
   (0.0145) is kept rather than the key's 0.014.
-- Reels outside the family: full-frame edits, moving/scaled layouts, non-dark backgrounds.
+- Moving or scaling layouts (sliding panels, a growing inset is only per-clip boxes),
+  non-dark backgrounds, and the effects listed under "Not yet" above.
 - Beat phase where the music has equally strong hits on every 16th note is ambiguous from
   energy alone (one 7-beat stretch on the benchmark is ~80 ms off the key). The key's own
   beats (librosa) lag the onsets we measure by a constant ~30-40 ms; it is not offset away.

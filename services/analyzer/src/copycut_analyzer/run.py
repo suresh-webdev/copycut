@@ -19,13 +19,28 @@ import time
 from pathlib import Path
 from typing import Any
 
+import torch
+
 from copycut_media import MediaLimits
 from copycut_schema import validate_project
 
-from . import audio, cutouts, cuts, layout, profiles, signatures, text, transitions
+from . import (
+    audio,
+    cutouts,
+    cuts,
+    effects,
+    florence_text,
+    grid,
+    layout,
+    overlay_text,
+    profiles,
+    signatures,
+    text,
+    transitions,
+)
 from .build import Measured, build_template, footage_box, ms
 from .config import AnalyzerConfig
-from .fonts import FontMatch, RefText, match_fonts
+from .fonts import FontMatch, RefText, css_font, match_fonts
 from .ingest import ingest
 
 REPO = Path(__file__).resolve().parents[4]
@@ -141,13 +156,19 @@ def measure_text(
 ) -> list[dict[str, Any]]:  # fmt: skip
     """Text layers: found on a text-only frame, each timed by following its own glyphs."""
     alone = [m_band[i] is None and any(occupancy[i]) for i in range(len(occupancy))]
-    if not any(alone):
+    # the last frame of the first text-only run that holds text (a fade in from black also
+    # reads as "text only" but is empty: v3 frames 10-17, its title is on black at 93)
+    groups: list[text.TextGroup] = []
+    f = 0
+    while not groups and True in alone[f:]:
+        last_alone = alone.index(True, f)
+        while last_alone + 1 < len(alone) and alone[last_alone + 1]:
+            last_alone += 1
+        rgb = profiles.frame_rgb(src, last_alone, width, height)
+        groups = text.find_groups(rgb, width, height, cfg)
+        f = last_alone + 1
+    if not groups:
         return []
-    last_alone = alone.index(True)
-    while last_alone + 1 < len(alone) and alone[last_alone + 1]:
-        last_alone += 1
-    rgb = profiles.frame_rgb(src, last_alone, width, height)
-    groups = text.find_groups(rgb, width, height, cfg)
     words = [text.read_text(src, last_alone, g) or "TEXT" for g in groups]
     fonts = match_fonts(
         [RefText(w, g.x0, g.y0, g.x1, g.y1) for w, g in zip(words, groups, strict=True)],
@@ -198,8 +219,8 @@ def measure_text(
                 "editable": True,
                 "position": _anchor(group, font, width, height),
                 "style": {
-                    "fontFamily": font.family if font else cfg["default_font"],
-                    "weight": 400,
+                    "fontFamily": css_font(font.family)[0] if font else cfg["default_font"],
+                    "weight": css_font(font.family)[1] if font else 400,
                     "sizeRel": size_rel,
                     "color": group.colour,
                     "letterSpacing": spacing,
@@ -250,6 +271,16 @@ def _soft_transitions(
     return found
 
 
+def _same_place_and_time(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Two text layers for one text: they overlap in time and their centres are within 2% of
+    the frame (text over footage found again where the bare-background path already has it).
+    Touching counts as overlapping: v3's title is over footage until the frame it goes bare."""
+    dx = abs(a["position"]["x"] - b["position"]["x"])
+    dy = abs(a["position"]["y"] - b["position"]["y"])
+    overlap = bool(a["startMs"] <= b["endMs"] and b["startMs"] <= a["endMs"])
+    return overlap and max(dx, dy) < 0.02
+
+
 def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     info = ingest(src, MediaLimits.load())
     if not info.width or not info.height or not info.fps:
@@ -274,6 +305,8 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     box = profiles.Box(0, top, width, bottom - top)
     changed_cols = profiles.change_columns(src, box, cfg.cuts["pixel_change"], len(band))
     pops = cuts.region_pops(changed_cols, band, box.h, set(cut_frames), cfg.regions)
+    # a "cut" confined to some of the columns is a region pop (a split screen's panel)
+    cut_frames = [c for c in cut_frames if c not in {p.frame for p in pops}]
     if pops:
         edges = profiles.edge_columns(src, box, cfg.regions["edge_gradient"])
         snapped = []
@@ -285,22 +318,75 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
             window = range(min(pops[-1].frame + 8, until - 1), until)
             lines = cuts.boundaries(edges, window, cfg.regions["edge_rows"])
             snapped.append(cuts.snap(pop, lines, width, cfg.regions["snap_width"]))
-        pops = snapped
+        # both sides can snap onto one boundary: what is left is no region
+        pops = [p for p in snapped if (p.x1 - p.x0) / width >= cfg.regions["min_width"]]
 
     pcm, n_bands = profiles.decode_audio_bands(
         src, cfg.audio["sample_rate"], cfg.audio["band_edges_hz"]
     )
     bpm, beats = audio.analyze_audio(pcm, n_bands, cfg.audio["sample_rate"], cfg.audio)
     soft = _soft_transitions(src, box, band, episodes, cut_frames, pops, width, cfg.transitions)
+    texts = measure_text(src, band, width, height, fps, occupancy, cfg.text)
+    over = overlay_text.overlay_text_layers(
+        src, width, height, fps, cfg.overlay_text, cfg.text, len(texts) + 1
+    )
+    for t in over:
+        same = [k for k in texts if _same_place_and_time(t, k)]
+        if not same:
+            texts.append(t)
+        for k in same:
+            # read on the bare background (cleaner pixels), seen over footage for longer:
+            # keep that reading and style, over both time ranges
+            k["startMs"], k["endMs"] = min(k["startMs"], t["startMs"]), max(k["endMs"], t["endMs"])
     measured = Measured(
         width=width, height=height, fps=fps, frames=len(band), band=band, episodes=episodes,
         cuts=cut_frames, pops=pops, change=change, colour=profiles.mean_colour(src, box),
-        texts=measure_text(src, band, width, height, fps, occupancy, cfg.text),
+        texts=texts,
         bpm=bpm, beats_ms=beats, soft=soft,
     )  # fmt: skip
     template = build_template(measured, template_id, cfg.layout, cfg.mood, cfg.audio)
+    _narrow_insets(template, src, box, band, fps, cfg.layout)
+    fx = cfg.effects
+    luma = torch.tensor(
+        profiles.luma_grid(src, profiles.Box(0, 0, width, height), fx["grid_cols"], fx["grid_rows"])
+    )
+    windows = effects.invert_windows(
+        luma, round(fx["invert_max_ms"] * fps / 1000), fx["invert_toggle"]
+    )
+    if windows:
+        sharp = effects.sharpness(
+            signatures.grey_proxy(src, width, height, cfg.overlay_text["proxy_width"])
+        )
+        effects.apply_flashes(template, windows, sharp, fps, fx)
+    mosaic = grid.find_grid(src, width, height, fps, len(band), cfg.grid)
+    if mosaic is not None:
+        grey = signatures.grey_proxy(src, width, height, cfg.overlay_text["proxy_width"])
+        grid.apply_grid(
+            template, mosaic, grid.reveals(grid.tile_changes(grey, mosaic), cfg.grid), fps
+        )
     validate_project(template)
     return template
+
+
+def _narrow_insets(
+    template: dict[str, Any], src: Path, box: profiles.Box, band: list[layout.Band | None],
+    fps: int, cfg: dict[str, Any],
+) -> None:  # fmt: skip
+    """Base clips whose footage is narrower than the frame (a photo framed on the dark
+    background, v3 at 12 s) get that width in their box and mask (in place)."""
+    occupancy = profiles.occupancy_columns(src, box, cfg["background_luma"])
+    for la in template["layers"]:
+        if la["type"] != "video_region" or la.get("zIndex", 0) != 0 or "cutout" in la:
+            continue
+        frames = range(round(la["startMs"] * fps / 1000), round(la["endMs"] * fps / 1000))
+        cols = layout.inset_columns(
+            occupancy, band, box.h, frames, cfg["row_fill"], cfg["inset_margin"]
+        )
+        if cols is None:
+            continue
+        x, w = round(cols[0] / box.w, 4), round((cols[1] - cols[0]) / box.w, 4)
+        for k in [*la["geometry"]["keyframes"], *(la.get("mask") or {}).get("keyframes", [])]:
+            k["x"], k["w"] = x, w
 
 
 def describe_slots(src: Path, template: dict[str, Any], cfg: AnalyzerConfig, out: Path) -> None:
@@ -313,6 +399,29 @@ def describe_slots(src: Path, template: dict[str, Any], cfg: AnalyzerConfig, out
     print(f"signatures: {len(vectors)} embeddings in {time.monotonic() - began:.1f} s")
 
 
+def add_florence_text(src: Path, template: dict[str, Any], cfg: AnalyzerConfig) -> None:
+    """Florence-2 text layers (florence_text.py), each flagged: fill and font are not measured."""
+    info = ingest(src, MediaLimits.load())  # the file's own size (meta is the canvas)
+    if not info.width or not info.height:
+        return
+    fps = template["meta"]["fps"]
+    frames = round(template["meta"]["durationMs"] * fps / 1000)
+    texts = sum(1 for la in template["layers"] if la["type"] == "text")
+    found = florence_text.florence_text_layers(
+        src, template, info.width, info.height, fps, frames,
+        cfg.florence_text, cfg.models, texts + 1,
+    )  # fmt: skip
+    template["layers"].extend(found)
+    for la in found:
+        template["warnings"].append({
+            "code": "UNSUPPORTED_EFFECT", "layerId": la["id"],
+            "message": "Stylised text found by the text model: its fill (image, translucency, "
+            "texture) and font are not reproduced; it renders as a solid colour in the default "
+            "family. It may also pass behind the subject, which is not detected yet.",
+        })  # fmt: skip
+    print(f"florence text: {len(found)} layers")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Turn a reference Reel into a template JSON.")
     ap.add_argument("--reel", type=Path, required=True)
@@ -322,6 +431,7 @@ def main() -> None:
     cfg = AnalyzerConfig.load()
     template = analyze(args.reel, args.id, cfg)
     args.out.mkdir(parents=True, exist_ok=True)
+    add_florence_text(args.reel, template, cfg)  # stylised text the pixel paths missed
     cutouts.add_cutouts(args.reel, template, args.out)  # cut-out layers + SAM 2.1 mattes
     validate_project(template)
     describe_slots(args.reel, template, cfg, args.out)

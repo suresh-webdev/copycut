@@ -138,3 +138,30 @@ def band_keyframes(
         return round(points[-1][1] if frame > points[-1][0] else points[0][1])
 
     return [(f, at(tops, f), at(bottoms, f)) for f in frames]
+
+
+def inset_columns(
+    occupancy: list[bytes], band: list[Band | None], box_height: int, frames: range,
+    row_fill: float, min_margin: float,
+) -> tuple[int, int] | None:  # fmt: skip
+    """Pure: (x0, x1) of footage narrower than the frame over `frames` (a photo framed on the
+    background), from each column's median fill. A column's fill is relative to that frame's
+    band height (a thin band at the top of a tall box still fills its columns). None when the
+    footage spans the width or the margins are under `min_margin` of it."""
+    usable = []
+    for f in frames:
+        b = band[f] if f < len(band) else None
+        if f < len(occupancy) and b is not None:
+            share = (b[1] - b[0]) / box_height
+            usable.append([min(255.0, v / share) for v in occupancy[f]])
+    if not usable:
+        return None
+    width = len(usable[0])
+    limit = row_fill * 255
+    filled = [sorted(row[x] for row in usable)[len(usable) // 2] >= limit for x in range(width)]
+    if True not in filled:
+        return None
+    x0, x1 = filled.index(True), width - filled[::-1].index(True)
+    if x0 < min_margin * width or width - x1 < min_margin * width:
+        return None
+    return x0, x1

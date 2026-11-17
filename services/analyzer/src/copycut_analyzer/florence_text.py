@@ -1,0 +1,225 @@
+"""Stylised text the pixel paths miss (image-filled, translucent, behind the subject: v5's
+"I DIED / ACCIDENT / HEAVEN"), found and read by Florence-2 base (MIT, pinned in
+[models.florence2], loaded offline). Runs with the other model steps in `run.main`.
+
+1. A frame every `sample_ms`: Florence-2 `<OCR_WITH_REGION>` gives each line and its box.
+2. Readings of one text in consecutive samples (similar words, boxes overlapping by half)
+   are linked. Only overlay-like text is kept (`_overlay_like`): signs and T-shirts in the
+   footage move with the camera and are small; misreadings are often not Latin.
+3. Its start and end are snapped between samples to the frame where its box changes most
+   (the text appearing or leaving changes the box at once).
+4. Texts the pixel paths already have (a layer whose centre is inside the box, overlapping in
+   time) are skipped: those paths measure colour, font and animation from the glyphs.
+5. Colour is the median of the box's brightest third; the font is the default family at
+   weight 700 (no glyph mask to match against). An image-filled or translucent fill is not in
+   the schema: each such layer carries an UNSUPPORTED_EFFECT warning instead.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from dataclasses import dataclass
+from difflib import SequenceMatcher
+from pathlib import Path
+from typing import Any
+
+import torch
+
+from .build import ms
+
+TIMEOUT_S = 600
+MAX_LINE_HEIGHT = 0.3  # no text line is taller than this share of the frame (as text.py)
+
+
+@dataclass(frozen=True)
+class Seen:
+    """One text across samples. Box in pixels; frames [start, end)."""
+
+    words: str
+    box: tuple[int, int, int, int]
+    first: int  # first and last sampled frame it was read on
+    last: int
+    count: int
+
+
+class Florence:
+    """Florence-2 from local weights; offline flags are set before transformers is imported."""
+
+    def __init__(self, model_dir: Path) -> None:
+        if not (model_dir / "model.safetensors").is_file():
+            raise SystemExit("florence_text: Florence-2 weights missing; run `make models` once")
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        os.environ["TRANSFORMERS_OFFLINE"] = "1"
+        import transformers  # heavy and network-capable: import only once offline is forced
+
+        transformers.logging.set_verbosity_error()  # type: ignore[no-untyped-call]
+        transformers.utils.logging.disable_progress_bar()  # type: ignore[no-untyped-call]
+        torch.manual_seed(0)
+        # on the Mac GPU in half precision it is ~7x faster than the CPU, same readings
+        self.device = "mps" if torch.backends.mps.is_available() else "cpu"
+        self.dtype = torch.float16 if self.device == "mps" else torch.float32
+        model = transformers.Florence2ForConditionalGeneration.from_pretrained(
+            model_dir, local_files_only=True, dtype=self.dtype
+        )
+        self.model = model.eval().to(self.device)  # type: ignore[no-untyped-call]
+        self.processor = transformers.AutoProcessor.from_pretrained(  # type: ignore[no-untyped-call]
+            model_dir, local_files_only=True
+        )
+
+    @torch.no_grad()
+    def read(self, rgb: torch.Tensor) -> list[tuple[str, tuple[int, int, int, int]]]:
+        """(line, (x0, y0, x1, y1)) for every text line in an (h, w, 3) uint8 frame."""
+        task = "<OCR_WITH_REGION>"
+        raw_inputs = self.processor(text=task, images=rgb.permute(2, 0, 1), return_tensors="pt")
+        inputs = {
+            k: v.to(self.device, self.dtype) if v.dtype.is_floating_point else v.to(self.device)
+            for k, v in raw_inputs.items()
+        }
+        ids = self.model.generate(**inputs, max_new_tokens=256, num_beams=3, do_sample=False)
+        raw = self.processor.batch_decode(ids, skip_special_tokens=False)[0]
+        h, w = rgb.shape[:2]
+        out = self.processor.post_process_generation(raw, task=task, image_size=(w, h))[task]
+        lines = []
+        for label, quad in zip(out["labels"], out["quad_boxes"], strict=True):
+            xs, ys = quad[0::2], quad[1::2]
+            words = label.replace("</s>", "").replace("<s>", "").strip()
+            x0, y0 = max(0, round(min(xs))), max(0, round(min(ys)))
+            x1, y1 = min(w, round(max(xs))), min(h, round(max(ys)))
+            if words and x1 - x0 >= 4 and y1 - y0 >= 4:  # a box that is inside the frame
+                lines.append((words, (x0, y0, x1, y1)))
+        return lines
+
+
+def model_dir(models: dict[str, Any]) -> Path:
+    return Path(os.environ.get("COPYCUT_MODELS_DIR") or models["dir"]).expanduser() / "florence2"
+
+
+def _overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
+    """Intersection over the smaller box."""
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    small = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+    return ix * iy / small if small > 0 else 0.0
+
+
+def _similar(a: str, b: str) -> bool:
+    return SequenceMatcher(None, a.lower(), b.lower()).ratio() >= 0.6
+
+
+def link(samples: list[tuple[int, list[tuple[str, tuple[int, int, int, int]]]]],
+         min_alnum_single: int, frame_height: int, big_text: float) -> list[Seen]:  # fmt: skip
+    """Pure: readings in consecutive samples of one text → one Seen. The longest reading is
+    kept (a letter misread in one sample is often right in another)."""
+    open_: list[Seen] = []
+    done: list[Seen] = []
+    prev_frame = None
+    for frame, lines in samples:
+        still: list[Seen] = []
+        for words, box in lines:
+            match = next(
+                (s for s in open_ if _overlap(s.box, box) >= 0.5 and _similar(s.words, words)), None
+            )
+            if match is not None:
+                open_.remove(match)
+                best = words if len(words) > len(match.words) else match.words
+                still.append(Seen(best, match.box, match.first, frame, match.count + 1))
+            else:
+                still.append(Seen(words, box, frame, frame, 1))
+        done.extend(open_)  # not read again in this sample: it has ended
+        open_ = still
+        prev_frame = frame
+    del prev_frame
+    done.extend(open_)
+    sure = [s for s in done if _overlay_like(s, min_alnum_single, frame_height, big_text)]
+    return sorted(sure, key=lambda s: (s.first, s.box[1]))
+
+
+def _overlay_like(s: Seen, min_alnum: int, frame_height: int, big_text: float = 0.08) -> bool:
+    """Overlay text, not scene text or a misreading: a line-sized box, mostly Latin letters or
+    digits, and either read at the same place in two samples (scene text moves with the
+    camera) or big with `min_alnum` letters (kinetic words can last a single sample)."""
+    alnum = [ch for ch in s.words if ch.isalnum()]
+    if s.box[3] - s.box[1] > MAX_LINE_HEIGHT * frame_height:
+        return False  # a box as tall as the frame: the model inventing text on a dark frame
+    if len(alnum) < 2 or sum(ch.isascii() for ch in alnum) < 0.9 * len(alnum):
+        return False
+    big = (s.box[3] - s.box[1]) >= big_text * frame_height
+    return s.count >= 2 or (big and len(alnum) >= min_alnum)
+
+
+def _frame(src: Path, frame: int, fps: int) -> torch.Tensor:
+    data = subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{frame / fps:.4f}", "-i", str(src),
+         "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        capture_output=True, check=True, timeout=TIMEOUT_S,
+    ).stdout  # fmt: skip
+    return torch.frombuffer(bytearray(data), dtype=torch.uint8)
+
+
+def _box_changes(
+    src: Path, box: tuple[int, int, int, int], start: int, end: int, fps: int
+) -> list[float]:
+    """Mean |frame - previous| inside the box for frames start..end-1 (index 0 = start)."""
+    x0, y0, x1, y1 = box
+    w, h = max(2, x1 - x0), max(2, y1 - y0)
+    data = subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{max(0, start - 1) / fps:.4f}",
+         "-i", str(src),
+         "-frames:v", str(end - start + 1), "-vf", f"format=gray,crop={w}:{h}:{x0}:{y0}",
+         "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+        capture_output=True, check=True, timeout=TIMEOUT_S,
+    ).stdout  # fmt: skip
+    n = len(data) // (w * h)
+    g = torch.frombuffer(bytearray(data[: n * w * h]), dtype=torch.uint8).view(n, h, w).float()
+    return [float((g[i] - g[i - 1]).abs().mean()) for i in range(1, n)]
+
+
+def _edge(src: Path, box: tuple[int, int, int, int], lo: int, hi: int, fps: int) -> int:
+    """The frame in (lo, hi] where the box changes most: where the text appears or leaves."""
+    if hi - lo <= 1:
+        return hi
+    changes = _box_changes(src, box, lo + 1, hi + 1, fps)
+    return lo + 1 + max(range(len(changes)), key=changes.__getitem__) if changes else hi
+
+
+def florence_text_layers(
+    src: Path, template: dict[str, Any], width: int, height: int, fps: int, frames: int,
+    cfg: dict[str, Any], models: dict[str, Any], first_number: int,
+) -> list[dict[str, Any]]:  # fmt: skip
+    """Text layers for stylised text the pixel paths did not find (see the module docstring)."""
+    reader = Florence(model_dir(models))
+    step = max(1, round(cfg["sample_ms"] * fps / 1000))
+    samples = []
+    for f in range(0, frames, step):
+        rgb = _frame(src, f, fps)
+        if rgb.numel() == width * height * 3:
+            samples.append((f, reader.read(rgb.view(height, width, 3))))
+    have = [la for la in template["layers"] if la["type"] == "text"]
+    layers: list[dict[str, Any]] = []
+    for seen in link(samples, cfg["min_alnum_single"], height, cfg["big_text"]):
+        start = _edge(src, seen.box, max(0, seen.first - step), seen.first, fps)
+        end = _edge(src, seen.box, seen.last, min(frames - 1, seen.last + step), fps)
+        x0, y0, x1, y1 = seen.box
+        if any(
+            x0 <= la["position"]["x"] * width <= x1 and y0 <= la["position"]["y"] * height <= y1
+            and la["startMs"] < ms(end, fps) and ms(start, fps) < la["endMs"]
+            for la in have
+        ):  # fmt: skip
+            continue
+        crop = _frame(src, (seen.first + seen.last) // 2, fps).view(height, width, 3)[y0:y1, x0:x1]
+        luma = crop.float() @ torch.tensor([0.299, 0.587, 0.114])
+        bright = crop[luma >= luma.flatten().quantile(2 / 3)].float().median(dim=0).values
+        colour = "#" + "".join(f"{int(v):02X}" for v in bright.tolist())
+        layers.append({
+            "id": f"text_{first_number + len(layers)}", "type": "text",
+            "startMs": ms(start, fps), "endMs": ms(end, fps), "zIndex": 10,
+            "text": seen.words, "editable": True,
+            "position": {"x": round((x0 + x1) / 2 / width, 4),
+                         "y": round((y0 + y1) / 2 / height, 4)},
+            "style": {"fontFamily": cfg["font"], "weight": 700,
+                      "sizeRel": round((y1 - y0) / cfg["cap_height_ratio"] / height, 4),
+                      "color": colour, "letterSpacing": 0.0, "align": "center"},
+            "animation": {"in": "none", "out": "none", "durationMs": 0},
+        })  # fmt: skip
+    return layers

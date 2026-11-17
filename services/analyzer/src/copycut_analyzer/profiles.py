@@ -76,6 +76,12 @@ def occupancy_rows(src: Path, height: int, background_luma: int) -> list[bytes]:
     return _split(_run(src, graph), height)
 
 
+def occupancy_columns(src: Path, box: Box, background_luma: int) -> list[bytes]:
+    """Per frame: share of each column of `box` that is not background (0-255)."""
+    graph = f"{box.crop},format=gray,{_threshold(background_luma)},scale={box.w}:1:flags=area"
+    return _split(_run(src, graph), box.w)
+
+
 def change_rows(src: Path, height: int, pixel_change: int, frames: int) -> list[bytes]:
     graph = f"{_changed(pixel_change)},scale=1:{height}:flags=area"
     return _align(_split(_run(src, graph), height), frames, height)

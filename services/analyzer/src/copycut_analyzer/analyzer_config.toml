@@ -5,6 +5,7 @@
 [layout]
 background_luma = 14        # 8-bit luma at or below this counts as background
 row_fill = 0.6              # a row belongs to a footage band if this share of it is not background
+inset_margin = 0.02         # a clip whose footage leaves dark margins this wide on both sides is an inset (framed photo)
 min_episode_frames = 3      # shorter flashes of content are ignored
 dark_fix_tolerance_px = 6   # a band edge this far inside its neighbours' trend is dark footage, not layout
 still_edge_px = 2           # neighbours' edges this close on both sides of a clip: the layout is not moving there ...
@@ -27,12 +28,15 @@ max_width = 0.9
 edge_gradient = 20          # horizontal gradient that counts as an edge pixel
 edge_rows = 0.5             # a column is a region boundary if this share of rows has an edge there
 snap_width = 0.08           # snap a region side to a boundary within this share of the width
+spike_rise = 3.0            # moving neighbours: a new region's columns change this many times more than on the frame before
+spike_gap = 0.02            # ... bridging cold gaps up to this share of the width (a panel's still corner)
 
 [text]
-ink_luma = 100              # glyph pixels on a bare background
+ink_luma = 100              # glyph pixels on a bare background: strongest RGB channel above this (red text counts)
 cap_height_ratio = 0.72     # cap height / font size for common sans faces
 side_bearing_em = 0.12      # typical gap between glyphs at zero letter-spacing
 word_gap_lines = 0.8        # a gap wider than this x line height splits text into separate layers
+max_line_height = 0.3       # ink taller than this share of the frame is footage, not text (a bright picture on a full-frame Reel)
 default_font = "Inter"      # reported family when no candidate font could be compared
 # Font match (fonts.py): each candidate is rendered with Tesseract's text2image and compared
 # glyph by glyph. Only fonts already installed are used; a missing one is skipped. The list is
@@ -43,6 +47,10 @@ font_dir = "/System/Library/Fonts"   # searched recursively by fontconfig
 font_candidates = [
   "Gill Sans", "Futura Medium", "Avenir", "Avenir Next", "Helvetica", "Helvetica Neue",
   "Arial", "Optima", "Verdana", "Trebuchet MS", "Georgia", "Baskerville", "Didot",
+  # bold and serif display faces common on Reels (weight comes from the name: fonts.css_font)
+  "Helvetica Bold", "Helvetica Neue Bold", "Arial Bold", "Avenir Next Bold",
+  "Avenir Next Demi Bold", "Futura Bold", "Gill Sans Bold", "Georgia Bold", "Didot Bold",
+  "Bodoni 72 Bold", "Baskerville Bold", "Times New Roman Bold", "Palatino Bold",
 ]
 font_render_ptsize = 48     # with font_render_dpi = 300 the em is 200 px: well above the Reel's text
 font_render_dpi = 300
@@ -124,6 +132,78 @@ files = ["config.json", "model.safetensors", "preprocessor_config.json", "specia
 "tokenizer.json" = "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"
 "tokenizer.model" = "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
 "tokenizer_config.json" = "14afe629fe4959b9e0d51e1852b8d9f7ad074f90a1a7125a4fcdd17f06e78fc8"
+
+[models.florence2]           # Florence-2 base: finds and reads stylised text (image-filled, translucent, behind a subject)
+repo = "florence-community/Florence-2-base"   # the transformers-native conversion: no remote code
+revision = "00921df66db728a9ceb750f5eca43e5c203a2051"
+licence = "MIT (code and weights)"
+files = ["added_tokens.json", "config.json", "generation_config.json", "merges.txt", "model.safetensors", "preprocessor_config.json", "processor_config.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json", "vocab.json"]
+
+[models.florence2.sha256]
+"added_tokens.json" = "1d75deda84dfa81fb6c09301f3fed00f9695059568bbb1403a6bf299cd84fc37"
+"config.json" = "2a4dfe9885d183da121f239ada734bd700ee6908b650a7a25ab32eb104fe1d7a"
+"generation_config.json" = "0251459c49cc358ac033b5d4b8569e61ac22bde5d76be404b97a44cfb33fb12e"
+"merges.txt" = "1ce1664773c50f3e0cc8842619a93edc4624525b728b188a9e0be33b7726adc5"
+"model.safetensors" = "62f3e696da74f8869a68ddb529a9b3e14eb25b21c592cb3dea6179bf944df6a0"
+"preprocessor_config.json" = "1396ec5a0a7adfe1c04fb777b09e8ba753be6dbb5868212ab3c3ef39d91fe031"
+"processor_config.json" = "cd0e3bf41a39b1276503fbd273bc03b9afc70d7a15ea681a92a1b4b77f858ee6"
+"special_tokens_map.json" = "72ff172dc769bc1551b1b4211628ce3271643bc60379e4da45d85a9be9332c39"
+"tokenizer.json" = "3ad7001f773409abe6bba33eac92662611a73d72f459bda2f00d2a221dd31ce4"
+"tokenizer_config.json" = "cb5f80bd9afa767bb1bb798ee5f0a79eae45239b8e72506166b4218175a16723"
+"vocab.json" = "ed19656ea1707df69134c4af35c8ceda2cc9860bf2c3495026153a133670ab5e"
+
+[florence_text]              # stylised text read by Florence-2 (florence_text.py), after the pixel paths
+sample_ms = 200              # one frame read this often (~1 s each on an M-series CPU); kinetic words last ~500 ms
+min_alnum_single = 4         # a text read in only one sample needs this many letters/digits ...
+big_text = 0.08              # ... and to be at least this tall (share of the frame): scene text is small
+font = "Helvetica Neue"      # no glyph mask to match fonts against: this family, weight 700 (FONT_APPROXIMATED)
+cap_height_ratio = 0.72      # box height / font size (Florence boxes hug caps and descenders)
+
+[grid]                       # grid mosaics (grid.py): v4's grid lines and tile-by-tile reveals
+line_samples = 20            # frames sampled across the Reel to find the grid lines (full size)
+line_contrast = 6            # a line pixel differs from both neighbours 2 px away by at least this (luma)
+line_share = 0.5             # ... on this share of the rows (columns), median over the samples
+even_tolerance = 0.15        # lines within this share of a cell of an even split make a grid
+switch_change = 12           # a tile switches when its mean change is above this ...
+switch_rise = 3.0            # ... and this many times its change on the frame before
+reveal_gap = 3               # switches at most this many frames apart belong to one reveal
+reveal_share = 0.5           # a reveal switches at least this share of the tiles
+
+[effects]                    # picture effects on full-frame Reels (effects.py): v2's negative flash + whip
+grid_cols = 16               # luma grid per frame for the negative test
+grid_rows = 12
+invert_toggle = 0.5          # a frame anti-correlated with the one before by at least this turns negative on/off
+invert_max_ms = 500          # ... and the toggle back must follow within this (a lone toggle is a cut)
+whip_reach_ms = 200          # a whip is the soft frames at most this far from the cut ...
+whip_drop = 0.5              # ... under this share of the sharpness of the clips either side
+
+[overlay_text]               # text drawn over moving footage (overlay_text.py): full-frame Reels
+proxy_width = 480            # grey proxy for finding candidates (the box is then read at full size)
+window_ms = 200              # a glyph stem must hold still this long to count (kinetic words last ~300 ms)
+edge = 120                   # |horizontal gradient| of a glyph stem on the proxy (0-1020 Sobel scale)
+change = 20                  # ... while the picture around it changes by at least this much (luma)
+cell_px = 8                  # proxy grid cell; candidates are linked cells in (x, y, time)
+cell_share = 0.08            # share of a cell's pixels that must be held stems
+min_cells_wide = 4           # narrower candidates are a strip's edge or a grid line, not text
+min_aspect = 1.5             # text lines are wider than tall; footage that held still is any shape
+min_windows = 3              # seen in fewer windows: a coincidence
+pad_px = 12                  # extra full-size pixels around a candidate (plus one cell)
+still_tolerance = 12         # a held pixel stays within this luma of its median ...
+still_share = 0.6            # ... in this share of the candidate's frames (text appears late, blurs out)
+link_px = 4                  # lines: shapes linked on a grid this coarse ...
+link_cells = 3               # ... widened by this many cells along the row (letters of a word join)
+core_share = 0.4             # a shape's core rows hold this share of its widest row (no ascenders/descenders)
+min_shape_cells = 6          # smaller shapes are specks of footage
+min_line_px = 8              # thinner groups are slivers, never readable text
+ocr_scales = [4, 2, 1]       # Tesseract reads best at a certain glyph size: each is tried, best kept
+min_conf = 40                # mean word confidence (0-100) a reading needs (display fonts read ~40-60)
+small_text_px = 24           # text shorter than this ...
+small_text_conf = 80         # ... needs this confidence, as does a reading with no 3-letter word (footage texture reads as short words)
+follow_tolerance = 30        # following: a glyph pixel shows the text when every channel is within this of its fill
+follow_on = 0.6              # share of glyph pixels that must show it (and of the rest that must not)
+follow_off = 0.3             # below this share the text is gone; between: no evidence
+bridge_ms = 1000             # gaps this short are bridged (flashes, inverts and blur hide the text)
+min_text_ms = 200            # shorter appearances are dropped
 
 [signatures]                 # slot signatures (signatures.py): labels, camera motion, colour, refFrames
 margin_frames = 2            # start/end frames are taken this far inside the clip (away from the cuts); short clips use less

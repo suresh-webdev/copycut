@@ -243,12 +243,18 @@ def crops_at(
     proc = subprocess.Popen(
         _ffmpeg(src, "null", "rgb24"), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
     )
+    last = b""
     try:
         assert proc.stdout is not None  # noqa: S101 - set by stdout=PIPE
         for f in range(max(wants) + 1):
             buf = proc.stdout.read(size)
             if len(buf) < size:
-                break
+                # the container's duration can promise a frame or two the stream lacks:
+                # those show the last frame, as a player holds it
+                if not last:
+                    break
+                buf = last
+            last = buf
             if f in wants:
                 img = torch.frombuffer(bytearray(buf), dtype=torch.uint8).view(height, width, 3)
                 out[f] = [img[r[1] : r[3], r[0] : r[2]].clone() for r in wants[f]]

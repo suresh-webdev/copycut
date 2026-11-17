@@ -20,6 +20,10 @@ class AnalyzerConfig:
     transitions: dict[str, Any]
     signatures: dict[str, Any]
     models: dict[str, Any]
+    overlay_text: dict[str, Any]
+    effects: dict[str, Any]
+    florence_text: dict[str, Any]
+    grid: dict[str, Any]
 
     @classmethod
     def load(cls, path: Path | None = None) -> AnalyzerConfig:
@@ -32,4 +36,6 @@ class AnalyzerConfig:
         return cls(
             c["layout"], c["cuts"], c["regions"], c["text"], c["audio"], c["mood"],
             c["transitions"], signatures=c["signatures"], models=c["models"],
+            overlay_text=c["overlay_text"], effects=c["effects"],
+            florence_text=c["florence_text"], grid=c["grid"],
         )  # fmt: skip

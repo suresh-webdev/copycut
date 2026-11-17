@@ -140,13 +140,27 @@ def _score(
     return (inter / union if union else 0.0), bottom - top, tracking / k
 
 
+WEIGHTS = {"Medium": 500, "Demi Bold": 600, "SemiBold": 600, "Semibold": 600, "Bold": 700,
+           "Heavy": 800, "Black": 900, "ExtraBlack": 950}  # fmt: skip
+
+
+def css_font(name: str) -> tuple[str, int]:
+    """Pure: a candidate's name ("Helvetica Neue Bold") → CSS family and weight."""
+    for word, weight in sorted(WEIGHTS.items(), key=lambda kv: -len(kv[0])):
+        if name.endswith(" " + word):
+            return name[: -len(word) - 1], weight
+    return name, 400
+
+
 def match_fonts(
-    refs: list[RefText], coverage: list[list[float]], cfg: dict[str, Any]
+    refs: list[RefText], coverage: list[list[float]], cfg: dict[str, Any], nearest: bool = False
 ) -> list[FontMatch | None]:
-    """Nearest candidate per text, or None when no candidate fits. `coverage[i]` is text i's
-    ink box as coverage 0-1 (row-major)."""
+    """Nearest candidate per text, or None when no candidate fits (`nearest`: the best one
+    whatever its score). `coverage[i]` is text i's ink box as coverage 0-1 (row-major)."""
     # one line per text; spaces are dropped because the box file has no entry for them
-    lines = [r.text.replace(" ", "") for r in refs]
+    # letters and digits only: the box file splits or merges punctuation differently per
+    # font, which used to drop the font for any line with an apostrophe or comma
+    lines = ["".join(ch for ch in r.text if ch.isalnum()) for r in refs]
     if not refs or not all(lines):
         return [None] * len(refs)
     # Each text is bracketed by "H" and a last line holds "HH". H is symmetric (equal side
@@ -203,9 +217,8 @@ def match_fonts(
     for i, ref in enumerate(refs):
         if ref.y1 - ref.y0 >= cfg["font_min_height_px"]:
             match = max((fit[i] for fit in fits.values()), key=lambda m: m.score)
-            out.append(match if match.score >= cfg["font_min_score"] else None)
+            out.append(match if nearest or match.score >= cfg["font_min_score"] else None)
         else:  # its own score is unreliable, so the Reel-wide score is what must pass
-            out.append(
-                fits[overall][i] if overall_score(overall) >= cfg["font_min_score"] else None
-            )
+            fits_reel = nearest or overall_score(overall) >= cfg["font_min_score"]
+            out.append(fits[overall][i] if fits_reel else None)
     return out

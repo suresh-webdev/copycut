@@ -53,16 +53,20 @@ def _runs(flags: list[bool], max_gap: int = 0) -> list[tuple[int, int]]:
     return out
 
 
-def find_groups(rgb: bytes, width: int, height: int, cfg: dict[str, Any]) -> list[TextGroup]:
-    """Pure: text groups on a text-only frame (packed RGB bytes)."""
+def find_groups(
+    rgb: bytes, width: int, height: int, cfg: dict[str, Any], frame_height: int | None = None
+) -> list[TextGroup]:
+    """Pure: text groups on a text-only frame (packed RGB bytes). `frame_height`: the full
+    frame's height when `rgb` is a crop of it (the tallest plausible line is relative to it)."""
     limit = cfg["ink_luma"]
-    ink = [
-        (299 * rgb[i] + 587 * rgb[i + 1] + 114 * rgb[i + 2]) // 1000 > limit
-        for i in range(0, width * height * 3, 3)
-    ]
+    # the strongest channel, not luma: red text (v3's "MUNNAR", luma ~74) is ink on black
+    # too; for white or grey text both are the same
+    ink = [max(rgb[i : i + 3]) > limit for i in range(0, width * height * 3, 3)]
     row_has_ink = [any(ink[y * width : (y + 1) * width]) for y in range(height)]
     groups: list[TextGroup] = []
     for y0, y1 in _runs(row_has_ink, max_gap=2):
+        if y1 - y0 > cfg["max_line_height"] * (frame_height or height):
+            continue
         col_has_ink = [any(ink[y * width + x] for y in range(y0, y1)) for x in range(width)]
         glyphs = _runs(col_has_ink)
         if not glyphs:
@@ -116,10 +120,10 @@ def style_of(
 
 def ink_coverage(rgb: bytes, width: int, group: TextGroup) -> list[float]:
     """The group's ink box as coverage 0-1 (anti-aliasing kept), row-major. Black is 0; the
-    group's own colour is 1."""
+    group's own colour is 1 (measured on the strongest channel, as `find_groups` finds ink)."""
     core = max(int(group.colour[i : i + 2], 16) for i in (1, 3, 5))
     return [
-        min(1.0, (299 * rgb[i] + 587 * rgb[i + 1] + 114 * rgb[i + 2]) / 1000 / max(1, core))
+        min(1.0, max(rgb[i : i + 3]) / max(1, core))
         for y in range(group.y0, group.y1)
         for i in range((y * width + group.x0) * 3, (y * width + group.x1) * 3, 3)
     ]
@@ -133,22 +137,36 @@ def clean_ocr(raw: str) -> str:
     return " ".join(words)
 
 
-def read_text(src: Path, frame: int, group: TextGroup, pad: int = 10) -> str | None:
-    """OCR one group. None when Tesseract is not installed or reads nothing."""
+def read_text(
+    src: Path, frame: int, group: TextGroup, pad: int = 10, scales: tuple[int, ...] = (4, 2, 1)
+) -> str | None:
+    """OCR one group. None when Tesseract is not installed or reads nothing. Tesseract reads
+    best at a certain glyph size: each enlargement in `scales` is tried and the reading with
+    the highest mean word confidence kept (4x alone read nothing of v3's 90 px "MUNNAR")."""
     if shutil.which("tesseract") is None:
         return None
     x, y = max(0, group.x0 - pad), max(0, group.y0 - pad)
     w, h = group.x1 - group.x0 + 2 * pad, group.y1 - group.y0 + 2 * pad
-    # enlarge and invert: OCR engines are trained on dark text over a light page
-    graph = f"select=eq(n\\,{frame}),crop={w}:{h}:{x}:{y},scale=iw*4:ih*4:flags=lanczos,negate"
-    image = subprocess.run(
-        ["ffmpeg", "-nostdin", "-v", "error", "-i", str(src), "-vf", graph, "-frames:v", "1",
-         "-f", "image2pipe", "-c:v", "png", "-"],
-        capture_output=True, check=True, timeout=OCR_TIMEOUT_S,
-    ).stdout  # fmt: skip
-    out = subprocess.run(
-        ["tesseract", "stdin", "stdout", "--psm", "7", "-l", "eng"],
-        input=image, capture_output=True, check=False, timeout=OCR_TIMEOUT_S,
-    )  # fmt: skip
-    text = clean_ocr(out.stdout.decode("utf-8", "replace"))
-    return text or None
+    crop = f"crop='min({w},iw-{x})':'min({h},ih-{y})':{x}:{y}"  # the pad can pass the edge
+    best: tuple[float, str] | None = None
+    for scale in scales:
+        # enlarge and invert: OCR engines are trained on dark text over a light page
+        graph = f"select=eq(n\\,{frame}),{crop},scale=iw*{scale}:ih*{scale}:flags=lanczos,negate"
+        image = subprocess.run(
+            ["ffmpeg", "-nostdin", "-v", "error", "-i", str(src), "-vf", graph, "-frames:v", "1",
+             "-f", "image2pipe", "-c:v", "png", "-"],
+            capture_output=True, check=True, timeout=OCR_TIMEOUT_S,
+        ).stdout  # fmt: skip
+        out = subprocess.run(
+            ["tesseract", "stdin", "stdout", "--psm", "7", "-l", "eng", "tsv"],
+            input=image, capture_output=True, check=False, timeout=OCR_TIMEOUT_S,
+        )  # fmt: skip
+        words, confs = [], []
+        for row in out.stdout.decode("utf-8", "replace").splitlines()[1:]:
+            cols = row.split("\t")
+            if len(cols) >= 12 and cols[11].strip() and float(cols[10]) >= 0:
+                words.append(cols[11].strip())
+                confs.append(float(cols[10]))
+        if words and (best is None or sum(confs) / len(confs) > best[0]):
+            best = (sum(confs) / len(confs), " ".join(words))
+    return clean_ocr(best[1]) if best else None

@@ -51,6 +51,8 @@ torch = { where = ["services/analyzer"], why = "runs the self-hosted SAM 2.1 and
 transformers = { where = ["services/analyzer"], why = "loads SAM 2.1 (video segmentation) and SigLIP 2 (image embeddings) from local weights" }
 torchvision = { where = ["services/analyzer"], why = "required by the official SAM 2 / SigLIP 2 pre-processing in transformers (BSD-3)" }
 pillow = { where = ["services/analyzer"], why = "image I/O for the model pre-processing (HPND licence)" }
+# Model weights approved 2026-11-18: Florence-2 base (MIT, florence-community conversion, no remote
+# code) for stylised text the classic paths miss. Pinned in analyzer_config.toml [models.florence2].
 
 [deps.npm]
 remotion = { where = ["services/renderer"], why = "renderer engine" }
