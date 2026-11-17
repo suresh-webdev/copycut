@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from copycut_footage.grade import (
+    ClipStats,
+    GradeConfig,
+    apply,
+    apply_grade,
+    classify,
+    correct,
+    grade_project,
+    measure,
+    reel_mid,
+)
+
+CFG = GradeConfig.load()
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _stats(**kw: object) -> ClipStats:
+    base: dict[str, object] = {
+        "black": 0.05, "mid": 0.45, "white": 0.9, "sat": 0.3, "warmth": 0.0, "neutral": None,
+        "green": 0.0, "blue": 0.0,
+    }  # fmt: skip
+    return ClipStats(**{**base, **kw})  # type: ignore[arg-type]
+
+
+def test_measure_reads_levels_light_colour_and_neutrals() -> None:
+    grey = [(0.5, 0.5, 0.52)] * 50
+    ramp = [(v / 100, v / 100, v / 100) for v in range(80)]  # darker than the sunlit area
+    sunlit = [(1.0, 0.8, 0.5)] * 20
+    s = measure(grey + ramp + sunlit, CFG)
+    assert s.black < 0.1 and 0.4 < s.mid < 0.6 and s.white > 0.8
+    assert s.warmth > CFG.golden_warmth  # brightest pixels are the warm ones
+    assert s.neutral is not None and s.neutral[2] > s.neutral[0]  # slight blue cast seen
+    assert measure([(1.0, 0.0, 0.0)] * 10, CFG).neutral is None  # no grey anywhere
+    with pytest.raises(ValueError):
+        measure([], CFG)
+
+
+@pytest.mark.parametrize(
+    ("kw", "light"),
+    [
+        ({"mid": 0.1}, "night"),
+        ({"warmth": 0.2}, "golden"),
+        ({"mid": 0.3, "warmth": -0.1}, "blue_hour"),
+        ({"black": 0.3, "white": 0.6}, "flat"),
+        ({}, "day"),
+    ],
+)
+def test_classify(kw: dict[str, float], light: str) -> None:
+    assert classify(_stats(**kw), CFG) == light
+
+
+def test_flat_clip_gets_more_contrast_within_the_cap() -> None:
+    s = _stats(black=0.3, white=0.6)
+    c = correct(s, "flat", 0.45, CFG)
+    assert 1.0 < c.scale <= CFG.max_gain
+    assert apply(0.3, 1, c) < 0.3 and apply(0.6, 1, c) > 0.6
+
+
+def test_uniform_surface_is_not_stretched() -> None:
+    c = correct(_stats(black=0.8, mid=0.81, white=0.82), "flat", 0.45, CFG)
+    assert (c.scale, c.offset) == (1.0, 0.0)
+    assert apply(0.81, 1, c) > 0.75  # a light sky stays light
+
+
+def test_dark_day_clip_is_brightened_but_night_is_not() -> None:
+    dark = _stats(mid=0.25)
+    assert apply(0.25, 1, correct(dark, "day", 0.45, CFG)) > 0.25
+    night = _stats(black=0.0, mid=0.1, white=0.5)
+    c = correct(night, "night", 0.45, CFG)
+    assert c.gamma >= 1.0
+    assert apply(0.5, 1, c) <= 0.5 + 1e-6  # highlights not pushed up
+    assert apply(0.0, 1, c) < 0.03  # blacks stay deep
+
+
+def test_white_balance_fixes_a_cast_but_golden_hour_keeps_its_warmth() -> None:
+    cast = (0.55, 0.5, 0.42)  # warm-yellow cast on a grey wall
+    day = correct(_stats(neutral=cast), "day", 0.45, CFG).gains
+    assert day[0] < 1.0 < day[2]  # red down, blue up
+    assert all(abs(g - 1) <= CFG.wb_max_change + 1e-9 for g in day)
+    golden = correct(_stats(neutral=cast, warmth=0.2), "golden", 0.45, CFG).gains
+    assert golden[0] == pytest.approx(golden[2])  # warm/cool balance untouched
+
+
+def test_reel_mid_ignores_night_and_stays_in_range() -> None:
+    clips = [(_stats(mid=0.3), "day"), (_stats(mid=0.35), "day"), (_stats(mid=0.05), "night")]
+    assert reel_mid(clips, CFG) == CFG.min_mid  # type: ignore[arg-type]
+    assert reel_mid([], CFG) == pytest.approx((CFG.min_mid + CFG.max_mid) / 2)
+
+
+def _region(slot: str, source: dict[str, Any] | None, **extra: Any) -> dict[str, Any]:
+    return {"type": "video_region", "slot": {"slotId": slot, "source": source}, **extra}
+
+
+def test_apply_grade_puts_correction_then_look_first_and_on_linked_cutouts() -> None:
+    src = {"assetId": "a", "inMs": 0, "outMs": 1000}
+    old = {
+        "type": "color_correct",
+        "params": {"gains": [1, 1, 1], "scale": 1, "offset": 0, "gamma": 1},
+    }
+    old_look = {"type": "color_grade", "params": {"look": "cinematic", "strength": 0.5}}
+    project = {
+        "layers": [
+            _region("shot_01", src, effects=[{"type": "silhouette_white"}]),
+            _region("pre_01", src, cutout={"continues": "shot_01"}, effects=[old, old_look]),
+            _region("shot_02", None),
+            {"type": "text"},
+        ]
+    }
+    corr = {"gains": [1.0, 1.0, 1.0], "scale": 1.1, "offset": -0.02, "gamma": 0.9}
+    look = {"type": "color_grade", "params": {"look": "night", "strength": 0.8}}
+    rows = [{"slotId": "shot_01", "correction": corr, "look": "night"}]
+    out = apply_grade(project, rows, {"night": look})
+    first, cutout, empty, _ = out["layers"]
+    assert [e["type"] for e in first["effects"]] == [
+        "color_correct",
+        "color_grade",
+        "silhouette_white",
+    ]
+    assert cutout["effects"] == [{"type": "color_correct", "params": corr}, look]  # old replaced
+    assert empty["effects"] == []
+    assert project["layers"][0]["effects"] == [{"type": "silhouette_white"}]  # input untouched
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_grade_project_end_to_end(tmp_path: Path) -> None:
+    clip = tmp_path / "clip_01.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=160x90:rate=10:duration=2",
+         "-pix_fmt", "yuv420p", str(clip)],
+        check=True, timeout=60,
+    )  # fmt: skip
+    project: dict[str, Any] = json.loads((REPO / "templates/himachal_v1.json").read_text())
+    project["kind"] = "project"
+    project["assets"] = [
+        {"id": "clip_01", "kind": "video", "uri": clip.name, "hdr": "none", "durationMs": 2000}
+    ]
+    hero = next(la for la in project["layers"] if la["id"] == "hero")
+    hero["slot"]["source"] = {"assetId": "clip_01", "inMs": 200, "outMs": 200 + hero["endMs"]}
+    rows = grade_project(project, tmp_path, tmp_path / "out", stills=1, cfg=CFG)
+    assert [r["slotId"] for r in rows] == [hero["slot"]["slotId"]]
+    assert rows[0]["light"] in {"night", "golden", "blue_hour", "flat", "day"}
+    graded = json.loads((tmp_path / "out/project.json").read_text())
+    hero_fx = next(la for la in graded["layers"] if la["id"] == "hero")["effects"]
+    assert [e["type"] for e in hero_fx[:2]] == ["color_correct", "color_grade"]
+    assert (tmp_path / "out/grade.json").exists()
+    assert (tmp_path / f"out/{rows[0]['slotId']}.jpg").exists()

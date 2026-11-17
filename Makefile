@@ -94,10 +94,18 @@ export: ## Editor package (Resolve/Premiere): make export PROJECT=<json> MEDIA=<
 api: ## Run the API locally with dev auth (Bearer dev:<user_id>)
 	COPYCUT_API_ENV=dev COPYCUT_API_DEV_AUTH=true $(BIN)/uvicorn copycut_api.main:app --reload --port 8000
 
+embeddings: ## Reference-frame embeddings of a template for content matching → build/embeddings/<fixture>_v1.npz
+	$(BIN)/python -m copycut_analyzer.embed_template --template templates/$(FIXTURE)_v1.json \
+		--reel templates/videos/template.mp4 --out $(BUILD)/embeddings/$(FIXTURE)_v1.npz
+
 match: ## Fill the template from your own videos: make match FOOTAGE=dir [MUSIC=file] → build/match/ (default music: the reference Reel's audio)
 	@test -n "$(FOOTAGE)" || (echo "usage: make match FOOTAGE=<folder of videos> [MUSIC=<audio file>]"; exit 1)
 	$(BIN)/python -m copycut_footage.match --template templates/$(FIXTURE)_v1.json \
 		--footage "$(FOOTAGE)" --music "$(if $(MUSIC),$(MUSIC),templates/videos/template.mp4)" --render
+
+grade: ## Per-clip colour correction of a filled project: make grade [PROJECT=build/match/project.json MEDIA=build/match/public] → build/grade/
+	$(BIN)/python -m copycut_footage.grade --project "$(if $(PROJECT),$(PROJECT),$(BUILD)/match/project.json)" \
+		--media "$(if $(MEDIA),$(MEDIA),$(BUILD)/match/public)" --out $(BUILD)/grade
 
 editor: ## Local guided editor with live preview at http://127.0.0.1:8000/dev/editor (run `make recreate` first)
 	COPYCUT_API_ENV=dev COPYCUT_API_DEV_AUTH=true COPYCUT_API_DEV_MEDIA_DIR=$(BUILD)/recreate/public \

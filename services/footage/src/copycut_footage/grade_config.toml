@@ -1,0 +1,112 @@
+# Per-clip colour correction config (CLAUDE.md §9: never hard-code thresholds).
+# Step 1 of grading: CORRECT each selected interval so clips start from the same neutral point.
+# The creative look (hero clip, look family, matching to the hero) is a later step.
+# BASELINE values, picked by eye on local footage; no eval yet. All values are 0-1 (RGB/luma).
+
+[sampling]
+fps = 1.0               # frames per second read from each selected interval (at least one is read)
+width = 96              # analysis width in px: colour statistics need few pixels
+
+[light]                 # light class from colour statistics only (no model yet)
+night_mid = 0.18        # median luma below this reads as night / very dark
+golden_warmth = 0.10    # mean (R - B) of the brightest 10 % of pixels above this: golden hour
+blue_hour_mid = 0.35    # median luma below this ...
+blue_hour_warmth = -0.03 # ... with highlights cooler than this: blue hour / dusk
+flat_span = 0.45        # luma span (2nd to 98th percentile) below this: flat (overcast, haze)
+
+[levels]                # black and white points, moved part of the way to the targets
+target_black = 0.03
+target_white = 0.95
+strength = 0.6          # 0 keeps the clip's own points, 1 lands exactly on the targets
+night_strength = 0.25   # night keeps its deep blacks and is never brightened at the top
+max_gain = 1.5          # contrast stretch cap: stronger stretches show noise and banding
+min_gain = 0.85
+min_span = 0.15         # narrower luma span: one uniform surface (sky, wall), not flat light; no stretch
+
+[exposure]              # midtones (gamma) moved toward the reel's typical brightness
+strength = 0.5
+min_mid = 0.38          # the reel target is the median of the clips' mids, kept inside this range
+max_mid = 0.52
+max_gamma_shift = 0.3   # gamma stays within 1 +/- this
+
+[white_balance]         # gains from near-neutral pixels (grey/white surfaces)
+strength = 0.7
+max_gain_change = 0.12  # per-channel gain stays within 1 +/- this
+neutral_max_sat = 0.12  # pixels at or below this saturation count as near-neutral
+neutral_min_luma = 0.25 # ... and at least this bright (dark pixels carry noise, not colour)
+neutral_max_luma = 0.95 # ... and not clipped
+min_neutral_share = 0.02 # fewer neutral pixels than this: no reliable reference, leave WB alone
+# Golden hour, blue hour and night keep their warm/cool light (it is the mood, not an error);
+# only the green/magenta tint is corrected for them.
+
+# ---- Step 2: the creative look (look.py) ----
+
+[content]               # what the footage shows, from hue shares of saturated pixels
+min_sat = 0.15          # pixels below this saturation carry no hue
+green_hue = [70, 170]   # degrees: foliage, grass, tea gardens
+blue_hue = [180, 250]   # sky, sea
+
+[hero]                  # the brightest well-exposed clip sets the reference for matching
+max_white = 0.97        # brighter 98th percentile: clipped, not "well exposed"
+min_mid = 0.3
+max_mid = 0.65
+
+[match]                 # each clip's highlight warmth pulled toward the hero's
+strength = 0.5
+max_gain_change = 0.06  # per R/B gain, on top of white balance
+
+[look]                  # the Reel's daytime look, from its non-night clips (first rule that fits);
+                        # night clips always get "night"
+strength = 0.8          # default look strength; the editor's colour slider changes it
+golden_share = 0.3      # at least this share of golden-hour clips → "golden_warm"
+green_share = 0.3       # mean share of green pixels → "lush_vivid"
+flat_share = 0.4        # ... of flat (overcast, hazy) clips → "muted_film"; else "clean_airy"
+
+# Look families, set by eye from the reference Reels (templates/videos v1-v5). Tints are small
+# per-channel pushes (0-1 scale): cool shadows + warm highlights is the classic split tone.
+# skin_protect: share of the look taken back on skin-coloured pixels (saturation boosts and
+# teal shadows hurt skin most, so those looks protect more).
+[looks.golden_warm]     # v1/v4: sunsets, warm hills: golden highlights, gently cool shadows
+contrast = 0.15
+black_lift = 0.03
+rolloff = 0.03
+shadow_tint = [-0.01, 0.0, 0.015]
+highlight_tint = [0.04, 0.015, -0.03]
+saturation = 1.05
+skin_protect = 0.6
+
+[looks.lush_vivid]      # v2: jungle, greenery in daylight: punchy contrast, richer colour
+contrast = 0.25
+black_lift = 0.0
+rolloff = 0.02
+shadow_tint = [0.0, 0.005, 0.01]
+highlight_tint = [0.015, 0.01, -0.01]
+saturation = 1.2
+skin_protect = 0.7
+
+[looks.muted_film]      # v3: overcast, haze, documentary: faded blacks, softer colour
+contrast = 0.1
+black_lift = 0.07
+rolloff = 0.05
+shadow_tint = [0.0, 0.01, 0.02]
+highlight_tint = [0.03, 0.02, -0.02]
+saturation = 0.82
+skin_protect = 0.5
+
+[looks.clean_airy]      # v5: bright daylight, mountains, people: clean, light, a little calmer
+contrast = 0.1
+black_lift = 0.02
+rolloff = 0.02
+shadow_tint = [0.0, 0.0, 0.01]
+highlight_tint = [0.01, 0.005, -0.005]
+saturation = 0.92
+skin_protect = 0.5
+
+[looks.night]           # deep blacks, blue-teal shadows, warm practical lights, no extra colour
+contrast = 0.2
+black_lift = 0.0
+rolloff = 0.04
+shadow_tint = [-0.01, 0.0, 0.03]
+highlight_tint = [0.03, 0.01, -0.02]
+saturation = 0.95
+skin_protect = 0.6
