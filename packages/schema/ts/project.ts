@@ -239,6 +239,7 @@ export interface SlotSource {
  */
 export interface Effect {
   type:
+    | "color_correct"
     | "color_grade"
     | "zoom_in"
     | "zoom_out"

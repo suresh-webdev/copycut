@@ -395,6 +395,38 @@ def test_set_color_strength_all_keeps_other_effects(project: dict[str, Any]) -> 
     assert [e["type"] for e in _layer(off, "hero_flash")["effects"]] == ["silhouette_white"]
 
 
+def test_set_color_strength_scales_an_auto_look_and_keeps_it_at_zero(
+    project: dict[str, Any],
+) -> None:
+    look = {
+        "look": "golden_warm",
+        "strength": 0.8,
+        "curves": {"r": [0.0, 1.0], "g": [0.0, 1.0], "b": [0.0, 1.0]},
+        "saturation": 1.05,
+        "skinProtect": 0.6,
+    }
+    _layer(project, "feat_04")["effects"] = [{"type": "color_grade", "params": look}]
+    out = apply_operation(project, {"op": "set_color_strength", "layerId": "all", "strength": 0})
+    assert _layer(out, "feat_04")["effects"] == [
+        {"type": "color_grade", "params": {**look, "strength": 0}}
+    ]
+    assert _layer(out, "feat_05")["effects"] == []  # plain clips: 0 still removes the look
+
+
+def test_set_color_strength_keeps_the_clip_correction_first(project: dict[str, Any]) -> None:
+    correct = {
+        "type": "color_correct",
+        "params": {"gains": [1.0, 1.0, 1.0], "scale": 1.1, "offset": -0.02, "gamma": 0.95},
+    }
+    _layer(project, "hero_flash")["effects"].insert(0, correct)
+    out = apply_operation(project, {"op": "set_color_strength", "layerId": "all", "strength": 1})
+    assert [e["type"] for e in _layer(out, "hero_flash")["effects"]] == [
+        "color_correct",
+        "color_grade",
+        "silhouette_white",
+    ]
+
+
 @pytest.mark.parametrize(
     ("op", "code"),
     [

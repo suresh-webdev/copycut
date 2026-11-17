@@ -553,6 +553,7 @@
         "type": {
           "type": "string",
           "enum": [
+            "color_correct",
             "color_grade",
             "zoom_in",
             "zoom_out",

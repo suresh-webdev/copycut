@@ -56,6 +56,16 @@ existing field needs a version bump plus a migration for stored projects.
   and that templates have `source: null`.
 - **Warnings** are part of the contract: an effect the renderer cannot reproduce must appear as
   `UNSUPPORTED_EFFECT` with the `layerId`, never be silently approximated.
+- **`color_correct`** effect (set by the footage grader, `services/footage/grade.py`): params
+  exactly `{gains: [r, g, b], scale, offset, gamma}`, per channel
+  `out = clamp(in * gain * scale + offset) ** gamma` on sRGB values. At most one, and it must be
+  the FIRST effect (`COLOR_CORRECT`): it is the neutral starting point the look and any other
+  effect build on. Bounds in `validate.py` are safety limits only (gain/scale/gamma 0.5-2,
+  offset ±0.5); the renderer refuses anything else as unsupported.
+- **Auto looks**: a `color_grade` whose `look` is in `AUTO_LOOKS` (`validate.py`; written by
+  `services/footage/look.py`) must carry exactly `{look, strength 0-1, curves: {r, g, b}
+  (2-64 values 0-1 each), saturation 0.5-1.5, skinProtect 0-1}` (`COLOR_GRADE`). The numbers
+  are the look, so the renderer needs no look definitions. It comes right after `color_correct`.
 - **UPSCALE** warnings are derived, never hand-written: `refresh_upscale_warnings` recomputes
   them (same cover/contain + crop maths as the renderer, largest box over time) after every
   operation and after footage matching. Threshold `MAX_UPSCALE` = 1.25 (root CLAUDE.md §6).
@@ -88,8 +98,9 @@ All take `layerId` like the older ones (layers and slots are 1:1). Each result i
 - **add_clip** `{assetId, inMs, outMs}`: appends `added_NN`, a full-frame cover clip with a cut,
   after `meta.durationMs` (length rounded to whole frames) and extends `durationMs`.
 - **set_color_strength** `{layerId | "all", strength 0..1}`: sets
-  `color_grade {look: "cinematic", strength}` first in the clip's effects (and its cut-outs');
-  0 removes it. The look is defined in `services/renderer/src/lib/support.ts`.
+  `color_grade {look: "cinematic", strength}` first in the clip's effects (and its cut-outs'),
+  right after a `color_correct` if there is one; 0 removes it. A clip that has an auto look
+  keeps it: only its `strength` changes, and 0 keeps it at identity so it can come back. The look is defined in `services/renderer/src/lib/support.ts`.
 - **use_template_section** `{section}` (`sections.py`): keeps the layers overlapping the
   section (start → next section or the end), trims them exactly at both ends and moves them to
   start at 0. Trimming is refused (`SECTION_SPLITS_ANIMATION`) when a box/mask animation, a

@@ -250,6 +250,79 @@ class TestCutout:
         assert "UNKNOWN_ASSET" in _codes(doc)
 
 
+_GOOD_CORRECT: dict[str, Any] = {
+    "gains": [0.98, 1.0, 1.02],
+    "scale": 1.1,
+    "offset": -0.02,
+    "gamma": 0.95,
+}
+
+
+class TestColorCorrect:
+    def test_valid_first_effect(self, template: dict[str, Any]) -> None:
+        doc = _fill(template)
+        _first_region(doc)["effects"] = [
+            {"type": "color_correct", "params": dict(_GOOD_CORRECT)},
+            {"type": "color_grade", "params": {"look": "cinematic", "strength": 0.5}},
+        ]
+        assert "COLOR_CORRECT" not in _codes(doc)
+
+    @pytest.mark.parametrize(
+        "params",
+        [
+            {**_GOOD_CORRECT, "gamma": 3.0},
+            {**_GOOD_CORRECT, "gains": [1.0, 1.0]},
+            {**_GOOD_CORRECT, "offset": "0"},
+            {"gains": [1, 1, 1], "scale": 1, "offset": 0},
+            {**_GOOD_CORRECT, "lut": "x.cube"},
+        ],
+    )
+    def test_bad_params(self, template: dict[str, Any], params: dict[str, Any]) -> None:
+        doc = _fill(template)
+        _first_region(doc)["effects"] = [{"type": "color_correct", "params": params}]
+        assert "COLOR_CORRECT" in _codes(doc)
+
+    def test_must_come_first(self, template: dict[str, Any]) -> None:
+        doc = _fill(template)
+        _first_region(doc)["effects"] = [
+            {"type": "silhouette_white"},
+            {"type": "color_correct", "params": dict(_GOOD_CORRECT)},
+        ]
+        assert "COLOR_CORRECT" in _codes(doc)
+
+
+_AUTO_LOOK: dict[str, Any] = {
+    "look": "night",
+    "strength": 0.8,
+    "curves": {"r": [0.0, 0.5, 1.0], "g": [0.0, 0.5, 1.0], "b": [0.02, 0.5, 0.98]},
+    "saturation": 0.95,
+    "skinProtect": 0.6,
+}
+
+
+class TestAutoLook:
+    def test_valid(self, template: dict[str, Any]) -> None:
+        doc = _fill(template)
+        _first_region(doc)["effects"] = [{"type": "color_grade", "params": dict(_AUTO_LOOK)}]
+        assert "COLOR_GRADE" not in _codes(doc)
+
+    @pytest.mark.parametrize(
+        "params",
+        [
+            {**_AUTO_LOOK, "saturation": 3},
+            {**_AUTO_LOOK, "strength": 2},
+            {**_AUTO_LOOK, "curves": {"r": [0, 1], "g": [0, 1]}},
+            {**_AUTO_LOOK, "curves": {"r": [0, 1.5], "g": [0, 1], "b": [0, 1]}},
+            {**_AUTO_LOOK, "extra": 1},
+            {k: v for k, v in _AUTO_LOOK.items() if k != "skinProtect"},
+        ],
+    )
+    def test_invalid(self, template: dict[str, Any], params: dict[str, Any]) -> None:
+        doc = _fill(template)
+        _first_region(doc)["effects"] = [{"type": "color_grade", "params": params}]
+        assert "COLOR_GRADE" in _codes(doc)
+
+
 def _first_clip(doc: dict[str, Any]) -> dict[str, Any]:
     clip: dict[str, Any] = next(la for la in doc["layers"] if la["type"] == "video_region")
     return clip

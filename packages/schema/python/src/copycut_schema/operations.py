@@ -19,7 +19,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .upscale import refresh_upscale_warnings
-from .validate import ProjectValidationError, check_project
+from .validate import AUTO_LOOKS, ProjectValidationError, check_project
 
 Doc = dict[str, Any]
 Op = dict[str, Any]
@@ -346,6 +346,8 @@ def _add_clip(doc: Doc, op: Op) -> None:
 
 def _set_color_strength(doc: Doc, op: Op) -> None:
     """Apply the cinematic colour look at `strength` (0 removes it) to one clip or all clips.
+    A clip that already has an auto look from the footage grader keeps it; only its strength
+    changes.
 
     The look itself lives in the renderer (subtle contrast up, saturation slightly down, a touch
     of warmth; kept gentle to protect skin tones). A clip's cut-outs get the same grade, so the
@@ -361,11 +363,23 @@ def _set_color_strength(doc: Doc, op: Op) -> None:
         layer = _layer(doc, target, "video_region")
         layers = [layer, *_linked_cutouts(doc, layer["slot"]["slotId"])]
     for la in layers:
+        auto = next(
+            (e for e in la.get("effects", []) if e["type"] == "color_grade"
+             and (e.get("params") or {}).get("look") in AUTO_LOOKS),
+            None,
+        )  # fmt: skip
+        if auto is not None:
+            # the footage grader's look: the slider sets its strength; 0 keeps it (identity)
+            # so the user can bring it back
+            auto["params"]["strength"] = strength
+            continue
         effects = [e for e in la.get("effects", []) if e["type"] != "color_grade"]
         if strength > 0:
-            # graded before any other effect (e.g. a white silhouette flash stays white)
+            # after the clip's own correction, before any other effect (a white silhouette
+            # flash stays white)
             grade = {"type": "color_grade", "params": {"look": COLOR_LOOK, "strength": strength}}
-            effects.insert(0, grade)
+            at = 1 if effects and effects[0]["type"] == "color_correct" else 0
+            effects.insert(at, grade)
         la["effects"] = effects
 
 

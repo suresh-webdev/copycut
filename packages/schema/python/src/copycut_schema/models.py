@@ -308,6 +308,7 @@ class Slot(BaseModel):
 
 
 class Type2(StrEnum):
+    color_correct = "color_correct"
     color_grade = "color_grade"
     zoom_in = "zoom_in"
     zoom_out = "zoom_out"

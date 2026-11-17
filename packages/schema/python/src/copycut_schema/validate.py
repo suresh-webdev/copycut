@@ -27,6 +27,20 @@ from .models import Project
 # One frame of slack when comparing source length to slot length (rounding of ms timestamps).
 _FRAME_TOLERANCE = 1
 
+# color_correct params {gains: [r, g, b], scale, offset, gamma}: out = clamp(in*gain*scale +
+# offset) ** gamma per channel. Safety bounds only (the footage grader stays far inside them):
+# anything outside is a broken or hostile document, not a correction.
+# color_grade auto looks (footage grader, services/footage/look.py): explicit per-channel tone
+# tables + saturation + skin protection, so the renderer needs no look definitions of its own.
+AUTO_LOOKS = frozenset({"golden_warm", "lush_vivid", "muted_film", "clean_airy", "night"})
+_LOOK_KEYS = {"look", "strength", "curves", "saturation", "skinProtect"}
+_CORRECT_BOUNDS = {
+    "gain": (0.5, 2.0),
+    "scale": (0.5, 2.0),
+    "offset": (-0.5, 0.5),
+    "gamma": (0.5, 2.0),
+}
+
 
 @dataclass(frozen=True, slots=True)
 class Issue:
@@ -180,8 +194,29 @@ def _check_cutouts(
     return issues
 
 
+def _in(value: Any, bound: str) -> bool:
+    lo, hi = _CORRECT_BOUNDS[bound]
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and lo <= value <= hi
+
+
 def _num(v: Any, lo: float, hi: float) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi
+
+
+def _auto_look_ok(p: dict[str, Any]) -> bool:
+    curves = p.get("curves")
+    return (
+        set(p) == _LOOK_KEYS
+        and _num(p["strength"], 0, 1)
+        and _num(p["saturation"], 0.5, 1.5)
+        and _num(p["skinProtect"], 0, 1)
+        and isinstance(curves, dict)
+        and set(curves) == {"r", "g", "b"}
+        and all(
+            isinstance(t, list) and 2 <= len(t) <= 64 and all(_num(v, 0, 1) for v in t)
+            for t in curves.values()
+        )
+    )
 
 
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -231,6 +266,50 @@ def _check_motion_effects(layer: dict[str, Any], layer_len: int, lp: str) -> lis
     return issues
 
 
+def _check_color_correct(effects: list[dict[str, Any]], ep: str) -> list[Issue]:
+    """At most one color_correct, FIRST (it is the starting point every later effect builds
+    on, e.g. the creative look), with every param present and inside the safety bounds. An
+    auto look (`color_grade` with a look from AUTO_LOOKS) must carry well-formed numbers."""
+    issues: list[Issue] = []
+    for i, e in enumerate(effects):
+        params = e.get("params") or {}
+        if e["type"] == "color_grade" and params.get("look") in AUTO_LOOKS:
+            if not _auto_look_ok(params):
+                issues.append(
+                    Issue(
+                        "COLOR_GRADE",
+                        f"{ep}/{i}/params",
+                        "auto look needs strength, curves r/g/b (2-64 values 0-1), "
+                        "saturation 0.5-1.5 and skinProtect 0-1, nothing else",
+                    )
+                )
+            continue
+        if e["type"] != "color_correct":
+            continue
+        if i != 0:
+            issues.append(
+                Issue("COLOR_CORRECT", f"{ep}/{i}", "color_correct must be the first effect")
+            )
+        p = e.get("params") or {}
+        gains = p.get("gains")
+        ok = (
+            isinstance(gains, list)
+            and len(gains) == 3
+            and all(_in(g, "gain") for g in gains)
+            and all(_in(p.get(k), k) for k in ("scale", "offset", "gamma"))
+            and set(p) == {"gains", "scale", "offset", "gamma"}
+        )
+        if not ok:
+            issues.append(
+                Issue(
+                    "COLOR_CORRECT",
+                    f"{ep}/{i}/params",
+                    "needs gains[3], scale, offset, gamma in range",
+                )
+            )
+    return issues
+
+
 def _check_region(
     doc: dict[str, Any],
     layer: dict[str, Any],
@@ -253,6 +332,7 @@ def _check_region(
         if times and times[-1] > layer_len:
             issues.append(Issue("KEYFRAME_ORDER", f"{lp}/{name}", "keyframe beyond layer end"))
 
+    issues.extend(_check_color_correct(layer.get("effects", []), f"{lp}/effects"))
     issues.extend(_check_motion_effects(layer, layer_len, lp))
 
     slot = layer["slot"]
