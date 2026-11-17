@@ -225,7 +225,11 @@ Checkpoints:
       version (tests in `packages/schema/python/tests/test_operations.py` and the API tests).
 - [ ] Preview after a single text edit is ready in ≤ 8 s on the dev machine (measure and
       record).
-- [ ] Emulator screenshots of every tool sheet before and after applying, attached to the PR.
+      Measured 2026-11-17 (partial re-render from proxies): title edit 11.6 s, one-clip
+      transition 6.6 s, full first preview 39 s — with a Docker VM using ~6 of 8 cores. Re-measure
+      on an idle machine before ticking.
+- [x] Emulator screenshots of every tool sheet before and after applying, attached to the PR.
+      (12 sheets, apply + undo, 2026-11-17; screenshots kept out of git: reference-Reel frames.)
 - [ ] **Human step:** root `CLAUDE.md` §8 phase 3 is done only when 10 testers finish a Reel
       without help.
 
@@ -245,7 +249,7 @@ Checkpoints:
 
 - Analyzer and matcher numbers come from one Reel; do not claim generality.
 - The matcher has no eval yet; its scores rank candidates, nothing more.
-- Previews re-render the whole video (about 25–35 s).
+- Previews: only the frames of changed layers are re-rendered (see the task 8 measurement).
 - Editor export: FCPXML clip framing (crop/position/scale) follows the FCPXML reference but is
   unverified until a human imports it into Resolve; the Premiere XML has no framing yet.
 - Gill Sans in the Himachal template is a licensed macOS font; other machines fall back.
