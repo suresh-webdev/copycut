@@ -192,7 +192,7 @@ def cutouts_graph(episodes: list[tuple[int, int]], white: list[tuple[int, int]])
         # drop single-pixel speckle, grow over the subject's edge, soften by one pixel
         "erosion,dilation,dilation,dilation,boxblur=1:1,"
         f"lut=y=0:enable='not({_between(episodes)})'[matte];"
-        "[rgb][matte]alphamerge[out]"
+        "[rgb][matte]alphamerge,format=yuva420p,setparams=colorspace=bt709[out]"
     )
 
 
@@ -202,5 +202,5 @@ def matte_graph(episodes: list[tuple[int, int]]) -> str:
     return (
         "[0:v]format=gbrp[rgb];"
         f"[1:v]format=gray,lut=y=0:enable='not({_between(episodes)})'[matte];"
-        "[rgb][matte]alphamerge[out]"
+        "[rgb][matte]alphamerge,format=yuva420p,setparams=colorspace=bt709[out]"
     )
