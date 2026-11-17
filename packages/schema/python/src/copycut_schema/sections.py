@@ -45,6 +45,31 @@ def _trim_head(layer: Doc, start: int) -> None:
     layer["startMs"] = start
 
 
+def _trim_tail(layer: Doc, end: int) -> None:
+    """End `layer` at `end` (inside it) without changing what it shows up to there.
+
+    The renderer anchors exit effects (transitionOut, text `out`) to the layer's END, so a kept
+    exit would play earlier than in the original. An exit that starts after the cut never
+    showed: it is dropped. One already running at the cut is refused, like box/mask animation.
+    """
+    cut = layer["endMs"] - end  # how much is taken off the end
+    if layer["type"] == "text":
+        anim = layer.get("animation") or {}
+        if anim.get("out", "none") != "none":
+            if cut < anim.get("durationMs", 400):  # the renderer's default text animation
+                raise _split(layer, "end")
+            layer["animation"] = {**anim, "out": "none"}
+    else:
+        tout = layer.get("transitionOut") or {}
+        if tout.get("type", "cut") != "cut":
+            if cut < tout.get("durationMs", 0):
+                raise _split(layer, "end")
+            layer["transitionOut"] = {"type": "cut"}
+        if any(k["tMs"] > end - layer["startMs"] for k in _keyframes(layer)):
+            raise _split(layer, "end")
+    layer["endMs"] = end
+
+
 def use_template_section(doc: Doc, op: Op) -> None:
     """Keep only one named music section of the template, as a shorter video.
 
@@ -73,11 +98,7 @@ def use_template_section(doc: Doc, op: Op) -> None:
         if la["startMs"] < start:
             _trim_head(la, start)
         if la["endMs"] > end:
-            la["endMs"] = end
-            if la["type"] == "video_region" and any(
-                k["tMs"] > end - la["startMs"] for k in _keyframes(la)
-            ):
-                raise _split(la, "end")
+            _trim_tail(la, end)
         if la["type"] == "video_region":
             _fit_source_to_slot(la)
         la["startMs"] -= start

@@ -89,3 +89,38 @@ def test_use_template_section_rejects(project: dict[str, Any]) -> None:
     project["layers"] = [la for la in project["layers"] if la["type"] == "text"]
     project["music"]["sections"] = [{"name": "a", "startMs": 0}, {"name": "b", "startMs": 4000}]
     assert _code(project, {**op, "section": "b"}) == "SECTION_SPLITS_ANIMATION"
+
+
+def _two_sections(project: dict[str, Any], cut: int) -> dict[str, Any]:
+    """Only `hero` (0-1067 ms, static box) with a section boundary at `cut`."""
+    project["layers"] = [la for la in project["layers"] if la["id"] == "hero"]
+    project["music"]["sections"] = [{"name": "a", "startMs": 0}, {"name": "b", "startMs": cut}]
+    return project
+
+
+def test_exit_fade_after_the_cut_is_dropped(project: dict[str, Any]) -> None:
+    doc = _two_sections(project, 500)
+    doc["layers"][0]["transitionOut"] = {"type": "fade", "durationMs": 300}  # 767-1067 ms
+    out = apply_operation(doc, {"op": "use_template_section", "section": "a"})
+    # the original is fully visible up to 500 ms: no fade may appear before the new end
+    assert out["layers"][0]["transitionOut"] == {"type": "cut"}
+    assert out["layers"][0]["endMs"] == 500
+
+
+def test_exit_fade_running_at_the_cut_is_refused(project: dict[str, Any]) -> None:
+    doc = _two_sections(project, 900)
+    doc["layers"][0]["transitionOut"] = {"type": "fade", "durationMs": 300}  # 767-1067 ms
+    op = {"op": "use_template_section", "section": "a"}
+    assert _code(doc, op) == "SECTION_SPLITS_ANIMATION"
+
+
+def test_text_exit_animation_follows_the_same_rule(project: dict[str, Any]) -> None:
+    project["layers"] = [la for la in project["layers"] if la["id"] == "title_main"]
+    title = project["layers"][0]  # 3967-13400 ms
+    title["animation"] = {"in": "none", "out": "fade", "durationMs": 1000}  # out 12400-13400
+    op = {"op": "use_template_section", "section": "a"}
+    project["music"]["sections"] = [{"name": "a", "startMs": 0}, {"name": "b", "startMs": 10000}]
+    out = apply_operation(project, op)
+    assert out["layers"][0]["animation"]["out"] == "none"
+    project["music"]["sections"][1]["startMs"] = 12900  # inside the exit
+    assert _code(project, op) == "SECTION_SPLITS_ANIMATION"

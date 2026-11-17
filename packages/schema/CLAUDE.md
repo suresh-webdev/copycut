@@ -83,8 +83,9 @@ All take `layerId` like the older ones (layers and slots are 1:1). Each result i
 - **use_template_section** `{section}` (`sections.py`): keeps the layers overlapping the
   section (start → next section or the end), trims them exactly at both ends and moves them to
   start at 0. Trimming is refused (`SECTION_SPLITS_ANIMATION`) when a box/mask animation, a
-  fade or a text in-animation crosses the cut; a text whose in-animation already finished is
-  cut with `in: none`. `music.offsetMs` advances by the section start; beats, `startBeat`/
+  fade (in or out) or a text in/out animation crosses a cut. An entrance that already finished
+  before the start becomes `cut`/`in: none`; an exit that would only begin after the end is
+  dropped (`cut`/`out: none`), because the renderer anchors exits to the layer's END. `music.offsetMs` advances by the section start; beats, `startBeat`/
   `endBeat` and sections move into the new timeline.
 
 When an operation shortens a slot, its `signature.minContinuousMs` is capped to the new length.
