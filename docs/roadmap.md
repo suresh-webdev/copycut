@@ -241,7 +241,7 @@ Checkpoints:
 - Analyzer and matcher numbers come from one Reel; do not claim generality.
 - The matcher has no eval yet; its scores rank candidates, nothing more.
 - Previews re-render the whole video (about 25–35 s).
-- Editor export: clip framing (position/scale per region) is not in the timeline yet; clips
-  sit full-frame under the overlay matte. Not yet imported into Resolve by a human.
+- Editor export: FCPXML clip framing (crop/position/scale) follows the FCPXML reference but is
+  unverified until a human imports it into Resolve; the Premiere XML has no framing yet.
 - Gill Sans in the Himachal template is a licensed macOS font; other machines fall back.
 - Nothing is deployed: `infra/` provisions nothing yet.

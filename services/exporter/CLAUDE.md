@@ -14,7 +14,7 @@ the result in `eval/export/` and `eval/THRESHOLDS.md`).
 | Path | Role |
 |---|---|
 | `timecode.py` | `ms_to_frame`, `frame_to_ms`, `exact_rate` (29.97/59.94/23.976 exact), round half up. |
-| `timeline.py` | `build_timeline`: project → OTIO. One clip per clip-exported slot (`exports_as_clip`), lanes packed per `zIndex`, overlay clip on top carrying beat (blue) and section (yellow) markers, music on A1. `write_timelines` writes `.fcpxml`, FCP7 `.xml`, `.otio` and sets the frame size the adapters get wrong. |
+| `timeline.py` | `build_timeline`: project → OTIO. One clip per clip-exported slot (`exports_as_clip`), static `framing` in clip metadata, lanes packed per `zIndex`, overlay clip on top carrying beat (blue) and section (yellow) markers, music on A1. `write_timelines` writes `.fcpxml`, FCP7 `.xml`, `.otio` and sets the frame size the adapters get wrong. |
 | `package.py` | `build_package`: validates, writes timelines, renders `reference.mp4` and `overlays/overlay.mov` via `aurashot_media.final_render.render`, copies the originals the timeline uses into `media/`, writes `text.txt` and `project.json`, zips (media stored, not re-deflated). Prints counts only. |
 
 Package layout: `timeline.fcpxml`, `timeline.xml`, `timeline.otio`, `overlays/overlay.mov`,
@@ -29,10 +29,14 @@ Fades and masks become hole opacity/shape, so the timeline needs only plain cuts
 
 ### Known limits
 
-- **Clip framing is not exported.** Clips sit full-frame under the matte; the editor does not
-  get the per-region position/scale/crop the renderer uses, so what shows through a hole is
-  framed differently from `reference.mp4` until the user repositions it. Adding FCPXML
-  `adjust-transform` needs a Resolve import to verify units first.
+- **Clip framing** (FCPXML only): each clip gets `adjust-crop` (trim), `adjust-conform fit` and
+  `adjust-transform` (position/scale) computed by `framing()` from the region box, `fit` and
+  `source.crop`, so the clip sits exactly where the renderer draws it. A test applies the
+  editor's model (fit → trim → scale → move) and checks it against the renderer's placement.
+  Units follow the FCPXML reference (% of frame height, y up); **unverified until the first
+  Resolve import**. Regions whose box moves are baked into the overlay instead
+  (`exports_as_clip`). The Premiere XML has no framing yet: add Basic Motion/Crop only after
+  the FCPXML units are confirmed in Resolve.
 - Media paths are relative (`media/...`); Resolve/Premiere ask to relink on import: point
   them at the unzipped folder.
 - The FCPXML adapter names each `<asset>` after the first clip that uses it (cosmetic).

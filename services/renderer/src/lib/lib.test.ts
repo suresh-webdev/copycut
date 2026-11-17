@@ -165,4 +165,14 @@ describe("export overlay holes", () => {
       expect(exportsAsClip(l)).toBe(!l.cutout && (l.effects ?? []).length === 0);
     }
   });
+
+  it("bakes a region whose box moves into the overlay, but not one that only fades", () => {
+    const region = filled(base).layers.find((l) => l.type === "video_region" && !l.cutout)!;
+    if (region.type !== "video_region") throw new Error("unreachable");
+    const k = region.geometry.keyframes[0];
+    const fading: VideoRegionLayer = { ...region, geometry: { keyframes: [k, { ...k, tMs: 500, opacity: 0 }] } };
+    const moving: VideoRegionLayer = { ...region, geometry: { keyframes: [k, { ...k, tMs: 500, x: k.x + 0.1 }] } };
+    expect(exportsAsClip(fading)).toBe(true);
+    expect(exportsAsClip(moving)).toBe(false);
+  });
 });

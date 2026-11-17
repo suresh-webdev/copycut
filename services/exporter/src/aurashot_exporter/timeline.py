@@ -14,6 +14,7 @@ Media paths are relative to the package root (`media/…`); editors ask to relin
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -27,12 +28,75 @@ _TR = otio.opentime.TimeRange
 
 
 def exports_as_clip(layer: dict[str, Any]) -> bool:
-    """MUST match `exportsAsClip` in services/renderer/src/lib/matte.ts."""
+    """MUST match `exportsAsClip` in services/renderer/src/lib/matte.ts: filled, not a cut-out,
+    no effects, and a box that never moves or resizes (one static transform per clip)."""
+    if layer.get("type") != "video_region":
+        return False
+    first, *rest = layer["geometry"]["keyframes"]
+    still = all(all(k[a] == first[a] for a in "xywh") for k in rest)
     return (
-        layer.get("type") == "video_region"
-        and (layer.get("slot") or {}).get("source") is not None
+        (layer.get("slot") or {}).get("source") is not None
         and "cutout" not in layer
         and not layer.get("effects")
+        and still
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Framing:
+    """Static FCPXML framing of one clip, in FCPXML units: position and trims are % of the
+    frame HEIGHT (origin at the centre, y up), scale is relative to the clip conformed with
+    `fit`. Crop trims are measured on the conformed (pre-transform) image."""
+
+    scale: float
+    x: float
+    y: float
+    left: float
+    right: float
+    top: float
+    bottom: float
+
+
+def framing(
+    layer: dict[str, Any], asset: dict[str, Any], width: int, height: int
+) -> Framing | None:
+    """Reproduce the renderer's placement (`VideoRegion.tsx` + `placeCropped`): the source (or
+    its `crop` sub-rectangle) fitted to the region box, clipped to the box. None when the asset
+    has no size."""
+    sw, sh = asset.get("width"), asset.get("height")
+    if not sw or not sh:
+        return None
+    k0 = layer["geometry"]["keyframes"][0]
+    bx, by, bw, bh = k0["x"] * width, k0["y"] * height, k0["w"] * width, k0["h"] * height
+    crop = layer["slot"]["source"].get("crop") or {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}
+    cover = layer["geometry"].get("fit", "cover") == "cover"
+    sx, sy = bw / (crop["w"] * sw), bh / (crop["h"] * sh)
+    s = max(sx, sy) if cover else min(sx, sy)
+    left = bx + bw / 2 - (crop["x"] + crop["w"] / 2) * sw * s
+    top = by + bh / 2 - (crop["y"] + crop["h"] / 2) * sh * s
+    right, bottom = left + sw * s, top + sh * s
+    # What stays visible: the box, and for contain-fit also only the crop region.
+    vis_l, vis_t, vis_r, vis_b = (
+        max(bx, left),
+        max(by, top),
+        min(bx + bw, right),
+        min(by + bh, bottom),
+    )
+    if not cover:
+        vis_l = max(vis_l, left + crop["x"] * sw * s)
+        vis_t = max(vis_t, top + crop["y"] * sh * s)
+        vis_r = min(vis_r, left + (crop["x"] + crop["w"]) * sw * s)
+        vis_b = min(vis_b, top + (crop["y"] + crop["h"]) * sh * s)
+    k = s / min(width / sw, height / sh)  # relative to the editor's fit-conformed clip
+    pct = 100 / height
+    return Framing(
+        scale=k,
+        x=((left + right) / 2 - width / 2) * pct,
+        y=-((top + bottom) / 2 - height / 2) * pct,
+        left=(vis_l - left) / k * pct,
+        right=(right - vis_r) / k * pct,
+        top=(vis_t - top) / k * pct,
+        bottom=(bottom - vis_b) / k * pct,
     )
 
 
@@ -61,8 +125,12 @@ def _reference(target: str, duration_ms: int, fps: float) -> otio.schema.Externa
 
 
 def _video_track(
-    name: str, lane: list[dict[str, Any]], assets: dict[str, dict[str, Any]], fps: float
+    name: str,
+    lane: list[dict[str, Any]],
+    assets: dict[str, dict[str, Any]],
+    meta: dict[str, Any],
 ) -> otio.schema.Track:
+    fps = float(meta["fps"])
     rate = float(exact_rate(fps))
     track = otio.schema.Track(name, kind=otio.schema.TrackKind.Video)
     cursor = 0
@@ -79,6 +147,9 @@ def _video_track(
         clip = otio.schema.Clip(layer["slot"]["slotId"], media_reference=ref)
         clip.source_range = source_range
         clip.metadata["aurashot"] = {"layerId": layer["id"]}
+        placed = framing(layer, asset, int(meta["width"]), int(meta["height"]))
+        if placed is not None:
+            clip.metadata["aurashot"]["framing"] = asdict(placed)
         track.append(clip)
         cursor = start + length
     return track
@@ -110,7 +181,7 @@ def build_timeline(project: dict[str, Any]) -> otio.schema.Timeline:
     timeline = otio.schema.Timeline(project.get("id", "project"), global_start_time=_RT(0, rate))
     clips = [la for la in project["layers"] if exports_as_clip(la)]
     for i, lane in enumerate(_lanes(clips, fps), start=1):
-        timeline.tracks.append(_video_track(f"V{i}", lane, assets, fps))
+        timeline.tracks.append(_video_track(f"V{i}", lane, assets, meta))
 
     overlay_track = otio.schema.Track("Overlay", kind=otio.schema.TrackKind.Video)
     overlay = otio.schema.Clip(
@@ -136,7 +207,7 @@ def build_timeline(project: dict[str, Any]) -> otio.schema.Timeline:
     return timeline
 
 
-def _fix_fcpxml(path: Path, width: int, height: int) -> None:
+def _fix_fcpxml(path: Path, timeline: otio.schema.Timeline, width: int, height: int) -> None:
     # The adapter guesses the frame size from a landscape preset name; a 9:16 Reel would import
     # as a 1920x1080 timeline. Set the size on every format explicitly.
     tree = ET.parse(path)  # noqa: S314 — our own output
@@ -145,6 +216,29 @@ def _fix_fcpxml(path: Path, width: int, height: int) -> None:
         fmt.set("height", str(height))
         if not fmt.get("name"):
             fmt.attrib.pop("name", None)
+    # The adapter drops transforms; add each clip's framing. Intrinsic adjustments come first in
+    # a <clip>, in DTD order: crop, conform, transform.
+    placed = {
+        c.name: c.metadata["aurashot"]["framing"]
+        for c in timeline.find_clips()
+        if "framing" in c.metadata.get("aurashot", {})
+    }
+    for clip in tree.getroot().iter("clip"):
+        f = placed.get(clip.get("name", ""))
+        if f is None:
+            continue
+        crop = ET.Element("adjust-crop", mode="trim")
+        ET.SubElement(
+            crop, "trim-rect", {k: _num(f[k]) for k in ("left", "top", "right", "bottom")}
+        )
+        conform = ET.Element("adjust-conform", type="fit")
+        transform = ET.Element(
+            "adjust-transform",
+            position=f"{_num(f['x'])} {_num(f['y'])}",
+            scale=f"{_num(f['scale'])} {_num(f['scale'])}",
+        )
+        for i, element in enumerate((crop, conform, transform)):
+            clip.insert(i, element)
     ET.indent(tree)
     body = ET.tostring(tree.getroot(), encoding="unicode")
     path.write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n{body}\n', "utf-8")
@@ -170,6 +264,10 @@ def _fix_fcp7(path: Path, width: int, height: int) -> None:
     path.write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n{body}\n', "utf-8")
 
 
+def _num(value: float) -> str:
+    return f"{value:.4f}".rstrip("0").rstrip(".") if value else "0"
+
+
 def write_timelines(
     timeline: otio.schema.Timeline, out_dir: Path, width: int, height: int
 ) -> list[Path]:
@@ -181,7 +279,7 @@ def write_timelines(
         out_dir / "timeline.otio",
     )
     otio.adapters.write_to_file(timeline, str(fcpxml), adapter_name="fcpx_xml")
-    _fix_fcpxml(fcpxml, width, height)
+    _fix_fcpxml(fcpxml, timeline, width, height)
     otio.adapters.write_to_file(timeline, str(fcp7), adapter_name="fcp_xml")
     _fix_fcp7(fcp7, width, height)
     otio.adapters.write_to_file(timeline, str(native), adapter_name="otio_json")

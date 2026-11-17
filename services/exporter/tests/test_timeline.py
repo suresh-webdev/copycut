@@ -10,7 +10,13 @@ import pytest
 
 from aurashot_exporter import package
 from aurashot_exporter.timecode import ms_to_frame
-from aurashot_exporter.timeline import build_timeline, exports_as_clip, write_timelines
+from aurashot_exporter.timeline import (
+    Framing,
+    build_timeline,
+    exports_as_clip,
+    framing,
+    write_timelines,
+)
 from aurashot_schema.validate import check_project
 
 # The FCPXML adapter's reader triggers an ElementTree deprecation; not our code.
@@ -249,3 +255,91 @@ def test_package_refuses_templates(project: dict[str, Any], tmp_path: Path) -> N
     template = json.loads(TEMPLATE.read_text("utf-8"))
     with pytest.raises(ValueError, match="templates"):
         package.build_package(template, tmp_path, tmp_path / "x.zip", tmp_path)
+
+
+def _editor_view(f: Framing, sw: int, sh: int, w: int, h: int) -> tuple[float, ...]:
+    """Apply an editor's model to a Framing: conform with fit, trim on the conformed image,
+    scale about the image centre, move by `position`. Returns (image l,t,r,b, visible l,t,r,b)
+    in frame px, y down."""
+    s0 = min(w / sw, h / sh)
+    cw, ch = sw * s0 * f.scale, sh * s0 * f.scale
+    cx, cy = w / 2 + f.x * h / 100, h / 2 - f.y * h / 100
+    il, it = cx - cw / 2, cy - ch / 2
+    unit = h / 100 * f.scale  # a trim of 1 unit, after scaling
+    return (
+        il,
+        it,
+        il + cw,
+        it + ch,
+        il + f.left * unit,
+        it + f.top * unit,
+        il + cw - f.right * unit,
+        it + ch - f.bottom * unit,
+    )
+
+
+@pytest.mark.parametrize(
+    "box, source, crop, fit",
+    [
+        ((0.0, 0.2891, 1.0, 0.4219), (1080, 1920), None, "cover"),  # hero band, vertical clip
+        ((0.1, 0.2, 0.15, 0.6), (1920, 1080), None, "cover"),  # narrow strip, landscape clip
+        ((0.1, 0.2, 0.5, 0.3), (1920, 1080), {"x": 0.6, "y": 0.1, "w": 0.3, "h": 0.5}, "cover"),
+        ((0.0, 0.0, 1.0, 1.0), (1920, 1080), {"x": 0.2, "y": 0.2, "w": 0.5, "h": 0.5}, "contain"),
+    ],
+)
+def test_framing_matches_renderer_placement(
+    box: tuple[float, ...], source: tuple[int, int], crop: dict[str, float] | None, fit: str
+) -> None:
+    w, h = 1080, 1920
+    sw, sh = source
+    src: dict[str, Any] = {"assetId": "a", "inMs": 0, "outMs": 1000}
+    if crop:
+        src["crop"] = crop
+    x, y, bw, bh = box
+    layer = {
+        "geometry": {"keyframes": [{"tMs": 0, "x": x, "y": y, "w": bw, "h": bh}], "fit": fit},
+        "slot": {"source": src},
+    }
+    f = framing(layer, {"width": sw, "height": sh}, w, h)
+    assert f is not None
+    # Renderer (placeCropped): crop region fitted to the box, centred on the box.
+    c = crop or {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}
+    pw, ph = bw * w, bh * h
+    pick = max if fit == "cover" else min
+    s = pick(pw / (c["w"] * sw), ph / (c["h"] * sh))
+    left = x * w + pw / 2 - (c["x"] + c["w"] / 2) * sw * s
+    top = y * h + ph / 2 - (c["y"] + c["h"] / 2) * sh * s
+    image = (left, top, left + sw * s, top + sh * s)
+    visible = [
+        max(x * w, image[0]),
+        max(y * h, image[1]),
+        min(x * w + pw, image[2]),
+        min(y * h + ph, image[3]),
+    ]
+    if fit == "contain":
+        visible = [
+            max(visible[0], left + c["x"] * sw * s),
+            max(visible[1], top + c["y"] * sh * s),
+            min(visible[2], left + (c["x"] + c["w"]) * sw * s),
+            min(visible[3], top + (c["y"] + c["h"]) * sh * s),
+        ]
+    got = _editor_view(f, sw, sh, w, h)
+    assert got == pytest.approx((*image, *visible), abs=1e-6)
+    assert min(f.left, f.right, f.top, f.bottom) >= -1e-9
+
+
+def test_fcpxml_carries_each_clips_framing(project: dict[str, Any], tmp_path: Path) -> None:
+    write_timelines(build_timeline(project), tmp_path, 1080, 1920)
+    root = ET.parse(tmp_path / "timeline.fcpxml").getroot()  # noqa: S314
+    shots = [c for c in root.iter("clip") if c.get("name", "").startswith("shot_")]
+    assert len(shots) == 76
+    for clip in shots:
+        tags = [child.tag for child in clip][:3]
+        assert tags == ["adjust-crop", "adjust-conform", "adjust-transform"], clip.get("name")
+    hero = next(c for c in shots if c.get("name") == "shot_01")
+    transform = hero.find("adjust-transform")
+    assert transform is not None
+    # clip_01 is 1080x1920: cover-fit into the full-width hero band keeps it at frame size,
+    # centred on the band: centre y = 0.2891 + 0.4219/2 = 0.50005 → 0.005 % of height lower.
+    assert transform.get("scale") == "1 1"
+    assert transform.get("position") == "0 -0.005"
