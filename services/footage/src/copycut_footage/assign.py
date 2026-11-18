@@ -20,6 +20,7 @@ class Candidate:
     window: Window
     score: float  # 0-1 fit to the slot on its own
     stats: WindowStats
+    needs: float | None = None  # 0-1: the slot's needs met (fit.needs_fit); None = nothing to judge
 
 
 @dataclass(frozen=True, slots=True)

@@ -73,6 +73,8 @@ penalty_asset_share = 0.5        # per slot, scaled by the share of earlier pick
                                  # file: spreads the Reel over the footage instead of one clip
 
 [outcome]               # per-slot outcome (§5.2 step 7)
+needs_met = 0.5         # a pick's needs score (fit.needs_fit) below this: the edit that needed
+                        # it adapts (fill.py, EDIT_ADAPTED), e.g. no clear person to cut out
 good = 0.70
 min_quality = 0.2       # gate (ADR 0004): a window whose sharpness, exposure OR steadiness
                         # (scoring.quality_parts, each 0-1) is below this is never a candidate:

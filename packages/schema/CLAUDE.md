@@ -125,7 +125,7 @@ so derived needs never drift from the edits: a cut-out continuing the slot → a
 of the cut-out's kind; text drawn in front while the slot is on screen → its box (estimated from
 characters, font size and letter spacing, with a margin; text layers store no box) as a
 `keepClear` area in the slot box's 0-1 units (box at the slot's start). The footage matcher scores
-windows against these needs. Additive optional fields: no version bump, no migration.
+windows against these needs. Additive optional fields: no version bump, no migration. When a chosen clip cannot serve an edit, the edit adapts and the project carries an `EDIT_ADAPTED` warning on the slot's layer, in plain words (the footage matcher drops a cut-out whose clip has no subject to cut out).
 
 ## Editor operations (`operations.py`)
 

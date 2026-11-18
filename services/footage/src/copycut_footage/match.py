@@ -109,7 +109,7 @@ def build_candidates(
                 need = needs_fit(needs, seen, slot_aspect, aspects[window.asset_id], cfg.labels)
                 subj = subject_fit(signature.get("subject"), seen, cfg.labels)
             score = score_window(signature, stats, cfg, sim, need, subj)
-            scored.append(Candidate(window, score, stats))
+            scored.append(Candidate(window, score, stats, need))
         out[slot_id] = scored
     return slots, out
 
@@ -301,7 +301,8 @@ def main() -> None:
     props.write_text(json.dumps({"project": project}), encoding="utf-8")
     print(
         f"slots: {summary.good} good, {summary.usable} usable, {summary.missing} left empty; "
-        f"{summary.cutouts_waiting} cut-outs waiting for subject matting"
+        f"{summary.cutouts_waiting} cut-outs waiting for subject matting, "
+        f"{summary.adapted} edits adapted to the footage"
     )
     print(f"project: {args.out / 'project.json'}")
     if args.render:

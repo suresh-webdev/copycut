@@ -853,7 +853,8 @@ export interface Warning {
     | "FOOTAGE_MISSING"
     | "FOOTAGE_WEAK"
     | "UPSCALE"
-    | "HDR_TONEMAPPED";
+    | "HDR_TONEMAPPED"
+    | "EDIT_ADAPTED";
   layerId?: Id;
   message: string;
 }

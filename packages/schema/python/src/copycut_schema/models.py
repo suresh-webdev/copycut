@@ -452,6 +452,7 @@ class Code(StrEnum):
     FOOTAGE_WEAK = "FOOTAGE_WEAK"
     UPSCALE = "UPSCALE"
     HDR_TONEMAPPED = "HDR_TONEMAPPED"
+    EDIT_ADAPTED = "EDIT_ADAPTED"
 
 
 class Warning(BaseModel):

@@ -48,6 +48,7 @@ class MatchSummary:
     usable: int
     missing: int
     cutouts_waiting: int
+    adapted: int = 0  # edits adapted to the footage (EDIT_ADAPTED)
 
 
 def describe_needed(layer: dict[str, Any]) -> str:
@@ -65,6 +66,40 @@ def describe_needed(layer: dict[str, Any]) -> str:
     text += f", at least {seconds:.1f} s long"  # no colour: the footage is graded afterwards
     notes = sig.get("notes")
     return (f"Needs {text}." + (f" In the original: {notes}" if notes else ""))[:MAX_MESSAGE]
+
+
+_KIND = {"person": "person", "people": "group of people"}
+
+
+def _adapt_cutouts(
+    project: dict[str, Any],
+    picks: dict[str, Candidate | None],
+    cfg: MatchConfig,
+    warnings: list[dict[str, str]],
+) -> set[str]:
+    """ADR 0004: a cut-out whose slot got a clip without a subject to cut out is dropped, and
+    the user is told why in plain words (the shot itself still plays). Returns the dropped ids."""
+    by_slot = {
+        la["slot"]["slotId"]: la for la in project["layers"]
+        if la["type"] == "video_region" and "cutout" not in la
+    }  # fmt: skip
+    dropped: set[str] = set()
+    for layer in project["layers"]:
+        slot_id = (
+            layer.get("cutout", {}).get("continues") if layer["type"] == "video_region" else None
+        )
+        pick = picks.get(slot_id) if slot_id else None
+        if pick is None or pick.needs is None or pick.needs >= cfg.needs_met:
+            continue
+        dropped.add(layer["id"])
+        kind = _KIND.get(layer["cutout"]["subject"], "subject")
+        warnings.append({
+            "code": "EDIT_ADAPTED", "layerId": by_slot[slot_id]["id"],
+            "message": f"The clip chosen for this shot has no clear {kind} big enough to cut out, "
+            "so it plays without the cut-out (the subject stepping out in front). Choose a clip "
+            f"with a {kind} in it to get the cut-out back.",
+        })  # fmt: skip
+    return dropped
 
 
 def fill_project(
@@ -93,6 +128,8 @@ def fill_project(
         for a in assets
     ]
     warnings: list[dict[str, str]] = list(project.get("warnings", []))
+    dropped = _adapt_cutouts(project, picks, cfg, warnings)
+    project["layers"] = [la for la in project["layers"] if la["id"] not in dropped]
     good = usable = missing = cutouts = 0
     for layer in project["layers"]:
         if layer["type"] != "video_region":
@@ -143,4 +180,4 @@ def fill_project(
             )
     project["warnings"] = warnings
     refresh_upscale_warnings(project)
-    return project, MatchSummary(good, usable, missing, cutouts)
+    return project, MatchSummary(good, usable, missing, cutouts, len(dropped))

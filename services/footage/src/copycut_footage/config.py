@@ -51,6 +51,7 @@ class MatchConfig:
     penalty_asset_share: float
     good: float
     min_quality: float
+    needs_met: float
 
     @classmethod
     def load(cls, path: Path | None = None) -> MatchConfig:
@@ -110,4 +111,5 @@ class MatchConfig:
             penalty_asset_share=float(c["assign"]["penalty_asset_share"]),
             good=float(c["outcome"]["good"]),
             min_quality=float(c["outcome"]["min_quality"]),
+            needs_met=float(c["outcome"]["needs_met"]),
         )

@@ -150,6 +150,26 @@ def test_fill_project_fills_weak_fits_and_leaves_only_gated_slots_empty(
     assert template["kind"] == "template"  # input untouched
 
 
+def test_a_cut_out_adapts_when_its_clip_has_no_subject_to_cut_out(
+    template: dict[str, Any],
+) -> None:
+    """ADR 0004: the shot still plays; only the cut-out goes, and the user is told why."""
+    asset = FootageAsset("clip_01", 600_000, 1920, 1080, 30.0, "clip_01.mp4")
+    hero = next(la for la in template["layers"] if la["id"] == "hero")  # hero_cut, hero_flash
+    length = hero["endMs"] - hero["startMs"]
+    window = Window("clip_01", 0, length)
+    no_person = {hero["slot"]["slotId"]: Candidate(window, 0.6, _stats(), needs=0.1)}
+    project, summary = fill_project(template, [asset], no_person, CFG)
+    ids = {la["id"] for la in project["layers"]}
+    assert "hero_cut" not in ids and "hero_flash" not in ids and "hero" in ids
+    assert summary.adapted == 2 and check_project(project) == []
+    notes = [w for w in project["warnings"] if w["code"] == "EDIT_ADAPTED"]
+    assert {w["layerId"] for w in notes} == {"hero"} and "cut-out" in notes[0]["message"]
+    with_person = {hero["slot"]["slotId"]: Candidate(window, 0.6, _stats(), needs=0.9)}
+    kept, summary = fill_project(template, [asset], with_person, CFG)
+    assert "hero_cut" in {la["id"] for la in kept["layers"]} and summary.adapted == 0
+
+
 def test_missing_footage_is_described_in_plain_language(template: dict[str, Any]) -> None:
     layer = next(la for la in template["layers"] if la["id"] == "feat_04")
     text = describe_needed(layer)
