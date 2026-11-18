@@ -13,6 +13,7 @@ repo reads or writes documents that pass this package.
 | `python/src/copycut_schema/project.schema.json` | GENERATED copy (a test fails if it drifts). |
 | `ts/project.ts` | GENERATED TypeScript types used by `services/renderer`. Never edit. |
 | `python/src/copycut_schema/validate.py` | Hand-written cross-field rules the schema cannot express. |
+| `python/src/copycut_schema/needs.py` | `slot_needs`: what footage a slot needs (ADR 0004, below). Pure. |
 | `python/src/copycut_schema/operations.py` | Editor operations (`apply_operation`). Pure and re-validated; the single implementation used by the API, editors and later text commands. |
 | `python/tests/test_validate.py` | Tests; several use `templates/himachal_v1.json` as the fixture. |
 
@@ -114,6 +115,17 @@ write a preset.
   (its output) and the footage matcher (the template it loads). The exporter keeps a clip whose
   only block is an opacity track (a fade) as a real clip. Next (roadmap §0.5): the analyzer
   emitting blocks itself, then removing the 1.0 types.
+
+## Slot needs and roles (ADR 0004) — `needs.py`
+
+`signature.role` (optional: opener, establishing, detail, people, action, transition, closer) and
+`signature.needs` (optional `{subject: {kind, separable}, keepClear: [box]}`) say what footage a
+slot needs. `slot_needs(doc, layer)` merges `signature.needs` with what the slot's edits imply,
+so derived needs never drift from the edits: a cut-out continuing the slot → a separable subject
+of the cut-out's kind; text drawn in front while the slot is on screen → its box (estimated from
+characters, font size and letter spacing, with a margin; text layers store no box) as a
+`keepClear` area in the slot box's 0-1 units (box at the slot's start). The footage matcher scores
+windows against these needs. Additive optional fields: no version bump, no migration.
 
 ## Editor operations (`operations.py`)
 

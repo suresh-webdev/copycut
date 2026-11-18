@@ -251,18 +251,18 @@ class ColorMood(StrEnum):
     muted = "muted"
 
 
-class SlotSignature(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    refFrames: Annotated[list[str] | None, Field(max_length=8)] = None
-    shotType: ShotType | None = None
-    subject: Subject | None = None
-    motion: Motion | None = None
-    minContinuousMs: Annotated[int | None, Field(ge=0)] = None
-    colorMood: ColorMood | None = None
-    pose: str | None = None
-    notes: Annotated[str | None, Field(max_length=500)] = None
+class Role(StrEnum):
+    """
+    What this shot does in the Reel (ADR 0004); matching prefers footage that can play it.
+    """
+
+    opener = "opener"
+    establishing = "establishing"
+    detail = "detail"
+    people = "people"
+    action = "action"
+    transition = "transition"
+    closer = "closer"
 
 
 class Crop(BaseModel):
@@ -296,15 +296,6 @@ class SlotSource(BaseModel):
             description="Optional source-space crop (relative units) to keep the subject inside the region."
         ),
     ] = None
-
-
-class Slot(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    slotId: Id
-    signature: SlotSignature | None = None
-    source: SlotSource | None
 
 
 class Type2(StrEnum):
@@ -893,6 +884,88 @@ class ShapeLayer(BaseModel):
     matte: Matte | None = None
     blend: Blend | None = "normal"
     presets: Annotated[list[PresetUse] | None, Field(max_length=32)] = None
+
+
+class Kind3(StrEnum):
+    person = "person"
+    people = "people"
+    object = "object"
+    any = "any"
+
+
+class Subject2(BaseModel):
+    """
+    A subject that must be in the footage; `separable` when it is cut out (a cut-out or text behind it).
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Kind3
+    separable: bool | None = False
+
+
+class KeepClearItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    x: Rel
+    y: Rel
+    w: Rel
+    h: Rel
+
+
+class SlotNeeds(BaseModel):
+    """
+    What footage this slot needs for its edits (ADR 0004), beyond what the slot's edits already imply (copycut_schema.needs.slot_needs derives those). Written by hand or by the analyzer.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    subject: Annotated[
+        Subject2 | None,
+        Field(
+            description="A subject that must be in the footage; `separable` when it is cut out (a cut-out or text behind it)."
+        ),
+    ] = None
+    keepClear: Annotated[
+        list[KeepClearItem] | None,
+        Field(
+            description="Areas of the slot's box (0-1 of the box) the subject should stay out of, e.g. under a title.",
+            max_length=8,
+        ),
+    ] = None
+
+
+class SlotSignature(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    refFrames: Annotated[list[str] | None, Field(max_length=8)] = None
+    shotType: ShotType | None = None
+    subject: Subject | None = None
+    motion: Motion | None = None
+    minContinuousMs: Annotated[int | None, Field(ge=0)] = None
+    colorMood: ColorMood | None = None
+    pose: str | None = None
+    notes: Annotated[str | None, Field(max_length=500)] = None
+    role: Annotated[
+        Role | None,
+        Field(
+            description="What this shot does in the Reel (ADR 0004); matching prefers footage that can play it."
+        ),
+    ] = None
+    needs: SlotNeeds | None = None
+
+
+class Slot(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    slotId: Id
+    signature: SlotSignature | None = None
+    source: SlotSource | None
 
 
 class VideoRegionLayer(BaseModel):

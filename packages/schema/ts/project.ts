@@ -224,6 +224,11 @@ export interface SlotSignature {
   colorMood?: "warm" | "cool" | "neutral" | "dark" | "bright" | "saturated" | "muted";
   pose?: string | null;
   notes?: string;
+  /**
+   * What this shot does in the Reel (ADR 0004); matching prefers footage that can play it.
+   */
+  role?: "opener" | "establishing" | "detail" | "people" | "action" | "transition" | "closer";
+  needs?: SlotNeeds;
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema
@@ -233,6 +238,260 @@ export interface Motion {
   type?: "static" | "pan" | "tilt" | "zoom" | "dolly" | "handheld" | "orbit";
   dir?: "left" | "right" | "up" | "down" | "in" | "out" | "cw" | "ccw";
   speed?: "slow" | "medium" | "fast";
+}
+/**
+ * What footage this slot needs for its edits (ADR 0004), beyond what the slot's edits already imply (copycut_schema.needs.slot_needs derives those). Written by hand or by the analyzer.
+ *
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "SlotNeeds".
+ */
+export interface SlotNeeds {
+  /**
+   * A subject that must be in the footage; `separable` when it is cut out (a cut-out or text behind it).
+   */
+  subject?: {
+    kind: "person" | "people" | "object" | "any";
+    separable?: boolean;
+  };
+  /**
+   * Areas of the slot's box (0-1 of the box) the subject should stay out of, e.g. under a title.
+   *
+   * @maxItems 8
+   */
+  keepClear?:
+    | []
+    | [
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        }
+      ]
+    | [
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        }
+      ]
+    | [
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        }
+      ]
+    | [
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        }
+      ]
+    | [
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        }
+      ]
+    | [
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        }
+      ]
+    | [
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        }
+      ]
+    | [
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        },
+        {
+          x: Rel;
+          y: Rel;
+          w: Rel;
+          h: Rel;
+        }
+      ];
 }
 /**
  * Continuity rule (§2.3): exactly ONE asset and ONE continuous interval.

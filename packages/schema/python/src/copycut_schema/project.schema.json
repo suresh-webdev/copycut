@@ -472,6 +472,22 @@
         "notes": {
           "type": "string",
           "maxLength": 500
+        },
+        "role": {
+          "description": "What this shot does in the Reel (ADR 0004); matching prefers footage that can play it.",
+          "type": "string",
+          "enum": [
+            "opener",
+            "establishing",
+            "detail",
+            "people",
+            "action",
+            "transition",
+            "closer"
+          ]
+        },
+        "needs": {
+          "$ref": "#/$defs/SlotNeeds"
         }
       }
     },
@@ -1916,6 +1932,65 @@
             "$ref": "#/$defs/PresetUse"
           },
           "maxItems": 32
+        }
+      }
+    },
+    "SlotNeeds": {
+      "description": "What footage this slot needs for its edits (ADR 0004), beyond what the slot's edits already imply (copycut_schema.needs.slot_needs derives those). Written by hand or by the analyzer.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "description": "A subject that must be in the footage; `separable` when it is cut out (a cut-out or text behind it).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "person",
+                "people",
+                "object",
+                "any"
+              ]
+            },
+            "separable": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "keepClear": {
+          "description": "Areas of the slot's box (0-1 of the box) the subject should stay out of, e.g. under a title.",
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "properties": {
+              "x": {
+                "$ref": "#/$defs/Rel"
+              },
+              "y": {
+                "$ref": "#/$defs/Rel"
+              },
+              "w": {
+                "$ref": "#/$defs/Rel"
+              },
+              "h": {
+                "$ref": "#/$defs/Rel"
+              }
+            }
+          }
         }
       }
     }
