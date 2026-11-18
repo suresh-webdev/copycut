@@ -14,6 +14,7 @@ People are segmented as a shape for compositing only: no face data, nothing iden
 
 from __future__ import annotations
 
+import gc
 import os
 import subprocess
 from dataclasses import dataclass
@@ -107,6 +108,7 @@ class Sam2Box:
             # only the model runs on the GPU. On the GPU they took 15 GB on v4 and swapped.
             video_storage_device="cpu",
             inference_state_device="cpu",
+            processing_device="cpu",
         )
         pixels = [box.x0 * width, box.y0 * height, box.x1 * width, box.y1 * height]
         self.processor.add_inputs_to_inference_session(
@@ -123,6 +125,10 @@ class Sam2Box:
                         [out.pred_masks], original_sizes=[[height, width]], binarize=True
                     )[0]
                     masks[out.frame_idx] = full[0, 0].cpu().bool()
+        del session  # each cut-out's session is freed, and the GPU cache with it (it grew per run)
+        gc.collect()
+        if self.device == "mps":
+            torch.mps.empty_cache()
         return [masks[i] for i in range(len(frames))]
 
 

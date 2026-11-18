@@ -9,6 +9,7 @@ Weights load from the local model dir only; analysis never touches the network (
 
 from __future__ import annotations
 
+import gc
 import os
 import subprocess
 from pathlib import Path
@@ -98,6 +99,7 @@ class Sam2Video:
             # only the model runs on the GPU. On the GPU they took 15 GB on v4 and swapped.
             video_storage_device="cpu",
             inference_state_device="cpu",
+            processing_device="cpu",
         )
         self.processor.add_inputs_to_inference_session(
             inference_session=session, frame_idx=prompt_index, obj_ids=1,
@@ -114,6 +116,10 @@ class Sam2Video:
                         [out.pred_masks], original_sizes=[[height, width]], binarize=True
                     )[0]
                     masks[out.frame_idx] = full[0, 0].cpu().bool()
+        del session  # each cut-out's session is freed, and the GPU cache with it (it grew per run)
+        gc.collect()
+        if self.device == "mps":
+            torch.mps.empty_cache()
         return [masks[i] for i in range(len(frames))]
 
 
