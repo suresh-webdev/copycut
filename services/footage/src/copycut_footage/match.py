@@ -17,6 +17,7 @@ import json
 import os
 import shutil
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +42,7 @@ from .content import (
     slot_refs,
 )
 from .content import similarity as content_similarity
+from .cutout import Sam2Box, fill_cutouts
 from .describe import Description, Florence
 from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
@@ -244,6 +246,17 @@ def match(
         descriptions if described else None, aspects,
     )  # fmt: skip
     project, summary = fill_project(template, assets, assign(slots, candidates, cfg), cfg)
+    sam_dir = Path(os.environ.get("COPYCUT_MODELS_DIR") or cfg.models_dir).expanduser() / "sam2"
+    if described and (sam_dir / "model.safetensors").is_file():
+        made, unmade = fill_cutouts(
+            project, public, descriptions, cfg.labels, Sam2Box(sam_dir), cfg.cutout_long_side
+        )
+        done = {la["id"] for la in project["layers"] if "cutout" in la} - set(unmade)
+        project["warnings"] = [
+            w for w in project["warnings"]
+            if not (w["code"] == "FOOTAGE_MISSING" and w.get("layerId") in done)
+        ]  # fmt: skip
+        summary = replace(summary, cutouts_waiting=len(unmade), cutouts_made=made)
     return project, summary
 
 
@@ -301,7 +314,7 @@ def main() -> None:
     props.write_text(json.dumps({"project": project}), encoding="utf-8")
     print(
         f"slots: {summary.good} good, {summary.usable} usable, {summary.missing} left empty; "
-        f"{summary.cutouts_waiting} cut-outs waiting for subject matting, "
+        f"{summary.cutouts_made} cut-outs made, {summary.cutouts_waiting} not made, "
         f"{summary.adapted} edits adapted to the footage"
     )
     print(f"project: {args.out / 'project.json'}")

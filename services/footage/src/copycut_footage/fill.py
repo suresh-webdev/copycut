@@ -49,6 +49,7 @@ class MatchSummary:
     missing: int
     cutouts_waiting: int
     adapted: int = 0  # edits adapted to the footage (EDIT_ADAPTED)
+    cutouts_made: int = 0  # cut-outs segmented from the user's footage (cutout.py)
 
 
 def describe_needed(layer: dict[str, Any]) -> str:
@@ -142,8 +143,8 @@ def fill_project(
                 {
                     "code": "FOOTAGE_MISSING",
                     "layerId": layer["id"],
-                    "message": "Cut-out left empty: separating a subject from your footage is "
-                    "not available yet.",
+                    "message": "Cut-out left empty: no subject to cut out was found in the clip "
+                    "its shot uses at that moment (or that shot is empty).",
                 }
             )
             continue

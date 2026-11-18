@@ -54,7 +54,7 @@ def _things(d: Description, lab: Labels) -> list[Box]:
     return [b for b in d.boxes if b.label.lower() not in skip and _area(b) >= lab.min_area]
 
 
-def _subjects(d: Description, kind: str, lab: Labels, min_area: float) -> list[Box]:
+def subjects_of(d: Description, kind: str, lab: Labels, min_area: float) -> list[Box]:
     if kind in ("person", "people"):
         found = _people(d, lab, min_area)
         return found if len(found) >= (2 if kind == "people" else 1) else []
@@ -97,11 +97,11 @@ def needs_fit(
         parts = []
         if subject is not None:
             size = lab.separable_area if subject.get("separable") else lab.min_area
-            parts.append(1.0 if _subjects(d, subject["kind"], lab, size) else 0.0)
+            parts.append(1.0 if subjects_of(d, subject["kind"], lab, size) else 0.0)
         if clear:
             kind = subject["kind"] if subject is not None else "any"
             boxes = [to_slot(b, slot_aspect, footage_aspect)
-                     for b in _subjects(d, kind, lab, lab.min_area)]  # fmt: skip
+                     for b in subjects_of(d, kind, lab, lab.min_area)]  # fmt: skip
             worst = max((_covered(b, a) for b in boxes for a in clear), default=0.0)
             parts.append(1.0 - worst)
         per_frame.append(fmean(parts))
