@@ -377,3 +377,9 @@ def test_motion_transition_is_baked_into_the_overlay(project: dict[str, Any]) ->
     assert not exports_as_clip(hero)
     hero["transitionIn"] = {"type": "fade", "durationMs": 300}  # the overlay matte carries a fade
     assert exports_as_clip(hero)
+
+
+def test_a_clip_with_blocks_is_baked_into_the_overlay(project: dict[str, Any]) -> None:
+    hero = next(la for la in project["layers"] if la["id"] == "hero")
+    hero["tracks"] = {"scale": [{"tMs": 0, "v": 1.1}, {"tMs": 500, "v": 1}]}  # ADR 0003
+    assert not exports_as_clip(hero)

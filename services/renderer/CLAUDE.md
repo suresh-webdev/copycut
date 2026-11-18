@@ -17,6 +17,9 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/lib/time.ts` | `msToFrame`, round half up. MUST match `services/exporter/timecode.py`. |
 | `src/lib/matte.ts` | Export overlay: `exportsAsClip` (MUST match `services/exporter/timeline.py`), `holesAt` (visible box ∩ mask, with fade opacity), `transitionOpacity`. |
 | `src/lib/transitions.ts` | Motion transitions (`transitionLook`): zoom blur (scale + blur ramp), flash (white overlay peaking at the cut), shape wipe (star/circle clip grown from the centre), grid reveal (tiles in the stored order as one clip path), glitch (six horizontal bands, offsets from a hash of the layer id and frame: deterministic). Pure. |
+| `src/lib/blocks.ts` | ADR 0003 blocks: `trackValue` (per-property keyframes, same easing as geometry), `clipAt` (clip shape at a progress; tiles show their first tile at 0), `blockLook` (tracks → transform/opacity/filter CSS, clip path, seeded slices). `NEUTRAL` MUST match `presets.py`. Pure. |
+| `src/layers/Blocks.tsx` | Wraps any layer's content in its block look (+ `blend` as mix-blend-mode); used by text (frame-sized box) and shape layers. VideoRegion merges the same look into its inner box. |
+| `src/layers/ShapeLayer.tsx` | `shape` layers: solid, gradient or grid lines inside an optional box. |
 | `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. Also the effects → CSS filter mapping (`colorGradeFilter`, `colorCorrectParams`, `effectsFilter`). |
 | `src/lib/lib.test.ts` | Vitest unit tests (uses `templates/himachal_v1.json`). |
 
@@ -63,6 +66,13 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   two boxes: the outer one carries the mask and fade, the inner one the effects, the
   transition's clip path, zoom and blur (CSS allows one clip-path per element). Checked on
   real footage (frames of each), unit tested in `lib/transitions.test.ts`.
+- **Blocks and presets (ADR 0003) — how every new edit is added.** The renderer draws blocks
+  only (tracks, clip, slices, blend, shape layers); presets are expanded into tracks in Python
+  (`copycut_schema.presets.expand_presets`) before the JSON gets here. A new edit is a preset
+  file, never new code here. Not drawn yet (declared as unsupported): `matte` (one layer shown
+  through another) and `path` clips. Checked on real footage with every registry preset and an
+  inline preset from the project itself (a spin-in), unit tested in `lib/blocks.test.ts`.
+  A clip with any block is baked into the export overlay (`exportsAsClip`).
 - Assets with `alpha: true` (cut-out elements, e.g. VP9 WebM with alpha) render transparent.
 - Fonts are not bundled yet (TODO in `TextLayer.tsx`): a family renders only if installed on the
   render machine, otherwise it falls back to Noto Sans / sans-serif.

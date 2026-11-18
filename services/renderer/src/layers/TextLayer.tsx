@@ -1,4 +1,5 @@
 import type React from "react";
+import { Blocks } from "./Blocks";
 import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import type { TextLayer as TextLayerT } from "../../../../packages/schema/ts/project";
 import { scrambleText } from "../lib/scramble";
@@ -71,7 +72,9 @@ export const TextLayer: React.FC<{ layer: TextLayerT }> = ({ layer }) => {
   }
 
   const pos = layer.position ?? { x: 0.5, y: 0.5 };
+  // ADR 0003 blocks act on the whole frame: anchors and clip shapes are frame-relative for text
   return (
+    <Blocks layer={layer} box={{ left: 0, top: 0, width, height }}>
     <div
       style={{
         position: "absolute",
@@ -96,5 +99,6 @@ export const TextLayer: React.FC<{ layer: TextLayerT }> = ({ layer }) => {
     >
       {text}
     </div>
+    </Blocks>
   );
 };

@@ -29,9 +29,7 @@ function phases(layer: VideoRegionLayer, frame: number, fps: number, total: numb
 }
 
 /** Star polygon (5 points) or circle covering `r` of the box diagonal, as a clip-path. */
-export function shapeClip(shape: "star" | "circle", r: number, w: number, h: number): string {
-  const cx = w / 2;
-  const cy = h / 2;
+export function shapeClip(shape: "star" | "circle", r: number, w: number, h: number, cx = w / 2, cy = h / 2): string {
   const outer = r * Math.hypot(w, h); // r = 1 covers the box from the centre with any shape
   if (shape === "circle") return `circle(${(outer / 2).toFixed(1)}px at ${cx}px ${cy}px)`;
   const pts: string[] = [];

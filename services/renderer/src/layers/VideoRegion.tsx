@@ -17,6 +17,8 @@ import {
 } from "../lib/support";
 import { msToFrame } from "../lib/time";
 import { transitionLook } from "../lib/transitions";
+import { blockLook } from "../lib/blocks";
+import { blendMode, sliceClip } from "./Blocks";
 
 /**
  * The footage grader's per-clip correction as an SVG filter: per channel
@@ -126,10 +128,13 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
   const boxW = box.w * width;
   const boxH = box.h * height;
   const motion = transitionLook(layer, frame, fps, durationInFrames, boxW, boxH);
+  const blocks = blockLook(layer, tMs, frame, boxW, boxH, width, height); // ADR 0003
   const filter =
-    [effectsFilter(layer.effects ?? [], layer.id, tMs), motion.blurPx > 0 ? `blur(${motion.blurPx.toFixed(2)}px)` : ""]
+    [effectsFilter(layer.effects ?? [], layer.id, tMs), motion.blurPx > 0 ? `blur(${motion.blurPx.toFixed(2)}px)` : "", blocks.filter ?? ""]
       .filter(Boolean)
       .join(" ") || undefined;
+  const transform = [blocks.transform ?? "", motion.scale !== 1 ? `scale(${motion.scale})` : ""].filter(Boolean).join(" ") || undefined;
+  const slices = blocks.slices ?? motion.slices;
   const correctEffect = (layer.effects ?? []).find((e) => e.type === "color_correct");
   const correct = correctEffect ? colorCorrectParams(correctEffect) : null;
   const lookEffect = (layer.effects ?? []).find((e) => e.type === "color_grade");
@@ -155,13 +160,13 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
   // Outer: box, mask and fade. Inner: effects, the transition's clip, zoom and blur (CSS takes
   // one clip-path per element, so the mask and the transition's shape need one each).
   return (
-    <div style={style}>
+    <div style={{ ...style, opacity: (style.opacity as number) * blocks.opacity, mixBlendMode: blendMode(layer.blend) }}>
       {correct ? <CorrectFilter id={correctFilterId(layer.id)} c={correct} /> : null}
       {look ? <LookFilter id={lookFilterId(layer.id)} look={look} /> : null}
-      <div style={{ ...fill, overflow: "hidden", filter, clipPath: motion.clipPath, transform: motion.scale !== 1 ? `scale(${motion.scale})` : undefined }}>
-        {motion.slices
-          ? motion.slices.map((sl, i) => (
-              <div key={i} style={{ ...fill, clipPath: `inset(${(sl.top * 100).toFixed(3)}% 0 ${((1 - sl.bottom) * 100).toFixed(3)}% 0)`, transform: `translateX(${sl.dx.toFixed(1)}px)` }}>
+      <div style={{ ...fill, overflow: "hidden", filter, clipPath: blocks.clipPath ?? motion.clipPath, transform, transformOrigin: blocks.transformOrigin }}>
+        {slices
+          ? slices.map((sl, i) => (
+              <div key={i} style={{ ...fill, clipPath: sliceClip(sl), transform: `translateX(${sl.dx.toFixed(1)}px)` }}>
                 {media}
               </div>
             ))

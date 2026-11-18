@@ -36,7 +36,9 @@ export function exportsAsClip(layer: VideoRegionLayer): boolean {
   const plain = (layer.effects ?? []).every((e) => e.type === "color_grade" || e.type === "color_correct");
   // an editor timeline has cuts and dissolves; any motion transition is baked into the overlay
   const editable = [layer.transitionIn, layer.transitionOut].every((t) => !t || EDITABLE_TRANSITIONS.has(t.type));
-  return layer.slot.source != null && !layer.cutout && plain && still && editable;
+  // ADR 0003 blocks animate or reshape the picture: the overlay carries them
+  const blocks = [layer.tracks, layer.clip, layer.slices, layer.matte, layer.blend].some((b) => b !== undefined);
+  return layer.slot.source != null && !layer.cutout && plain && still && editable && !blocks;
 }
 
 export interface Hole {

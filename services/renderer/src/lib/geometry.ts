@@ -9,7 +9,7 @@ export interface Box {
 }
 
 // The ease on keyframe k governs the segment from k to k+1. "hold" keeps k's values until k+1.
-function applyEase(ease: Ease | undefined, t: number): number {
+export function applyEase(ease: Ease | undefined, t: number): number {
   switch (ease ?? "linear") {
     case "linear":
       return t;

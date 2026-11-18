@@ -2,6 +2,7 @@ import type React from "react";
 import { useMemo } from "react";
 import { AbsoluteFill, Audio, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Asset, Project } from "../../../packages/schema/ts/project";
+import { ShapeLayer } from "./layers/ShapeLayer";
 import { TextLayer } from "./layers/TextLayer";
 import { VideoRegion } from "./layers/VideoRegion";
 import { exportsAsClip, holesAt } from "./lib/matte";
@@ -67,7 +68,9 @@ export const ProjectComposition: React.FC<ProjectProps> = ({ project, overlay = 
               <VideoRegion layer={l} assets={assets} />
             ) : l.type === "text" ? (
               <TextLayer layer={l} />
-            ) : null /* shape layers: refused by findUnsupported until drawn (ADR 0003 step 2) */}
+            ) : (
+              <ShapeLayer layer={l} />
+            )}
           </Sequence>
         );
       })}
