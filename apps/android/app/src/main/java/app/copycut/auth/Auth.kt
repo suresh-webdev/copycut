@@ -44,8 +44,10 @@ class Auth(context: Context) {
             .build()
         val app = FirebaseApp.getApps(context).firstOrNull()
             ?: FirebaseApp.initializeApp(context, options)
-        FirebaseAppCheck.getInstance(app)
-            .installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
+        if (!BuildConfig.DEBUG) { // Play Integrity needs a Play-installed build; debug skips it
+            FirebaseAppCheck.getInstance(app)
+                .installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
+        }
         FirebaseAuth.getInstance(app)
     }
 
@@ -109,8 +111,11 @@ class Auth(context: Context) {
         override suspend fun headers(): Map<String, String> {
             val user = checkNotNull(firebase().currentUser) { "Not signed in" }
             val idToken = checkNotNull(user.getIdToken(false).await().token) { "No sign-in token" }
+            val headers = mapOf("Authorization" to "Bearer $idToken")
+            // debug builds talk to a local dev API with App Check off (refused outside dev)
+            if (BuildConfig.DEBUG) return headers
             val appCheck = FirebaseAppCheck.getInstance(firebase().app).getAppCheckToken(false).await()
-            return mapOf("Authorization" to "Bearer $idToken", "X-Firebase-AppCheck" to appCheck.token)
+            return headers + ("X-Firebase-AppCheck" to appCheck.token)
         }
     }
 }
