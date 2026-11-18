@@ -2,15 +2,17 @@ import type React from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import type { Clip, Slices, Tracks } from "../../../../packages/schema/ts/project";
 import { blockLook } from "../lib/blocks";
+import { maskStyle } from "../lib/mattes";
 
 interface Props {
   layer: { id: string; tracks?: Tracks; clip?: Clip; slices?: Slices; blend?: string };
   box: { left: number; top: number; width: number; height: number }; // px
+  mask?: string; // a matte (lib/mattes.ts): this layer shows only through it
   children: React.ReactNode;
 }
 
 /** A layer's ADR 0003 blocks (tracks, clip, slices, blend) applied to its content inside `box`. */
-export const Blocks: React.FC<Props> = ({ layer, box, children }) => {
+export const Blocks: React.FC<Props> = ({ layer, box, mask, children }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const look = blockLook(layer, (frame / fps) * 1000, frame, box.width, box.height, width, height);
@@ -21,6 +23,7 @@ export const Blocks: React.FC<Props> = ({ layer, box, children }) => {
         position: "absolute", ...box, opacity: look.opacity, filter: look.filter,
         transform: look.transform, transformOrigin: look.transformOrigin, clipPath: look.clipPath,
         mixBlendMode: blendMode(layer.blend),
+        ...(mask ? maskStyle(mask, box, width, height) : {}),
       }}
     >
       {look.slices

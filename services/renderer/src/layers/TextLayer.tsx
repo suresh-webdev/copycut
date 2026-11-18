@@ -7,7 +7,7 @@ import { msToFrame } from "../lib/time";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-export const TextLayer: React.FC<{ layer: TextLayerT }> = ({ layer }) => {
+export const TextLayer: React.FC<{ layer: TextLayerT; mask?: string }> = ({ layer, mask }) => {
   const frame = useCurrentFrame();
   const { fps, width, height, durationInFrames } = useVideoConfig();
   const animMs = layer.animation?.durationMs ?? 400;
@@ -74,7 +74,7 @@ export const TextLayer: React.FC<{ layer: TextLayerT }> = ({ layer }) => {
   const pos = layer.position ?? { x: 0.5, y: 0.5 };
   // ADR 0003 blocks act on the whole frame: anchors and clip shapes are frame-relative for text
   return (
-    <Blocks layer={layer} box={{ left: 0, top: 0, width, height }}>
+    <Blocks layer={layer} box={{ left: 0, top: 0, width, height }} mask={mask}>
     <div
       style={{
         position: "absolute",

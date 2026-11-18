@@ -93,8 +93,9 @@ operations, fades still export as clips (0e39852). Checkpoints met: a new edit a
 inline spin-in rendered with no code), identical renders (flash 45 dB, grid lines in a fade
 42-50 dB), `make check` / `make eval` pass. **Left:** (a) DONE: the analyzer emits presets itself; (b) DONE (a6a37e9):
 schema 1.1 only, per-type transitions/effects removed, Himachal key re-authored (rebuild SSIM
-0.994 unchanged); (c) mattes and path
-clips in the renderer; (d) block fitting for edits no detector knows (§5.1).
+0.994 unchanged); (c) mattes: DONE for text and
+shape sources (image-filled text, inverse, windows); left: video / animated matte sources and path
+clips; (d) block fitting for edits no detector knows (§5.1).
 
 **Where things stood before it.** Commits 080967c..5f8b2d9: per-type support for the
 v1-v5 edits. What each Reel still misses is listed under "Not yet" in

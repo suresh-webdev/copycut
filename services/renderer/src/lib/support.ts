@@ -1,4 +1,5 @@
 import type { Effect, Project } from "../../../../packages/schema/ts/project";
+import { drawableMatte } from "./mattes";
 
 // What this renderer reproduces at full quality. Anything else must be declared in
 // project.warnings, otherwise rendering is refused (CLAUDE.md §2.5: never silently approximate).
@@ -125,13 +126,16 @@ export interface Unsupported {
   feature: string;
 }
 
-// ADR 0003 blocks are drawn by lib/blocks.ts, except mattes (one layer shown through another
-// needs cross-layer masking) and path clips; those must be declared like any other gap.
+// ADR 0003 blocks are drawn by lib/blocks.ts and lib/mattes.ts, except a matte from a video or
+// an animating layer, and path clips; those must be declared like any other gap.
 
 export function findUnsupported(project: Project): Unsupported[] {
   const out: Unsupported[] = [];
   for (const layer of project.layers) {
-    if (layer.matte) out.push({ layerId: layer.id, feature: "block:matte" });
+    if (layer.matte) {
+      const src = project.layers.find((l) => l.id === layer.matte?.layerId);
+      if (!src || !drawableMatte(src)) out.push({ layerId: layer.id, feature: "block:matte" });
+    }
     if (layer.clip?.shape === "path") out.push({ layerId: layer.id, feature: "clip:path" });
     if (layer.type !== "video_region") continue;
     for (const e of layer.effects ?? []) {

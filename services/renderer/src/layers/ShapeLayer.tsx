@@ -5,7 +5,7 @@ import { boxAt } from "../lib/geometry";
 import { Blocks } from "./Blocks";
 
 /** A drawn layer (ADR 0003): solid, gradient or grid lines inside its box (default: the frame). */
-export const ShapeLayer: React.FC<{ layer: Shape }> = ({ layer }) => {
+export const ShapeLayer: React.FC<{ layer: Shape; mask?: string }> = ({ layer, mask }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const b = layer.geometry ? boxAt(layer.geometry.keyframes, (frame / fps) * 1000) : { x: 0, y: 0, w: 1, h: 1, opacity: 1 };
@@ -31,7 +31,7 @@ export const ShapeLayer: React.FC<{ layer: Shape }> = ({ layer }) => {
     content = <div style={{ position: "absolute", inset: 0, background }} />;
   }
   return (
-    <Blocks layer={layer} box={box}>
+    <Blocks layer={layer} box={box} mask={mask}>
       <div style={{ position: "absolute", inset: 0, opacity: b.opacity }}>{content}</div>
     </Blocks>
   );

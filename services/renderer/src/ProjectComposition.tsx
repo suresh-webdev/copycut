@@ -1,11 +1,12 @@
 import type React from "react";
 import { useMemo } from "react";
 import { AbsoluteFill, Audio, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
-import type { Asset, Project } from "../../../packages/schema/ts/project";
+import type { Asset, Layer, Project } from "../../../packages/schema/ts/project";
 import { ShapeLayer } from "./layers/ShapeLayer";
 import { TextLayer } from "./layers/TextLayer";
 import { VideoRegion } from "./layers/VideoRegion";
 import { exportsAsClip, holesAt } from "./lib/matte";
+import { matteMask } from "./lib/mattes";
 import { mediaSrc } from "./lib/media";
 import { msToFrame } from "./lib/time";
 
@@ -41,12 +42,20 @@ const Matte: React.FC<{ project: Project }> = ({ project }) => {
 
 /** Pure function of the project JSON (CLAUDE.md §9). No network, no randomness, no clock. */
 export const ProjectComposition: React.FC<ProjectProps> = ({ project, overlay = false }) => {
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
   const assets = useMemo(() => new Map<string, Asset>((project.assets ?? []).map((a) => [a.id, a])), [project.assets]);
   const layers = useMemo(
     () => project.layers.map((l, i) => ({ l, i })).sort((a, b) => (a.l.zIndex ?? 0) - (b.l.zIndex ?? 0) || a.i - b.i),
     [project.layers],
   );
+
+  // ADR 0003 mattes: each layer's mask from its source layer; a source is not drawn itself
+  const byId = useMemo(() => new Map(project.layers.map((l) => [l.id, l])), [project.layers]);
+  const matteSources = useMemo(() => new Set(project.layers.flatMap((l) => (l.matte ? [l.matte.layerId] : []))), [project.layers]);
+  const maskOf = (l: Layer): string | undefined => {
+    const src = l.matte ? byId.get(l.matte.layerId) : undefined;
+    return src ? (matteMask(src, l.matte?.mode === "inverse", width, height) ?? undefined) : undefined;
+  };
 
   const musicId = project.music?.assetId;
   const music = musicId ? assets.get(musicId) : undefined;
@@ -60,16 +69,17 @@ export const ProjectComposition: React.FC<ProjectProps> = ({ project, overlay = 
       {overlay ? <Matte project={project} /> : null}
       {layers.map(({ l }) => {
         if (overlay && l.type === "video_region" && exportsAsClip(l)) return null;
+        if (matteSources.has(l.id)) return null; // drawn as another layer's matte
         const from = msToFrame(l.startMs, fps);
         const dur = Math.max(1, msToFrame(l.endMs, fps) - from);
         return (
           <Sequence key={l.id} from={from} durationInFrames={dur} layout="none" name={l.id}>
             {l.type === "video_region" ? (
-              <VideoRegion layer={l} assets={assets} />
+              <VideoRegion layer={l} assets={assets} mask={maskOf(l)} />
             ) : l.type === "text" ? (
-              <TextLayer layer={l} />
+              <TextLayer layer={l} mask={maskOf(l)} />
             ) : (
-              <ShapeLayer layer={l} />
+              <ShapeLayer layer={l} mask={maskOf(l)} />
             )}
           </Sequence>
         );

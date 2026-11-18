@@ -16,6 +16,7 @@ import {
 } from "../lib/support";
 import { msToFrame } from "../lib/time";
 import { blockLook } from "../lib/blocks";
+import { maskStyle } from "../lib/mattes";
 import { blendMode, sliceClip } from "./Blocks";
 
 /**
@@ -81,9 +82,10 @@ function alphaRow([kr, kg, kb, c]: readonly number[]): string {
 interface Props {
   layer: VideoRegionLayer;
   assets: Map<string, Asset>;
+  mask?: string; // a matte (lib/mattes.ts): the clip shows only through it
 }
 
-export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
+export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
   const frame = useCurrentFrame(); // relative to the layer's <Sequence>
   const { fps, width, height } = useVideoConfig();
   const tMs = (frame / fps) * 1000;
@@ -155,7 +157,12 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
   // Outer: box, mask and the opacity track. Inner: colour, block filters, clip shape, transform (CSS takes
   // one clip-path per element, so the mask and the transition's shape need one each).
   return (
-    <div style={{ ...style, opacity: (style.opacity as number) * blocks.opacity, mixBlendMode: blendMode(layer.blend) }}>
+    <div
+      style={{
+        ...style, opacity: (style.opacity as number) * blocks.opacity, mixBlendMode: blendMode(layer.blend),
+        ...(mask ? maskStyle(mask, { left: box.x * width, top: box.y * height }, width, height) : {}),
+      }}
+    >
       {correct ? <CorrectFilter id={correctFilterId(layer.id)} c={correct} /> : null}
       {look ? <LookFilter id={lookFilterId(layer.id)} look={look} /> : null}
       <div style={{ ...fill, overflow: "hidden", filter, clipPath: blocks.clipPath, transform, transformOrigin: blocks.transformOrigin }}>

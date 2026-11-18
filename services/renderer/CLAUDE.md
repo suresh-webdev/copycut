@@ -20,6 +20,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/lib/blocks.ts` | ADR 0003 blocks: `trackValue` (per-property keyframes, same easing as geometry), `clipAt` (clip shape at a progress; tiles show their first tile at 0), `blockLook` (tracks → transform/opacity/filter CSS, clip path, seeded slices). `NEUTRAL` MUST match `presets.py`. Pure. |
 | `src/layers/Blocks.tsx` | Wraps any layer's content in its block look (+ `blend` as mix-blend-mode); used by text (frame-sized box) and shape layers. VideoRegion merges the same look into its inner box. |
 | `src/layers/ShapeLayer.tsx` | `shape` layers: solid, gradient or grid lines inside an optional box. |
+| `src/lib/mattes.ts` | Mattes (ADR 0003): a text or shape layer drawn as an inline SVG data image (pure, no network) used as the target's CSS mask (alpha; `inverse` cuts the source out); `maskStyle` lines the frame-sized mask up with the element's box. A layer used as a matte is not drawn itself. A video or animating matte source is declared unsupported. |
 | `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. Also the effects → CSS filter mapping (`colorGradeFilter`, `colorCorrectParams`, `effectsFilter`). |
 | `src/lib/lib.test.ts` | Vitest unit tests (uses `templates/himachal_v1.json`). |
 
@@ -60,8 +61,9 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
 - **Blocks and presets (ADR 0003) — how every new edit is added.** The renderer draws blocks
   only (tracks, clip, slices, blend, shape layers); presets are expanded into tracks in Python
   (`copycut_schema.presets.expand_presets`) before the JSON gets here. A new edit is a preset
-  file, never new code here. Not drawn yet (declared as unsupported): `matte` (one layer shown
-  through another) and `path` clips. Checked on real footage with every registry preset and an
+  file, never new code here. Mattes from text and shape layers are drawn (checked on real
+  footage: image-filled text, its inverse, a shape window). Not drawn yet (declared as
+  unsupported): a matte from a video or an animating layer, and `path` clips. Checked on real footage with every registry preset and an
   inline preset from the project itself (a spin-in), unit tested in `lib/blocks.test.ts`.
   A clip with any block is baked into the export overlay (`exportsAsClip`).
 - Assets with `alpha: true` (cut-out elements, e.g. VP9 WebM with alpha) render transparent.
