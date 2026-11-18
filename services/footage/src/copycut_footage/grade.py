@@ -29,6 +29,8 @@ from pathlib import Path
 from statistics import median
 from typing import Any, Literal
 
+import torch
+
 from copycut_schema import validate_project
 
 from .look import (
@@ -40,6 +42,7 @@ from .look import (
     match_to_hero,
     pick_hero,
 )
+from .profile import digest, load
 
 REPO = Path(__file__).resolve().parents[4]
 FFMPEG_TIMEOUT_S = 120
@@ -187,6 +190,76 @@ def measure(pixels: Sequence[RGB], cfg: GradeConfig) -> ClipStats:
         green=sum(cfg.green_hue[0] <= h <= cfg.green_hue[1] for h in hues) / len(pixels),
         blue=sum(cfg.blue_hue[0] <= h <= cfg.blue_hue[1] for h in hues) / len(pixels),
     )
+
+
+LUMA_BINS = 256
+_HEAD = 8  # pixels, saturation sum, neutral count, neutral r g b sums, green count, blue count
+SUMS_LEN = _HEAD + 2 * LUMA_BINS  # then a luma histogram, then the sum of R - B per luma bin
+
+
+def colour_sums(rgb: torch.Tensor, cfg: GradeConfig) -> list[float]:
+    """One frame (h, w, 3 uint8) → additive colour sums. Adding the sums of an interval's frames
+    and calling `stats_from_sums` gives `measure` of those pixels (to a 1/256 luma bin), so a
+    clip's profile grades any interval without decoding it again (ADR 0004)."""
+    p = rgb.reshape(-1, 3).double() / 255
+    r, g, b = p.unbind(1)
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    hi, lo = p.max(1).values, p.min(1).values
+    sat = torch.where(hi > 0, (hi - lo) / hi.clamp_min(1e-12), torch.zeros_like(hi))
+    neutral = (
+        (sat <= cfg.neutral_max_sat) & (y >= cfg.neutral_min_luma) & (y <= cfg.neutral_max_luma)
+    )
+    d = (hi - lo).clamp_min(1e-12)
+    rc, gc, bc = (hi - r) / d, (hi - g) / d, (hi - b) / d
+    h6 = torch.where(r == hi, bc - gc, torch.where(g == hi, 2 + rc - bc, 4 + gc - rc))
+    hue = torch.remainder(h6 / 6, 1.0) * 360  # colorsys.rgb_to_hsv's hue
+    hued = sat >= cfg.hue_min_sat
+    green = hued & (hue >= cfg.green_hue[0]) & (hue <= cfg.green_hue[1])
+    blue = hued & (hue >= cfg.blue_hue[0]) & (hue <= cfg.blue_hue[1])
+    k = (y * LUMA_BINS).long().clamp(0, LUMA_BINS - 1)
+    hist = torch.bincount(k, minlength=LUMA_BINS).double()
+    rb = torch.bincount(k, weights=r - b, minlength=LUMA_BINS)
+    m = p[neutral]
+    head = [float(p.shape[0]), float(sat.sum()), float(m.shape[0]),
+            *(m.sum(0).tolist() if m.shape[0] else [0.0, 0.0, 0.0]),
+            float(green.sum()), float(blue.sum())]  # fmt: skip
+    return head + hist.tolist() + rb.tolist()
+
+
+def stats_from_sums(rows: Sequence[Sequence[float]], cfg: GradeConfig) -> ClipStats:
+    """Pure: the summed colour sums of an interval's frames → its ClipStats (see `measure`)."""
+    if not rows:
+        raise ValueError("no frames to measure")
+    t = [sum(col) for col in zip(*rows, strict=True)]
+    n = t[0]
+    if n <= 0:
+        raise ValueError("no pixels to measure")
+    hist, rb = t[_HEAD : _HEAD + LUMA_BINS], t[_HEAD + LUMA_BINS :]
+
+    def pct(q: float) -> float:
+        rank, seen = min(n - 1, int(q * n)), 0.0  # `_pct` on the sorted lumas
+        for k, count in enumerate(hist):
+            seen += count
+            if seen > rank:
+                return (k + 0.5) / LUMA_BINS
+        return 1.0
+
+    top_n = n - int(0.9 * n)  # the brightest 10 %, as `measure`
+    need, warm = top_n, 0.0
+    for k in range(LUMA_BINS - 1, -1, -1):
+        if need <= 0:
+            break
+        take = min(need, hist[k])
+        warm += rb[k] * take / hist[k] if hist[k] else 0.0
+        need -= take
+    neutral_n = t[2]
+    mean_neutral: RGB | None = None
+    if neutral_n and neutral_n >= cfg.min_neutral_share * n:
+        mean_neutral = (t[3] / neutral_n, t[4] / neutral_n, t[5] / neutral_n)
+    return ClipStats(
+        black=pct(0.02), mid=pct(0.5), white=pct(0.98), sat=t[1] / n, warmth=warm / top_n,
+        neutral=mean_neutral, green=t[6] / n, blue=t[7] / n,
+    )  # fmt: skip
 
 
 def classify(s: ClipStats, cfg: GradeConfig) -> Light:
@@ -344,8 +417,25 @@ def apply_grade(
     return doc
 
 
+def _profile_stats(
+    colour: list[tuple[int, list[float]]], in_ms: int, out_ms: int, cfg: GradeConfig
+) -> ClipStats:
+    """The interval's stats from its clip's stored colour sums (ADR 0004: measured once at
+    import): frames inside the interval, else the one nearest its middle."""
+    rows = [sums for t, sums in colour if in_ms <= t < out_ms]
+    if not rows:
+        mid = (in_ms + out_ms) // 2
+        rows = [min(colour, key=lambda ts: abs(ts[0] - mid))[1]]
+    return stats_from_sums(rows, cfg)
+
+
 def grade_project(
-    project: dict[str, Any], media: Path, out: Path, stills: int, cfg: GradeConfig
+    project: dict[str, Any],
+    media: Path,
+    out: Path,
+    stills: int,
+    cfg: GradeConfig,
+    profiles: Path | None = None,
 ) -> list[dict[str, Any]]:
     assets = {a["id"]: a for a in project["assets"]}
     picks: list[tuple[str, dict[str, Any]]] = []
@@ -355,12 +445,21 @@ def grade_project(
             picks.append((layer["slot"]["slotId"], source))
 
     measured: list[tuple[str, dict[str, Any], ClipStats | None, Light | None]] = []
+    colour: dict[str, list[tuple[int, list[float]]] | None] = {}
     for slot_id, src in picks:
         asset = assets[src["assetId"]]
         if asset.get("hdr", "none") != "none":
             measured.append((slot_id, src, None, None))  # tone-map to SDR first (renderer)
             continue
-        stats = measure(read_pixels(media / asset["uri"], src["inMs"], src["outMs"], cfg), cfg)
+        path = media / asset["uri"]
+        if profiles is not None and asset["id"] not in colour:
+            prof = load(profiles, digest(path), None)  # once per clip
+            colour[asset["id"]] = prof.colour if prof is not None and prof.colour else None
+        stored = colour.get(asset["id"])
+        if stored:
+            stats = _profile_stats(stored, src["inMs"], src["outMs"], cfg)
+        else:  # no stored profile: read the interval itself
+            stats = measure(read_pixels(path, src["inMs"], src["outMs"], cfg), cfg)
         measured.append((slot_id, src, stats, classify(stats, cfg)))
 
     target = reel_mid([(s, li) for _, _, s, li in measured if s and li], cfg)
@@ -415,9 +514,15 @@ def main() -> None:
     ap.add_argument("--media", type=Path, default=REPO / "build/match/public")
     ap.add_argument("--out", type=Path, default=REPO / "build/grade")
     ap.add_argument("--stills", type=int, default=8, help="before|after stills to write")
+    ap.add_argument(
+        "--profiles", type=Path, default=REPO / "build/profiles",
+        help="footage profiles from matching: colour measured once, no decode here",
+    )  # fmt: skip
     args = ap.parse_args()
     project = json.loads(args.project.read_text("utf-8"))
-    rows = grade_project(project, args.media, args.out, args.stills, GradeConfig.load())
+    rows = grade_project(
+        project, args.media, args.out, args.stills, GradeConfig.load(), args.profiles
+    )
     lights = Counter(r.get("light", "skipped") for r in rows)
     looks = Counter(r["look"] for r in rows if "look" in r)
     hero = next((r["slotId"] for r in rows if r.get("hero")), None)

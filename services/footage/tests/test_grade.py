@@ -5,20 +5,26 @@ import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
+import torch
 
+from copycut_footage.config import MatchConfig
 from copycut_footage.grade import (
     ClipStats,
     GradeConfig,
     apply,
     apply_grade,
     classify,
+    colour_sums,
     correct,
     grade_project,
     measure,
     reel_mid,
+    stats_from_sums,
 )
+from copycut_footage.match import _Models, _profile
 
 CFG = GradeConfig.load()
 REPO = Path(__file__).resolve().parents[3]
@@ -128,7 +134,7 @@ def test_apply_grade_puts_correction_then_look_first_and_on_linked_cutouts() -> 
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
-def test_grade_project_end_to_end(tmp_path: Path) -> None:
+def test_grade_project_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     clip = tmp_path / "clip_01.mp4"
     subprocess.run(
         ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=160x90:rate=10:duration=2",
@@ -150,3 +156,35 @@ def test_grade_project_end_to_end(tmp_path: Path) -> None:
     assert [e["type"] for e in hero_fx[:2]] == ["color_correct", "color_grade"]
     assert (tmp_path / "out/grade.json").exists()
     assert (tmp_path / f"out/{rows[0]['slotId']}.jpg").exists()
+
+    # graded again from the clip's profile (ADR 0004): colour measured once, no decode here
+    monkeypatch.setenv("COPYCUT_MODELS_DIR", str(tmp_path / "no-models"))
+    cfg = MatchConfig.load()
+    prof, _ = _profile(clip, 160, 90, cfg, tmp_path / "profiles", _Models(cfg))
+    assert prof.colour is not None and len(prof.colour) == 2  # 1 fps over 2 s
+    with patch("copycut_footage.grade.read_pixels", side_effect=AssertionError("decoded")):
+        again = grade_project(project, tmp_path, tmp_path / "out2", 0, CFG, tmp_path / "profiles")
+    assert again[0]["light"] == rows[0]["light"]
+    assert abs(again[0]["stats"]["mid"] - rows[0]["stats"]["mid"]) < 0.05
+
+
+def test_colour_sums_of_frames_give_the_same_stats_as_measuring_their_pixels() -> None:
+    """A profile stores per-frame sums (ADR 0004); any interval's stats come from adding them."""
+    gen = torch.Generator().manual_seed(1)
+    frames = [
+        torch.randint(0, 256, (18, 32, 3), generator=gen, dtype=torch.uint8) for _ in range(3)
+    ]
+    frames[1][:, :16] = 128  # a grey wall: near-neutral pixels
+    frames[2][..., 1] = 200  # foliage-like green cast
+    pixels = [tuple(v / 255 for v in px.tolist()) for f in frames for px in f.reshape(-1, 3)]
+    exact = measure(pixels, CFG)  # type: ignore[arg-type]
+    rebuilt = stats_from_sums([colour_sums(f, CFG) for f in frames], CFG)
+    for name in ("black", "mid", "white"):  # a 1/256 luma bin
+        assert abs(getattr(rebuilt, name) - getattr(exact, name)) <= 1 / 256
+    for name in ("sat", "green", "blue"):
+        assert getattr(rebuilt, name) == pytest.approx(getattr(exact, name), abs=1e-9)
+    assert rebuilt.warmth == pytest.approx(exact.warmth, abs=0.01)  # top 10 % cut inside a bin
+    assert exact.neutral is not None and rebuilt.neutral is not None
+    assert rebuilt.neutral == pytest.approx(exact.neutral, abs=1e-9)
+    with pytest.raises(ValueError):
+        stats_from_sums([], CFG)

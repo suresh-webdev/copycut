@@ -13,7 +13,8 @@ from __future__ import annotations
 import re
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
 
@@ -52,13 +53,14 @@ def decode_command(
     meta_scenes: Path,
     embed: tuple[float, int, int] | None = None,
     hwaccel: str = "",
-    describe: tuple[float, int, int, Path] | None = None,
+    files: Sequence[tuple[float, int, int, Path]] = (),
 ) -> list[str]:
     """ffmpeg argv that decodes `src` ONCE and feeds every analysis from that one decode:
     - per-frame metadata of a `width`-px proxy at `fps` → `meta_frames`;
     - a scene-cut score for EVERY frame of the proxy (cuts need full frame rate) → `meta_scenes`;
     - with `embed` = (fps, width, height): RGB frames for the content embeddings → stdout;
-    - with `describe` = (fps, width, height, file): RGB frames for the descriptions → file.
+    - each of `files` = (fps, width, height, file): RGB frames → that file (descriptions,
+      colour statistics).
     Decoding 4K is the expensive part, so one decode instead of three is ~3x faster."""
     graph = (
         f"[0:v]split=2[proxy][big];[proxy]scale={width}:-2:flags=bilinear,split=2[p][q];"
@@ -67,21 +69,20 @@ def decode_command(
         f"[q]scdet=t=0:sc_pass=0,metadata=print:file='{meta_scenes}'[b]"
     )
     outputs = ["-map", "[a]", "-f", "null", "-", "-map", "[b]", "-f", "null", "-"]
-    big = [name for name, on in (("be", embed), ("bd", describe)) if on is not None]
+    big = [*(["be"] if embed is not None else []), *(f"bf{i}" for i in range(len(files)))]
     if not big:
         graph += ";[big]nullsink"
     elif len(big) == 1:
         graph += f";[big]null[{big[0]}]"
     else:
-        graph += ";[big]split=2[be][bd]"
+        graph += f";[big]split={len(big)}" + "".join(f"[{b}]" for b in big)
     if embed is not None:
         e_fps, e_w, e_h = embed
         graph += f";[be]fps={e_fps},scale={e_w}:{e_h}:flags=area,format=rgb24[e]"
         outputs += ["-map", "[e]", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
-    if describe is not None:
-        d_fps, d_w, d_h, d_file = describe
-        graph += f";[bd]fps={d_fps},scale={d_w}:{d_h}:flags=area,format=rgb24[d]"
-        outputs += ["-map", "[d]", "-f", "rawvideo", "-pix_fmt", "rgb24", "-y", str(d_file)]
+    for i, (f_fps, f_w, f_h, f_file) in enumerate(files):
+        graph += f";[bf{i}]fps={f_fps},scale={f_w}:{f_h}:flags=area,format=rgb24[f{i}]"
+        outputs += ["-map", f"[f{i}]", "-f", "rawvideo", "-pix_fmt", "rgb24", "-y", str(f_file)]
     accel = ["-hwaccel", hwaccel] if hwaccel else []  # falls back to software when unsupported
     return [
         "ffmpeg", "-nostdin", "-v", "error", *accel, "-i", str(src), "-an",
@@ -94,7 +95,7 @@ class Decoded:
     frames: list[FrameFeat]  # the `fps` proxy analysis
     scenes: list[FrameFeat]  # a scene score for every frame
     rgb: bytes  # embedding frames, back to back (empty without `embed`)
-    described: bytes = b""  # description frames, back to back (empty without `describe`)
+    files: list[bytes] = field(default_factory=list)  # frames for each of `files`, back to back
 
 
 def decode(
@@ -103,18 +104,18 @@ def decode(
     width: int,
     embed: tuple[float, int, int] | None,
     hwaccel: str,
-    describe: tuple[float, int, int] | None = None,
+    files: Sequence[tuple[float, int, int]] = (),
 ) -> Decoded:
     with tempfile.TemporaryDirectory(prefix="copycut-features-") as tmp:
-        a, b, d = Path(tmp) / "frames.txt", Path(tmp) / "scenes.txt", Path(tmp) / "describe.rgb"
-        desc = None if describe is None else (*describe, d)
-        cmd = decode_command(src, fps, width, a, b, embed, hwaccel, desc)
+        a, b = Path(tmp) / "frames.txt", Path(tmp) / "scenes.txt"
+        outs = [(*f, Path(tmp) / f"frames_{i}.rgb") for i, f in enumerate(files)]
+        cmd = decode_command(src, fps, width, a, b, embed, hwaccel, outs)
         out = subprocess.run(cmd, capture_output=True, check=True, timeout=ANALYZE_TIMEOUT_S)
         return Decoded(
             parse_metadata(a.read_text("utf-8", "replace")),
             parse_metadata(b.read_text("utf-8", "replace")),
             out.stdout,
-            d.read_bytes() if describe is not None and d.exists() else b"",
+            [o[3].read_bytes() if o[3].exists() else b"" for o in outs],
         )
 
 

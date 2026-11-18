@@ -43,6 +43,7 @@ from .describe import Florence
 from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
 from .fill import FootageAsset, MatchSummary, fill_project
+from .grade import GradeConfig, colour_sums
 from .profile import VERSION as PROFILE_VERSION
 from .profile import Profile, digest, get_or_build, prune
 from .scoring import score_window, window_stats
@@ -105,17 +106,23 @@ def _profile(
     weights exist) and stored."""
     size = embed_size(width, height, cfg.embed_height)
     big = embed_size(width, height, cfg.describe_height)
+    small = (
+        models.grade.sample_width,
+        max(2, round(models.grade.sample_width * height / width / 2) * 2),
+    )
     with_embs, with_desc = models.siglip_ok, models.florence_ok
     params = {
         "version": PROFILE_VERSION, "fps": cfg.fps, "proxy_width": cfg.proxy_width,
+        "colour": [models.grade.sample_fps, *small],
         "embed": [cfg.embed_fps, *size, cfg.tile_max_aspect, cfg.max_tiles] if with_embs else None,
         "describe": [cfg.describe_fps, *big, cfg.describe_beams] if with_desc else None,
     }  # fmt: skip
 
     def build() -> Profile:
         embed = (cfg.embed_fps, *size) if with_embs else None
-        describe = (cfg.describe_fps, *big) if with_desc else None
-        got = decode(path, cfg.fps, cfg.proxy_width, embed, cfg.hwaccel, describe)  # one decode
+        describe = [(cfg.describe_fps, *big)] if with_desc else []
+        colour_in = (models.grade.sample_fps, *small)
+        got = decode(path, cfg.fps, cfg.proxy_width, embed, cfg.hwaccel, [colour_in, *describe])
         embs = None
         if with_embs:
             pics = frames_from_raw(got.rgb, *size, cfg.embed_fps)
@@ -123,9 +130,11 @@ def _profile(
         descs = None
         if with_desc:
             reader = models.florence()
-            pics = frames_from_raw(got.described, *big, cfg.describe_fps)
+            pics = frames_from_raw(got.files[1], *big, cfg.describe_fps)
             descs = [reader.describe(t, img) for t, img in pics]
-        return Profile(got.frames, got.scenes, embs, descs)
+        tiny = frames_from_raw(got.files[0], *small, models.grade.sample_fps)
+        colour = [(t, colour_sums(img, models.grade)) for t, img in tiny]
+        return Profile(got.frames, got.scenes, embs, descs, colour)
 
     return get_or_build(store, digest(path), params, build)
 
@@ -136,6 +145,7 @@ class _Models:
 
     def __init__(self, cfg: MatchConfig) -> None:
         self.cfg = cfg
+        self.grade = GradeConfig.load()  # colour sums use the grader's own sampling
         self.siglip_dir = model_dir(cfg.models_dir)
         self.florence_dir = florence_dir(cfg.models_dir)
         self.siglip_ok = (self.siglip_dir / "model.safetensors").is_file()

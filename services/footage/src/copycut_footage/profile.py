@@ -29,7 +29,7 @@ from .content import FrameEmbs
 from .describe import Box, Description
 from .features import FrameFeat
 
-VERSION = 2  # bump when what a profile holds, or how it is computed, changes
+VERSION = 3  # bump when what a profile holds, or how it is computed, changes
 _FIELDS = ("t_ms", "luma", "sat", "warmth", "blur", "motion", "scene")
 
 
@@ -39,6 +39,7 @@ class Profile:
     scenes: list[FrameFeat]  # a scene score for every frame (cuts need full frame rate)
     embeddings: FrameEmbs | None  # SigLIP 2 at `embed_fps`; None when the weights are absent
     descriptions: list[Description] | None = None  # Florence-2 at `[describe] fps`; ditto
+    colour: list[tuple[int, list[float]]] | None = None  # (t_ms, grade.colour_sums) per frame
 
 
 def digest(path: Path) -> str:
@@ -74,11 +75,18 @@ def save(store: Path, key: str, profile: Profile, params: dict[str, Any]) -> Non
              "boxes": [[b.label, b.x0, b.y0, b.x1, b.y1] for b in d.boxes]}
             for d in profile.descriptions
         ],
+        "colour": None if profile.colour is None else {
+            "times": [t for t, _ in profile.colour],
+            "dim": len(profile.colour[0][1]) if profile.colour else 0,
+        },
         "embeddings": None if embs is None else {
             "times": [t for t, _ in embs], "dim": int(embs[0][1].numel()) if embs else 0,
         },
     }  # fmt: skip
     (tmp / "profile.json").write_text(json.dumps(doc), encoding="utf-8")
+    if profile.colour:
+        rows = [v for _, sums in profile.colour for v in sums]
+        (tmp / "colour.f32").write_bytes(struct.pack(f"<{len(rows)}f", *rows))
     if embs:
         flat = torch.stack([v for _, v in embs]).float().flatten().tolist()
         (tmp / "embeddings.f32").write_bytes(struct.pack(f"<{len(flat)}f", *flat))
@@ -86,13 +94,14 @@ def save(store: Path, key: str, profile: Profile, params: dict[str, Any]) -> Non
     tmp.rename(final)
 
 
-def load(store: Path, key: str, params: dict[str, Any]) -> Profile | None:
-    """The stored profile, or None if missing, made with other settings or unreadable. Loading
-    counts as a use for the retention window."""
+def load(store: Path, key: str, params: dict[str, Any] | None) -> Profile | None:
+    """The stored profile, or None if missing, made with other settings or unreadable. With
+    `params` None any settings of this VERSION do (a reader of one part, such as grading).
+    Loading counts as a use for the retention window."""
     folder = store / key
     try:
         doc = json.loads((folder / "profile.json").read_text("utf-8"))
-        if doc["params"] != params:
+        if doc["params"] != params if params is not None else doc["params"]["version"] != VERSION:
             return None
         embeddings: FrameEmbs | None = None
         if doc["embeddings"] is not None:
@@ -107,7 +116,17 @@ def load(store: Path, key: str, params: dict[str, Any]) -> Profile | None:
                         [Box(str(b[0]), *map(float, b[1:])) for b in d["boxes"]])
             for d in doc["descriptions"]
         ]  # fmt: skip
-        profile = Profile(_feats(doc["frames"]), _feats(doc["scenes"]), embeddings, descriptions)
+        colour = None
+        if doc["colour"] is not None:
+            times, dim = doc["colour"]["times"], doc["colour"]["dim"]
+            raw = (folder / "colour.f32").read_bytes() if times else b""
+            if len(raw) != 4 * dim * len(times):
+                return None
+            vals = struct.unpack(f"<{dim * len(times)}f", raw)
+            colour = [(int(t), list(vals[i * dim : (i + 1) * dim])) for i, t in enumerate(times)]
+        profile = Profile(
+            _feats(doc["frames"]), _feats(doc["scenes"]), embeddings, descriptions, colour
+        )
     except (OSError, ValueError, KeyError, TypeError, struct.error):
         return None
     folder.touch()
