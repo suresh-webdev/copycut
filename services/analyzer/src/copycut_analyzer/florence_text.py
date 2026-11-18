@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import gc
 import os
 import subprocess
 from dataclasses import dataclass
@@ -154,6 +155,8 @@ def _frame(src: Path, frame: int, fps: int) -> torch.Tensor:
          "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
         capture_output=True, check=True, timeout=TIMEOUT_S,
     ).stdout  # fmt: skip
+    if not data:  # past the stream's last frame (the container can claim more frames)
+        return torch.empty(0, dtype=torch.uint8)
     return torch.frombuffer(bytearray(data), dtype=torch.uint8)
 
 
@@ -195,6 +198,10 @@ def florence_text_layers(
         rgb = _frame(src, f, fps)
         if rgb.numel() == width * height * 3:
             samples.append((f, reader.read(rgb.view(height, width, 3))))
+    del reader  # free the GPU for the next model (SAM 2.1 ran out of MPS memory after this)
+    gc.collect()
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
     have = [la for la in template["layers"] if la["type"] == "text"]
     layers: list[dict[str, Any]] = []
     for seen in link(samples, cfg["min_alnum_single"], height, cfg["big_text"]):

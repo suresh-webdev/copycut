@@ -426,10 +426,11 @@ def add_florence_text(src: Path, template: dict[str, Any], cfg: AnalyzerConfig) 
         return
     fps = template["meta"]["fps"]
     frames = round(template["meta"]["durationMs"] * fps / 1000)
-    texts = sum(1 for la in template["layers"] if la["type"] == "text")
+    numbers = [int(la["id"].rsplit("_", 1)[1]) for la in template["layers"]
+               if la["type"] == "text" and la["id"].rsplit("_", 1)[-1].isdigit()]  # fmt: skip
     found = florence_text.florence_text_layers(
         src, template, info.width, info.height, fps, frames,
-        cfg.florence_text, cfg.models, texts + 1,
+        cfg.florence_text, cfg.models, max(numbers, default=0) + 1,
     )  # fmt: skip
     template["layers"].extend(found)
     for la in found:
