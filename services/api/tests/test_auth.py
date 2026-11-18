@@ -108,3 +108,33 @@ def test_delete_my_account_removes_projects_and_the_account(fake: FakeVerifier) 
     assert r.status_code == 202 and r.json()["accountDeleted"] is True
     assert r.json()["deletedProjects"] == 1
     assert fake.deleted == ["ana"]
+
+
+def test_missing_server_credentials_fail_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The revocation check needs Google credentials; without them: 401, never a 500."""
+    import firebase_admin
+    from firebase_admin import auth
+    from google.auth.exceptions import DefaultCredentialsError
+
+    from copycut_api.auth import FirebaseVerifier
+
+    monkeypatch.setattr(firebase_admin, "initialize_app", lambda **_: object())
+
+    def no_credentials(*_: object, **__: object) -> None:
+        raise DefaultCredentialsError("no credentials")
+
+    monkeypatch.setattr(auth, "verify_id_token", no_credentials)
+    assert FirebaseVerifier("p").id_token("token") is None
+
+
+def test_revocation_check_cannot_be_turned_off_outside_dev(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("COPYCUT_API_ENV", "prod")
+    monkeypatch.setenv("COPYCUT_API_CHECK_REVOKED", "false")
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(RuntimeError, match="check_revoked"):
+            get_settings()
+    finally:
+        get_settings.cache_clear()

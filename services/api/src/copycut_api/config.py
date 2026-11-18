@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     # App Check (Play Integrity) on every call. Only for local testing against a real Firebase
     # project from a non-store build may it be turned off, and never outside env == "dev".
     require_app_check: bool = True
+    # Reject revoked sign-ins (signed out everywhere, password changed, account deleted). Needs
+    # the server's Google credentials; only a local dev run without them may turn it off.
+    check_revoked: bool = True
     # Signed URL lifetime for media upload/download (CLAUDE.md §10: ≤ 15 min).
     signed_url_ttl_s: int = 900
     # --- Local editor preview (development only; ignored unless env == "dev") ---
@@ -53,6 +56,8 @@ def get_settings() -> Settings:
     s = Settings()
     if s.dev_auth and s.env != "dev":
         raise RuntimeError("dev_auth may only be enabled when env == 'dev'")
+    if not s.check_revoked and s.env != "dev":
+        raise RuntimeError("check_revoked may only be disabled when env == 'dev'")
     if not s.require_app_check and s.env != "dev":
         raise RuntimeError("require_app_check may only be disabled when env == 'dev'")
     if s.job_ttl_s > 3600:

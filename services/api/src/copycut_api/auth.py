@@ -55,18 +55,24 @@ class FirebaseVerifier:
     """Production verifier: Google's Admin SDK checks signatures against Google's public keys.
     Credentials come from the runtime's service account (never from the repo)."""
 
-    def __init__(self, project_id: str) -> None:
+    def __init__(self, project_id: str, check_revoked: bool = True) -> None:
         import firebase_admin
 
         self._app = firebase_admin.initialize_app(options={"projectId": project_id}, name="copycut")
+        self._revoked = check_revoked
 
     def id_token(self, token: str) -> Claims | None:
         from firebase_admin import auth, exceptions
+        from google.auth.exceptions import GoogleAuthError
 
         try:
-            c: dict[str, Any] = auth.verify_id_token(token, app=self._app, check_revoked=True)
-        except (ValueError, exceptions.FirebaseError):
-            return None  # invalid, expired, revoked, disabled, or Google unreachable: fail closed
+            c: dict[str, Any] = auth.verify_id_token(
+                token, app=self._app, check_revoked=self._revoked
+            )
+        except (ValueError, exceptions.FirebaseError, GoogleAuthError):
+            # invalid, expired, revoked, disabled, Google unreachable, or no server credentials
+            # for the revocation check: fail closed
+            return None
         provider = str(c.get("firebase", {}).get("sign_in_provider", ""))
         return Claims(str(c["uid"]), provider, bool(c.get("email_verified", False)))
 
@@ -87,13 +93,15 @@ class FirebaseVerifier:
 
 
 @cache
-def _firebase(project_id: str) -> FirebaseVerifier:
-    return FirebaseVerifier(project_id)
+def _firebase(project_id: str, check_revoked: bool) -> FirebaseVerifier:
+    return FirebaseVerifier(project_id, check_revoked)
 
 
 def get_verifier(settings: Annotated[Settings, Depends(get_settings)]) -> Verifier | None:
     """None when Firebase is not configured: then only dev tokens can pass (fail closed)."""
-    return _firebase(settings.firebase_project_id) if settings.firebase_project_id else None
+    if not settings.firebase_project_id:
+        return None
+    return _firebase(settings.firebase_project_id, settings.check_revoked)
 
 
 def current_user(
