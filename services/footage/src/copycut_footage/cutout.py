@@ -100,7 +100,13 @@ class Sam2Box:
         """Bool (H, W) mask per uint8 (H, W, 3) frame."""
         height, width = frames[0].shape[:2]
         session = self.processor.init_video_session(
-            video=[f.numpy() for f in frames], inference_device=self.device, dtype=torch.float32
+            video=[f.numpy() for f in frames],
+            inference_device=self.device,
+            dtype=torch.float32,
+            # frames (1024x1024 float32, ~12.6 MB each) and per-frame state stay in normal memory;
+            # only the model runs on the GPU. On the GPU they took 15 GB on v4 and swapped.
+            video_storage_device="cpu",
+            inference_state_device="cpu",
         )
         pixels = [box.x0 * width, box.y0 * height, box.x1 * width, box.y1 * height]
         self.processor.add_inputs_to_inference_session(

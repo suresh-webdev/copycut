@@ -91,7 +91,13 @@ class Sam2Video:
     ) -> list[torch.Tensor]:
         height, width = prompt.shape
         session = self.processor.init_video_session(
-            video=[f.numpy() for f in frames], inference_device=self.device, dtype=torch.float32
+            video=[f.numpy() for f in frames],
+            inference_device=self.device,
+            dtype=torch.float32,
+            # frames (1024x1024 float32, ~12.6 MB each) and per-frame state stay in normal memory;
+            # only the model runs on the GPU. On the GPU they took 15 GB on v4 and swapped.
+            video_storage_device="cpu",
+            inference_state_device="cpu",
         )
         self.processor.add_inputs_to_inference_session(
             inference_session=session, frame_idx=prompt_index, obj_ids=1,
