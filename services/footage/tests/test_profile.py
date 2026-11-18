@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -103,3 +104,31 @@ def test_one_decode_gives_features_embedding_and_description_frames(tmp_path: Pa
     assert len(got.files[1]) == 4 * 32 * 18 * 3
     alone = decode(clip, 5, 160, None, "", [(0.5, 128, 72)])
     assert alone.rgb == b"" and alone.files == got.files[:1]
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_the_server_job_command_writes_one_profile(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`python -m copycut_footage.analyse` (ADR 0005: what the server runs for one proxy)."""
+    clip = tmp_path / "c.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=2:r=30",
+         "-pix_fmt", "yuv420p", str(clip)],
+        check=True, timeout=60,
+    )  # fmt: skip
+    env = {**os.environ, "COPYCUT_MODELS_DIR": str(tmp_path / "no-models")}
+    out = tmp_path / "out"
+    done = subprocess.run(
+        [sys.executable, "-m", "copycut_footage.analyse", "--video", str(clip), "--out", str(out)],
+        capture_output=True, text=True, check=True, timeout=300, env=env,
+    )  # fmt: skip
+    key = done.stdout.strip()
+    assert key == digest(clip) and (out / key / "profile.json").is_file()
+    bad = tmp_path / "bad.mp4"
+    bad.write_bytes(b"not a video")
+    refused = subprocess.run(
+        [sys.executable, "-m", "copycut_footage.analyse", "--video", str(bad), "--out", str(out)],
+        capture_output=True, text=True, timeout=60, env=env,
+    )  # fmt: skip
+    assert refused.returncode != 0 and "rejected" in refused.stderr

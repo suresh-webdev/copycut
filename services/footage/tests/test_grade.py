@@ -22,7 +22,7 @@ from copycut_footage.grade import (
     measure,
     reel_mid,
 )
-from copycut_footage.match import _Models, _profile
+from copycut_footage.match import Models, build_profile
 
 CFG = GradeConfig.load()
 REPO = Path(__file__).resolve().parents[3]
@@ -158,7 +158,7 @@ def test_grade_project_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     # graded again from the clip's profile (ADR 0004): colour measured once, no decode here
     monkeypatch.setenv("COPYCUT_MODELS_DIR", str(tmp_path / "no-models"))
     cfg = MatchConfig.load()
-    prof, _ = _profile(clip, 160, 90, cfg, tmp_path / "profiles", _Models(cfg))
+    prof, _ = build_profile(clip, 160, 90, cfg, tmp_path / "profiles", Models(cfg))
     assert prof.colour is not None and len(prof.colour) == 2  # 1 fps over 2 s
     with patch("copycut_footage.grade.read_pixels", side_effect=AssertionError("decoded")):
         again = grade_project(project, tmp_path, tmp_path / "out2", 0, CFG, tmp_path / "profiles")

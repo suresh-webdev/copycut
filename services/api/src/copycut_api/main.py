@@ -24,6 +24,7 @@ from copycut_schema import (
 )
 from copycut_schema.migrate import migrate
 
+from . import jobs
 from .auth import CurrentUser, Verifier, get_verifier
 from .config import Settings, get_settings
 from .export import ExportRunner, ExportState, LocalExportRunner
@@ -33,6 +34,7 @@ from .store import InMemoryProjectStore, ProjectStore, StoredProject
 log = logging.getLogger("copycut.api")
 
 app = FastAPI(title="CopyCut API", version="0.1.0", docs_url=None, redoc_url=None)
+app.include_router(jobs.router)
 _store = InMemoryProjectStore()
 
 
@@ -93,11 +95,17 @@ Export = Annotated[ExportRunner, Depends(get_export)]
 
 @app.middleware("http")
 async def limit_body(request: Request, call_next: Any) -> Any:
+    settings = get_settings()
     length = request.headers.get("content-length")
+    if length is None and request.method in {"POST", "PUT", "PATCH"}:
+        # without a length the cap below could not be checked (a chunked body would pass it)
+        return JSONResponse({"detail": "length required"}, status_code=411)
     if length is not None:
         if not length.isdigit():
             return JSONResponse({"detail": "bad content-length"}, status_code=400)
-        if int(length) > get_settings().max_project_bytes:
+        transfer = settings.env == "dev" and request.url.path.startswith("/dev/transfers/")
+        cap = settings.max_transfer_bytes if transfer else settings.max_project_bytes
+        if int(length) > cap:
             return JSONResponse({"detail": "payload too large"}, status_code=413)
     return await call_next(request)
 
@@ -284,13 +292,20 @@ def dev_sample_project(user: CurrentUser, settings: Config) -> dict[str, Any]:
 
 
 @app.delete("/v1/me/data", status_code=status.HTTP_202_ACCEPTED)
-def delete_my_data(user: CurrentUser, store: Store, settings: Config) -> dict[str, Any]:
+def delete_my_data(
+    user: CurrentUser,
+    store: Store,
+    settings: Config,
+    analysis: Annotated[jobs.LocalAnalysisRunner | None, Depends(jobs.analysis_runner)],
+) -> dict[str, Any]:
     """'Delete my data' (§10). Projects deleted here; media/derived-data deletion jobs TODO."""
     runner = _local_runner(settings)
     if runner is not None:
         runner.forget([p.id for p in store.list_for(user.id)])
     if settings.env == "dev" and settings.dev_media_dir is not None:
         get_export(settings).forget([p.id for p in store.list_for(user.id)])
+    if analysis is not None:
+        analysis.forget_owner(user.id)
     n = store.delete_all_for(user.id)
     log.info("audit.delete_user_data projects=%d", n)
     return {"deletedProjects": n, "mediaDeletion": "pending"}
@@ -302,10 +317,11 @@ def delete_my_account(
     store: Store,
     settings: Config,
     verifier: Annotated[Verifier | None, Depends(get_verifier)],
+    analysis: Annotated[jobs.LocalAnalysisRunner | None, Depends(jobs.analysis_runner)],
 ) -> dict[str, Any]:
     """'Delete my account' (ADR 0005): the user's data as `DELETE /v1/me/data`, then the Firebase
     account itself. Media and profiles live on the phone; the app deletes those."""
-    result = delete_my_data(user, store, settings)
+    result = delete_my_data(user, store, settings, analysis)
     if verifier is not None:
         verifier.delete_account(user.id)
     log.info("audit.delete_account")

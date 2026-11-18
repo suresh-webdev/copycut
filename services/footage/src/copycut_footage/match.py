@@ -116,8 +116,8 @@ def build_candidates(
     return slots, out
 
 
-def _profile(
-    path: Path, width: int, height: int, cfg: MatchConfig, store: Path, models: _Models
+def build_profile(
+    path: Path, width: int, height: int, cfg: MatchConfig, store: Path, models: Models
 ) -> tuple[Profile, bool]:
     """The clip's profile (ADR 0004): stored from an earlier run, else analysed from ONE decode
     (features, a scene score per frame, SigLIP embeddings and Florence-2 descriptions when their
@@ -157,7 +157,7 @@ def _profile(
     return get_or_build(store, digest(path), params, build)
 
 
-class _Models:
+class Models:
     """SigLIP 2 and Florence-2, each loaded only when a profile has to be built: a re-match
     loads no model."""
 
@@ -195,7 +195,7 @@ def match(
     pruned = prune(store, cfg.retention_days)
     if pruned:
         print(f"profiles: {pruned} past retention deleted")
-    models = _Models(cfg)
+    models = Models(cfg)
     assets: list[FootageAsset] = []
     shots: list[Shot] = []
     frames: dict[str, list[FrameFeat]] = {}
@@ -214,7 +214,7 @@ def match(
             continue
         uri = f"{asset_id}{path.suffix.lower()}"
         _link_or_copy(path, public / uri)
-        prof, reused = _profile(path, info.width, info.height, cfg, store, models)
+        prof, reused = build_profile(path, info.width, info.height, cfg, store, models)
         frames[asset_id] = prof.frames
         cuts = prof.scenes  # a score for every frame, so no cut is missed
         found = split_shots(asset_id, cuts, info.duration_ms, cfg.scene_threshold, cfg.min_shot_ms)

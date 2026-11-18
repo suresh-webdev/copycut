@@ -39,6 +39,13 @@ class Settings(BaseSettings):
     undo_depth: int = 50
     # Max request body for project JSON (bytes). Media never goes through the API.
     max_project_bytes: int = 2 * 1024 * 1024
+    # --- Jobs that keep nothing (ADR 0005) ---
+    # Every job's files are deleted once it is this old, whatever its state (≤ 3600: policy).
+    job_ttl_s: int = 3600
+    # Development only: analysis job folders, and the cap of the dev upload route that stands in
+    # for signed upload URLs (a low-res proxy is a few MB).
+    dev_analysis_dir: Path = Path("build/analysis")
+    max_transfer_bytes: int = 200 * 1024 * 1024
 
 
 @cache
@@ -48,6 +55,8 @@ def get_settings() -> Settings:
         raise RuntimeError("dev_auth may only be enabled when env == 'dev'")
     if not s.require_app_check and s.env != "dev":
         raise RuntimeError("require_app_check may only be disabled when env == 'dev'")
+    if s.job_ttl_s > 3600:
+        raise RuntimeError("job_ttl_s must be <= 3600 (ADR 0005: the server keeps nothing)")
     if s.signed_url_ttl_s > 900:
         raise RuntimeError("signed_url_ttl_s must be <= 900 (privacy policy)")
     return s
