@@ -1,5 +1,6 @@
 package app.copycut.data
 
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +53,52 @@ class ApiClient(private val baseUrl: String, private val credentials: Credential
     suspend fun exportState(projectId: String): JSONObject =
         request("GET", "/v1/projects/$projectId/export")
 
+    // --- analysis jobs that keep nothing (ADR 0005) -------------------------------------------
+
+    suspend fun createAnalysis(): JSONObject = request("POST", "/v1/analysis")
+
+    suspend fun analysisState(jobId: String): JSONObject = request("GET", "/v1/analysis/$jobId")
+
+    /** The server deletes everything about the job: call once the profile is saved (or given up). */
+    suspend fun deleteAnalysis(jobId: String): JSONObject = request("DELETE", "/v1/analysis/$jobId")
+
+    /** PUT the proxy to the job's upload target: our API path (dev) or a signed URL (no headers). */
+    suspend fun uploadProxy(target: String, file: File) {
+        val signed = target.startsWith("https://")
+        val auth = if (signed) emptyMap() else signedIn()
+        transfer("PUT", if (signed) target else baseUrl + target, auth) { conn ->
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "video/mp4")
+            conn.setFixedLengthStreamingMode(file.length())
+            file.inputStream().use { input -> conn.outputStream.use { input.copyTo(it) } }
+        }
+    }
+
+    suspend fun downloadProfile(jobId: String, dest: File) {
+        transfer("GET", "$baseUrl/v1/analysis/$jobId/profile", signedIn()) { conn ->
+            if (conn.responseCode == 200) conn.inputStream.use { input -> dest.outputStream().use { input.copyTo(it) } }
+        }
+    }
+
+    private suspend fun transfer(
+        method: String, url: String, headers: Map<String, String>, body: (HttpURLConnection) -> Unit,
+    ) = withContext(Dispatchers.IO) {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = TIMEOUT_MS
+            conn.readTimeout = TRANSFER_TIMEOUT_MS
+            headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+            body(conn)
+            if (conn.responseCode !in 200..299) {
+                val text = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                throw ApiException(errorMessage(conn.responseCode, text))
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     /** "Delete my account" (ADR 0005): the server deletes the account and everything it holds. */
     suspend fun deleteAccount(): JSONObject = request("DELETE", "/v1/me")
 
@@ -86,6 +133,7 @@ class ApiClient(private val baseUrl: String, private val credentials: Credential
 
     companion object {
         private const val TIMEOUT_MS = 15_000
+        private const val TRANSFER_TIMEOUT_MS = 120_000
 
         /** FastAPI errors are `{"detail": "..."}` or `{"detail": [{"message": "..."}]}`. */
         internal fun errorMessage(status: Int, body: String): String {

@@ -24,6 +24,18 @@ import app.copycut.data.DevCredentials
 import app.copycut.editor.EditorScreen
 import app.copycut.editor.EditorTheme
 import app.copycut.editor.EditorViewModel
+import app.copycut.media.LibraryScreen
+import app.copycut.media.LibraryViewModel
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -52,13 +64,36 @@ private fun AppRoot(auth: Auth) {
             if (auth.configured) auth.credentials else DevCredentials(BuildConfig.DEV_TOKEN),
         )
     }
-    val vm: EditorViewModel = viewModel(factory = viewModelFactory { initializer { EditorViewModel(api) } })
+    val library: LibraryViewModel = viewModel(
+        factory = viewModelFactory { initializer { LibraryViewModel(this[APPLICATION_KEY]!!, api) } },
+    )
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     var account by remember { mutableStateOf(false) }
-    EditorScreen(vm, onAccount = if (auth.configured) ({ account = true }) else null)
+    val scope = rememberCoroutineScope()
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(tab == 0, { tab = 0 }, icon = {}, label = { Text("My videos") })
+                NavigationBarItem(tab == 1, { tab = 1 }, icon = {}, label = { Text("Editor") })
+            }
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding)) {
+            if (tab == 0) {
+                LibraryScreen(library, Modifier.statusBarsPadding())
+            } else {
+                val vm: EditorViewModel = viewModel(factory = viewModelFactory { initializer { EditorViewModel(api) } })
+                EditorScreen(vm, onAccount = if (auth.configured) ({ account = true }) else null)
+            }
+        }
+    }
     if (account) {
         AccountDialog(
             onSignOut = { auth.signOut(); account = false; signedIn = false },
-            onDeleted = { auth.signOut(); account = false; signedIn = false },
+            onDeleted = {
+                scope.launch { library.deleteAll() }
+                auth.signOut(); account = false; signedIn = false
+            },
             onDismiss = { account = false },
             api = api,
         )

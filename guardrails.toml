@@ -62,7 +62,8 @@ pillow = { where = ["services/analyzer"], why = "image I/O for the model pre-pro
 # Android (apps/android, gradle/libs.versions.toml; not checked by `make guardrails`). Approved
 # 2026-11-18 with ADR 0005 (Firebase sign-in + Google sign-in): firebase-bom, firebase-auth,
 # firebase-appcheck-playintegrity (Apache-2.0), androidx.credentials + credentials-play-services-auth
-# (Apache-2.0), googleid (Google sign-in for Credential Manager).
+# (Apache-2.0), googleid (Google sign-in for Credential Manager). media3-transformer, media3-effect,
+# media3-muxer (Apache-2.0, same Media3 family as the player): analysis proxies without metadata.
 
 [deps.npm]
 remotion = { where = ["services/renderer"], why = "renderer engine" }

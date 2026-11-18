@@ -6,8 +6,8 @@ MVVM, Coroutines/Flow, Compose, Media3. Not built in CI yet. Dependency versions
 ## Status
 
 The **guided editor** works against a local server on a sample project, previews and exports in the
-template's own (fixed) ratio, and saves the authenticated download into Movies. Sign-in (ADR 0005) is built. Not built yet: template picker, media import (proxies, EXIF strip),
-upload of selected intervals.
+template's own (fixed) ratio, and saves the authenticated download into Movies. Sign-in and "My videos" (ADR 0005) are built. Not built yet: template picker, matching from the
+stored profiles, upload of selected intervals. Not yet run end to end on a device.
 
 ## Files
 
@@ -17,6 +17,9 @@ upload of selected intervals.
 | `.../auth/Auth.kt` | Firebase Authentication (ADR 0005): email + password (Firebase sends verification and reset emails; unverified accounts wait on a "check your inbox" step), Google sign-in via Credential Manager, App Check with Play Integrity. Initialised from `BuildConfig` fields filled from the git-ignored `local.properties` (`firebase.projectId`, `firebase.appId`, `firebase.apiKey`, `firebase.webClientId`). `credentials` = fresh ID token + App Check token per call. |
 | `.../auth/SignInScreen.kt` | Sign in, create account, forgot password, verify email, continue with Google; plain-language errors (`signInMessage`). |
 | `.../data/Credentials.kt` | What identifies the user on each call: Firebase (`Auth.credentials`) or `DevCredentials`. `ApiClient` fetches headers per request; a failed token becomes "Please sign in again." The editor keeps fresh headers (`mediaHeaders`) for the player and the download. |
+| `.../media/LibraryScreen.kt` + `LibraryViewModel.kt` | **My videos** (ADR 0005): pick with the system photo picker (persisted read access, no copy), each video analysed ONCE in the background: proxy → `POST /v1/analysis` → upload → poll → download the profile zip → unpack → `DELETE` the job (always, even on failure; else the server's 1-hour cap). One analysis loop at a time; an interrupted one restarts. Manual delete (entry, profile, read access; the video stays in the gallery); entries unused for 60 days are removed on start; "delete my account" removes all of it. |
+| `.../media/Library.kt` | `library.json` + `profiles/<key>/` in the app's private storage. `expired` (60-day rule), atomic save, `unpack` accepts only `<64-hex key>/<plain name>` entries (no zip slip). Pure parts unit tested. |
+| `.../media/Proxy.kt` | `makeProxy`: Media3 Transformer → H.264, short side 540 px (`proxySize`), same frame rate (cuts need every frame), no audio, NO metadata: a muxer wrapper drops every metadata entry (Media3 otherwise copies the GPS location). |
 | `.../data/ApiClient.kt` | Calls `services/api` with `HttpURLConnection` + `org.json` (no networking library). Server errors become readable messages. |
 | `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. `canSlide`: Timing stays inside the footage. `snapToFrame`: whole-frame times (frame-exact cuts); `snapToStep`: 100 ms fade steps on whole frames. `maxTextSize`: largest text size that stays inside the frame (UI guard; the server has no such limit). Pure, unit tested. |
 | `.../editor/EditorViewModel.kt` | `EditorUiState` as a `StateFlow`; sends operations/undo and polls preview/export jobs. The server's reply is always the new truth. |
@@ -55,5 +58,5 @@ Or open `apps/android` in Android Studio and press Run with an emulator. `local.
   always in release) every call carries a Firebase ID token and an App Check token. No secrets in
   the repo: Firebase settings live in `local.properties` (the API key in it identifies the app; it
   is restricted in the Firebase console, it is not a secret credential).
-- Before any upload feature: proxies and scores on device, strip EXIF/GPS, upload only the
-  selected intervals through short-lived signed URLs.
+- Uploads: only analysis proxies (no audio, no metadata) and, later, the selected intervals;
+  through short-lived signed URLs in production. Originals and profiles stay on the phone.

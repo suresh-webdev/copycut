@@ -67,6 +67,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.androidx.media3.transformer) // on-device analysis proxies (ADR 0005)
+    implementation(libs.androidx.media3.effect)
+    implementation(libs.androidx.media3.muxer) // the Muxer interface, to drop all metadata
     implementation(libs.kotlinx.coroutines.android)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
