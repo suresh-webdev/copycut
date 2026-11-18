@@ -1,0 +1,3 @@
+{"description": "The layer shows as a pure white silhouette of its own shape (a cut-out turned to light).",
+ "writes": {"brightness": [{"t": 0, "v": 0, "ease": "hold"}, {"t": 1, "v": 0}],
+            "invert": [{"t": 0, "v": 1, "ease": "hold"}, {"t": 1, "v": 1}]}}

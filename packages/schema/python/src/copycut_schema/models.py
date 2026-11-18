@@ -8,6 +8,15 @@ from pydantic import BaseModel, ConfigDict, Field, RootModel, StringConstraints,
 from typing_extensions import TypeAliasType
 
 
+class SchemaVersion(Enum):
+    """
+    1.1: edits are presets and blocks (ADR 0003); copycut_schema.migrate turns 1.0 into 1.1.
+    """
+
+    field_1_0 = "1.0"
+    field_1_1 = "1.1"
+
+
 class Kind(StrEnum):
     template = "template"
     project = "project"
@@ -1013,7 +1022,12 @@ class Project(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schemaVersion: Literal["1.0"]
+    schemaVersion: Annotated[
+        SchemaVersion,
+        Field(
+            description="1.1: edits are presets and blocks (ADR 0003); copycut_schema.migrate turns 1.0 into 1.1."
+        ),
+    ]
     id: Id
     kind: Kind
     meta: Meta

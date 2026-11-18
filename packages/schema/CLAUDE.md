@@ -107,8 +107,15 @@ write a preset.
   (clipProgress needs a clip, sliceAmount needs slices), `CLIP_PARAMS`, `UNKNOWN_LAYER` (matte),
   `UNKNOWN_PRESET`, `PRESET_PARAMS`, `PRESET_WINDOW`, `PRESET_OVERLAP` (one property, overlapping
   windows), `PRESET_EXPRESSION`, `PRESET_STALE` (stored tracks differ from their expansion).
-- Status (2026-11-18): schema, expansion, validation and the first registry are in; the
-  renderer, the 1.0-type migration, the exporter and the analyzer follow (roadmap §0.5).
+- **Migration** `copycut_schema.migrate.migrate(doc)` (pure, returns a copy): 1.0 → 1.1. Every
+  1.0 transition/effect type becomes presets + blocks (table in `migrate.py`); a 1.0 flash or
+  grid becomes a white / grid `shape` layer right above its clip. Compared frame by frame on
+  real footage: identical, except the flash (per-ms vs per-frame ramp, 45 dB) and grid lines
+  during a fade (their own layer now, 42-50 dB on the line pixels).
+- Status (2026-11-18): schema, expansion, validation, registry, renderer and the migration
+  function are in. Next (roadmap §0.5): run the migration where projects enter (API, templates,
+  analyzer, footage matcher), move operations / sections / eval / exporter (fades as dissolves)
+  / Android to presets, then remove the 1.0 types.
 
 ## Editor operations (`operations.py`)
 

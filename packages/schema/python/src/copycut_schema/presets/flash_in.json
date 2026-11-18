@@ -1,0 +1,2 @@
+{"description": "On a white shape layer: white at the start of the window, gone at its end (a flash coming out of a cut).",
+ "writes": {"opacity": [{"t": 0, "v": 1}, {"t": 1, "v": 0}]}}

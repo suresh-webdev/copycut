@@ -42,7 +42,10 @@ export type Ease = "linear" | "easeIn" | "easeOut" | "easeInOut" | "hold";
  * CopyCut project / template. Single source of truth for every edit (CLAUDE.md §2.1). A template is a project with kind=template and empty slot sources (§2.2). Structural rules live here; cross-field rules (continuity, timing, references) live in the validators in packages/schema/python and must be kept in sync.
  */
 export interface Project {
-  schemaVersion: "1.0";
+  /**
+   * 1.1: edits are presets and blocks (ADR 0003); copycut_schema.migrate turns 1.0 into 1.1.
+   */
+  schemaVersion: "1.0" | "1.1";
   id: Id;
   kind: "template" | "project";
   meta: Meta;

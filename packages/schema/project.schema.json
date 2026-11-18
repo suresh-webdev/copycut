@@ -16,7 +16,11 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": "1.0"
+      "enum": [
+        "1.0",
+        "1.1"
+      ],
+      "description": "1.1: edits are presets and blocks (ADR 0003); copycut_schema.migrate turns 1.0 into 1.1."
     },
     "id": {
       "$ref": "#/$defs/Id"
