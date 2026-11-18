@@ -75,8 +75,8 @@ Preview = Annotated[PreviewRunner, Depends(get_preview)]
 
 
 @cache
-def _export_runner_for(renderer: Path, media: Path, out: Path) -> LocalExportRunner:
-    return LocalExportRunner(renderer_dir=renderer, media_dir=media, out_dir=out)
+def _export_runner_for(renderer: Path, media: Path, out: Path, ttl_s: int) -> LocalExportRunner:
+    return LocalExportRunner(renderer_dir=renderer, media_dir=media, out_dir=out, ttl_s=ttl_s)
 
 
 def get_export(settings: Config) -> ExportRunner:
@@ -87,6 +87,7 @@ def get_export(settings: Config) -> ExportRunner:
         settings.dev_renderer_dir,
         settings.dev_media_dir,
         settings.dev_export_dir,
+        settings.job_ttl_s,
     )
 
 
@@ -252,6 +253,12 @@ def get_export_state(
 ) -> dict[str, Any]:
     sp = _owned(store, project_id, user.id)
     return _export_body(sp, export.state(sp.id))
+
+
+@app.delete("/v1/projects/{project_id}/export", status_code=status.HTTP_204_NO_CONTENT)
+def delete_export(project_id: str, user: CurrentUser, store: Store, export: Export) -> None:
+    """The phone has the MP4 (ADR 0005): the server's copy goes now (else after an hour)."""
+    export.forget([_owned(store, project_id, user.id).id])
 
 
 @app.get("/v1/projects/{project_id}/export/video")

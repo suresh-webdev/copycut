@@ -1,4 +1,8 @@
-"""Asynchronous local final-render jobs for the export API."""
+"""Asynchronous local final-render jobs for the export API.
+
+ADR 0005: the server keeps nothing. A finished MP4 is deleted when the phone confirms the
+download (`DELETE /v1/projects/{id}/export` → `forget`), and in any case `ttl_s` (≤ 1 hour) after
+it was published (`sweep`, run on every call)."""
 
 from __future__ import annotations
 
@@ -7,6 +11,8 @@ import logging
 import subprocess
 import sys
 import threading
+import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,7 +39,17 @@ class ExportRunner(Protocol):
 class LocalExportRunner:
     """One-worker development queue for delivery-quality renders."""
 
-    def __init__(self, renderer_dir: Path, media_dir: Path, out_dir: Path) -> None:
+    def __init__(
+        self,
+        renderer_dir: Path,
+        media_dir: Path,
+        out_dir: Path,
+        ttl_s: int = 3600,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        self._ttl = ttl_s
+        self._clock = clock
+        self._ready_at: dict[str, float] = {}
         self._renderer_dir = renderer_dir
         self._media_dir = media_dir
         self._out_dir = out_dir
@@ -44,7 +60,15 @@ class LocalExportRunner:
     def _video_path(self, project_id: str) -> Path:
         return self._out_dir / f"{project_id}.mp4"
 
+    def sweep(self) -> None:
+        """Forget every export published more than `ttl_s` ago (its MP4 goes with it)."""
+        cutoff = self._clock() - self._ttl
+        with self._lock:
+            old = [p for p, t in self._ready_at.items() if t < cutoff]
+        self.forget(old)
+
     def request(self, project_id: str, version: int, doc: dict[str, Any]) -> ExportState:
+        self.sweep()
         with self._lock:
             state = self._states.get(project_id)
             if (
@@ -59,10 +83,12 @@ class LocalExportRunner:
         return state
 
     def state(self, project_id: str) -> ExportState | None:
+        self.sweep()
         with self._lock:
             return self._states.get(project_id)
 
     def video(self, project_id: str) -> Path | None:
+        self.sweep()
         with self._lock:
             state = self._states.get(project_id)
             if state is None or state.status != "ready":
@@ -74,6 +100,7 @@ class LocalExportRunner:
         with self._lock:
             for project_id in project_ids:
                 self._states.pop(project_id, None)
+                self._ready_at.pop(project_id, None)
         for project_id in project_ids:
             self._video_path(project_id).unlink(missing_ok=True)
 
@@ -116,6 +143,7 @@ class LocalExportRunner:
                 if ok:
                     try:
                         tmp.replace(self._video_path(project_id))
+                        self._ready_at[project_id] = self._clock()
                     except OSError:
                         ok = False
                 self._states[project_id] = ExportState(version, "ready" if ok else "failed")

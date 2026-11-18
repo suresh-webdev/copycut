@@ -360,3 +360,26 @@ def test_local_export_skips_job_forgotten_while_queued(
     runner = LocalExportRunner(tmp_path, tmp_path, tmp_path / "out")
     runner._render("p1", 1, {})
     assert calls == []
+
+
+def test_a_published_export_is_deleted_on_confirmation_or_after_an_hour(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 0005: the server keeps nothing."""
+    now = [1000.0]
+    runner = LocalExportRunner(tmp_path, tmp_path, tmp_path / "out", 3600, lambda: now[0])
+    monkeypatch.setattr("copycut_api.export.subprocess.run", _fake_render(runner))
+    for pid in ("p1", "p2"):
+        runner._states[pid] = ExportState(1, "rendering")
+        runner._render(pid, 1, {})
+    assert runner.video("p1") is not None and runner.video("p2") is not None
+    runner.forget(["p1"])  # the phone confirmed its download
+    assert runner.video("p1") is None and not (tmp_path / "out" / "p1.mp4").exists()
+    now[0] += 3601  # never confirmed: gone after an hour anyway
+    assert runner.state("p2") is None and not (tmp_path / "out" / "p2.mp4").exists()
+
+
+def test_confirming_an_export_is_owner_only(client: TestClient, export: FakeExport) -> None:
+    pid = client.post("/v1/projects", json=TEMPLATE, headers=ALICE).json()["id"]
+    assert client.delete(f"/v1/projects/{pid}/export", headers=BOB).status_code == 404
+    assert client.delete(f"/v1/projects/{pid}/export", headers=ALICE).status_code == 204
