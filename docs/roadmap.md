@@ -86,7 +86,18 @@ templates with edits we have never seen; the app must take them as DATA, without
 - The analyzer outputs blocks for v1-v5 (`templates/videos/v1-v5.mp4`, local only) and the
   structure render of each matches the original as well as today's.
 
-**Where things stand (for context).** Commits 080967c..5f8b2d9: per-type support for the
+**Progress (2026-11-18).** ADR accepted (c6e8435). Done: blocks + presets + validation + registry
+(cc9474e); renderer draws blocks and shape layers (dc14dac); 1.0 → 1.1 migration, renders compared
+frame by frame (01c121a); projects become 1.1 at the API, analyzer and matcher, preset editor
+operations, fades still export as clips (0e39852). Checkpoints met: a new edit as data only (an
+inline spin-in rendered with no code), identical renders (flash 45 dB, grid lines in a fade
+42-50 dB), `make check` / `make eval` pass. **Left:** (a) the analyzer emitting presets itself
+instead of 1.0 types migrated at the end (`effects.py`, `grid.py`, cut-outs); (b) removing the
+1.0 types: migrate `templates/himachal_v1.json`, validate only after migrating (API), drop the
+old enums and `transitions.ts` / effect paths (a `feat(schema)!` change); (c) mattes and path
+clips in the renderer; (d) block fitting for edits no detector knows (§5.1).
+
+**Where things stood before it.** Commits 080967c..5f8b2d9: per-type support for the
 v1-v5 edits. What each Reel still misses is listed under "Not yet" in
 `services/analyzer/CLAUDE.md`. Footage for an end-to-end test (user's trip clips, PRIVATE: never
 share or commit) is in `build/footage/trip/` (git-ignored).
