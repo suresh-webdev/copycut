@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
+from .fit import Labels
+
 
 @dataclass(frozen=True, slots=True)
 class MatchConfig:
@@ -35,6 +37,9 @@ class MatchConfig:
     describe_fps: float
     describe_height: int
     describe_beams: int
+    labels: Labels
+    weight_needs: float
+    weight_subject: float
     weight_similarity: float
     weight_motion: float
     weight_quality: float
@@ -45,7 +50,7 @@ class MatchConfig:
     penalty_color_jump: float
     penalty_asset_share: float
     good: float
-    usable: float
+    min_quality: float
 
     @classmethod
     def load(cls, path: Path | None = None) -> MatchConfig:
@@ -85,6 +90,15 @@ class MatchConfig:
             describe_fps=float(c["describe"]["fps"]),
             describe_height=int(c["describe"]["height"]),
             describe_beams=int(c["describe"]["num_beams"]),
+            labels=Labels(
+                person=frozenset(str(x).lower() for x in c["describe"]["labels"]["person"]),
+                ignored=frozenset(str(x).lower() for x in c["describe"]["labels"]["ignored"]),
+                min_area=float(c["describe"]["labels"]["min_area"]),
+                separable_area=float(c["describe"]["labels"]["separable_area"]),
+                scenery_max_person=float(c["describe"]["labels"]["scenery_max_person"]),
+            ),
+            weight_needs=float(weights["needs"]) / total,
+            weight_subject=float(weights["subject"]) / total,
             weight_similarity=float(weights["similarity"]) / total,
             weight_motion=float(weights["motion"]) / total,
             weight_quality=float(weights["quality"]) / total,
@@ -95,5 +109,5 @@ class MatchConfig:
             penalty_color_jump=float(c["assign"]["penalty_color_jump"]),
             penalty_asset_share=float(c["assign"]["penalty_asset_share"]),
             good=float(c["outcome"]["good"]),
-            usable=float(c["outcome"]["usable"]),
+            min_quality=float(c["outcome"]["min_quality"]),
         )

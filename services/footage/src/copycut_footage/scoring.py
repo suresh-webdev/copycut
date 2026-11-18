@@ -1,9 +1,10 @@
 """Score a candidate window of footage against one slot (CLAUDE.md §5.2 step 4).
 
-Terms: similarity to the reference shot (content.py), camera motion and technical quality.
-Each is 0-1; the total is their weighted mean. Colour is deliberately not scored: the
-reference's colour is its grade, and the footage is graded after matching (grade.py). Crop fit
-and pose are not scored yet.
+Terms (ADR 0004 order): what the slot's edits need and what the reference showed (fit.py, from
+the clip's descriptions), similarity to the reference frames (content.py), camera motion and
+technical quality. Each is 0-1; the total is the weighted mean of the terms a window has.
+Colour is deliberately not scored: the reference's colour is its grade, and the footage is
+graded after matching (grade.py). Pose is not scored yet.
 """
 
 from __future__ import annotations
@@ -80,23 +81,45 @@ def motion_score(motion: dict[str, Any] | None, s: WindowStats, cfg: MatchConfig
     return 1.0
 
 
-def quality_score(s: WindowStats, cfg: MatchConfig) -> float:
+def quality_parts(s: WindowStats, cfg: MatchConfig) -> tuple[float, float, float]:
+    """(sharp, exposed, steady), each 0-1."""
     sharp = 1.0 - _ramp(s.blur, cfg.blur_good, cfg.blur_bad)
     exposed = min(
         _ramp(s.luma, cfg.under_exposed / 2, cfg.under_exposed),
         1.0 - _ramp(s.luma, cfg.over_exposed, 255.0),
     )
     steady = 1.0 - _ramp(s.motion_spread, cfg.slow_max, cfg.medium_max)
+    return sharp, exposed, steady
+
+
+def quality_score(s: WindowStats, cfg: MatchConfig) -> float:
+    sharp, exposed, steady = quality_parts(s, cfg)
     return 0.5 * sharp + 0.25 * exposed + 0.25 * steady
 
 
+def passes_gate(s: WindowStats, cfg: MatchConfig) -> bool:
+    """The quality gate (ADR 0004): EVERY part must be acceptable. A mean would let a blurred
+    but well-exposed window through."""
+    return min(quality_parts(s, cfg)) >= cfg.min_quality
+
+
 def score_window(
-    signature: dict[str, Any], s: WindowStats, cfg: MatchConfig, similarity: float | None = None
+    signature: dict[str, Any],
+    s: WindowStats,
+    cfg: MatchConfig,
+    similarity: float | None = None,
+    needs: float | None = None,
+    subject: float | None = None,
 ) -> float:
-    """0-1 fit of a window to a slot signature (higher is better). `similarity` (0-1, content.py)
-    is None when the template has no reference embeddings: the other terms are renormalised."""
-    motion = motion_score(signature.get("motion"), s, cfg)
-    rest = cfg.weight_motion * motion + cfg.weight_quality * quality_score(s, cfg)
-    if similarity is None:
-        return rest / (cfg.weight_motion + cfg.weight_quality)
-    return rest + cfg.weight_similarity * similarity
+    """0-1 fit of a window to a slot (higher is better): the weighted mean of the terms it has.
+    `needs` and `subject` (fit.py, from descriptions) and `similarity` (content.py) are None
+    when there is nothing to judge them by; they are then left out, not guessed."""
+    terms = [
+        (cfg.weight_motion, motion_score(signature.get("motion"), s, cfg)),
+        (cfg.weight_quality, quality_score(s, cfg)),
+        (cfg.weight_similarity, similarity),
+        (cfg.weight_needs, needs),
+        (cfg.weight_subject, subject),
+    ]
+    have = [(w, v) for w, v in terms if v is not None]
+    return sum(w * v for w, v in have) / sum(w for w, _ in have)

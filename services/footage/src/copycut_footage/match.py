@@ -23,6 +23,7 @@ from typing import Any
 from copycut_media import MediaLimits, MediaRejected, probe
 from copycut_schema import validate_project
 from copycut_schema.migrate import migrate
+from copycut_schema.needs import slot_needs
 
 from .assign import Candidate, SlotSpec, assign
 from .candidates import Shot, candidate_windows
@@ -40,14 +41,15 @@ from .content import (
     slot_refs,
 )
 from .content import similarity as content_similarity
-from .describe import Florence
+from .describe import Description, Florence
 from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
 from .fill import FootageAsset, MatchSummary, fill_project
+from .fit import in_window, needs_fit, subject_fit
 from .grade import GradeConfig
 from .profile import VERSION as PROFILE_VERSION
 from .profile import Profile, digest, get_or_build, prune
-from .scoring import score_window, window_stats
+from .scoring import passes_gate, score_window, window_stats
 
 REPO = Path(__file__).resolve().parents[4]
 VIDEO_SUFFIXES = {".mp4", ".mov", ".m4v", ".mkv", ".webm"}
@@ -69,32 +71,45 @@ def build_candidates(
     cfg: MatchConfig,
     embeddings: dict[str, FrameEmbs] | None = None,
     refs: Vectors | None = None,
+    descriptions: dict[str, list[Description]] | None = None,
+    aspects: dict[str, float] | None = None,
 ) -> tuple[list[SlotSpec], dict[str, list[Candidate]]]:
     """Every scored window for every normal slot (cut-out layers are not matched here). With
-    reference vectors and footage embeddings, windows are also scored on what they show."""
+    reference vectors and footage embeddings, windows are also scored on how they look; with
+    descriptions (and each clip's aspect ratio), on what the slot needs (ADR 0004)."""
     regions = [
         la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la
     ]
     regions.sort(key=lambda la: la["startMs"])
+    width, height = template["meta"]["width"], template["meta"]["height"]
     slots: list[SlotSpec] = []
     out: dict[str, list[Candidate]] = {}
     for layer in regions:
         slot_id = layer["slot"]["slotId"]
         length = layer["endMs"] - layer["startMs"]
         signature = layer["slot"].get("signature", {})
+        needs = slot_needs(template, layer)
+        box = layer["geometry"]["keyframes"][0]
+        slot_aspect = box["w"] * width / max(box["h"] * height, 1e-6)
         slots.append(SlotSpec(slot_id, length))
         ref = slot_refs(refs, slot_id) if refs is not None else None
         scored: list[Candidate] = []
         for window in candidate_windows(shots, length, cfg.window_step_ms, cfg.handle_ms):
             stats = window_stats(frames[window.asset_id], window.in_ms, window.out_ms)
-            if stats is None:
-                continue
+            if stats is None or not passes_gate(stats, cfg):
+                continue  # the gate: blurred, badly exposed or shaky footage is never used
             sim = None
             if ref is not None and embeddings is not None:
                 embs = embeddings[window.asset_id]
                 lo, hi = cfg.cos_low, cfg.cos_high
                 sim = content_similarity(embs, window.in_ms, window.out_ms, ref, lo, hi)
-            scored.append(Candidate(window, score_window(signature, stats, cfg, sim), stats))
+            need = subj = None
+            if descriptions is not None and aspects is not None:
+                seen = in_window(descriptions.get(window.asset_id, []), window.in_ms, window.out_ms)
+                need = needs_fit(needs, seen, slot_aspect, aspects[window.asset_id], cfg.labels)
+                subj = subject_fit(signature.get("subject"), seen, cfg.labels)
+            score = score_window(signature, stats, cfg, sim, need, subj)
+            scored.append(Candidate(window, score, stats))
         out[slot_id] = scored
     return slots, out
 
@@ -183,6 +198,8 @@ def match(
     shots: list[Shot] = []
     frames: dict[str, list[FrameFeat]] = {}
     embeddings: dict[str, FrameEmbs] = {}
+    descriptions: dict[str, list[Description]] = {}
+    aspects: dict[str, float] = {}
     for index, path in enumerate(footage, start=1):
         asset_id = f"clip_{index:02d}"
         try:
@@ -202,6 +219,9 @@ def match(
         shots += found
         if prof.embeddings is not None:
             embeddings[asset_id] = prof.embeddings
+        if prof.descriptions is not None:
+            descriptions[asset_id] = prof.descriptions
+        aspects[asset_id] = info.width / info.height
         assets.append(
             FootageAsset(
                 asset_id,
@@ -218,9 +238,11 @@ def match(
     if not assets:
         raise SystemExit("no usable video files found")
     use_content = refs is not None and len(embeddings) == len(assets)
+    described = len(descriptions) == len(assets)
     slots, candidates = build_candidates(
-        template, shots, frames, cfg, embeddings if use_content else None, refs
-    )
+        template, shots, frames, cfg, embeddings if use_content else None, refs,
+        descriptions if described else None, aspects,
+    )  # fmt: skip
     project, summary = fill_project(template, assets, assign(slots, candidates, cfg), cfg)
     return project, summary
 

@@ -1,0 +1,127 @@
+"""How well a window serves a slot (ADR 0004), from the clip's stored descriptions (describe.py).
+
+- `needs_fit`: the slot's needs (`copycut_schema.needs.slot_needs`): the subject it needs is
+  there (big enough to cut out when `separable`), and stays out of the `keepClear` areas once the
+  footage is cover-fitted into the slot's box (centre crop, as the renderer without a crop).
+- `subject_fit`: what the reference shot showed (`signature.subject`), as a soft preference.
+
+Labels are the model's own words; which words mean a person, and which are ignored (body parts,
+faces, clothing: never used), is config (`[describe.labels]`). Each is 0-1, or None when there is
+nothing to judge (no need, no description), so the term is left out rather than guessed.
+"""
+
+from __future__ import annotations
+
+from bisect import bisect_left
+from dataclasses import dataclass
+from statistics import fmean
+from typing import Any
+
+from .describe import Box, Description
+
+
+@dataclass(frozen=True, slots=True)
+class Labels:
+    person: frozenset[str]
+    ignored: frozenset[str]
+    min_area: float  # a box smaller than this share of the frame is background detail
+    separable_area: float  # a subject to cut out must be at least this big
+    scenery_max_person: float  # scenery: no person bigger than this
+
+
+def _area(b: Box) -> float:
+    return max(0.0, b.x1 - b.x0) * max(0.0, b.y1 - b.y0)
+
+
+def in_window(descs: list[Description], in_ms: int, out_ms: int) -> list[Description]:
+    """Descriptions inside [in_ms, out_ms), else the one nearest the window's middle."""
+    if not descs:
+        return []
+    times = [d.t_ms for d in descs]
+    inside = descs[bisect_left(times, in_ms) : bisect_left(times, out_ms)]
+    if inside:
+        return inside
+    mid = (in_ms + out_ms) // 2
+    return [min(descs, key=lambda d: abs(d.t_ms - mid))]
+
+
+def _people(d: Description, lab: Labels, min_area: float) -> list[Box]:
+    return [b for b in d.boxes if b.label.lower() in lab.person and _area(b) >= min_area]
+
+
+def _things(d: Description, lab: Labels) -> list[Box]:
+    skip = lab.person | lab.ignored
+    return [b for b in d.boxes if b.label.lower() not in skip and _area(b) >= lab.min_area]
+
+
+def _subjects(d: Description, kind: str, lab: Labels, min_area: float) -> list[Box]:
+    if kind in ("person", "people"):
+        found = _people(d, lab, min_area)
+        return found if len(found) >= (2 if kind == "people" else 1) else []
+    if kind == "object":
+        return [b for b in _things(d, lab) if _area(b) >= min_area]
+    return [b for b in _people(d, lab, min_area) + _things(d, lab) if _area(b) >= min_area]
+
+
+def to_slot(b: Box, slot_aspect: float, footage_aspect: float) -> Box:
+    """A footage box (0-1 of the frame) in the slot box's 0-1 units after a centre cover crop."""
+    if footage_aspect > slot_aspect:  # wider footage: sides cropped
+        s = slot_aspect / footage_aspect
+        lo = (1 - s) / 2
+        return Box(b.label, (b.x0 - lo) / s, b.y0, (b.x1 - lo) / s, b.y1)
+    s = footage_aspect / slot_aspect  # taller footage: top and bottom cropped
+    lo = (1 - s) / 2
+    return Box(b.label, b.x0, (b.y0 - lo) / s, b.x1, (b.y1 - lo) / s)
+
+
+def _covered(b: Box, area: dict[str, float]) -> float:
+    """Share of box `b` inside the keep-clear `area` (both in slot units)."""
+    x0, y0 = max(b.x0, area["x"]), max(b.y0, area["y"])
+    x1, y1 = min(b.x1, area["x"] + area["w"]), min(b.y1, area["y"] + area["h"])
+    inter = max(0.0, x1 - x0) * max(0.0, y1 - y0)
+    return inter / _area(b) if _area(b) > 0 else 0.0
+
+
+def needs_fit(
+    needs: dict[str, Any], descs: list[Description], slot_aspect: float, footage_aspect: float,
+    lab: Labels,
+) -> float | None:  # fmt: skip
+    """0-1 over the window's described frames; None when the slot needs nothing or the window
+    has no description."""
+    subject = needs.get("subject")
+    clear = needs.get("keepClear", [])
+    if not descs or (subject is None and not clear):
+        return None
+    per_frame = []
+    for d in descs:
+        parts = []
+        if subject is not None:
+            size = lab.separable_area if subject.get("separable") else lab.min_area
+            parts.append(1.0 if _subjects(d, subject["kind"], lab, size) else 0.0)
+        if clear:
+            kind = subject["kind"] if subject is not None else "any"
+            boxes = [to_slot(b, slot_aspect, footage_aspect)
+                     for b in _subjects(d, kind, lab, lab.min_area)]  # fmt: skip
+            worst = max((_covered(b, a) for b in boxes for a in clear), default=0.0)
+            parts.append(1.0 - worst)
+        per_frame.append(fmean(parts))
+    return fmean(per_frame)
+
+
+def subject_fit(subject: str | None, descs: list[Description], lab: Labels) -> float | None:
+    """0-1: how many described frames show what the reference shot showed. None for subjects
+    the labels cannot tell (text, other) or without descriptions."""
+    if not descs or subject in (None, "text", "other"):
+        return None
+    hits = []
+    for d in descs:
+        people = _people(d, lab, lab.min_area)
+        if subject == "person":
+            hits.append(len(people) >= 1)
+        elif subject == "people":
+            hits.append(len(people) >= 2)
+        elif subject == "scenery":
+            hits.append(not any(_area(b) > lab.scenery_max_person for b in people))
+        else:  # object, food, vehicle, animal: something other than people stands out
+            hits.append(bool(_things(d, lab)))
+    return fmean(1.0 if h else 0.0 for h in hits)

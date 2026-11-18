@@ -38,8 +38,9 @@ def template() -> dict[str, Any]:
 
 
 def test_weights_are_normalised() -> None:
-    assert CFG.weight_similarity + CFG.weight_motion + CFG.weight_quality == pytest.approx(1.0)
-    assert CFG.usable < CFG.good
+    total = CFG.weight_similarity + CFG.weight_motion + CFG.weight_quality
+    assert total + CFG.weight_needs + CFG.weight_subject == pytest.approx(1.0)
+    assert 0 < CFG.min_quality < 1 and 0 < CFG.good <= 1
 
 
 def test_parse_metadata_reads_one_frame_per_block() -> None:
@@ -119,7 +120,11 @@ def test_assign_reports_slots_without_candidates() -> None:
     assert picks["s1"] is only and picks["s2"] is None
 
 
-def test_fill_project_is_valid_and_never_forces_bad_footage(template: dict[str, Any]) -> None:
+def test_fill_project_fills_weak_fits_and_leaves_only_gated_slots_empty(
+    template: dict[str, Any],
+) -> None:
+    """ADR 0004: a weak content fit is still used (and noted); only a slot where no window
+    passed the quality gate (pick None) stays empty."""
     asset = FootageAsset("clip_01", 600_000, 1920, 1080, 30.0, "clip_01.mp4")
     regions = sorted(
         (la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la),
@@ -129,15 +134,15 @@ def test_fill_project_is_valid_and_never_forces_bad_footage(template: dict[str, 
     cursor = 0
     for i, layer in enumerate(regions):
         length = layer["endMs"] - layer["startMs"]
-        score = (0.9, 0.5, 0.1)[i % 3]  # good, usable, too weak
-        picks[layer["slot"]["slotId"]] = Candidate(
-            Window("clip_01", cursor, cursor + length), score, _stats()
-        )
+        score = (0.9, 0.5, 0.1)[i % 3]  # good, weak, very weak: all used
+        pick = Candidate(Window("clip_01", cursor, cursor + length), score, _stats())
+        picks[layer["slot"]["slotId"]] = None if i % 4 == 3 else pick  # no window passed
         cursor += length
     project, summary = fill_project(template, [asset], picks, CFG)
     assert check_project(project) == []
     assert summary.good + summary.usable + summary.missing == len(regions)
-    assert summary.missing > 0 and summary.cutouts_waiting == 5
+    assert summary.missing == sum(1 for p in picks.values() if p is None) > 0
+    assert summary.cutouts_waiting == 5
     by_id = {la["id"]: la for la in project["layers"]}
     for warning in project["warnings"]:
         if warning["code"] == "FOOTAGE_MISSING":
@@ -186,6 +191,16 @@ def test_end_to_end_on_generated_footage(
         template, sorted(footage.iterdir()), tmp_path / "public", CFG, tmp_path / "profiles"
     )
     assert again == project and capsys.readouterr().out.count("profile reused") == 2
+
+
+def test_blurred_or_dark_footage_never_becomes_a_candidate(template: dict[str, Any]) -> None:
+    sharp = [_frame(t) for t in range(0, 30_000, 200)]
+    blurred = [_frame(t, blur=12.0) for t in range(0, 30_000, 200)]
+    dark = [_frame(t, luma=8.0) for t in range(0, 30_000, 200)]
+    frames = {"ok": sharp, "blurred": blurred, "dark": dark}
+    shots = [Shot(a, 0, 30_000) for a in frames]
+    _, cands = build_candidates(template, shots, frames, CFG)
+    assert all(c.window.asset_id == "ok" for cs in cands.values() for c in cs)
 
 
 def test_candidates_skip_cutout_layers(template: dict[str, Any]) -> None:

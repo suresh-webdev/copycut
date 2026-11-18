@@ -50,9 +50,12 @@ def test_similarity_uses_start_mid_end_and_ramps() -> None:
     assert similarity([], 0, 1000, [a, a, a], 0.0, 1.0) == 0.0
 
 
-def test_similarity_dominates_the_score_and_is_optional() -> None:
+def test_needs_outweigh_looks_and_every_term_is_optional() -> None:
+    """ADR 0004: what the slot's edits need comes first, looks are a tie-breaker."""
     s = WindowStats(luma=120, sat=50, warmth=0, blur=2, motion=0.5, motion_spread=0)
     sig = {"motion": {"type": "static", "speed": "slow"}}
-    assert score_window(sig, s, CFG, 1.0) > score_window(sig, s, CFG, 0.0) + 0.4
-    assert 0.0 <= score_window(sig, s, CFG, None) <= 1.0
-    assert CFG.weight_similarity + CFG.weight_motion + CFG.weight_quality == pytest.approx(1.0)
+    assert score_window(sig, s, CFG, 1.0) > score_window(sig, s, CFG, 0.0) + 0.2  # looks count
+    met_unlike = score_window(sig, s, CFG, similarity=0.0, needs=1.0, subject=1.0)
+    unmet_alike = score_window(sig, s, CFG, similarity=1.0, needs=0.0, subject=0.0)
+    assert met_unlike > unmet_alike + 0.3
+    assert 0.0 <= score_window(sig, s, CFG) <= 1.0  # no content terms at all

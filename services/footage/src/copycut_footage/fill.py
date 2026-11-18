@@ -1,8 +1,9 @@
 """Turn an assignment into a project (CLAUDE.md §5.2 steps 7-8).
 
-Per slot: good match → use · usable → use and say so · no acceptable footage → leave the slot
-empty and tell the user, in plain language, what footage is missing. Bad footage is never
-forced into a slot; the user can still fill it by hand in the editor.
+Per slot (ADR 0004): good match → use · weaker fit → use and say so · no window passed the
+quality gate (match.build_candidates) → leave the slot empty and tell the user, in plain
+language, what footage is missing. Unlike content, bad footage is never forced into a slot; the
+user can still fill it by hand in the editor.
 """
 
 from __future__ import annotations
@@ -110,13 +111,16 @@ def fill_project(
             )
             continue
         pick = picks.get(slot["slotId"])
-        if pick is None or pick.score < cfg.usable:
+        if pick is None:
             missing += 1
+            seconds = (layer["endMs"] - layer["startMs"]) / 1000
+            gate = (f"None of your clips has a sharp, well-exposed, steady shot of at least "
+                    f"{seconds:.1f} s for this slot. ")  # fmt: skip
             warnings.append(
                 {
                     "code": "FOOTAGE_MISSING",
                     "layerId": layer["id"],
-                    "message": describe_needed(layer),
+                    "message": (gate + describe_needed(layer))[:MAX_MESSAGE],
                 }
             )
             continue

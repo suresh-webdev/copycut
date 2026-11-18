@@ -42,13 +42,26 @@ fps = 0.5               # frames described per second (each costs two model runs
 height = 768            # px; the model's input size (frames are squeezed to 768x768 by it)
 num_beams = 1           # greedy decoding: several times faster than beam search, for short outputs
 
-[score_weights]         # relative weights of the terms that exist today; normalised at load
+[describe.labels]       # which of the model's box labels mean what (fit.py); lower case
+person = ["person", "man", "woman", "boy", "girl", "child", "baby", "human body"]
+# never used: body parts and faces (no face data, root CLAUDE.md §10), clothing (part of a person)
+ignored = ["human face", "human head", "human hair", "human eye", "human nose", "human mouth",
+           "human ear", "human hand", "human arm", "human leg", "human foot", "clothing",
+           "footwear", "hat", "sunglasses", "glasses"]
+min_area = 0.02         # share of the frame: smaller boxes are background detail
+separable_area = 0.06   # a subject to cut out (cut-out, text behind it) must be this big
+scenery_max_person = 0.05 # "scenery" shots: no person bigger than this
+
+[score_weights]         # relative weights; each window's total is the weighted mean of the terms
+# it has (a term without data, e.g. no descriptions, is left out). Order of ADR 0004: what the
+# slot's edits need, then what the reference showed, then how it looked.
 # No colour term: the template's colorMood comes from the GRADED reference, and footage is
 # graded after matching (grade.py), so ungraded footage must not lose points for its colour.
-similarity = 2.0        # what the shot shows matters most; dropped when the template has no
-motion = 1.0            # reference embeddings (the others are then renormalised)
+needs = 3.0             # the subject the edits need, kept out of areas under text (fit.py)
+subject = 1.5           # what the reference shot showed (person / people / scenery / object)
+similarity = 1.0        # looks like the reference frames (SigLIP): a tie-breaker
+motion = 1.0
 quality = 1.0
-# Not yet: crop_fit (subject inside the slot's shape), pose.
 
 [assign]
 beam_width = 32
@@ -61,4 +74,7 @@ penalty_asset_share = 0.5        # per slot, scaled by the share of earlier pick
 
 [outcome]               # per-slot outcome (§5.2 step 7)
 good = 0.70
-usable = 0.45           # below this the slot is left empty and the user is told what to shoot
+min_quality = 0.2       # gate (ADR 0004): a window whose sharpness, exposure OR steadiness
+                        # (scoring.quality_parts, each 0-1) is below this is never a candidate:
+                        # 0.2 = blur under ~7.8 of [quality] 3..9. A slot is left empty only when
+                        # no window passes; a weak content fit is used and noted
