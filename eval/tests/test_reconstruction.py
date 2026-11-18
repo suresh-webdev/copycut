@@ -125,3 +125,27 @@ class TestReferencePlates:
         assert white == [(37, 46)]
         graph = plates.cutouts_graph(plates.cutout_episodes(template, 30.0), white)
         assert "between(n,37,45)" in graph and "alphamerge" in graph
+
+
+def test_edits_already_in_the_plate_are_undone_or_left_out(template: dict[str, Any]) -> None:
+    """The plate IS the reference, so it already shows every footage edit. A negative is undone
+    on the plate (and so stays checked); zoom/blur cannot be undone and are left out, counted."""
+    from copycut_eval.reconstruction import strip_baked_edits
+    from copycut_schema.presets import expand_presets
+
+    hero = next(la for la in template["layers"] if la["id"] == "hero")
+    hero["presets"] = [
+        {"name": "negative", "fromMs": 100, "toMs": 200},
+        {"name": "zoom_blur_in", "fromMs": 0, "toMs": 100},
+    ]
+    expand_presets(template)
+    undos = plates.negative_undos(template, 720, 1280, 30.0)
+    assert [(u.first, u.last) for u in undos] == [(3, 5)]  # 100-200 ms at 30 fps
+    assert "negate" in plates.clean_plate_graph([], None, "m.png", undos)
+    project = build_recreation_project(template, REF)
+    assert strip_baked_edits(project) == 1  # the zoom blur
+    rebuilt = next(la for la in project["layers"] if la["id"] == "hero")
+    assert [u["name"] for u in rebuilt["presets"]] == ["negative"]
+    assert set(rebuilt["tracks"]) == {"invert"}
+    expand_presets(project)
+    assert check_project(project) == []

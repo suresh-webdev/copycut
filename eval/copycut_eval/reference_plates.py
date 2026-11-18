@@ -23,6 +23,7 @@ footage, not from difference keying.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -38,6 +39,19 @@ class PlateJob:
     first: int
     last: int
     plate_frame: int
+    x: int
+    y: int
+    w: int
+    h: int
+
+
+@dataclass(frozen=True, slots=True)
+class Undo:
+    """Negate the rectangle back for frames first..last (inclusive): a `negative` edit the
+    reference already shows, so the render applying it again gives the reference back."""
+
+    first: int
+    last: int
     x: int
     y: int
     w: int
@@ -113,6 +127,26 @@ def plate_jobs(template: dict[str, Any], width: int, height: int, fps: float) ->
     return jobs
 
 
+def negative_undos(template: dict[str, Any], width: int, height: int, fps: float) -> list[Undo]:
+    """Where a clip's `invert` track holds 1 (the `negative` preset), in frames and pixels."""
+    out: list[Undo] = []
+    for la in _regions(template):
+        keys = (la.get("tracks") or {}).get("invert", [])
+        if "cutout" in la or not keys:
+            continue
+        box = la["geometry"]["keyframes"][0]
+        x, y = max(0, round(box["x"] * width)), max(0, round(box["y"] * height))
+        w, h = min(width - x, round(box["w"] * width)), min(height - y, round(box["h"] * height))
+        end = la["endMs"] - la["startMs"]
+        for k, nxt in zip(keys, [*keys[1:], {"tMs": end}], strict=True):
+            if k["v"] >= 1 and (k.get("ease") == "hold" or k is keys[-1]):
+                first = ms_to_frame(la["startMs"] + k["tMs"], fps)
+                last = ms_to_frame(la["startMs"] + nxt["tMs"], fps) - 1
+                if last >= first and w > 0 and h > 0:
+                    out.append(Undo(first, last, x, y, w, h))
+    return out
+
+
 def text_cleanup(template: dict[str, Any], fps: float) -> TextCleanup | None:
     """Where to read the title mask and which frames to clean. None if there is no text, or no
     frame shows it alone (then it stays in the plate).
@@ -151,7 +185,9 @@ def text_mask_filter() -> str:
     return f"format=gray,lut=y='if(gt(val,{TEXT_THRESHOLD}),255,0)',dilation,dilation,dilation"
 
 
-def clean_plate_graph(jobs: list[PlateJob], text: TextCleanup | None, mask_png: str) -> str:
+def clean_plate_graph(
+    jobs: list[PlateJob], text: TextCleanup | None, mask_png: str, undos: Sequence[Undo] = ()
+) -> str:
     """filter_complex for the clean plate. Inputs: 0 = reference, 1.. = one PNG per job."""
     chain = "[0:v]format=yuv444p"
     if text is not None:
@@ -163,7 +199,13 @@ def clean_plate_graph(jobs: list[PlateJob], text: TextCleanup | None, mask_png: 
             f"[v{i}][p{i}]overlay={job.x}:{job.y}:enable='between(n,{job.first},{job.last})'"
             f"[v{i + 1}]"
         )
-    parts.append(f"[v{len(jobs)}]format=yuv420p[out]")
+    n = len(jobs)
+    for j, u in enumerate(undos):
+        parts.append(
+            f"[v{n + j}]split[a{j}][b{j}];[b{j}]crop={u.w}:{u.h}:{u.x}:{u.y},negate[n{j}];"
+            f"[a{j}][n{j}]overlay={u.x}:{u.y}:enable='between(n,{u.first},{u.last})'[v{n + j + 1}]"
+        )
+    parts.append(f"[v{n + len(undos)}]format=yuv420p[out]")
     return ";".join(parts)
 
 

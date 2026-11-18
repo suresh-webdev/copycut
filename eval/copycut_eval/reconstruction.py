@@ -106,6 +106,8 @@ def build_recreation_project(
         project["music"] = {**(project.get("music") or {}), "assetId": AUDIO_ASSET}
 
     for layer in project["layers"]:
+        if layer["type"] == "shape":
+            continue
         if layer["type"] == "text":
             if font_family:
                 layer["style"] = {**layer["style"], "fontFamily": font_family}
@@ -119,6 +121,48 @@ def build_recreation_project(
             "crop": {"x": x, "y": y, "w": min(box["w"], 1 - x), "h": min(box["h"], 1 - y)},
         }
     return project
+
+
+# Footage edits that cannot be undone on the plate (zoom, blur, colour filters): the reference
+# already shows them, so drawing them again would double them. They are left out of the
+# rebuild, and counted, so the score never claims to have checked them. `invert` is undone on
+# the plate instead (reference_plates.negative_undos) and stays checked.
+BAKED = frozenset({"x", "y", "scale", "rotate", "anchorX", "anchorY", "blur", "brightness",
+                   "contrast", "saturate", "hue", "sepia", "grayscale", "sliceAmount"})  # fmt: skip
+
+
+def strip_baked_edits(project: dict[str, Any]) -> int:
+    """Remove BAKED tracks (and the presets that write only those) from footage layers; returns
+    how many preset uses or hand tracks went."""
+    from copycut_schema.presets import PresetError, preset_def
+
+    gone = 0
+    for la in project["layers"]:
+        if la["type"] != "video_region":
+            continue
+        written: set[str] = set()  # properties some preset drives (the rest are hand tracks)
+        uses = []
+        for u in la.get("presets", []):
+            try:
+                writes = set(preset_def(project, u["name"]).get("writes", {}))
+            except PresetError:
+                writes = set()
+            written |= writes
+            if writes and writes <= BAKED:
+                gone += 1
+            else:
+                uses.append(u)
+        la.pop("presets", None)
+        if uses:
+            la["presets"] = uses
+        tracks = la.pop("tracks", None) or {}
+        gone += sum(1 for k in tracks if k in BAKED and k not in written)
+        kept = {k: v for k, v in tracks.items() if k not in BAKED}
+        if kept:
+            la["tracks"] = kept
+        if la.get("slices") and "sliceAmount" not in kept:
+            la.pop("slices")
+    return gone
 
 
 def parse_ssim_stats(text: str) -> SsimSummary:
@@ -168,6 +212,7 @@ def split_reference(
     work.mkdir(parents=True, exist_ok=True)
     jobs = plates.plate_jobs(template, ref.width, ref.height, ref.fps)
     text = plates.text_cleanup(template, ref.fps)
+    undos = plates.negative_undos(template, ref.width, ref.height, ref.fps)
 
     mask = work / "text_mask.png"
     if text is not None:
@@ -184,7 +229,7 @@ def split_reference(
     clean = public / CLEAN_NAME
     _run([
         "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(reference), *stills,
-        "-filter_complex", plates.clean_plate_graph(jobs, text, str(mask)), "-map", "[out]",
+        "-filter_complex", plates.clean_plate_graph(jobs, text, str(mask), undos), "-map", "[out]",
         "-an", "-c:v", "libx264", "-crf", "6", "-g", "15", "-pix_fmt", "yuv420p", str(clean),
     ])  # fmt: skip
     episodes = plates.cutout_episodes(template, ref.fps)
@@ -214,6 +259,7 @@ def recreate(
     matte: Path | None = None,
 ) -> SsimSummary:  # fmt: skip
     from copycut_schema import validate_project  # local import: only the runner needs it
+    from copycut_schema.presets import expand_presets
 
     public = out_dir / "public"
     public.mkdir(parents=True, exist_ok=True)
@@ -223,6 +269,10 @@ def recreate(
     template = json.loads(template_path.read_text("utf-8"))
     split_reference(template, reference, ref, public, matte)
     project = build_recreation_project(template, ref, font)
+    unchecked = strip_baked_edits(project)
+    expand_presets(project)
+    if unchecked:
+        print(f"{unchecked} footage edits (zoom, blur, colour) already in the plate: not checked")
     validate_project(project)
     props = out_dir / "props.json"
     props.write_text(json.dumps({"project": project}), encoding="utf-8")
