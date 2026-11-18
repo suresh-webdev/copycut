@@ -1,0 +1,1 @@
+{"description": "The layer fades out over the window.", "writes": {"opacity": [{"t": 0, "v": 1}, {"t": 1, "v": 0}]}}

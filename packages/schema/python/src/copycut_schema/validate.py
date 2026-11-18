@@ -23,6 +23,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from .models import Project
+from .presets import check_blocks
 
 # One frame of slack when comparing source length to slot length (rounding of ms timestamps).
 _FRAME_TOLERANCE = 1
@@ -112,6 +113,7 @@ def check_semantics(doc: dict[str, Any]) -> list[Issue]:
 
     seen_layers: set[str] = set()
     seen_slots: set[str] = set()
+    layer_ids = {la["id"] for la in doc["layers"]}
     for idx, layer in enumerate(doc["layers"]):
         lp = f"/layers/{idx}"
         if layer["id"] in seen_layers:
@@ -129,6 +131,7 @@ def check_semantics(doc: dict[str, Any]) -> list[Issue]:
 
         if layer["type"] == "video_region":
             issues.extend(_check_region(doc, layer, lp, assets, seen_slots, tolerance_ms))
+        issues.extend(Issue(*i) for i in check_blocks(doc, layer, lp, layer_ids))
 
     issues.extend(_check_cutouts(doc, assets, tolerance_ms))
     return issues

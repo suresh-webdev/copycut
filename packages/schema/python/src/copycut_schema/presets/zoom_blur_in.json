@@ -1,0 +1,4 @@
+{"description": "The incoming clip lands from a zoomed, blurred whip (v2).",
+ "params": {"strength": {"min": 0, "max": 1, "default": 1}},
+ "writes": {"scale": [{"t": 0, "v": "1 + 0.25*{strength}"}, {"t": 1, "v": 1}],
+            "blur":  [{"t": 0, "v": "14*{strength}"}, {"t": 1, "v": 0}]}}

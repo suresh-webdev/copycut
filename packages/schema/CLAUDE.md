@@ -81,6 +81,35 @@ existing field needs a version bump plus a migration for stored projects.
   `grid_reveal` (needs `cols`, `rows` and an `order` that shows every tile exactly once).
 - `validate.py` (`_check_motion_effects`): `EFFECT_PARAMS` / `TRANSITION_PARAMS` issues.
 
+## Blocks and presets (ADR 0003) — the way to add any new edit
+
+Edits are data. Do NOT add a new effect/transition enum value or renderer code for a new edit:
+write a preset.
+
+- **`tracks`** on any layer (`video_region`, `text`, `shape`): one keyframe list per property,
+  `{prop: [{tMs, v, ease}]}`. Properties and their neutral values / ranges: `NEUTRAL` and
+  `RANGE` in `presets.py` (transform `x y scale rotate anchorX anchorY`, `opacity`, filters
+  `blur brightness contrast saturate hue invert sepia grayscale`, `clipProgress`,
+  `sliceAmount`). Before the first and after the last key a track holds that key's value.
+- **`clip`** (the shape `clipProgress` opens: rect with `dir`, roundRect, ellipse, star,
+  polygon, path, tiles with `order`), **`slices`** `{count, seed}`, **`matte`** `{layerId, mode}`,
+  **`blend`**.
+- **`shape` layer**: `fill` solid / gradient / grid inside an optional `geometry` box.
+- **Presets**: `copycut_schema/presets/<name>.json` (the registry) or a template's own
+  `presets` map (overrides the registry). `{description, params: {p: {min, max, default}},
+  writes: {prop: [{t 0..1, v number-or-expression, ease}]}}`. Expressions: numbers, `{param}`,
+  `+ - * /`, unary minus, parentheses, `min`, `max` — nothing else parses (`evaluate`), so a
+  user's preset is as safe as numbers.
+- **`presets` on a layer** `[{name, params, fromMs, toMs}]` is the editable source;
+  `expand_presets(doc)` regenerates every preset-driven property's track (neutral hold before the
+  first window, `hold` between windows). A property is either preset-driven or hand-written.
+  `validate.py` (via `presets.check_blocks`): `TRACK_ORDER`, `TRACK_RANGE`, `BLOCK_MISSING`
+  (clipProgress needs a clip, sliceAmount needs slices), `CLIP_PARAMS`, `UNKNOWN_LAYER` (matte),
+  `UNKNOWN_PRESET`, `PRESET_PARAMS`, `PRESET_WINDOW`, `PRESET_OVERLAP` (one property, overlapping
+  windows), `PRESET_EXPRESSION`, `PRESET_STALE` (stored tracks differ from their expansion).
+- Status (2026-11-18): schema, expansion, validation and the first registry are in; the
+  renderer, the 1.0-type migration, the exporter and the analyzer follow (roadmap §0.5).
+
 ## Editor operations (`operations.py`)
 
 All take `layerId` like the older ones (layers and slots are 1:1). Each result is re-validated.

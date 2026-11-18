@@ -14,7 +14,7 @@ export type TimeMs = number;
  * This interface was referenced by `Project`'s JSON-Schema
  * via the `definition` "Layer".
  */
-export type Layer = VideoRegionLayer | TextLayer;
+export type Layer = VideoRegionLayer | TextLayer | ShapeLayer;
 /**
  * Relative unit (fraction of output width/height). Slightly outside 0–1 is allowed for off-screen slide-in animation.
  *
@@ -22,6 +22,11 @@ export type Layer = VideoRegionLayer | TextLayer;
  * via the `definition` "Rel".
  */
 export type Rel = number;
+/**
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "Blend".
+ */
+export type Blend = "normal" | "screen" | "multiply" | "overlay" | "add" | "lighten" | "darken";
 /**
  * This interface was referenced by `Project`'s JSON-Schema
  * via the `definition` "Color".
@@ -50,6 +55,12 @@ export interface Project {
   layers: Layer[];
   provenance: Provenance;
   warnings?: Warning[];
+  /**
+   * Presets this template defines itself (ADR 0003); a name here overrides the registry.
+   */
+  presets?: {
+    [k: string]: PresetDef;
+  };
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema
@@ -138,6 +149,15 @@ export interface VideoRegionLayer {
   transitionOut?: Transition;
   mask?: Mask;
   cutout?: Cutout;
+  tracks?: Tracks;
+  clip?: Clip;
+  slices?: Slices;
+  matte?: Matte;
+  blend?: Blend;
+  /**
+   * @maxItems 32
+   */
+  presets?: PresetUse[];
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema
@@ -312,6 +332,171 @@ export interface Cutout {
   continues?: string;
 }
 /**
+ * One keyframe track per property (ADR 0003). Neutral values hold where a property has no track; before the first and after the last key a track holds that key's value. Ranges are checked in validate.py.
+ *
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "Tracks".
+ */
+export interface Tracks {
+  /**
+   * @maxItems 512
+   */
+  x?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  y?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  scale?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  rotate?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  anchorX?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  anchorY?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  opacity?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  blur?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  brightness?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  contrast?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  saturate?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  hue?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  invert?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  sepia?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  grayscale?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  clipProgress?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
+  sliceAmount?: TrackKey[];
+}
+/**
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "TrackKey".
+ */
+export interface TrackKey {
+  /**
+   * Relative to the layer's startMs.
+   */
+  tMs: number;
+  v: number;
+  /**
+   * Easing of the segment from THIS key to the next ('hold': a step).
+   */
+  ease?: "linear" | "easeIn" | "easeOut" | "easeInOut" | "hold";
+}
+/**
+ * The shape that the clipProgress track opens (1 = the layer is fully shown).
+ *
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "Clip".
+ */
+export interface Clip {
+  shape: "rect" | "roundRect" | "ellipse" | "star" | "polygon" | "path" | "tiles";
+  /**
+   * rect: the edge a wipe starts from.
+   */
+  dir?: "left" | "right" | "up" | "down" | "center";
+  /**
+   * Relative unit (fraction of output width/height). Slightly outside 0–1 is allowed for off-screen slide-in animation.
+   */
+  cx?: number;
+  /**
+   * Relative unit (fraction of output width/height). Slightly outside 0–1 is allowed for off-screen slide-in animation.
+   */
+  cy?: number;
+  /**
+   * roundRect: corner radius, share of the box's short side.
+   */
+  radius?: number;
+  /**
+   * polygon: box-relative points, grown from (cx, cy).
+   *
+   * @minItems 3
+   * @maxItems 64
+   */
+  points?: [[number, number], [number, number], [number, number], ...[number, number][]];
+  /**
+   * path: an SVG path in box-relative units (0-1), grown from (cx, cy).
+   */
+  path?: string;
+  cols?: number;
+  rows?: number;
+  /**
+   * tiles: tile indices (row-major) in the order they show; a permutation of 0..cols*rows-1.
+   *
+   * @maxItems 256
+   */
+  order?: number[];
+}
+/**
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "Slices".
+ */
+export interface Slices {
+  count: number;
+  seed: number;
+}
+/**
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "Matte".
+ */
+export interface Matte {
+  layerId: Id;
+  mode?: "alpha" | "luma" | "inverse";
+}
+/**
+ * A named edit applied to this layer over [fromMs, toMs] (relative to the layer start). The editable source of the tracks it writes.
+ *
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "PresetUse".
+ */
+export interface PresetUse {
+  name: Id;
+  params?: {
+    [k: string]: number;
+  };
+  fromMs: number;
+  toMs: number;
+}
+/**
  * This interface was referenced by `Project`'s JSON-Schema
  * via the `definition` "TextLayer".
  */
@@ -338,6 +523,15 @@ export interface TextLayer {
     out?: "none" | "fade" | "fade_up" | "fade_down" | "scale_out";
     durationMs?: number;
   };
+  tracks?: Tracks;
+  clip?: Clip;
+  slices?: Slices;
+  matte?: Matte;
+  blend?: Blend;
+  /**
+   * @maxItems 32
+   */
+  presets?: PresetUse[];
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema
@@ -360,6 +554,57 @@ export interface TextStyle {
    * Italic (or oblique) face of fontFamily.
    */
   italic?: boolean;
+}
+/**
+ * A drawn layer: a solid or gradient (flashes, bars, frames) or grid lines, inside an optional box (default: the whole frame).
+ *
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "ShapeLayer".
+ */
+export interface ShapeLayer {
+  id: Id;
+  type: "shape";
+  startMs: TimeMs;
+  endMs: TimeMs;
+  startBeat?: number;
+  endBeat?: number;
+  zIndex?: number;
+  geometry?: Geometry;
+  fill: {
+    kind: "solid" | "gradient" | "grid";
+    color?: Color;
+    /**
+     * @minItems 2
+     * @maxItems 8
+     */
+    colors?:
+      | [Color, Color]
+      | [Color, Color, Color]
+      | [Color, Color, Color, Color]
+      | [Color, Color, Color, Color, Color]
+      | [Color, Color, Color, Color, Color, Color]
+      | [Color, Color, Color, Color, Color, Color, Color]
+      | [Color, Color, Color, Color, Color, Color, Color, Color];
+    /**
+     * gradient direction in degrees
+     */
+    angle?: number;
+    cols?: number;
+    rows?: number;
+    /**
+     * grid line width, share of the output height
+     */
+    width?: number;
+  };
+  tracks?: Tracks;
+  clip?: Clip;
+  slices?: Slices;
+  matte?: Matte;
+  blend?: Blend;
+  /**
+   * @maxItems 32
+   */
+  presets?: PresetUse[];
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema
@@ -387,4 +632,162 @@ export interface Warning {
     | "HDR_TONEMAPPED";
   layerId?: Id;
   message: string;
+}
+/**
+ * A named edit as data: parameters and the tracks it writes, at t 0..1 of its window, values as numbers or expressions over the parameters.
+ *
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "PresetDef".
+ */
+export interface PresetDef {
+  description?: string;
+  params?: {
+    [k: string]: {
+      min?: number;
+      max?: number;
+      default: number;
+    };
+  };
+  writes: {
+    /**
+     * @maxItems 64
+     */
+    x?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    y?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    scale?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    rotate?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    anchorX?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    anchorY?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    opacity?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    blur?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    brightness?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    contrast?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    saturate?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    hue?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    invert?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    sepia?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    grayscale?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    clipProgress?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+    /**
+     * @maxItems 64
+     */
+    sliceAmount?: {
+      t: number;
+      v: number | string;
+      ease?: Ease;
+    }[];
+  };
+  /**
+   * The layer must carry a clip of this shape.
+   */
+  needsClip?: "rect" | "roundRect" | "ellipse" | "star" | "polygon" | "path" | "tiles";
 }

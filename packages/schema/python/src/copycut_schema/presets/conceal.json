@@ -1,0 +1,2 @@
+{"description": "The layer's clip shape closes from fully shown to nothing.",
+ "writes": {"clipProgress": [{"t": 0, "v": 1}, {"t": 1, "v": 0}]}}

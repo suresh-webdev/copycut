@@ -1,0 +1,2 @@
+{"description": "The picture shows as its negative over the window (v2's beat flashes).",
+ "writes": {"invert": [{"t": 0, "v": 1, "ease": "hold"}, {"t": 1, "v": 0}]}}

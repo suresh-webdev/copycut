@@ -67,6 +67,17 @@
         "$ref": "#/$defs/Warning"
       },
       "default": []
+    },
+    "presets": {
+      "type": "object",
+      "description": "Presets this template defines itself (ADR 0003); a name here overrides the registry.",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/Id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/PresetDef"
+      }
     }
   },
   "$defs": {
@@ -698,6 +709,28 @@
         },
         "cutout": {
           "$ref": "#/$defs/Cutout"
+        },
+        "tracks": {
+          "$ref": "#/$defs/Tracks"
+        },
+        "clip": {
+          "$ref": "#/$defs/Clip"
+        },
+        "slices": {
+          "$ref": "#/$defs/Slices"
+        },
+        "matte": {
+          "$ref": "#/$defs/Matte"
+        },
+        "blend": {
+          "$ref": "#/$defs/Blend"
+        },
+        "presets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PresetUse"
+          },
+          "maxItems": 32
         }
       }
     },
@@ -891,6 +924,28 @@
               "default": 400
             }
           }
+        },
+        "tracks": {
+          "$ref": "#/$defs/Tracks"
+        },
+        "clip": {
+          "$ref": "#/$defs/Clip"
+        },
+        "slices": {
+          "$ref": "#/$defs/Slices"
+        },
+        "matte": {
+          "$ref": "#/$defs/Matte"
+        },
+        "blend": {
+          "$ref": "#/$defs/Blend"
+        },
+        "presets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PresetUse"
+          },
+          "maxItems": 32
         }
       }
     },
@@ -901,6 +956,9 @@
         },
         {
           "$ref": "#/$defs/TextLayer"
+        },
+        {
+          "$ref": "#/$defs/ShapeLayer"
         }
       ]
     },
@@ -959,6 +1017,985 @@
         "message": {
           "type": "string",
           "maxLength": 500
+        }
+      }
+    },
+    "TrackKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tMs",
+        "v"
+      ],
+      "properties": {
+        "tMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Relative to the layer's startMs."
+        },
+        "v": {
+          "type": "number"
+        },
+        "ease": {
+          "$ref": "#/$defs/Ease",
+          "default": "linear",
+          "description": "Easing of the segment from THIS key to the next ('hold': a step)."
+        }
+      }
+    },
+    "Tracks": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "One keyframe track per property (ADR 0003). Neutral values hold where a property has no track; before the first and after the last key a track holds that key's value. Ranges are checked in validate.py.",
+      "properties": {
+        "x": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "y": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "scale": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "rotate": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "anchorX": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "anchorY": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "opacity": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "blur": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "brightness": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "contrast": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "saturate": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "hue": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "invert": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "sepia": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "grayscale": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "clipProgress": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "sliceAmount": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        }
+      }
+    },
+    "Clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shape"
+      ],
+      "description": "The shape that the clipProgress track opens (1 = the layer is fully shown).",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "enum": [
+            "rect",
+            "roundRect",
+            "ellipse",
+            "star",
+            "polygon",
+            "path",
+            "tiles"
+          ]
+        },
+        "dir": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right",
+            "up",
+            "down",
+            "center"
+          ],
+          "default": "center",
+          "description": "rect: the edge a wipe starts from."
+        },
+        "cx": {
+          "$ref": "#/$defs/Rel",
+          "default": 0.5
+        },
+        "cy": {
+          "$ref": "#/$defs/Rel",
+          "default": 0.5
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "description": "roundRect: corner radius, share of the box's short side."
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 3,
+          "maxItems": 64,
+          "description": "polygon: box-relative points, grown from (cx, cy)."
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "path: an SVG path in box-relative units (0-1), grown from (cx, cy)."
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "maxItems": 256,
+          "description": "tiles: tile indices (row-major) in the order they show; a permutation of 0..cols*rows-1."
+        }
+      }
+    },
+    "Slices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "seed"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 32
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "Matte": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layerId"
+      ],
+      "properties": {
+        "layerId": {
+          "$ref": "#/$defs/Id"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "alpha",
+            "luma",
+            "inverse"
+          ],
+          "default": "alpha"
+        }
+      }
+    },
+    "Blend": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "screen",
+        "multiply",
+        "overlay",
+        "add",
+        "lighten",
+        "darken"
+      ],
+      "default": "normal"
+    },
+    "PresetUse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "fromMs",
+        "toMs"
+      ],
+      "description": "A named edit applied to this layer over [fromMs, toMs] (relative to the layer start). The editable source of the tracks it writes.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Id"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "fromMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "toMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "PresetDef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "writes"
+      ],
+      "description": "A named edit as data: parameters and the tracks it writes, at t 0..1 of its window, values as numbers or expressions over the parameters.",
+      "properties": {
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "default"
+            ],
+            "properties": {
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "default": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "writes": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "y": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "scale": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "rotate": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "anchorX": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "anchorY": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "opacity": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "blur": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "brightness": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "contrast": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "saturate": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "hue": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "invert": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "sepia": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "grayscale": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "clipProgress": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            },
+            "sliceAmount": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "t",
+                  "v"
+                ],
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "v": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "maxLength": 200
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/Ease"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "needsClip": {
+          "type": "string",
+          "enum": [
+            "rect",
+            "roundRect",
+            "ellipse",
+            "star",
+            "polygon",
+            "path",
+            "tiles"
+          ],
+          "description": "The layer must carry a clip of this shape."
+        }
+      }
+    },
+    "ShapeLayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "startMs",
+        "endMs",
+        "fill"
+      ],
+      "description": "A drawn layer: a solid or gradient (flashes, bars, frames) or grid lines, inside an optional box (default: the whole frame).",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "type": {
+          "const": "shape"
+        },
+        "startMs": {
+          "$ref": "#/$defs/TimeMs"
+        },
+        "endMs": {
+          "$ref": "#/$defs/TimeMs"
+        },
+        "startBeat": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endBeat": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "zIndex": {
+          "type": "integer",
+          "default": 0
+        },
+        "geometry": {
+          "$ref": "#/$defs/Geometry"
+        },
+        "fill": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "solid",
+                "gradient",
+                "grid"
+              ]
+            },
+            "color": {
+              "$ref": "#/$defs/Color"
+            },
+            "colors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Color"
+              },
+              "minItems": 2,
+              "maxItems": 8
+            },
+            "angle": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 360,
+              "description": "gradient direction in degrees"
+            },
+            "cols": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.05,
+              "description": "grid line width, share of the output height"
+            }
+          }
+        },
+        "tracks": {
+          "$ref": "#/$defs/Tracks"
+        },
+        "clip": {
+          "$ref": "#/$defs/Clip"
+        },
+        "slices": {
+          "$ref": "#/$defs/Slices"
+        },
+        "matte": {
+          "$ref": "#/$defs/Matte"
+        },
+        "blend": {
+          "$ref": "#/$defs/Blend"
+        },
+        "presets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PresetUse"
+          },
+          "maxItems": 32
         }
       }
     }

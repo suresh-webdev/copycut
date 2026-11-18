@@ -42,13 +42,14 @@ Every layer (`video_region`, `text`, and a new `shape` layer) may carry:
 white `shape` with an `opacity` track; grid lines are a `grid` shape.
 
 Two presets may write the same property on one layer in different time windows (a zoom in at
-the start, a zoom out at the end); where windows overlap, the later preset in the list wins.
+the start, a zoom out at the end); overlapping windows on one property are refused
+(`PRESET_OVERLAP`).
 
 `color_correct` and the data-driven `color_grade` auto looks stay as they are (they are already
 parameters, not code per look).
 
 ### 2. Named edits are presets (data)
-A preset is a JSON file in `packages/schema/presets/` (and may also be defined inline in a
+A preset is a JSON file in `packages/schema/python/src/copycut_schema/presets/` (shipped with the package) (and may also be defined inline in a
 template's `presets` map): a name, its parameters with ranges and defaults, and the tracks it
 writes, with times as fractions of the preset's window and `{param}` placeholders. Example
 (`zoom_blur` in):

@@ -63,7 +63,11 @@ export const ProjectComposition: React.FC<ProjectProps> = ({ project, overlay = 
         const dur = Math.max(1, msToFrame(l.endMs, fps) - from);
         return (
           <Sequence key={l.id} from={from} durationInFrames={dur} layout="none" name={l.id}>
-            {l.type === "video_region" ? <VideoRegion layer={l} assets={assets} /> : <TextLayer layer={l} />}
+            {l.type === "video_region" ? (
+              <VideoRegion layer={l} assets={assets} />
+            ) : l.type === "text" ? (
+              <TextLayer layer={l} />
+            ) : null /* shape layers: refused by findUnsupported until drawn (ADR 0003 step 2) */}
           </Sequence>
         );
       })}

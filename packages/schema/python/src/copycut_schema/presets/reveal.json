@@ -1,0 +1,2 @@
+{"description": "The layer's clip shape opens from nothing to fully shown (star wipe, iris, wipe, grid reveal).",
+ "writes": {"clipProgress": [{"t": 0, "v": 0}, {"t": 1, "v": 1}]}}

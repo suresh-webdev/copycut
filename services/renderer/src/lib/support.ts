@@ -145,9 +145,14 @@ export interface Unsupported {
   feature: string;
 }
 
+// ADR 0003 blocks the renderer does not draw yet (step 2 of roadmap §0.5).
+const BLOCKS = ["tracks", "clip", "slices", "matte", "blend"] as const;
+
 export function findUnsupported(project: Project): Unsupported[] {
   const out: Unsupported[] = [];
   for (const layer of project.layers) {
+    if (layer.type === "shape") out.push({ layerId: layer.id, feature: "layer:shape" });
+    for (const b of BLOCKS) if (layer[b] !== undefined) out.push({ layerId: layer.id, feature: `block:${b}` });
     if (layer.type !== "video_region") continue;
     for (const t of [layer.transitionIn, layer.transitionOut]) {
       if (t && !SUPPORTED_TRANSITIONS.has(t.type)) {

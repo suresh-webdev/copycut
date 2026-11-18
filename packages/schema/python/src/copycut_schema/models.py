@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import Enum, StrEnum
 from typing import Annotated, Any, Literal
-from pydantic import BaseModel, ConfigDict, Field, RootModel
+from pydantic import BaseModel, ConfigDict, Field, RootModel, StringConstraints, constr
 from typing_extensions import TypeAliasType
 
 
@@ -490,26 +490,6 @@ class Animation(BaseModel):
     durationMs: Annotated[int | None, Field(ge=0)] = 400
 
 
-class TextLayer(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    id: Id
-    type: Literal["text"]
-    startMs: TimeMs
-    endMs: TimeMs
-    startBeat: Annotated[int | None, Field(ge=0)] = None
-    endBeat: Annotated[int | None, Field(ge=0)] = None
-    zIndex: int | None = 0
-    text: Annotated[str, Field(max_length=500)]
-    editable: bool | None = True
-    position: Annotated[
-        Position | None, Field(description="Anchor point of the text box centre, relative units.")
-    ] = None
-    style: TextStyle
-    animation: Animation | None = None
-
-
 class CreatedBy(StrEnum):
     hand = "hand"
     analyzer = "analyzer"
@@ -550,6 +530,425 @@ class Warning(BaseModel):
     message: Annotated[str, Field(max_length=500)]
 
 
+class TrackKey(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    tMs: Annotated[int, Field(description="Relative to the layer's startMs.", ge=0)]
+    v: float
+    ease: Annotated[
+        Ease | None,
+        Field(description="Easing of the segment from THIS key to the next ('hold': a step)."),
+    ] = "linear"
+
+
+class Tracks(BaseModel):
+    """
+    One keyframe track per property (ADR 0003). Neutral values hold where a property has no track; before the first and after the last key a track holds that key's value. Ranges are checked in validate.py.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    x: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    y: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    scale: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    rotate: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    anchorX: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    anchorY: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    opacity: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    blur: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    brightness: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    contrast: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    saturate: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    hue: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    invert: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    sepia: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    grayscale: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    clipProgress: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    sliceAmount: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+
+
+class Shape1(StrEnum):
+    rect = "rect"
+    roundRect = "roundRect"
+    ellipse = "ellipse"
+    star = "star"
+    polygon = "polygon"
+    path = "path"
+    tiles = "tiles"
+
+
+class Dir2(StrEnum):
+    """
+    rect: the edge a wipe starts from.
+    """
+
+    left = "left"
+    right = "right"
+    up = "up"
+    down = "down"
+    center = "center"
+
+
+class Point(RootModel[list[float]]):
+    root: Annotated[list[float], Field(max_length=2, min_length=2)]
+
+
+class Clip(BaseModel):
+    """
+    The shape that the clipProgress track opens (1 = the layer is fully shown).
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    shape: Shape1
+    dir: Annotated[Dir2 | None, Field(description="rect: the edge a wipe starts from.")] = "center"
+    cx: Annotated[Rel | None, Field(validate_default=True)] = 0.5
+    cy: Annotated[Rel | None, Field(validate_default=True)] = 0.5
+    radius: Annotated[
+        float | None,
+        Field(
+            description="roundRect: corner radius, share of the box's short side.", ge=0.0, le=0.5
+        ),
+    ] = None
+    points: Annotated[
+        list[Point] | None,
+        Field(
+            description="polygon: box-relative points, grown from (cx, cy).",
+            max_length=64,
+            min_length=3,
+        ),
+    ] = None
+    path: Annotated[
+        str | None,
+        Field(
+            description="path: an SVG path in box-relative units (0-1), grown from (cx, cy).",
+            max_length=4000,
+        ),
+    ] = None
+    cols: Annotated[int | None, Field(ge=1, le=16)] = None
+    rows: Annotated[int | None, Field(ge=1, le=16)] = None
+    order: Annotated[
+        list[OrderItem] | None,
+        Field(
+            description="tiles: tile indices (row-major) in the order they show; a permutation of 0..cols*rows-1.",
+            max_length=256,
+        ),
+    ] = None
+
+
+class Slices(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    count: Annotated[int, Field(ge=2, le=32)]
+    seed: Annotated[int, Field(ge=0, le=2147483647)]
+
+
+class Mode(StrEnum):
+    alpha = "alpha"
+    luma = "luma"
+    inverse = "inverse"
+
+
+class Matte(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    layerId: Id
+    mode: Mode | None = "alpha"
+
+
+class Blend(StrEnum):
+    normal = "normal"
+    screen = "screen"
+    multiply = "multiply"
+    overlay = "overlay"
+    add = "add"
+    lighten = "lighten"
+    darken = "darken"
+
+
+class PresetUse(BaseModel):
+    """
+    A named edit applied to this layer over [fromMs, toMs] (relative to the layer start). The editable source of the tracks it writes.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    name: Id
+    params: dict[str, float] | None = None
+    fromMs: Annotated[int, Field(ge=0)]
+    toMs: Annotated[int, Field(ge=0)]
+
+
+class Params(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    min: float | None = None
+    max: float | None = None
+    default: float
+
+
+class XItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class YItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class ScaleItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class RotateItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class AnchorXItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class AnchorYItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class OpacityItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class BlurItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class BrightnessItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class ContrastItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class SaturateItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class HueItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class InvertItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class SepiaItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class GrayscaleItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class ClipProgressItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class SliceAmountItem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    t: Annotated[float, Field(ge=0.0, le=1.0)]
+    v: float | constr(max_length=200)
+    ease: Ease | None = None
+
+
+class Writes(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    x: Annotated[list[XItem] | None, Field(max_length=64)] = None
+    y: Annotated[list[YItem] | None, Field(max_length=64)] = None
+    scale: Annotated[list[ScaleItem] | None, Field(max_length=64)] = None
+    rotate: Annotated[list[RotateItem] | None, Field(max_length=64)] = None
+    anchorX: Annotated[list[AnchorXItem] | None, Field(max_length=64)] = None
+    anchorY: Annotated[list[AnchorYItem] | None, Field(max_length=64)] = None
+    opacity: Annotated[list[OpacityItem] | None, Field(max_length=64)] = None
+    blur: Annotated[list[BlurItem] | None, Field(max_length=64)] = None
+    brightness: Annotated[list[BrightnessItem] | None, Field(max_length=64)] = None
+    contrast: Annotated[list[ContrastItem] | None, Field(max_length=64)] = None
+    saturate: Annotated[list[SaturateItem] | None, Field(max_length=64)] = None
+    hue: Annotated[list[HueItem] | None, Field(max_length=64)] = None
+    invert: Annotated[list[InvertItem] | None, Field(max_length=64)] = None
+    sepia: Annotated[list[SepiaItem] | None, Field(max_length=64)] = None
+    grayscale: Annotated[list[GrayscaleItem] | None, Field(max_length=64)] = None
+    clipProgress: Annotated[list[ClipProgressItem] | None, Field(max_length=64)] = None
+    sliceAmount: Annotated[list[SliceAmountItem] | None, Field(max_length=64)] = None
+
+
+class NeedsClip(StrEnum):
+    """
+    The layer must carry a clip of this shape.
+    """
+
+    rect = "rect"
+    roundRect = "roundRect"
+    ellipse = "ellipse"
+    star = "star"
+    polygon = "polygon"
+    path = "path"
+    tiles = "tiles"
+
+
+class PresetDef(BaseModel):
+    """
+    A named edit as data: parameters and the tracks it writes, at t 0..1 of its window, values as numbers or expressions over the parameters.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    description: Annotated[str | None, Field(max_length=300)] = None
+    params: dict[str, Params] | None = None
+    writes: Writes
+    needsClip: Annotated[
+        NeedsClip | None, Field(description="The layer must carry a clip of this shape.")
+    ] = None
+
+
+class Kind2(StrEnum):
+    solid = "solid"
+    gradient = "gradient"
+    grid = "grid"
+
+
+class Fill(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Kind2
+    color: Color | None = None
+    colors: Annotated[list[Color] | None, Field(max_length=8, min_length=2)] = None
+    angle: Annotated[
+        float | None, Field(description="gradient direction in degrees", ge=0.0, le=360.0)
+    ] = None
+    cols: Annotated[int | None, Field(ge=1, le=32)] = None
+    rows: Annotated[int | None, Field(ge=1, le=32)] = None
+    width: Annotated[
+        float | None,
+        Field(description="grid line width, share of the output height", ge=0.0, le=0.05),
+    ] = None
+
+
+class ShapeLayer(BaseModel):
+    """
+    A drawn layer: a solid or gradient (flashes, bars, frames) or grid lines, inside an optional box (default: the whole frame).
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    id: Id
+    type: Literal["shape"]
+    startMs: TimeMs
+    endMs: TimeMs
+    startBeat: Annotated[int | None, Field(ge=0)] = None
+    endBeat: Annotated[int | None, Field(ge=0)] = None
+    zIndex: int | None = 0
+    geometry: Geometry | None = None
+    fill: Fill
+    tracks: Tracks | None = None
+    clip: Clip | None = None
+    slices: Slices | None = None
+    matte: Matte | None = None
+    blend: Blend | None = "normal"
+    presets: Annotated[list[PresetUse] | None, Field(max_length=32)] = None
+
+
 class VideoRegionLayer(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -568,10 +967,42 @@ class VideoRegionLayer(BaseModel):
     transitionOut: Transition | None = None
     mask: Mask | None = None
     cutout: Cutout | None = None
+    tracks: Tracks | None = None
+    clip: Clip | None = None
+    slices: Slices | None = None
+    matte: Matte | None = None
+    blend: Blend | None = "normal"
+    presets: Annotated[list[PresetUse] | None, Field(max_length=32)] = None
 
 
-class Layer(RootModel[VideoRegionLayer | TextLayer]):
-    root: VideoRegionLayer | TextLayer
+class TextLayer(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    id: Id
+    type: Literal["text"]
+    startMs: TimeMs
+    endMs: TimeMs
+    startBeat: Annotated[int | None, Field(ge=0)] = None
+    endBeat: Annotated[int | None, Field(ge=0)] = None
+    zIndex: int | None = 0
+    text: Annotated[str, Field(max_length=500)]
+    editable: bool | None = True
+    position: Annotated[
+        Position | None, Field(description="Anchor point of the text box centre, relative units.")
+    ] = None
+    style: TextStyle
+    animation: Animation | None = None
+    tracks: Tracks | None = None
+    clip: Clip | None = None
+    slices: Slices | None = None
+    matte: Matte | None = None
+    blend: Blend | None = "normal"
+    presets: Annotated[list[PresetUse] | None, Field(max_length=32)] = None
+
+
+class Layer(RootModel[VideoRegionLayer | TextLayer | ShapeLayer]):
+    root: VideoRegionLayer | TextLayer | ShapeLayer
 
 
 class Project(BaseModel):
@@ -598,3 +1029,11 @@ class Project(BaseModel):
     layers: list[Layer]
     provenance: Provenance
     warnings: Annotated[list[Warning] | None, Field(validate_default=True)] = []
+    presets: Annotated[
+        dict[Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_\-]{1,64}$")], PresetDef]
+        | None,
+        Field(
+            description="Presets this template defines itself (ADR 0003); a name here overrides the registry.",
+            max_length=64,
+        ),
+    ] = None
