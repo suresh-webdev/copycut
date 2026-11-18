@@ -87,11 +87,17 @@ function seedOf(id: string): number {
   return s;
 }
 
+export const FRAME_MS_SLACK = 1;
+
 /** Everything the layer's blocks do at `tMs` (layer time) / `frame`, over a w x h box in an
  * outW x outH output. */
 export function blockLook(layer: Blocked, tMs: number, frame: number, w: number, h: number, outW: number, outH: number): BlockLook {
   const t = layer.tracks ?? {};
-  const v = (k: keyof Tracks) => trackValue(t[k], tMs, NEUTRAL[k]);
+  // Stored times are whole ms rounded half up per frame (frame 2 at 30 fps = 67 ms), frames are
+  // exact (66.67 ms): two roundings differ by at most 1 ms, so a hold ending on a frame's ms
+  // would otherwise cover that frame too (seen as one frame too many on v2's negatives).
+  const at = tMs + FRAME_MS_SLACK;
+  const v = (k: keyof Tracks) => trackValue(t[k], at, NEUTRAL[k]);
   const look: BlockLook = { opacity: v("opacity") };
   const [x, y, scale, rotate] = [v("x"), v("y"), v("scale"), v("rotate")];
   if (x !== 0 || y !== 0 || scale !== 1 || rotate !== 0) {

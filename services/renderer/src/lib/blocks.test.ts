@@ -30,6 +30,14 @@ describe("tracks (ADR 0003)", () => {
     expect(look.filter).toBe("blur(24.89px) invert(1.0000)"); // 14 px at 1080 → 1920 high
     expect(look.opacity).toBe(0.5);
   });
+
+  it("a hold ending on a frame's stored ms does not cover that frame", () => {
+    // a 2-frame negative at 30 fps: stored as 0-67 ms (frame 2 = 66.67 ms, rounded half up)
+    const neg = layer({ tracks: { invert: [{ tMs: 0, v: 1, ease: "hold" as const }, { tMs: 67, v: 0 }] } });
+    const at = (frame: number) => blockLook(neg, (frame / 30) * 1000, frame, 100, 100, 100, 100).filter;
+    expect(at(1)).toBe("invert(1.0000)");
+    expect(at(2)).toBeUndefined();
+  });
 });
 
 describe("clip shapes", () => {
