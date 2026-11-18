@@ -10,19 +10,17 @@ from unittest.mock import patch
 import pytest
 import torch
 
+from copycut_footage.colour import ClipStats, colour_sums, stats_from_sums
 from copycut_footage.config import MatchConfig
 from copycut_footage.grade import (
-    ClipStats,
     GradeConfig,
     apply,
     apply_grade,
     classify,
-    colour_sums,
     correct,
     grade_project,
     measure,
     reel_mid,
-    stats_from_sums,
 )
 from copycut_footage.match import _Models, _profile
 

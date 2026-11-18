@@ -39,7 +39,7 @@ class Profile:
     scenes: list[FrameFeat]  # a scene score for every frame (cuts need full frame rate)
     embeddings: FrameEmbs | None  # SigLIP 2 at `embed_fps`; None when the weights are absent
     descriptions: list[Description] | None = None  # Florence-2 at `[describe] fps`; ditto
-    colour: list[tuple[int, list[float]]] | None = None  # (t_ms, grade.colour_sums) per frame
+    colour: list[tuple[int, list[float]]] | None = None  # (t_ms, colour.colour_sums) per frame
 
 
 def digest(path: Path) -> str:

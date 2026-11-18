@@ -29,7 +29,8 @@ from typing import TYPE_CHECKING, Any
 from copycut_schema.validate import AUTO_LOOKS
 
 if TYPE_CHECKING:
-    from .grade import RGB, ClipStats, Correction, Light
+    from .colour import RGB, ClipStats
+    from .grade import Correction, Light
 
 TABLE_POINTS = 17  # tone-table resolution; the renderer interpolates linearly between points
 LOOKS = tuple(sorted(AUTO_LOOKS))  # the schema validates these names

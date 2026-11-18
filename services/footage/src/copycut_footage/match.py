@@ -26,6 +26,7 @@ from copycut_schema.migrate import migrate
 
 from .assign import Candidate, SlotSpec, assign
 from .candidates import Shot, candidate_windows
+from .colour import colour_sums
 from .config import MatchConfig
 from .content import (
     FrameEmbs,
@@ -43,7 +44,7 @@ from .describe import Florence
 from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
 from .fill import FootageAsset, MatchSummary, fill_project
-from .grade import GradeConfig, colour_sums
+from .grade import GradeConfig
 from .profile import VERSION as PROFILE_VERSION
 from .profile import Profile, digest, get_or_build, prune
 from .scoring import score_window, window_stats

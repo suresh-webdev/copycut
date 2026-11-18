@@ -4,7 +4,8 @@ from itertools import pairwise
 
 import pytest
 
-from copycut_footage.grade import ClipStats, Correction
+from copycut_footage.colour import ClipStats
+from copycut_footage.grade import Correction
 from copycut_footage.look import (
     LOOKS,
     LookConfig,
