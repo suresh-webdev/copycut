@@ -39,6 +39,8 @@ from .content import (
     slot_refs,
 )
 from .content import similarity as content_similarity
+from .describe import Florence
+from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
 from .fill import FootageAsset, MatchSummary, fill_project
 from .profile import VERSION as PROFILE_VERSION
@@ -96,41 +98,60 @@ def build_candidates(
 
 
 def _profile(
-    path: Path, width: int, height: int, cfg: MatchConfig, store: Path, siglip: _Lazy
+    path: Path, width: int, height: int, cfg: MatchConfig, store: Path, models: _Models
 ) -> tuple[Profile, bool]:
     """The clip's profile (ADR 0004): stored from an earlier run, else analysed from ONE decode
-    (features, a scene score per frame, SigLIP embeddings when the weights exist) and stored."""
+    (features, a scene score per frame, SigLIP embeddings and Florence-2 descriptions when their
+    weights exist) and stored."""
     size = embed_size(width, height, cfg.embed_height)
-    with_embs = siglip.available
+    big = embed_size(width, height, cfg.describe_height)
+    with_embs, with_desc = models.siglip_ok, models.florence_ok
     params = {
         "version": PROFILE_VERSION, "fps": cfg.fps, "proxy_width": cfg.proxy_width,
         "embed": [cfg.embed_fps, *size, cfg.tile_max_aspect, cfg.max_tiles] if with_embs else None,
+        "describe": [cfg.describe_fps, *big, cfg.describe_beams] if with_desc else None,
     }  # fmt: skip
 
     def build() -> Profile:
         embed = (cfg.embed_fps, *size) if with_embs else None
-        got = decode(path, cfg.fps, cfg.proxy_width, embed, cfg.hwaccel)  # one decode for all
+        describe = (cfg.describe_fps, *big) if with_desc else None
+        got = decode(path, cfg.fps, cfg.proxy_width, embed, cfg.hwaccel, describe)  # one decode
         embs = None
         if with_embs:
             pics = frames_from_raw(got.rgb, *size, cfg.embed_fps)
-            embs = embed_frames(siglip.get(), pics, cfg.tile_max_aspect, cfg.max_tiles)
-        return Profile(got.frames, got.scenes, embs)
+            embs = embed_frames(models.siglip(), pics, cfg.tile_max_aspect, cfg.max_tiles)
+        descs = None
+        if with_desc:
+            reader = models.florence()
+            pics = frames_from_raw(got.described, *big, cfg.describe_fps)
+            descs = [reader.describe(t, img) for t, img in pics]
+        return Profile(got.frames, got.scenes, embs, descs)
 
     return get_or_build(store, digest(path), params, build)
 
 
-class _Lazy:
-    """SigLIP 2, loaded only when a profile has to be built (a re-match loads no model)."""
+class _Models:
+    """SigLIP 2 and Florence-2, each loaded only when a profile has to be built: a re-match
+    loads no model."""
 
     def __init__(self, cfg: MatchConfig) -> None:
-        self.dir = model_dir(cfg.models_dir)
-        self.available = (self.dir / "model.safetensors").is_file()
-        self._model: Siglip | None = None
+        self.cfg = cfg
+        self.siglip_dir = model_dir(cfg.models_dir)
+        self.florence_dir = florence_dir(cfg.models_dir)
+        self.siglip_ok = (self.siglip_dir / "model.safetensors").is_file()
+        self.florence_ok = (self.florence_dir / "model.safetensors").is_file()
+        self._siglip: Siglip | None = None
+        self._florence: Florence | None = None
 
-    def get(self) -> Siglip:
-        if self._model is None:
-            self._model = Siglip(self.dir)
-        return self._model
+    def siglip(self) -> Siglip:
+        if self._siglip is None:
+            self._siglip = Siglip(self.siglip_dir)
+        return self._siglip
+
+    def florence(self) -> Florence:
+        if self._florence is None:
+            self._florence = Florence(self.florence_dir, self.cfg.describe_beams)
+        return self._florence
 
 
 def match(
@@ -146,7 +167,7 @@ def match(
     pruned = prune(store, cfg.retention_days)
     if pruned:
         print(f"profiles: {pruned} past retention deleted")
-    siglip = _Lazy(cfg)
+    models = _Models(cfg)
     assets: list[FootageAsset] = []
     shots: list[Shot] = []
     frames: dict[str, list[FrameFeat]] = {}
@@ -163,7 +184,7 @@ def match(
             continue
         uri = f"{asset_id}{path.suffix.lower()}"
         _link_or_copy(path, public / uri)
-        prof, reused = _profile(path, info.width, info.height, cfg, store, siglip)
+        prof, reused = _profile(path, info.width, info.height, cfg, store, models)
         frames[asset_id] = prof.frames
         cuts = prof.scenes  # a score for every frame, so no cut is missed
         found = split_shots(asset_id, cuts, info.duration_ms, cfg.scene_threshold, cfg.min_shot_ms)

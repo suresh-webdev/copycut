@@ -154,10 +154,14 @@ def test_missing_footage_is_described_in_plain_language(template: dict[str, Any]
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 def test_end_to_end_on_generated_footage(
-    template: dict[str, Any], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    template: dict[str, Any],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Real ffmpeg analysis on synthetic clips: the result is a valid, continuous project, and a
     second match reads the stored profiles (no decode) and gives the same project."""
+    monkeypatch.setenv("COPYCUT_MODELS_DIR", str(tmp_path / "no-models"))  # no model in unit tests
     footage = tmp_path / "footage"
     footage.mkdir()
     sources = {

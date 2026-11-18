@@ -32,6 +32,9 @@ class MatchConfig:
     max_tiles: int
     cos_low: float
     cos_high: float
+    describe_fps: float
+    describe_height: int
+    describe_beams: int
     weight_similarity: float
     weight_motion: float
     weight_quality: float
@@ -79,6 +82,9 @@ class MatchConfig:
             max_tiles=int(c["content"]["max_tiles"]),
             cos_low=float(c["content"]["cos_low"]),
             cos_high=float(c["content"]["cos_high"]),
+            describe_fps=float(c["describe"]["fps"]),
+            describe_height=int(c["describe"]["height"]),
+            describe_beams=int(c["describe"]["num_beams"]),
             weight_similarity=float(weights["similarity"]) / total,
             weight_motion=float(weights["motion"]) / total,
             weight_quality=float(weights["quality"]) / total,

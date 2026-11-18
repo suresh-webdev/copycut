@@ -37,6 +37,11 @@ max_tiles = 4           # embedded the same way
 cos_low = 0.65          # cosine at or below: unrelated (trip vs Himachal frames: mean 0.68)
 cos_high = 0.85         # ... at or above: the same kind of shot (best matches 0.87-0.91)
 
+[describe]              # what the footage shows: Florence-2 caption + labelled boxes (describe.py)
+fps = 0.5               # frames described per second (each costs two model runs; shots last seconds)
+height = 768            # px; the model's input size (frames are squeezed to 768x768 by it)
+num_beams = 1           # greedy decoding: several times faster than beam search, for short outputs
+
 [score_weights]         # relative weights of the terms that exist today; normalised at load
 # No colour term: the template's colorMood comes from the GRADED reference, and footage is
 # graded after matching (grade.py), so ungraded footage must not lose points for its colour.

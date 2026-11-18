@@ -4,12 +4,16 @@ deleted after the retention window (root CLAUDE.md §10)."""
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 import time
 from pathlib import Path
 
+import pytest
 import torch
 
-from copycut_footage.features import FrameFeat
+from copycut_footage.describe import Box, Description
+from copycut_footage.features import FrameFeat, decode
 from copycut_footage.profile import Profile, digest, get_or_build, load, prune, save
 
 PARAMS = {"version": 1, "fps": 5, "proxy_width": 320, "embed": [1.0, 398, 224, 1.6, 4]}
@@ -19,7 +23,9 @@ def _profile(embs: bool = True) -> Profile:
     frames = [FrameFeat(t, 100.5, 40.0, 3.0, 2.5, 1.25, 0.0) for t in (0, 200, 400)]
     scenes = [FrameFeat(t, 0, 0, 0, 0, 0, 30.0 if t == 33 else 0.5) for t in (0, 33, 67)]
     vecs = torch.nn.functional.normalize(torch.randn(2, 8), dim=1)
-    return Profile(frames, scenes, [(0, vecs[0]), (1000, vecs[1])] if embs else None)
+    descs = [Description(0, "a man walking on a beach", [Box("person", 0.4, 0.3, 0.6, 0.9)]),
+             Description(2000, "the sea", [])]  # fmt: skip
+    return Profile(frames, scenes, [(0, vecs[0]), (1000, vecs[1])] if embs else None, descs)
 
 
 def test_profile_round_trips_exactly(tmp_path: Path) -> None:
@@ -28,6 +34,7 @@ def test_profile_round_trips_exactly(tmp_path: Path) -> None:
     got = load(tmp_path, "abc", PARAMS)
     assert got is not None
     assert got.frames == made.frames and got.scenes == made.scenes
+    assert got.descriptions == made.descriptions
     assert got.embeddings is not None and made.embeddings is not None
     for (t1, v1), (t2, v2) in zip(got.embeddings, made.embeddings, strict=True):
         assert t1 == t2 and torch.allclose(v1, v2)
@@ -77,3 +84,19 @@ def test_prune_deletes_profiles_past_retention(tmp_path: Path) -> None:
     assert load(tmp_path, "fresh", PARAMS) is not None
     assert prune(tmp_path, 7, now) == 0
     assert prune(tmp_path / "nothing-here", 7, now) == 0
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_one_decode_gives_features_embedding_and_description_frames(tmp_path: Path) -> None:
+    clip = tmp_path / "c.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=4:r=30",
+         "-pix_fmt", "yuv420p", str(clip)],
+        check=True, timeout=60,
+    )  # fmt: skip
+    got = decode(clip, 5, 160, (1.0, 64, 36), "", (0.5, 128, 72))
+    assert len(got.frames) == 20 and len(got.scenes) == 120
+    assert len(got.rgb) == 4 * 64 * 36 * 3  # 1 fps over 4 s
+    assert len(got.described) == 2 * 128 * 72 * 3  # 0.5 fps over 4 s
+    alone = decode(clip, 5, 160, None, "", (0.5, 128, 72))
+    assert alone.rgb == b"" and alone.described == got.described

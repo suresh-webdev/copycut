@@ -26,9 +26,10 @@ from typing import Any
 import torch
 
 from .content import FrameEmbs
+from .describe import Box, Description
 from .features import FrameFeat
 
-VERSION = 1  # bump when what a profile holds, or how it is computed, changes
+VERSION = 2  # bump when what a profile holds, or how it is computed, changes
 _FIELDS = ("t_ms", "luma", "sat", "warmth", "blur", "motion", "scene")
 
 
@@ -37,6 +38,7 @@ class Profile:
     frames: list[FrameFeat]  # the proxy analysis at `[sampling] fps`
     scenes: list[FrameFeat]  # a scene score for every frame (cuts need full frame rate)
     embeddings: FrameEmbs | None  # SigLIP 2 at `embed_fps`; None when the weights are absent
+    descriptions: list[Description] | None = None  # Florence-2 at `[describe] fps`; ditto
 
 
 def digest(path: Path) -> str:
@@ -67,6 +69,11 @@ def save(store: Path, key: str, profile: Profile, params: dict[str, Any]) -> Non
         "params": params,
         "frames": _rows(profile.frames),
         "scenes": _rows(profile.scenes),
+        "descriptions": None if profile.descriptions is None else [
+            {"t": d.t_ms, "caption": d.caption,
+             "boxes": [[b.label, b.x0, b.y0, b.x1, b.y1] for b in d.boxes]}
+            for d in profile.descriptions
+        ],
         "embeddings": None if embs is None else {
             "times": [t for t, _ in embs], "dim": int(embs[0][1].numel()) if embs else 0,
         },
@@ -95,7 +102,12 @@ def load(store: Path, key: str, params: dict[str, Any]) -> Profile | None:
                 return None
             vecs = torch.tensor(struct.unpack(f"<{dim * len(times)}f", raw)).view(-1, dim)
             embeddings = [(int(t), vecs[i]) for i, t in enumerate(times)]
-        profile = Profile(_feats(doc["frames"]), _feats(doc["scenes"]), embeddings)
+        descriptions = None if doc["descriptions"] is None else [
+            Description(int(d["t"]), str(d["caption"]),
+                        [Box(str(b[0]), *map(float, b[1:])) for b in d["boxes"]])
+            for d in doc["descriptions"]
+        ]  # fmt: skip
+        profile = Profile(_feats(doc["frames"]), _feats(doc["scenes"]), embeddings, descriptions)
     except (OSError, ValueError, KeyError, TypeError, struct.error):
         return None
     folder.touch()
