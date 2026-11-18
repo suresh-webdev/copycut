@@ -92,3 +92,21 @@ def test_a_section_keeps_held_looks_and_drops_finished_entrances(project: dict[s
                                   "fromMs": 0, "toMs": cut + 50})  # fmt: skip
     with pytest.raises(OperationError):
         apply_operation(doc2, {"op": "use_template_section", "section": inside["name"]})
+
+
+def test_moving_a_layers_edges_carries_its_windows() -> None:
+    from copycut_schema.preset_ops import move_layer_edges
+
+    layer = {"startMs": 1000, "endMs": 2000, "presets": [
+        {"name": "fade_in", "fromMs": 0, "toMs": 100},
+        {"name": "negative", "fromMs": 400, "toMs": 500},
+        {"name": "fade_out", "fromMs": 900, "toMs": 1000},
+    ]}  # fmt: skip
+    move_layer_edges(layer, 1200, 1800)  # 200 ms off each end
+    assert layer["presets"] == [
+        {"name": "fade_in", "fromMs": 0, "toMs": 100},
+        {"name": "negative", "fromMs": 200, "toMs": 300},  # same moment on screen
+        {"name": "fade_out", "fromMs": 500, "toMs": 600},  # still at the end
+    ]
+    move_layer_edges(layer, 1500, 1800)  # the negative window is now before the start
+    assert [u["name"] for u in layer["presets"]] == ["fade_in", "fade_out"]

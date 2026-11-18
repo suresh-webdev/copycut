@@ -76,8 +76,10 @@ def test_a_measured_fade_overlaps_the_two_clips() -> None:
     assert check_project(template) == []
     first, second = (la for la in template["layers"] if la["type"] == "video_region")
     assert first["endMs"] == ms(33, 30) and second["startMs"] == ms(27, 30)
-    assert second["transitionIn"] == {"type": "fade", "durationMs": ms(33, 30) - ms(27, 30)}
-    assert first["transitionIn"] == {"type": "cut"}
+    duration = ms(33, 30) - ms(27, 30)
+    assert second["presets"] == [{"name": "fade_in", "fromMs": 0, "toMs": duration}]
+    assert second["tracks"]["opacity"][0] == {"tMs": 0, "v": 0}  # expanded (ADR 0003)
+    assert "presets" not in first
 
 
 def test_each_text_gets_its_own_timing_and_fades() -> None:

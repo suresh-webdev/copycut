@@ -6,6 +6,8 @@ import itertools
 from dataclasses import dataclass
 from typing import Any
 
+from copycut_schema.presets import expand_presets
+
 from .cuts import Pop
 from .layout import Band, band_keyframes
 from .transitions import Soft
@@ -162,16 +164,18 @@ def _apply_soft(
                 start, m.fps
             )
             duration = ms(soft.end, m.fps) - ms(soft.start, m.fps)
-            incoming["transitionIn"] = {"type": "fade", "durationMs": duration}
-        else:
-            outgoing["transitionOut"] = {
-                "type": "dip_to_black",
-                "durationMs": ms(start, m.fps) - ms(soft.start, m.fps),
-            }
-            incoming["transitionIn"] = {
-                "type": "dip_to_black",
-                "durationMs": ms(soft.end, m.fps) - ms(start, m.fps),
-            }
+            _preset(incoming, "fade_in", 0, duration)
+        else:  # a dip: out to black up to the cut, in from black after it
+            out_len = outgoing["endMs"] - outgoing["startMs"]
+            _preset(
+                outgoing, "fade_out", out_len - (ms(start, m.fps) - ms(soft.start, m.fps)), out_len
+            )
+            _preset(incoming, "fade_in", 0, ms(soft.end, m.fps) - ms(start, m.fps))
+
+
+def _preset(layer: dict[str, Any], name: str, frm: int, to: int) -> None:
+    """Put a registry preset on `layer` over [frm, to] (layer ms; ADR 0003)."""
+    layer.setdefault("presets", []).append({"name": name, "fromMs": frm, "toMs": to})
 
 
 def start_beats(
@@ -292,8 +296,8 @@ def build_template(
     music: dict[str, Any] = {"assetId": None, "beatsMs": m.beats_ms, "sections": sections}
     if m.bpm is not None:
         music["bpm"] = m.bpm
-    return {
-        "schemaVersion": "1.0",
+    template = {
+        "schemaVersion": "1.1",
         "id": template_id,
         "kind": "template",
         "meta": {
@@ -309,3 +313,5 @@ def build_template(
         "provenance": {"createdBy": "analyzer"},
         "warnings": warnings,
     }
+    expand_presets(template)  # presets → tracks (ADR 0003)
+    return template

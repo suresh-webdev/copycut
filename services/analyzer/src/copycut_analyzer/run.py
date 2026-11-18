@@ -23,7 +23,7 @@ import torch
 
 from copycut_media import MediaLimits
 from copycut_schema import validate_project
-from copycut_schema.migrate import migrate
+from copycut_schema.presets import expand_presets
 
 from . import (
     audio,
@@ -383,6 +383,7 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
         grid.apply_grid(
             template, mosaic, grid.reveals(grid.tile_changes(grey, mosaic), cfg.grid), fps
         )
+    expand_presets(template)  # presets → tracks (ADR 0003)
     validate_project(template)
     return template
 
@@ -452,11 +453,9 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     add_florence_text(args.reel, template, cfg)  # stylised text the pixel paths missed
     cutouts.add_cutouts(args.reel, template, args.out)  # cut-out layers + SAM 2.1 mattes
+    expand_presets(template)
     validate_project(template)
     describe_slots(args.reel, template, cfg, args.out)
-    # edits as presets and blocks (ADR 0003): what a user's own template would carry
-    template = migrate(template)
-    validate_project(template)
     target = args.out / "template.json"
     target.write_text(json.dumps(template, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     clips = sum(1 for la in template["layers"] if la["type"] == "video_region")

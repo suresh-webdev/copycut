@@ -35,10 +35,14 @@ def test_flash_collapses_the_detector_cuts_into_one_cut_with_whips() -> None:
     a, b = t["layers"]
     assert (a["id"], a["startMs"], a["endMs"]) == ("a", 0, 1000)
     assert (b["id"], b["startMs"], b["endMs"]) == ("off", 1000, 2000)
-    assert a["effects"] == [{"type": "invert", "params": {"fromMs": 933, "toMs": 1000}}]
-    assert b["effects"] == [{"type": "invert", "params": {"fromMs": 0, "toMs": 133}}]
-    assert a["transitionOut"] == {"type": "zoom_blur", "durationMs": 33}
-    assert b["transitionIn"] == {"type": "zoom_blur", "durationMs": 33}
+    assert a["presets"] == [  # ADR 0003 presets
+        {"name": "negative", "fromMs": 933, "toMs": 1000},
+        {"name": "zoom_blur_out", "fromMs": 967, "toMs": 1000},
+    ]
+    assert b["presets"] == [
+        {"name": "negative", "fromMs": 0, "toMs": 133},
+        {"name": "zoom_blur_in", "fromMs": 0, "toMs": 33},
+    ]
 
 
 def test_soft_run_measures_against_the_clips_either_side() -> None:

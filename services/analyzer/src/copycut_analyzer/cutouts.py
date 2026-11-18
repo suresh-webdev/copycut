@@ -340,8 +340,9 @@ def cutout_layers(
                     },
                     "source": None,
                 },
-                "effects": [{"type": "silhouette_white"}] if flash is not None else [],
-                "transitionIn": {"type": "cut"}, "cutout": cutout,
+                "effects": [], "transitionIn": {"type": "cut"}, "cutout": cutout,
+                **({"presets": [{"name": "silhouette_white", "fromMs": 0, "toMs": length}]}
+                   if flash is not None else {}),
             }
         )  # fmt: skip
 

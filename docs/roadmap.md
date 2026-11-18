@@ -91,8 +91,7 @@ templates with edits we have never seen; the app must take them as DATA, without
 frame by frame (01c121a); projects become 1.1 at the API, analyzer and matcher, preset editor
 operations, fades still export as clips (0e39852). Checkpoints met: a new edit as data only (an
 inline spin-in rendered with no code), identical renders (flash 45 dB, grid lines in a fade
-42-50 dB), `make check` / `make eval` pass. **Left:** (a) the analyzer emitting presets itself
-instead of 1.0 types migrated at the end (`effects.py`, `grid.py`, cut-outs); (b) removing the
+42-50 dB), `make check` / `make eval` pass. **Left:** (a) DONE: the analyzer emits presets itself; (b) removing the
 1.0 types: migrate `templates/himachal_v1.json`, validate only after migrating (API), drop the
 old enums and `transitions.ts` / effect paths (a `feat(schema)!` change); (c) mattes and path
 clips in the renderer; (d) block fitting for edits no detector knows (§5.1).

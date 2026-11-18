@@ -89,3 +89,27 @@ def fit_presets(before: Doc, after: Doc) -> None:
             {**u, "fromMs": round(u["fromMs"] * now / was), "toMs": round(u["toMs"] * now / was)}
             for u in la["presets"]
         ]
+
+
+def move_layer_edges(layer: Doc, start_ms: int, end_ms: int) -> None:
+    """Give `layer` new edges (project ms) and carry its preset windows along: an entrance (a
+    window from 0) stays at the start, an exit (a window to the end) moves with the end, any
+    other window keeps its time on screen; windows left outside the layer go."""
+    old_len = layer["endMs"] - layer["startMs"]
+    shift = layer["startMs"] - start_ms  # how much later, in layer time, the same moment falls
+    new_len = end_ms - start_ms
+    uses = []
+    for u in layer.get("presets", []):
+        if u["fromMs"] == 0:
+            frm, to = 0, min(u["toMs"], new_len)
+        elif u["toMs"] == old_len:
+            frm, to = max(0, new_len - (u["toMs"] - u["fromMs"])), new_len
+        else:
+            frm, to = max(0, u["fromMs"] + shift), min(new_len, u["toMs"] + shift)
+        if to > frm:
+            uses.append({**u, "fromMs": frm, "toMs": to})
+    layer["startMs"], layer["endMs"] = start_ms, end_ms
+    if uses:
+        layer["presets"] = uses
+    else:
+        layer.pop("presets", None)

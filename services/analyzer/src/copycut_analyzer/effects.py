@@ -10,9 +10,10 @@ from the grey proxy, and rewrites the template's base clips (in place, inside `a
 - The boundaries the cut detector put inside a window (a negative frame changes as much as a
   cut) collapse to one: the boundary nearest the window's middle is the real cut, or none when
   the same footage turned negative and back.
-- The outgoing clip gets `invert` over its part of the window, the incoming one over its part.
-- Frames next to the cut much softer than the clips around it are a whip: `zoom_blur` out of
-  the outgoing clip and into the incoming one, as long as the soft run.
+- The outgoing clip gets a `negative` preset over its part of the window, the incoming one over
+  its part (ADR 0003 presets).
+- Frames next to the cut much softer than the clips around it are a whip: `zoom_blur_out` on
+  the outgoing clip and `zoom_blur_in` on the incoming one, as long as the soft run.
 """
 
 from __future__ import annotations
@@ -21,6 +22,8 @@ from typing import Any
 
 import torch
 import torch.nn.functional as F
+
+from copycut_schema.preset_ops import move_layer_edges
 
 from .build import ms
 
@@ -98,27 +101,22 @@ def apply_flashes(
         incoming = last if cut_ms is not None else None
         drop = [la for la in touched if la is not first and la is not incoming]
         if cut_ms is None:
-            first["endMs"] = max(la["endMs"] for la in touched)
+            move_layer_edges(first, first["startMs"], max(la["endMs"] for la in touched))
             _invert(first, start_ms, end_ms)
         else:
             assert incoming is not None  # noqa: S101 - set with cut_ms
-            first["endMs"] = cut_ms
-            incoming["startMs"] = cut_ms
+            move_layer_edges(first, first["startMs"], cut_ms)
+            move_layer_edges(incoming, cut_ms, incoming["endMs"])
             _invert(first, start_ms, cut_ms)
             _invert(incoming, cut_ms, end_ms)
             cut = round(cut_ms * fps / 1000)
             before, after = soft_run(sharp, cut, round(cfg["whip_reach_ms"] * fps / 1000),
                                      cfg["whip_drop"])  # fmt: skip
             if before:
-                first["transitionOut"] = {
-                    "type": "zoom_blur",
-                    "durationMs": cut_ms - ms(cut - before, fps),
-                }
+                length = first["endMs"] - first["startMs"]
+                _use(first, "zoom_blur_out", length - (cut_ms - ms(cut - before, fps)), length)
             if after:
-                incoming["transitionIn"] = {
-                    "type": "zoom_blur",
-                    "durationMs": ms(cut + after, fps) - cut_ms,
-                }
+                _use(incoming, "zoom_blur_in", 0, ms(cut + after, fps) - cut_ms)
         gone = {la["id"] for la in drop}
         template["layers"] = [la for la in template["layers"] if la["id"] not in gone]
         template["warnings"] = [w for w in template["warnings"] if w.get("layerId") not in gone]
@@ -136,6 +134,9 @@ def _invert(layer: dict[str, Any], start_ms: int, end_ms: int) -> None:
     frm = max(0, start_ms - layer["startMs"])
     to = min(layer["endMs"], end_ms) - layer["startMs"]
     if to > frm:
-        layer.setdefault("effects", []).append(
-            {"type": "invert", "params": {"fromMs": frm, "toMs": to}}
-        )
+        _use(layer, "negative", frm, to)
+
+
+def _use(layer: dict[str, Any], name: str, frm: int, to: int) -> None:
+    """A registry preset over [frm, to] of the layer (ADR 0003)."""
+    layer.setdefault("presets", []).append({"name": name, "fromMs": frm, "toMs": to})

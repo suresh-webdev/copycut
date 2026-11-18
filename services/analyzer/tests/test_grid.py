@@ -52,9 +52,10 @@ def test_the_outgoing_clip_plays_on_under_the_tiles() -> None:
     t = {"layers": [_clip("a", 0, 3000), _clip("pop", 1200, 1300, 1)], "warnings": []}
     g = grid.Grid(2, 2, "#202020", 0.0014)
     grid.apply_grid(t, g, [grid.Reveal(30, 45, [3, 0, 2, 1], 0)], 30)
-    a, b = t["layers"]
+    a, b, lines = t["layers"]
     assert (a["startMs"], a["endMs"], b["startMs"], b["endMs"]) == (0, 1500, 1000, 3000)
-    assert b["transitionIn"] == {"type": "grid_reveal", "durationMs": 500, "cols": 2, "rows": 2,
-                                 "order": [3, 0, 2, 1]}  # fmt: skip
-    assert a["effects"] == b["effects"] == [{"type": "grid_lines", "params": {
-        "cols": 2, "rows": 2, "color": "#202020", "width": 0.0014}}]  # fmt: skip
+    assert b["clip"] == {"shape": "tiles", "cols": 2, "rows": 2, "order": [3, 0, 2, 1]}
+    assert b["presets"] == [{"name": "reveal", "fromMs": 0, "toMs": 500}]  # ADR 0003
+    assert "presets" not in a and a["effects"] == []
+    assert (lines["type"], lines["fill"]) == ("shape", {
+        "kind": "grid", "color": "#202020", "cols": 2, "rows": 2, "width": 0.0014})  # fmt: skip

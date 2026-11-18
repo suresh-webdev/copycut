@@ -3,16 +3,17 @@ tile. Rewrites the template's base clips in place (inside `analyze`).
 
 1. Grid lines: on frames sampled across the Reel at full size, columns (rows) whose pixels
    stand out from BOTH neighbours two pixels away, on most rows and most frames, are lines.
-   Evenly spaced lines give `cols`/`rows`; every clip gets a `grid_lines` effect with their
-   median colour and width.
+   Evenly spaced lines give `cols`/`rows`; one `grid` shape layer over the whole Reel draws
+   them with their median colour and width.
 2. Tile switches: the grid's tiles on the grey proxy; a tile switches on a frame where its
    change is large and several times its change on the frame before.
 3. Reveals: switches on consecutive frames (gaps up to `reveal_gap` frames) covering at least
    `reveal_share` of the tiles, never all on one frame (that is a cut), are one reveal. Its
    tile order is the order of each tile's first switch (tiles that never switched go last).
-4. The template: one cut at the reveal's first frame, the incoming clip with `grid_reveal`
-   over the reveal, the outgoing clip running on under it to the reveal's end; boundaries
-   and region pops the cut detector put inside are dropped. Tiles that switch more than once
+4. The template: one cut at the reveal's first frame, the incoming clip with a `tiles` clip
+   opened by the `reveal` preset over the reveal (ADR 0003), the outgoing clip running on
+   under it to the reveal's end; boundaries and region pops the cut detector put inside are
+   dropped. Tiles that switch more than once
    are a collage of other footage: an UNSUPPORTED_EFFECT warning, not faked.
 """
 
@@ -179,8 +180,8 @@ def apply_grid(template: dict[str, Any], grid: Grid, found: list[Reveal], fps: i
     In a mosaic the clips change tile by tile, so the cut detector (which needs most of the
     frame to change at once) finds few of them: the base clips are rebuilt. Boundaries are the
     detector's cuts outside every reveal plus each reveal's first frame; a clip runs on under
-    the next reveal to its end; the clip a reveal brings in gets `grid_reveal`. Region pops
-    inside a reveal (single tiles changing) are dropped."""
+    the next reveal to its end; the clip a reveal brings in gets a tiles clip and the `reveal`
+    preset. Region pops inside a reveal (single tiles changing) are dropped."""
     clips = [la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la]
     base = sorted((la for la in clips if la.get("zIndex", 0) == 0), key=lambda la: la["startMs"])
     if not base:
@@ -204,24 +205,25 @@ def apply_grid(template: dict[str, Any], grid: Grid, found: list[Reveal], fps: i
             f"emb:ref/shot_{n + 1:03d}_{k}" for k in ("start", "mid", "end")
         ]
         la["transitionIn"] = {"type": "cut"}
-        la.pop("transitionOut", None)
-        la["effects"] = [{
-            "type": "grid_lines",
-            "params": {"cols": grid.cols, "rows": grid.rows, "color": grid.color,
-                       "width": grid.width},
-        }]  # fmt: skip
-        if start in reveal_at:
+        for key in ("transitionOut", "presets", "tracks", "clip", "slices"):
+            la.pop(key, None)
+        la["effects"] = []
+        if start in reveal_at:  # ADR 0003: a tiles clip opened by the reveal preset
             e, r = reveal_at[start]
-            la["transitionIn"] = {
-                "type": "grid_reveal", "durationMs": e - start,
-                "cols": grid.cols, "rows": grid.rows, "order": r.order,
-            }  # fmt: skip
+            la["clip"] = {"shape": "tiles", "cols": grid.cols, "rows": grid.rows, "order": r.order}
+            la["presets"] = [{"name": "reveal", "fromMs": 0, "toMs": e - start}]
         rebuilt.append(la)
     pops = {la["id"] for la in clips if la.get("zIndex", 0) > 0
             and any(la["startMs"] < e and la["endMs"] > s for s, e, _ in windows)}  # fmt: skip
     gone = {la["id"] for la in base} | pops
     others = [la for la in template["layers"] if la["id"] not in gone]
-    template["layers"] = rebuilt + others
+    lines = {
+        "id": "grid_lines", "type": "shape", "startMs": 0, "endMs": end_all,
+        "zIndex": 5,  # over the footage, under the text
+        "fill": {"kind": "grid", "color": grid.color, "cols": grid.cols, "rows": grid.rows,
+                 "width": grid.width},
+    }  # fmt: skip
+    template["layers"] = [*rebuilt, lines, *others]
     template["warnings"] = [w for w in template["warnings"] if w.get("layerId") not in gone]
     for la in rebuilt:
         hit = reveal_at.get(la["startMs"])

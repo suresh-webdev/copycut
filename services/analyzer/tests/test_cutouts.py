@@ -10,6 +10,7 @@ import torch
 from copycut_analyzer import cutout_mattes, cutouts
 from copycut_analyzer.cutouts import Cutout, Fade, Region
 from copycut_schema import validate_project
+from copycut_schema.presets import expand_presets
 
 REPO = Path(__file__).resolve().parents[3]
 CFG = cutouts.load_config()
@@ -136,13 +137,14 @@ def test_layers_validate_in_a_template() -> None:
         ("cutout_090", 2), ("cutout_091", 2), ("cutout_092", 1)
     ]  # fmt: skip
     flash = layers[1]
-    assert flash["effects"] == [{"type": "silhouette_white"}]
+    assert flash["presets"] == [{"name": "silhouette_white", "fromMs": 0, "toMs": 200}]
     assert [(k["tMs"], k["opacity"]) for k in flash["geometry"]["keyframes"]] == [
         (0, 1), (67, 1), (200, 0)
     ]  # fmt: skip
     assert "continues" not in layers[2]["cutout"]
     doc = copy.deepcopy(template)
     doc["layers"] += layers
+    expand_presets(doc)  # as run.main does after adding cut-outs (ADR 0003)
     validate_project(doc)
 
 

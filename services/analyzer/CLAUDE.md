@@ -45,7 +45,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | `effects.py` | Picture effects (inside `analyze`): negative flashes (a frame anti-correlated with the one before toggles negative; a pair within `invert_max_ms` is a window) collapse the detector's extra cuts into one, with `invert` windows on both clips and `zoom_blur` where the frames around the cut go soft (v2's beat transition). |
 | `grid.py` | Grid mosaics (inside `analyze`): evenly spaced thin lines → `grid_lines`; per-tile switches grouped into reveals (closed when every tile has switched) → base clips rebuilt with `grid_reveal` and the outgoing clip playing on under the tiles; tiles switching more than once (a collage) get an UNSUPPORTED_EFFECT warning (v4). |
 | `florence_text.py` | Stylised text (after `analyze`, in `run.main`): Florence-2 base (MIT, pinned) reads a frame every `sample_ms`; readings linked across samples; scene text (moves, small), non-Latin misreadings and frame-tall boxes (invented text on dark frames) dropped; texts the pixel paths have are skipped. Fill and font are not measured: each layer carries an UNSUPPORTED_EFFECT warning. Mac GPU in half precision (~0.6 s a frame). |
-| `run.py` | The pipeline and CLI. |
+| `run.py` | The pipeline and CLI. Templates are written as 1.1 (ADR 0003): every step emits presets and blocks itself (`fade_in`/`fade_out`, `negative`, `zoom_blur_in/out`, tiles `clip` + `reveal`, a `grid` shape layer, `silhouette_white`); `build_template` and `run.main` expand them before validating. A step that moves a clip edge uses `copycut_schema.preset_ops.move_layer_edges` so its windows follow. |
 
 ## Beyond the benchmark family (2026-11-18, five more Reels in `templates/videos/v1-v5.mp4`)
 
