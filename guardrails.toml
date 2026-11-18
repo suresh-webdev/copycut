@@ -59,6 +59,11 @@ pillow = { where = ["services/analyzer"], why = "image I/O for the model pre-pro
 # Model weights approved 2026-11-18: Florence-2 base (MIT, florence-community conversion, no remote
 # code) for stylised text the classic paths miss. Pinned in analyzer_config.toml [models.florence2].
 
+# Android (apps/android, gradle/libs.versions.toml; not checked by `make guardrails`). Approved
+# 2026-11-18 with ADR 0005 (Firebase sign-in + Google sign-in): firebase-bom, firebase-auth,
+# firebase-appcheck-playintegrity (Apache-2.0), androidx.credentials + credentials-play-services-auth
+# (Apache-2.0), googleid (Google sign-in for Credential Manager).
+
 [deps.npm]
 remotion = { where = ["services/renderer"], why = "renderer engine" }
 "@remotion/cli" = { where = ["services/renderer"], why = "render/still/studio commands" }

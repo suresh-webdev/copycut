@@ -24,7 +24,7 @@ import androidx.media3.ui.PlayerView
 @Composable
 fun PreviewPlayer(
     url: String?,
-    authHeader: String,
+    headers: Map<String, String>,
     seek: SeekRequest?,
     modifier: Modifier = Modifier,
 ) {
@@ -40,7 +40,7 @@ fun PreviewPlayer(
         val wasPlaying = player.isPlaying
         // The preview belongs to one user: it is fetched with their credentials, never public.
         val http = DefaultHttpDataSource.Factory()
-            .setDefaultRequestProperties(mapOf("Authorization" to authHeader))
+            .setDefaultRequestProperties(headers)
         val source = ProgressiveMediaSource.Factory(http).createMediaSource(MediaItem.fromUri(url))
         player.setMediaSource(source, position)
         player.prepare()

@@ -14,8 +14,16 @@ class ApiException(message: String) : Exception(message)
  * Thin client for services/api. The app never edits the project itself: it sends the shared
  * editor operations and shows whatever validated project the server returns.
  */
-class ApiClient(private val baseUrl: String, private val token: String) {
-    val authHeader: String get() = "Bearer $token"
+class ApiClient(private val baseUrl: String, private val credentials: Credentials) {
+    /** For players and downloads, which take headers up front: fetch just before using them. */
+    suspend fun headers(): Map<String, String> = signedIn()
+
+    private suspend fun signedIn(): Map<String, String> = try {
+        credentials.headers()
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        throw ApiException("Please sign in again.") // expired session, or Google unreachable
+    }
 
     fun previewVideoUrl(projectId: String, version: Int): String =
         "$baseUrl/v1/projects/$projectId/preview/video?v=$version"
@@ -44,14 +52,22 @@ class ApiClient(private val baseUrl: String, private val token: String) {
     suspend fun exportState(projectId: String): JSONObject =
         request("GET", "/v1/projects/$projectId/export")
 
-    private suspend fun request(method: String, path: String, body: JSONObject? = null): JSONObject =
-        withContext(Dispatchers.IO) {
+    /** "Delete my account" (ADR 0005): the server deletes the account and everything it holds. */
+    suspend fun deleteAccount(): JSONObject = request("DELETE", "/v1/me")
+
+    private suspend fun request(method: String, path: String, body: JSONObject? = null): JSONObject {
+        val auth = signedIn()
+        return withContext(Dispatchers.IO) {
             val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
             try {
                 conn.requestMethod = method
                 conn.connectTimeout = TIMEOUT_MS
                 conn.readTimeout = TIMEOUT_MS
-                conn.setRequestProperty("Authorization", authHeader)
+                auth.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+                if (body == null && method == "POST") {
+                    conn.doOutput = true // a zero-length body still says so (the API needs a length)
+                    conn.setFixedLengthStreamingMode(0)
+                }
                 if (body != null) {
                     conn.doOutput = true
                     conn.setRequestProperty("Content-Type", "application/json")
@@ -61,11 +77,12 @@ class ApiClient(private val baseUrl: String, private val token: String) {
                 val text = (if (ok) conn.inputStream else conn.errorStream)
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 if (!ok) throw ApiException(errorMessage(conn.responseCode, text))
-                JSONObject(text)
+                JSONObject(text.ifBlank { "{}" })
             } finally {
                 conn.disconnect()
             }
         }
+    }
 
     companion object {
         private const val TIMEOUT_MS = 15_000

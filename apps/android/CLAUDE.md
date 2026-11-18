@@ -6,14 +6,17 @@ MVVM, Coroutines/Flow, Compose, Media3. Not built in CI yet. Dependency versions
 ## Status
 
 The **guided editor** works against a local server on a sample project, previews and exports in the
-template's own (fixed) ratio, and saves the authenticated download into Movies. Not built yet: template
-picker, media import (proxies, EXIF strip), upload of selected intervals, and sign-in.
+template's own (fixed) ratio, and saves the authenticated download into Movies. Sign-in (ADR 0005) is built. Not built yet: template picker, media import (proxies, EXIF strip),
+upload of selected intervals.
 
 ## Files
 
 | Path | Role |
 |---|---|
-| `app/src/main/java/app/copycut/MainActivity.kt` | Single activity; shows the editor. |
+| `app/src/main/java/app/copycut/MainActivity.kt` | Single activity. `AppRoot`: sign-in first, then the editor; the editor's "Account" button opens sign out / delete account (`DELETE /v1/me`). Without Firebase settings (fresh checkout, debug) it skips sign-in and uses the dev token. |
+| `.../auth/Auth.kt` | Firebase Authentication (ADR 0005): email + password (Firebase sends verification and reset emails; unverified accounts wait on a "check your inbox" step), Google sign-in via Credential Manager, App Check with Play Integrity. Initialised from `BuildConfig` fields filled from the git-ignored `local.properties` (`firebase.projectId`, `firebase.appId`, `firebase.apiKey`, `firebase.webClientId`). `credentials` = fresh ID token + App Check token per call. |
+| `.../auth/SignInScreen.kt` | Sign in, create account, forgot password, verify email, continue with Google; plain-language errors (`signInMessage`). |
+| `.../data/Credentials.kt` | What identifies the user on each call: Firebase (`Auth.credentials`) or `DevCredentials`. `ApiClient` fetches headers per request; a failed token becomes "Please sign in again." The editor keeps fresh headers (`mediaHeaders`) for the player and the download. |
 | `.../data/ApiClient.kt` | Calls `services/api` with `HttpURLConnection` + `org.json` (no networking library). Server errors become readable messages. |
 | `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. `canSlide`: Timing stays inside the footage. `snapToFrame`: whole-frame times (frame-exact cuts); `snapToStep`: 100 ms fade steps on whole frames. `maxTextSize`: largest text size that stays inside the frame (UI guard; the server has no such limit). Pure, unit tested. |
 | `.../editor/EditorViewModel.kt` | `EditorUiState` as a `StateFlow`; sends operations/undo and polls preview/export jobs. The server's reply is always the new truth. |
@@ -48,7 +51,9 @@ Or open `apps/android` in Android Studio and press Run with an emulator. `local.
   displays the validated project the server returns.
 - Do not hand-write a full model of the project schema; `ProjectView` holds display fields
   only (including each clip's server-computed warnings, shown when the clip is selected). Kotlin schema types will come from `make schema` (not wired yet).
-- Debug builds talk to the local API with a dev token. Release has no endpoint until real
-  sign-in (ID token + Play Integrity) exists. No secrets in the binary.
+- Debug builds without Firebase settings talk to the local API with a dev token. With them (and
+  always in release) every call carries a Firebase ID token and an App Check token. No secrets in
+  the repo: Firebase settings live in `local.properties` (the API key in it identifies the app; it
+  is restricted in the Firebase console, it is not a secret credential).
 - Before any upload feature: proxies and scores on device, strip EXIF/GPS, upload only the
   selected intervals through short-lived signed URLs.

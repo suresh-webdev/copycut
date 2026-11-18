@@ -1,8 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
+
+// Firebase project settings (ADR 0005) come from the git-ignored local.properties, never the repo:
+// firebase.projectId, firebase.appId, firebase.apiKey, firebase.webClientId (Google sign-in).
+// Unset (e.g. a fresh checkout): debug builds keep the dev token against the local API.
+val local = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+fun firebase(key: String): String = "\"" + local.getProperty("firebase.$key", "") + "\""
 
 android {
     namespace = "app.copycut"
@@ -14,6 +24,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "FIREBASE_PROJECT_ID", firebase("projectId"))
+        buildConfigField("String", "FIREBASE_APP_ID", firebase("appId"))
+        buildConfigField("String", "FIREBASE_API_KEY", firebase("apiKey"))
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", firebase("webClientId"))
     }
 
     buildTypes {
@@ -24,7 +38,7 @@ android {
             buildConfigField("String", "DEV_TOKEN", "\"dev:android\"")
         }
         release {
-            // Real sign-in (ID token + Play Integrity) is not wired yet: release has no endpoint.
+            // Firebase sign-in + App Check (ADR 0005); the endpoint is set when deployed.
             buildConfigField("String", "API_BASE", "\"\"")
             buildConfigField("String", "DEV_TOKEN", "\"\"")
             isMinifyEnabled = true
@@ -54,6 +68,12 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.appcheck.playintegrity)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
     testImplementation(libs.junit)
     testImplementation(libs.org.json) // org.json is part of Android; plain JVM tests need the jar
     debugImplementation(libs.androidx.compose.ui.tooling)

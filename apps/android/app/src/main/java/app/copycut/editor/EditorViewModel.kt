@@ -2,7 +2,6 @@ package app.copycut.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.copycut.BuildConfig
 import app.copycut.data.ApiClient
 import app.copycut.data.ApiException
 import app.copycut.data.ProjectView
@@ -39,14 +38,13 @@ data class EditorUiState(
     val shownVersion: Int? = null, // project version the player is showing
     val seek: SeekRequest? = null,
     val error: String? = null,
+    val mediaHeaders: Map<String, String> = emptyMap(), // for the player and the download
 )
 
 /** Ask the player to jump; `token` makes repeated jumps to the same time distinct. */
 data class SeekRequest(val ms: Long, val token: Int)
 
-class EditorViewModel @JvmOverloads constructor(
-    val api: ApiClient = ApiClient(BuildConfig.API_BASE, BuildConfig.DEV_TOKEN),
-) : ViewModel() {
+class EditorViewModel(val api: ApiClient) : ViewModel() {
     private val _state = MutableStateFlow(EditorUiState())
     val state: StateFlow<EditorUiState> = _state.asStateFlow()
     private var previewJob: Job? = null
@@ -116,7 +114,8 @@ class EditorViewModel @JvmOverloads constructor(
                 while (true) {
                     when (api.exportState(id).optString("status")) {
                         "ready" -> {
-                            _state.update { it.copy(export = ExportStatus.Ready) }
+                            val headers = api.headers()
+                            _state.update { it.copy(export = ExportStatus.Ready, mediaHeaders = headers) }
                             return@launch
                         }
                         "rendering" -> Unit
@@ -172,8 +171,9 @@ class EditorViewModel @JvmOverloads constructor(
                         return@launch
                     }
                     if (status.optInt("readyVersion", -1) == wanted) {
+                        val headers = api.headers()
                         _state.update {
-                            it.copy(preview = PreviewStatus.Ready, shownVersion = wanted)
+                            it.copy(preview = PreviewStatus.Ready, shownVersion = wanted, mediaHeaders = headers)
                         }
                         return@launch
                     }

@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import app.copycut.data.ClipItem
 import app.copycut.data.ProjectView
 import app.copycut.data.TextItem
@@ -85,7 +84,7 @@ enum class Tool(val wholeVideo: Boolean = false) {
 }
 
 @Composable
-fun EditorScreen(vm: EditorViewModel = viewModel()) {
+fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var tool by remember { mutableStateOf<Tool?>(null) }
@@ -95,11 +94,12 @@ fun EditorScreen(vm: EditorViewModel = viewModel()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             TopBar(
                 state,
+                onAccount = onAccount,
                 onUndo = vm::undo,
                 onExport = {
                     val id = state.projectId
                     if (state.export == ExportStatus.Ready && id != null) {
-                        downloadExport(context, vm, id)
+                        downloadExport(context, vm, id, state.mediaHeaders)
                     } else {
                         vm.export()
                     }
@@ -110,7 +110,7 @@ fun EditorScreen(vm: EditorViewModel = viewModel()) {
                 val shown = state.shownVersion
                 PreviewPlayer(
                     url = if (id != null && shown != null) vm.api.previewVideoUrl(id, shown) else null,
-                    authHeader = vm.api.authHeader,
+                    headers = state.mediaHeaders,
                     seek = state.seek,
                     modifier = Modifier.fillMaxHeight()
                         .aspectRatio(view?.let { it.width.toFloat() / it.height } ?: 9f / 16f)
@@ -142,12 +142,15 @@ fun EditorScreen(vm: EditorViewModel = viewModel()) {
 }
 
 @Composable
-private fun TopBar(state: EditorUiState, onUndo: () -> Unit, onExport: () -> Unit) {
+private fun TopBar(
+    state: EditorUiState, onUndo: () -> Unit, onExport: () -> Unit, onAccount: (() -> Unit)?,
+) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("CopyCut", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        if (onAccount != null) TextButton(onAccount) { Text("Account") }
         Spacer(Modifier.weight(1f))
         val (label, color) = when (state.preview) {
             PreviewStatus.Rendering -> "Updating preview…" to Accent
@@ -174,9 +177,11 @@ private fun TopBar(state: EditorUiState, onUndo: () -> Unit, onExport: () -> Uni
     }
 }
 
-private fun downloadExport(context: Context, vm: EditorViewModel, projectId: String) {
+private fun downloadExport(
+    context: Context, vm: EditorViewModel, projectId: String, headers: Map<String, String>,
+) {
     val request = DownloadManager.Request(Uri.parse(vm.api.exportVideoUrl(projectId)))
-        .addRequestHeader("Authorization", vm.api.authHeader)
+        .apply { headers.forEach { (k, v) -> addRequestHeader(k, v) } }
         .setMimeType("video/mp4")
         .setTitle("CopyCut export")
         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
