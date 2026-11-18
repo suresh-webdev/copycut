@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import astuple
 from pathlib import Path
 from typing import Any
 
@@ -141,7 +142,10 @@ def test_edits_already_in_the_plate_are_undone_or_left_out(template: dict[str, A
     expand_presets(template)
     undos = plates.negative_undos(template, 720, 1280, 30.0)
     assert [(u.first, u.last) for u in undos] == [(3, 5)]  # 100-200 ms at 30 fps
-    assert "negate" in plates.clean_plate_graph([], None, "m.png", undos)
+    graph = plates.clean_plate_graph(
+        [], None, "m.png", [*undos, plates.Undo(9, 9, *astuple(undos[0])[2:])]
+    )
+    assert graph.count("negate") == 1 and "between(n,3,5)+between(n,9,9)" in graph  # one per area
     project = build_recreation_project(template, REF)
     assert strip_baked_edits(project) == 1  # the zoom blur
     rebuilt = next(la for la in project["layers"] if la["id"] == "hero")

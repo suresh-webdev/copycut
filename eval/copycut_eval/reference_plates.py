@@ -200,12 +200,16 @@ def clean_plate_graph(
             f"[v{i + 1}]"
         )
     n = len(jobs)
-    for j, u in enumerate(undos):
+    areas: dict[tuple[int, int, int, int], list[Undo]] = {}
+    for u in undos:  # one negate per rectangle, enabled on all its frames (fast)
+        areas.setdefault((u.x, u.y, u.w, u.h), []).append(u)
+    for j, ((x, y, w, h), us) in enumerate(areas.items()):
+        on = _between([(u.first, u.last + 1) for u in us])
         parts.append(
-            f"[v{n + j}]split[a{j}][b{j}];[b{j}]crop={u.w}:{u.h}:{u.x}:{u.y},negate[n{j}];"
-            f"[a{j}][n{j}]overlay={u.x}:{u.y}:enable='between(n,{u.first},{u.last})'[v{n + j + 1}]"
+            f"[v{n + j}]split[a{j}][b{j}];[b{j}]crop={w}:{h}:{x}:{y},negate[n{j}];"
+            f"[a{j}][n{j}]overlay={x}:{y}:enable='{on}'[v{n + j + 1}]"
         )
-    parts.append(f"[v{n + len(undos)}]format=yuv420p[out]")
+    parts.append(f"[v{n + len(areas)}]format=yuv420p[out]")
     return ";".join(parts)
 
 
