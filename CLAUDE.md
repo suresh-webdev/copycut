@@ -51,7 +51,9 @@ docs/               Architecture notes, ADRs, flowcharts.
 **Runtime:**
 - Async jobs via a queue (Cloud Tasks or Redis + RQ). API never does heavy work inline.
 - Media processing workers run in **sandboxed containers with no outbound internet** (untrusted media files are parsed by FFmpeg — see §10).
-- Storage: object storage (GCS) with short-lived signed URLs; Postgres for metadata.
+- Storage (ADR 0005): user media and its analysis stay on the user's phone. The server keeps
+  accounts and project JSON only (Postgres); media passes through short-lived transfer storage
+  (GCS, signed URLs) for a job and is deleted when it ends (hard cap 1 hour).
 - Models: **free, open-source models only — no paid or hosted model APIs.** Self-hosted, quantised where possible (e.g. SigLIP 2 / MobileCLIP for similarity, SAM 2 for cut-outs, PaddleOCR or Tesseract for text, MediaPipe for pose/detection, a Qwen-class model for the assistant). Small models run on device, heavy ones in the sandboxed workers. The LLM/VLM lives behind `services/assistant` only. Check the licence of each model's WEIGHTS for commercial use before integrating; every model is a dependency approved in `guardrails.toml`.
 
 ## 4. The project schema (packages/schema)
@@ -125,7 +127,8 @@ Method: **analysis by synthesis** — hypothesize a parametric model per element
 5. **Assign globally** with beam search over the whole Reel (penalties: repeated footage, color jumps, conflicting motion direction). Not per-slot greedy.
 6. **Refine cut points** so action peaks land on beats.
 7. **Outcomes per slot:** good match → use · usable with adjustments (crop, stabilize, light color match) → use + note · insufficient → plain-language request for the needed footage (user can override).
-8. **Upload** only the selected source intervals (with small handles) in original quality.
+8. **Upload** only the selected source intervals (with small handles) in original quality, for the
+   job only: deleted from the server when the result is downloaded (ADR 0005).
 9. **Render** (services/renderer): HDR → SDR tone-map with FFmpeg first; render from originals; encode once at high quality.
 
 ### 5.3 Basic editor (Android, guided)
@@ -217,15 +220,20 @@ Targets are set per eval after the first baseline run; record them in `eval/THRE
 
 **Storage and retention**
 - Encryption in transit (TLS 1.2+) and at rest; private buckets only; per-user path isolation; signed URLs ≤ 15 min.
-- User media and derived data (embeddings, frames, proxies) auto-delete after a short retention window (default 7 days after export) — configurable, documented.
-- "Delete my data" deletes everything (media, derived data, projects) and is verifiable; deletion jobs are tested.
+- User media and derived data (profiles: embeddings, descriptions, colour, proxies) are kept on the
+  user's phone, not on our servers (ADR 0005): deleted when the user deletes them, or after 2
+  months unused (`[profile] retention_days`). Server copies exist only during a job (≤ 1 hour).
+- "Delete my data" deletes everything (projects, in-flight job files; the app deletes media and
+  profiles on the phone) and is verifiable; "Delete my account" also deletes the Firebase account.
+  Deletion is tested.
 - **No training on user media.** Ever, unless a future, separate, explicit opt-in exists. Default is off.
 
 **Faces and people**
 - Face/person detection only for quality and framing; no face recognition, identification, or face embeddings stored. Detection results are ephemeral.
 
 **Access control**
-- Authentication on every API call; authorization checks owner on every resource (test for IDOR).
+- Authentication on every API call (Firebase Authentication: email + password with a verified
+  email, or Google sign-in; ADR 0005); authorization checks owner on every resource (test for IDOR).
 - Least-privilege service accounts per service; workers cannot reach the public internet.
 - Secrets in Secret Manager only; never in the app binary or repo. App Check / Play Integrity on the API.
 

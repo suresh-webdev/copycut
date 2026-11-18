@@ -1,6 +1,6 @@
 # ADR 0005 — Media stays on the phone, accounts, and processing that keeps nothing
 
-**Status:** proposed · 2026-11-18 (direction chosen by the product owner: server processing that
+**Status:** accepted · 2026-11-18 (direction chosen by the product owner: server processing that
 keeps nothing; Firebase Authentication)
 
 ## Context
@@ -38,14 +38,13 @@ nothing outlives the job:
 
 ### 3. Accounts: Firebase Authentication
 - Email + password with email verification and password reset handled by Firebase (we never
-  store passwords); Google sign-in optional. Free tier covers early growth.
+  store passwords), and Google sign-in. Free tier covers early growth.
 - The API verifies the Firebase ID token on every call (replacing the dev-only auth in
   `services/api/auth.py`, fail closed as today) plus App Check / Play Integrity. The user id
   is Firebase's `uid`; every resource is owned by it (IDOR tests stay).
 - "Delete my account" deletes the account, its projects and any in-flight job files; media
   and profiles on the phone are deleted by the app at the same time.
-- Needs a new dependency: `firebase-admin` (or Google's token verification library) in
-  `services/api` only, to verify ID tokens — to be approved in `guardrails.toml`.
+- Dependency: `firebase-admin` in `services/api` only (approved in `guardrails.toml`).
 
 ## Privacy (replaces the retention part of root CLAUDE.md §10)
 - User media never rests on our servers: transient copies only, deleted after the job (≤ 1 h).
