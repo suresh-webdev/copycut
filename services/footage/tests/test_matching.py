@@ -153,8 +153,11 @@ def test_missing_footage_is_described_in_plain_language(template: dict[str, Any]
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
-def test_end_to_end_on_generated_footage(template: dict[str, Any], tmp_path: Path) -> None:
-    """Real ffmpeg analysis on synthetic clips: the result is a valid, continuous project."""
+def test_end_to_end_on_generated_footage(
+    template: dict[str, Any], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Real ffmpeg analysis on synthetic clips: the result is a valid, continuous project, and a
+    second match reads the stored profiles (no decode) and gives the same project."""
     footage = tmp_path / "footage"
     footage.mkdir()
     sources = {
@@ -167,11 +170,18 @@ def test_end_to_end_on_generated_footage(template: dict[str, Any], tmp_path: Pat
              str(footage / name)],
             check=True, timeout=120,
         )  # fmt: skip
-    project, summary = match(template, sorted(footage.iterdir()), tmp_path / "public", CFG)
+    project, summary = match(
+        template, sorted(footage.iterdir()), tmp_path / "public", CFG, tmp_path / "profiles"
+    )
     assert check_project(project) == []
     assert {a["id"] for a in project["assets"]} == {"clip_01", "clip_02"}
     assert summary.good + summary.usable > 0
     assert (tmp_path / "public" / "clip_01.mp4").exists()
+    assert capsys.readouterr().out.count("analysed") == 2
+    again, _ = match(
+        template, sorted(footage.iterdir()), tmp_path / "public", CFG, tmp_path / "profiles"
+    )
+    assert again == project and capsys.readouterr().out.count("profile reused") == 2
 
 
 def test_candidates_skip_cutout_layers(template: dict[str, Any]) -> None:

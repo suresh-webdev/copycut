@@ -41,6 +41,8 @@ from .content import (
 from .content import similarity as content_similarity
 from .features import FrameFeat, decode, split_shots
 from .fill import FootageAsset, MatchSummary, fill_project
+from .profile import VERSION as PROFILE_VERSION
+from .profile import Profile, digest, get_or_build, prune
 from .scoring import score_window, window_stats
 
 REPO = Path(__file__).resolve().parents[4]
@@ -93,20 +95,62 @@ def build_candidates(
     return slots, out
 
 
+def _profile(
+    path: Path, width: int, height: int, cfg: MatchConfig, store: Path, siglip: _Lazy
+) -> tuple[Profile, bool]:
+    """The clip's profile (ADR 0004): stored from an earlier run, else analysed from ONE decode
+    (features, a scene score per frame, SigLIP embeddings when the weights exist) and stored."""
+    size = embed_size(width, height, cfg.embed_height)
+    with_embs = siglip.available
+    params = {
+        "version": PROFILE_VERSION, "fps": cfg.fps, "proxy_width": cfg.proxy_width,
+        "embed": [cfg.embed_fps, *size, cfg.tile_max_aspect, cfg.max_tiles] if with_embs else None,
+    }  # fmt: skip
+
+    def build() -> Profile:
+        embed = (cfg.embed_fps, *size) if with_embs else None
+        got = decode(path, cfg.fps, cfg.proxy_width, embed, cfg.hwaccel)  # one decode for all
+        embs = None
+        if with_embs:
+            pics = frames_from_raw(got.rgb, *size, cfg.embed_fps)
+            embs = embed_frames(siglip.get(), pics, cfg.tile_max_aspect, cfg.max_tiles)
+        return Profile(got.frames, got.scenes, embs)
+
+    return get_or_build(store, digest(path), params, build)
+
+
+class _Lazy:
+    """SigLIP 2, loaded only when a profile has to be built (a re-match loads no model)."""
+
+    def __init__(self, cfg: MatchConfig) -> None:
+        self.dir = model_dir(cfg.models_dir)
+        self.available = (self.dir / "model.safetensors").is_file()
+        self._model: Siglip | None = None
+
+    def get(self) -> Siglip:
+        if self._model is None:
+            self._model = Siglip(self.dir)
+        return self._model
+
+
 def match(
     template: dict[str, Any],
     footage: list[Path],
     public: Path,
     cfg: MatchConfig,
+    store: Path,
     refs: Vectors | None = None,
 ) -> tuple[dict[str, Any], MatchSummary]:
     limits = MediaLimits.load()
     public.mkdir(parents=True, exist_ok=True)
+    pruned = prune(store, cfg.retention_days)
+    if pruned:
+        print(f"profiles: {pruned} past retention deleted")
+    siglip = _Lazy(cfg)
     assets: list[FootageAsset] = []
     shots: list[Shot] = []
     frames: dict[str, list[FrameFeat]] = {}
     embeddings: dict[str, FrameEmbs] = {}
-    embedder = Siglip(model_dir(cfg.models_dir)) if refs is not None else None
     for index, path in enumerate(footage, start=1):
         asset_id = f"clip_{index:02d}"
         try:
@@ -119,16 +163,13 @@ def match(
             continue
         uri = f"{asset_id}{path.suffix.lower()}"
         _link_or_copy(path, public / uri)
-        size = embed_size(info.width, info.height, cfg.embed_height)
-        embed = (cfg.embed_fps, *size) if embedder is not None else None
-        got = decode(path, cfg.fps, cfg.proxy_width, embed, cfg.hwaccel)  # one decode for all
-        frames[asset_id] = got.frames
-        cuts = got.scenes  # a score for every frame, so no cut is missed
+        prof, reused = _profile(path, info.width, info.height, cfg, store, siglip)
+        frames[asset_id] = prof.frames
+        cuts = prof.scenes  # a score for every frame, so no cut is missed
         found = split_shots(asset_id, cuts, info.duration_ms, cfg.scene_threshold, cfg.min_shot_ms)
         shots += found
-        if embedder is not None:  # in memory for this run only (privacy: never stored)
-            pics = frames_from_raw(got.rgb, *size, cfg.embed_fps)
-            embeddings[asset_id] = embed_frames(embedder, pics, cfg.tile_max_aspect, cfg.max_tiles)
+        if prof.embeddings is not None:
+            embeddings[asset_id] = prof.embeddings
         assets.append(
             FootageAsset(
                 asset_id,
@@ -140,11 +181,13 @@ def match(
                 info.hdr,
             )
         )
-        print(f"{asset_id}: {info.duration_ms / 1000:.1f} s, {len(found)} shot(s)")
+        how = "profile reused" if reused else "analysed"
+        print(f"{asset_id}: {info.duration_ms / 1000:.1f} s, {len(found)} shot(s), {how}")
     if not assets:
         raise SystemExit("no usable video files found")
+    use_content = refs is not None and len(embeddings) == len(assets)
     slots, candidates = build_candidates(
-        template, shots, frames, cfg, embeddings if refs is not None else None, refs
+        template, shots, frames, cfg, embeddings if use_content else None, refs
     )
     project, summary = fill_project(template, assets, assign(slots, candidates, cfg), cfg)
     return project, summary
@@ -165,6 +208,10 @@ def main() -> None:
         help="the template's reference embeddings (make embeddings); default "
         "build/embeddings/<template name>.npz when it exists, else no content matching",
     )  # fmt: skip
+    ap.add_argument(
+        "--profiles", type=Path, default=REPO / "build/profiles",
+        help="footage profile store (analysed once per clip, deleted after the retention window)",
+    )  # fmt: skip
     ap.add_argument("--render", action="store_true", help="also render the finished MP4")
     args = ap.parse_args()
 
@@ -174,7 +221,7 @@ def main() -> None:
     emb_path = args.embeddings or REPO / "build/embeddings" / f"{args.template.stem}.npz"
     refs = read_npz(emb_path) if emb_path.is_file() else None
     print("content matching: " + ("on" if refs is not None else "off (no reference embeddings)"))
-    project, summary = match(template, files, public, MatchConfig.load(), refs)
+    project, summary = match(template, files, public, MatchConfig.load(), args.profiles, refs)
     if args.music is not None:
         info = probe(args.music, MediaLimits.load())
         uri = f"music{args.music.suffix.lower()}"

@@ -6,7 +6,8 @@ slot (`emb:ref/<slotId>_<pos>`, made by `copycut_analyzer.embed_template`). The 
 is embedded with the SAME pinned weights at `embed_fps`; a window's similarity is the cosine
 between its start/mid/end frames and the slot's, mapped to 0-1.
 
-Embeddings of user footage live in memory for one matching run only: never stored or logged.
+Embeddings of user footage are kept in the clip's profile (profile.py, ADR 0004): derived
+user data, deleted after the retention window, never logged.
 The model loads offline from local weights; nothing here touches the network.
 """
 

@@ -16,6 +16,7 @@ class MatchConfig:
     handle_ms: int
     min_shot_ms: int
     hwaccel: str
+    retention_days: float
     scene_threshold: float
     still_max: float
     slow_max: float
@@ -62,6 +63,7 @@ class MatchConfig:
             handle_ms=int(c["sampling"]["handle_ms"]),
             min_shot_ms=int(c["sampling"]["min_shot_ms"]),
             hwaccel=str(c["sampling"]["hwaccel"]),
+            retention_days=float(c["profile"]["retention_days"]),
             scene_threshold=float(c["shots"]["scene_threshold"]),
             still_max=float(c["motion"]["still_max"]),
             slow_max=float(c["motion"]["slow_max"]),
