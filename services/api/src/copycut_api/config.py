@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     # Dev-only auth: accepts "Bearer dev:<user_id>". MUST be false outside local dev; startup
     # refuses to run with it enabled when env != "dev".
     dev_auth: bool = False
+    # Firebase Authentication (ADR 0005): the Firebase/GCP project whose ID tokens and App Check
+    # tokens are accepted. Unset = only dev tokens pass (fail closed).
+    firebase_project_id: str | None = None
+    # App Check (Play Integrity) on every call. Only for local testing against a real Firebase
+    # project from a non-store build may it be turned off, and never outside env == "dev".
+    require_app_check: bool = True
     # Signed URL lifetime for media upload/download (CLAUDE.md §10: ≤ 15 min).
     signed_url_ttl_s: int = 900
     # --- Local editor preview (development only; ignored unless env == "dev") ---
@@ -40,6 +46,8 @@ def get_settings() -> Settings:
     s = Settings()
     if s.dev_auth and s.env != "dev":
         raise RuntimeError("dev_auth may only be enabled when env == 'dev'")
+    if not s.require_app_check and s.env != "dev":
+        raise RuntimeError("require_app_check may only be disabled when env == 'dev'")
     if s.signed_url_ttl_s > 900:
         raise RuntimeError("signed_url_ttl_s must be <= 900 (privacy policy)")
     return s

@@ -33,6 +33,10 @@ ignore_errors = true
 module = ["opentimelineio", "opentimelineio.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = ["firebase_admin", "firebase_admin.*"]  # ships no type information (ADR 0005)
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 addopts = "-q --import-mode=importlib"
 testpaths = [

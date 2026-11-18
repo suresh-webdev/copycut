@@ -33,6 +33,9 @@ jsonschema = { where = ["packages/schema/python"], why = "validates projects aga
 fastapi = { where = ["services/api"], why = "public API framework" }
 pydantic-settings = { where = ["services/api"], why = "env-based settings with validation" }
 uvicorn = { where = ["services/api"], why = "ASGI server for the API" }
+# Approved 2026-11-18 (ADR 0005). Apache-2.0, Google's official Admin SDK. API only: verifies
+# Firebase ID tokens (email/password and Google sign-in) and App Check tokens, deletes accounts.
+firebase-admin = { where = ["services/api"], why = "verifies Firebase sign-in and App Check tokens; deletes accounts (ADR 0005)" }
 httpx = { where = ["services/api"], why = "test-only: required by FastAPI TestClient" }
 pytest = { where = ["services/api", "."], why = "test runner" }
 ruff = { where = ["."], why = "lint + format (also the security lint: S rules)" }

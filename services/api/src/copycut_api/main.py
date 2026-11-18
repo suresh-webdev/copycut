@@ -24,7 +24,7 @@ from copycut_schema import (
 )
 from copycut_schema.migrate import migrate
 
-from .auth import CurrentUser
+from .auth import CurrentUser, Verifier, get_verifier
 from .config import Settings, get_settings
 from .export import ExportRunner, ExportState, LocalExportRunner
 from .preview import LocalPreviewRunner, PreviewRunner, PreviewState
@@ -294,3 +294,19 @@ def delete_my_data(user: CurrentUser, store: Store, settings: Config) -> dict[st
     n = store.delete_all_for(user.id)
     log.info("audit.delete_user_data projects=%d", n)
     return {"deletedProjects": n, "mediaDeletion": "pending"}
+
+
+@app.delete("/v1/me", status_code=status.HTTP_202_ACCEPTED)
+def delete_my_account(
+    user: CurrentUser,
+    store: Store,
+    settings: Config,
+    verifier: Annotated[Verifier | None, Depends(get_verifier)],
+) -> dict[str, Any]:
+    """'Delete my account' (ADR 0005): the user's data as `DELETE /v1/me/data`, then the Firebase
+    account itself. Media and profiles live on the phone; the app deletes those."""
+    result = delete_my_data(user, store, settings)
+    if verifier is not None:
+        verifier.delete_account(user.id)
+    log.info("audit.delete_account")
+    return {**result, "accountDeleted": verifier is not None}
