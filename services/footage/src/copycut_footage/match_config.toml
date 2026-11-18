@@ -12,7 +12,8 @@ hwaccel = "videotoolbox" # ffmpeg hardware decoder (macOS); "" for software. ffm
                         # software when the codec or machine does not support it
 
 [profile]               # footage profiles, analysed once per clip (profile.py, ADR 0004)
-retention_days = 7      # derived user data: deleted once unused this long (root CLAUDE.md §10)
+retention_days = 60     # derived user data: deleted once unused this long, or by the user at any
+                        # time (ADR 0005: kept on the user's phone, ~2 months unused)
 
 [shots]
 scene_threshold = 12.0  # ffmpeg scdet score (0-100) above which a frame starts a new shot
