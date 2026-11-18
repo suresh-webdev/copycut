@@ -1,6 +1,6 @@
 import type { Clip, Slices, TrackKey, Tracks } from "../../../../packages/schema/ts/project";
 import { applyEase } from "./geometry";
-import { gridClip, hash01, shapeClip } from "./transitions";
+import { hash01, shapeClip, tilesClip } from "./shapes";
 
 // ADR 0003: per-property keyframe tracks and the clip / slices / blend blocks, drawn the same
 // way for every layer type. Pure functions of (layer, time): the renderer stays deterministic.
@@ -49,7 +49,7 @@ export function clipAt(clip: Clip, p: number, w: number, h: number): string | un
   if (clip.shape === "tiles") {
     // the first tile shows on the reveal's first frame (the analyzer measures a reveal from the
     // frame its first tile switches), all of them at 1
-    return gridClip({ type: "grid_reveal", cols: clip.cols, rows: clip.rows, order: clip.order }, Math.max(0, p), w, h);
+    return tilesClip(clip.cols ?? 1, clip.rows ?? 1, clip.order ?? [], Math.max(0, p), w, h);
   }
   if (p <= 0) return HIDDEN;
   const cx = (clip.cx ?? 0.5) * w;

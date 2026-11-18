@@ -16,7 +16,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/lib/scramble.ts` | Deterministic "scramble" text decode (hash based, no `Math.random`). |
 | `src/lib/time.ts` | `msToFrame`, round half up. MUST match `services/exporter/timecode.py`. |
 | `src/lib/matte.ts` | Export overlay: `exportsAsClip` (MUST match `services/exporter/timeline.py`), `holesAt` (visible box ∩ mask, with fade opacity), `transitionOpacity`. |
-| `src/lib/transitions.ts` | Motion transitions (`transitionLook`): zoom blur (scale + blur ramp), flash (white overlay peaking at the cut), shape wipe (star/circle clip grown from the centre), grid reveal (tiles in the stored order as one clip path), glitch (six horizontal bands, offsets from a hash of the layer id and frame: deterministic). Pure. |
+| `src/lib/shapes.ts` | Clip shape helpers for `blocks.ts`: star / circle from a centre, tile reveals (first tile at 0), and the deterministic `hash01`. |
 | `src/lib/blocks.ts` | ADR 0003 blocks: `trackValue` (per-property keyframes, same easing as geometry), `clipAt` (clip shape at a progress; tiles show their first tile at 0), `blockLook` (tracks → transform/opacity/filter CSS, clip path, seeded slices). `NEUTRAL` MUST match `presets.py`. Pure. |
 | `src/layers/Blocks.tsx` | Wraps any layer's content in its block look (+ `blend` as mix-blend-mode); used by text (frame-sized box) and shape layers. VideoRegion merges the same look into its inner box. |
 | `src/layers/ShapeLayer.tsx` | `shape` layers: solid, gradient or grid lines inside an optional box. |
@@ -48,24 +48,15 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
 - `slot.source.crop` fits the cropped sub-rectangle of the source to the box (`placeCropped`);
   the asset must carry `width` and `height`.
 - Text `position` is the centre of the visible ink: trailing letter-spacing is compensated.
-- Supported transitions: `cut`, `fade`, `dip_to_black`. Supported effects: `silhouette_white`,
-  `color_grade` as `{look: "cinematic", strength: 0..1}` (a subtle CSS filter set by the
-  editor's `set_color_strength`) or as an auto look from the footage grader (`autoLookParams`:
-  tone tables + saturation + skin protection, drawn by the inline SVG `LookFilter` in
-  `VideoRegion.tsx`; its skin mask `SKIN_RAMPS` MUST match `services/footage/look.py`; checked
-  on a real frame, ~1/255), any other params are unsupported; and `color_correct`
-  (the footage grader's per-clip correction: an inline SVG `feComponentTransfer` filter in
-  `VideoRegion.tsx`, sRGB, referenced as `url(#cc-<layerId>)`; checked against the maths on a
-  real frame, mean error about 1/255). Effects are one CSS filter in list order
-  (`effectsFilter` in `lib/support.ts`).
-- Full-frame Reel features (2026-11-18): transitions `zoom_blur`, `glitch`, `flash`,
-  `shape_wipe {shape}`, `grid_reveal {cols, rows, order}` (`lib/transitions.ts`; a fade/dip
-  ramp applies only to `fade` and `dip_to_black`); effects `invert {fromMs, toMs}` (a window of
-  negative), `grid_lines {cols, rows, color, width}` (SVG over the clip, outside the filters),
-  `color_grade` looks `sepia` and `bw` with `strength`; text `style.italic`. VideoRegion draws
-  two boxes: the outer one carries the mask and fade, the inner one the effects, the
-  transition's clip path, zoom and blur (CSS allows one clip-path per element). Checked on
-  real footage (frames of each), unit tested in `lib/transitions.test.ts`.
+- Effects are colour only (schema 1.1): `color_grade` as `{look: "cinematic", strength: 0..1}`
+  (a subtle CSS filter set by the editor's `set_color_strength`) or as an auto look from the
+  footage grader (`autoLookParams`: tone tables + saturation + skin protection, drawn by the
+  inline SVG `LookFilter` in `VideoRegion.tsx`; its skin mask `SKIN_RAMPS` MUST match
+  `services/footage/look.py`; checked on a real frame, ~1/255), any other params are
+  unsupported; and `color_correct` (the footage grader's per-clip correction: an inline SVG
+  `feComponentTransfer` filter in `VideoRegion.tsx`, sRGB, referenced as `url(#cc-<layerId>)`;
+  checked against the maths on a real frame, mean error about 1/255). Colour comes first, then
+  the block filters (so a white silhouette after a look stays white). Text `style.italic`.
 - **Blocks and presets (ADR 0003) — how every new edit is added.** The renderer draws blocks
   only (tracks, clip, slices, blend, shape layers); presets are expanded into tracks in Python
   (`copycut_schema.presets.expand_presets`) before the JSON gets here. A new edit is a preset

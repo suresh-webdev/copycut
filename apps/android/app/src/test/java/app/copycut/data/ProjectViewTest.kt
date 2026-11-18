@@ -19,17 +19,19 @@ class ProjectViewTest {
                     {"id": "song", "kind": "audio", "durationMs": 5000}],
          "layers": [
            {"id": "b", "type": "video_region", "startMs": 1000, "endMs": 3000,
-            "transitionIn": {"type": "fade", "durationMs": 200},
+            "presets": [{"name": "fade_in", "fromMs": 0, "toMs": 200}],
             "slot": {"slotId": "s2", "signature": {"notes": "Wide valley."},
                      "source": {"assetId": "clip", "inMs": 4000, "outMs": 6000,
                                 "crop": {"x": 0.2, "y": 0.2, "w": 0.6, "h": 0.6}}}},
            {"id": "a", "type": "video_region", "startMs": 0, "endMs": 1000,
             "effects": [{"type": "color_grade", "params": {"look": "cinematic", "strength": 0.4}}],
-            "transitionIn": {"type": "cut"}, "slot": {"slotId": "s1", "source": null}},
+            "slot": {"slotId": "s1", "source": null}},
            {"id": "a_cut", "type": "video_region", "startMs": 500, "endMs": 1000,
             "cutout": {"subject": "person"}, "slot": {"slotId": "s3", "source": null}},
            {"id": "title", "type": "text", "startMs": 0, "endMs": 2000, "text": "GOA",
-            "style": {"fontFamily": "X", "sizeRel": 0.05, "color": "#FFFFFF"}}
+            "style": {"fontFamily": "X", "sizeRel": 0.05, "color": "#FFFFFF"}},
+           {"id": "grid", "type": "shape", "startMs": 0, "endMs": 3000,
+            "fill": {"kind": "grid", "cols": 8, "rows": 6}}
          ]}
         """.trimIndent(),
     )

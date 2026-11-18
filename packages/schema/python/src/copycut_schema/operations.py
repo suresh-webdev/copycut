@@ -27,7 +27,6 @@ Doc = dict[str, Any]
 Op = dict[str, Any]
 
 MAX_TEXT_LEN = 500  # same limit as the schema's TextLayer.text
-_TRANSITION_SLOTS = {"in": "transitionIn", "out": "transitionOut"}
 # Text style fields the editor may change (values are still checked by the schema).
 _STYLE_FIELDS = frozenset({"fontFamily", "weight", "sizeRel", "color", "letterSpacing", "align"})
 # set_color_strength: the one look the renderer reproduces (services/renderer/src/lib/support.ts).
@@ -217,13 +216,10 @@ def _slide_interval(doc: Doc, op: Op) -> None:
 def _set_transition(doc: Doc, op: Op) -> None:
     layer = _layer(doc, _need(op, "layerId", str), "video_region")
     side = op.get("side", "in")
-    if side not in _TRANSITION_SLOTS:
+    if side not in ("in", "out"):
         raise OperationError("BAD_OPERATION", "'side' must be 'in' or 'out'")
     transition = _need(op, "transition", dict)
-    if doc.get("schemaVersion") == "1.0":
-        layer[_TRANSITION_SLOTS[side]] = transition
-        return
-    # 1.1 (ADR 0003): the editor's cut / fade / dip choice is a fade preset at that end
+    # the editor's cut / fade / dip choice is a fade preset at that end (ADR 0003)
     kind = transition.get("type", "cut")
     if kind not in ("cut", "fade", "dip_to_black"):
         raise OperationError("BAD_OPERATION", "use apply_preset for other transitions")
@@ -359,7 +355,7 @@ def _add_clip(doc: Doc, op: Op) -> None:
     doc["layers"].append(
         {"id": new_id, "type": "video_region", "startMs": start, "endMs": end, "zIndex": 0}
         | {"geometry": copy.deepcopy(_FULL_FRAME), "slot": {"slotId": new_id, "source": source}}
-        | {"effects": [], "transitionIn": {"type": "cut"}}
+        | {"effects": []}
     )
     doc["meta"]["durationMs"] = end
 

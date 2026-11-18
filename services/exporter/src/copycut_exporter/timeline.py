@@ -27,9 +27,6 @@ _RT = otio.opentime.RationalTime
 _TR = otio.opentime.TimeRange
 
 
-EDITABLE_TRANSITIONS = frozenset({"cut", "fade", "dip_to_black"})
-
-
 def exports_as_clip(layer: dict[str, Any]) -> bool:
     """MUST match `exportsAsClip` in services/renderer/src/lib/matte.ts: filled, not a cut-out,
     no effects but `color_correct`/`color_grade` (exported as the untouched original; looks
@@ -44,11 +41,6 @@ def exports_as_clip(layer: dict[str, Any]) -> bool:
         and "cutout" not in layer
         and all(e["type"] in ("color_correct", "color_grade") for e in layer.get("effects", []))
         and still
-        # an editor timeline has cuts and dissolves: motion transitions are baked into the overlay
-        and all(
-            (layer.get(k) or {}).get("type", "cut") in EDITABLE_TRANSITIONS
-            for k in ("transitionIn", "transitionOut")
-        )
         # ADR 0003 blocks animate or reshape the picture: the overlay carries them. An opacity
         # track alone (a fade or dip) is the overlay hole's opacity, so the clip still exports.
         and set(layer.get("tracks") or {}) <= {"opacity"}

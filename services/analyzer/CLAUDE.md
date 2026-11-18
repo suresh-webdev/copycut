@@ -43,7 +43,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | `cutouts.py` | Cut-out layers (after `analyze`, in `run.main`): partial-change events on a proxy of the footage box, explained as hold-over / pre-roll / white silhouette; mattes from `cutout_mattes.py`. |
 | `cutout_mattes.py` | SAM 2.1 video masks prompted with each cut-out's event area, skipping frames where the subject did not change → `cutout_mattes.mkv` (grey, FFV1) next to the template. Needs `make models`; without it the layers are still found, no matte is written. |
 | `effects.py` | Picture effects (inside `analyze`): negative flashes (a frame anti-correlated with the one before toggles negative; a pair within `invert_max_ms` is a window) collapse the detector's extra cuts into one, with `invert` windows on both clips and `zoom_blur` where the frames around the cut go soft (v2's beat transition). |
-| `grid.py` | Grid mosaics (inside `analyze`): evenly spaced thin lines → `grid_lines`; per-tile switches grouped into reveals (closed when every tile has switched) → base clips rebuilt with `grid_reveal` and the outgoing clip playing on under the tiles; tiles switching more than once (a collage) get an UNSUPPORTED_EFFECT warning (v4). |
+| `grid.py` | Grid mosaics (inside `analyze`): evenly spaced thin lines → one `grid` shape layer; per-tile switches grouped into reveals (closed when every tile has switched) → base clips rebuilt with `grid_reveal` and the outgoing clip playing on under the tiles; tiles switching more than once (a collage) get an UNSUPPORTED_EFFECT warning (v4). |
 | `florence_text.py` | Stylised text (after `analyze`, in `run.main`): Florence-2 base (MIT, pinned) reads a frame every `sample_ms`; readings linked across samples; scene text (moves, small), non-Latin misreadings and frame-tall boxes (invented text on dark frames) dropped; texts the pixel paths have are skipped. Fill and font are not measured: each layer carries an UNSUPPORTED_EFFECT warning. Mac GPU in half precision (~0.6 s a frame). |
 | `run.py` | The pipeline and CLI. Templates are written as 1.1 (ADR 0003): every step emits presets and blocks itself (`fade_in`/`fade_out`, `negative`, `zoom_blur_in/out`, tiles `clip` + `reveal`, a `grid` shape layer, `silhouette_white`); `build_template` and `run.main` expand them before validating. A step that moves a clip edge uses `copycut_schema.preset_ops.move_layer_edges` so its windows follow. |
 
@@ -63,7 +63,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 - **Insets**: a base clip whose footage leaves dark margins on both sides
   (`[layout] inset_margin`) gets that width (v3's framed photo, 12-13 s).
 - **Negative flashes + whip** (`effects.py`, v2): 58 clips instead of 66 fragments; each beat's
-  invert-out / whip / invert-in is one cut with `invert` windows and `zoom_blur`.
+  invert-out / whip / invert-in is one cut with `negative` windows and `zoom_blur_in/out` presets.
 - **Grid mosaic** (`grid.py`, v4): the 8x6 grid and 6 reveals (tile order measured); four of
   them are photo collages, flagged.
 - **Repeated frames** (30 fps footage in a 60 fps file, v5): the spike rule compares with the
@@ -121,7 +121,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
   footage is drawn over that clip from there) and `continues` it unless the area already
   jumped at that start. Otherwise the subject is a PRE-ROLL up to the next cut, linked to the
   incoming clip when its area changes at most half as much as the rest at that cut. A held
-  area that turns white is a `silhouette_white` layer whose opacity keyframes come from its
+  area that turns white is a layer with the `silhouette_white` preset whose opacity keyframes come from its
   brightness between the white frame and the plate it settles on. Hold-overs are resolved
   first (they claim the events at their start and fade). Benchmark: 5 of 5 key cut-outs, same
   start frames, `continues` and silhouette as the key; the flash ends at 43 (measured) vs the

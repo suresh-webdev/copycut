@@ -100,16 +100,16 @@ def _two_sections(project: dict[str, Any], cut: int) -> dict[str, Any]:
 
 def test_exit_fade_after_the_cut_is_dropped(project: dict[str, Any]) -> None:
     doc = _two_sections(project, 500)
-    doc["layers"][0]["transitionOut"] = {"type": "fade", "durationMs": 300}  # 767-1067 ms
+    doc["layers"][0]["presets"] = [{"name": "fade_out", "fromMs": 767, "toMs": 1067}]
     out = apply_operation(doc, {"op": "use_template_section", "section": "a"})
     # the original is fully visible up to 500 ms: no fade may appear before the new end
-    assert out["layers"][0]["transitionOut"] == {"type": "cut"}
+    assert "presets" not in out["layers"][0]
     assert out["layers"][0]["endMs"] == 500
 
 
 def test_exit_fade_running_at_the_cut_is_refused(project: dict[str, Any]) -> None:
     doc = _two_sections(project, 900)
-    doc["layers"][0]["transitionOut"] = {"type": "fade", "durationMs": 300}  # 767-1067 ms
+    doc["layers"][0]["presets"] = [{"name": "fade_out", "fromMs": 767, "toMs": 1067}]
     op = {"op": "use_template_section", "section": "a"}
     assert _code(doc, op) == "SECTION_SPLITS_ANIMATION"
 

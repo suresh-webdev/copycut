@@ -133,11 +133,14 @@ fun parseProject(doc: JSONObject): ProjectView {
             )
             continue
         }
+        if (layer.optString("type") != "video_region") continue // shape layers: drawn, not edited here
         val slot = layer.getJSONObject("slot")
         val source = slot.optJSONObject("source")
         val cropJson = source?.optJSONObject("crop")
-        val transition = layer.optJSONObject("transitionIn")
-        val fades = transition?.optString("type") == "fade"
+        // a fade is a fade_in preset from the clip's start (ADR 0003)
+        val presets = layer.optJSONArray("presets")
+        val fadeIn = (0 until (presets?.length() ?: 0)).map { presets!!.getJSONObject(it) }
+            .firstOrNull { it.optString("name") == "fade_in" && it.optInt("fromMs", -1) == 0 }
         val effects = layer.optJSONArray("effects")
         val grade = (0 until (effects?.length() ?: 0)).map { effects!!.getJSONObject(it) }
             .firstOrNull { it.optString("type") == "color_grade" }
@@ -149,7 +152,7 @@ fun parseProject(doc: JSONObject): ProjectView {
             isCutout = layer.has("cutout"),
             assetId = source?.getString("assetId"),
             inMs = source?.getLong("inMs"),
-            fadeInMs = if (fades) transition!!.optInt("durationMs", 0) else 0,
+            fadeInMs = fadeIn?.optInt("toMs", 0) ?: 0,
             crop = cropJson?.let {
                 Crop(it.getDouble("x"), it.getDouble("y"), it.getDouble("w"), it.getDouble("h"))
             },

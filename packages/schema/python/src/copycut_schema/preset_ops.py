@@ -50,8 +50,6 @@ def apply_preset(doc: Doc, op: Op) -> None:
     layer = next((la for la in doc["layers"] if la["id"] == _need(op, "layerId", str)), None)
     if layer is None:
         raise _err("UNKNOWN_LAYER", "no such layer")
-    if doc.get("schemaVersion") == "1.0":
-        raise _err("BAD_OPERATION", "presets need a 1.1 project (copycut_schema.migrate)")
     length = layer["endMs"] - layer["startMs"]
     if "side" in op:
         d = min(max(1, int(_need(op, "durationMs", int))), length)

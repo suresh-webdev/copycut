@@ -93,11 +93,6 @@ def _trim_head(layer: Doc, start: int) -> None:
                 raise split
             layer["animation"] = {**anim, "in": "none"}  # it already played before the cut
     else:
-        tin = layer.get("transitionIn") or {}
-        if tin.get("type", "cut") != "cut":
-            if cut < tin.get("durationMs", 0):
-                raise split
-            layer["transitionIn"] = {"type": "cut"}
         for holder in (layer.get("geometry"), layer.get("mask")):
             if holder is None:
                 continue
@@ -118,9 +113,10 @@ def _trim_head(layer: Doc, start: int) -> None:
 def _trim_tail(layer: Doc, end: int) -> None:
     """End `layer` at `end` (inside it) without changing what it shows up to there.
 
-    The renderer anchors exit effects (transitionOut, text `out`) to the layer's END, so a kept
-    exit would play earlier than in the original. An exit that starts after the cut never
-    showed: it is dropped. One already running at the cut is refused, like box/mask animation.
+    The renderer anchors a text's `out` animation to the layer's END, so a kept exit would play
+    earlier than in the original. An exit that starts after the cut never showed: it is
+    dropped. One already running at the cut is refused, like box/mask animation. (Preset
+    windows: `_trim_blocks_tail`.)
     """
     cut = layer["endMs"] - end  # how much is taken off the end
     if layer["type"] == "text":
@@ -130,11 +126,6 @@ def _trim_tail(layer: Doc, end: int) -> None:
                 raise _split(layer, "end")
             layer["animation"] = {**anim, "out": "none"}
     else:
-        tout = layer.get("transitionOut") or {}
-        if tout.get("type", "cut") != "cut":
-            if cut < tout.get("durationMs", 0):
-                raise _split(layer, "end")
-            layer["transitionOut"] = {"type": "cut"}
         if any(k["tMs"] > end - layer["startMs"] for k in _keyframes(layer)):
             raise _split(layer, "end")
     layer["endMs"] = end

@@ -370,15 +370,6 @@ def test_music_clip_starts_at_the_music_offset(project: dict[str, Any]) -> None:
     assert _frames(music.source_range.duration) == ms_to_frame(21800, FPS)
 
 
-def test_motion_transition_is_baked_into_the_overlay(project: dict[str, Any]) -> None:
-    hero = next(la for la in project["layers"] if la["id"] == "hero")
-    assert exports_as_clip(hero)
-    hero["transitionIn"] = {"type": "zoom_blur", "durationMs": 300}  # no editor can rebuild it
-    assert not exports_as_clip(hero)
-    hero["transitionIn"] = {"type": "fade", "durationMs": 300}  # the overlay matte carries a fade
-    assert exports_as_clip(hero)
-
-
 def test_a_clip_with_blocks_is_baked_into_the_overlay(project: dict[str, Any]) -> None:
     hero = next(la for la in project["layers"] if la["id"] == "hero")
     hero["tracks"] = {"opacity": [{"tMs": 0, "v": 0}, {"tMs": 300, "v": 1}]}  # a 1.1 fade

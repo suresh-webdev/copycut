@@ -110,7 +110,7 @@ def test_apply_grade_puts_correction_then_look_first_and_on_linked_cutouts() -> 
     old_look = {"type": "color_grade", "params": {"look": "cinematic", "strength": 0.5}}
     project = {
         "layers": [
-            _region("shot_01", src, effects=[{"type": "silhouette_white"}]),
+            _region("shot_01", src, effects=[]),  # 1.1: effects are colour only (ADR 0003)
             _region("pre_01", src, cutout={"continues": "shot_01"}, effects=[old, old_look]),
             _region("shot_02", None),
             {"type": "text"},
@@ -121,14 +121,10 @@ def test_apply_grade_puts_correction_then_look_first_and_on_linked_cutouts() -> 
     rows = [{"slotId": "shot_01", "correction": corr, "look": "night"}]
     out = apply_grade(project, rows, {"night": look})
     first, cutout, empty, _ = out["layers"]
-    assert [e["type"] for e in first["effects"]] == [
-        "color_correct",
-        "color_grade",
-        "silhouette_white",
-    ]
+    assert [e["type"] for e in first["effects"]] == ["color_correct", "color_grade"]
     assert cutout["effects"] == [{"type": "color_correct", "params": corr}, look]  # old replaced
     assert empty["effects"] == []
-    assert project["layers"][0]["effects"] == [{"type": "silhouette_white"}]  # input untouched
+    assert project["layers"][0]["effects"] == []  # input untouched
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")

@@ -4,65 +4,66 @@ lines during a fade (the lines are their own layer now, 42-50 dB on the line pix
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from typing import Any
 
 from copycut_schema import check_project
 from copycut_schema.migrate import migrate
 
-REPO = Path(__file__).resolve().parents[4]
+
+def _clip(n: int, start: int, end: int, **extra: Any) -> dict[str, Any]:
+    return {
+        "id": f"c{n}", "type": "video_region", "startMs": start, "endMs": end, "zIndex": 0,
+        "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]},
+        "slot": {"slotId": f"s{n}", "signature": {"refFrames": [], "minContinuousMs": end - start},
+                 "source": None},
+        "effects": [], "transitionIn": {"type": "cut"}, **extra,
+    }  # fmt: skip
 
 
-def _doc() -> dict[str, Any]:
-    d: dict[str, Any] = json.loads((REPO / "templates/himachal_v1.json").read_text())
-    return d
-
-
-def _clips(doc: dict[str, Any]) -> list[dict[str, Any]]:
-    return [la for la in doc["layers"] if la["type"] == "video_region" and "cutout" not in la]
-
-
-def test_the_himachal_key_migrates_and_stays_valid() -> None:
-    old = _doc()
-    new = migrate(old)
-    assert new["schemaVersion"] == "1.1" and old["schemaVersion"] == "1.0"  # input untouched
-    assert check_project(new) == []
-    flash = next(la for la in new["layers"] if la["id"] == "hero_flash")
-    assert [u["name"] for u in flash["presets"]] == ["silhouette_white"]
-    assert not any(e["type"] == "silhouette_white" for e in flash["effects"])
-    assert migrate(new) == new  # 1.1 passes through
+def _v1_0(*clips: dict[str, Any]) -> dict[str, Any]:
+    """A 1.0 template, as stored before ADR 0003."""
+    return {
+        "schemaVersion": "1.0", "id": "old", "kind": "template",
+        "meta": {"durationMs": 6000, "fps": 30, "width": 1080, "height": 1920},
+        "background": {"type": "solid", "color": "#000000"}, "layers": list(clips),
+        "provenance": {"createdBy": "hand"}, "warnings": [],
+    }  # fmt: skip
 
 
 def test_every_1_0_edit_becomes_presets_and_blocks() -> None:
-    doc = _doc()
-    a, b, c, d, e = _clips(doc)[1:6]
-    a["transitionIn"] = {"type": "fade", "durationMs": 100}
-    a["transitionOut"] = {"type": "zoom_blur", "durationMs": 66}
-    a["effects"] = [{"type": "grid_lines", "params": {"cols": 8, "rows": 6, "color": "#202020",
-                                                       "width": 0.002}}]  # fmt: skip
-    b["transitionIn"] = {"type": "grid_reveal", "durationMs": 66, "cols": 2, "rows": 2,
-                         "order": [3, 0, 2, 1]}  # fmt: skip
-    c["transitionIn"] = {"type": "shape_wipe", "durationMs": 66, "shape": "star"}
-    c["effects"] = [{"type": "color_grade", "params": {"look": "sepia", "strength": 0.8}}]
-    d["transitionIn"] = {"type": "glitch", "durationMs": 66}
-    d["effects"] = [{"type": "invert", "params": {"fromMs": 0, "toMs": 33}}]
-    e["transitionOut"] = {"type": "flash", "durationMs": 66}
-    assert check_project(doc) == []
-
-    new = migrate(doc)
+    grid = {"type": "grid_lines", "params": {"cols": 8, "rows": 6, "color": "#202020",
+                                             "width": 0.002}}  # fmt: skip
+    old = _v1_0(
+        _clip(1, 0, 1000, transitionIn={"type": "fade", "durationMs": 100},
+              transitionOut={"type": "zoom_blur", "durationMs": 66}, effects=[grid]),
+        _clip(2, 1000, 2000, transitionIn={"type": "grid_reveal", "durationMs": 66, "cols": 2,
+                                           "rows": 2, "order": [3, 0, 2, 1]}),
+        _clip(3, 2000, 3000, transitionIn={"type": "shape_wipe", "durationMs": 66, "shape": "star"},
+              effects=[{"type": "color_grade", "params": {"look": "sepia", "strength": 0.8}}]),
+        _clip(4, 3000, 4000, transitionIn={"type": "glitch", "durationMs": 66},
+              effects=[{"type": "invert", "params": {"fromMs": 0, "toMs": 33}}]),
+        _clip(5, 4000, 5000, transitionOut={"type": "flash", "durationMs": 66},
+              effects=[{"type": "silhouette_white"}]),
+        _clip(6, 5000, 6000, transitionIn={"type": "wipe", "durationMs": 66, "dir": "right"},
+              effects=[{"type": "vignette"}]),
+    )  # fmt: skip
+    new = migrate(old)
+    assert old["schemaVersion"] == "1.0" and "transitionIn" in old["layers"][0]  # input untouched
     assert check_project(new) == []
-    na, nb, nc, nd, ne = (next(la for la in new["layers"] if la["id"] == x["id"])
-                          for x in (a, b, c, d, e))  # fmt: skip
-    names = lambda la: [u["name"] for u in la["presets"]]  # noqa: E731
-    assert names(na) == ["fade_in", "zoom_blur_out"] and na["effects"] == []
-    grid = next(la for la in new["layers"] if la["id"] == f"{a['id']}_grid")
-    assert grid["fill"]["kind"] == "grid" and [u["name"] for u in grid["presets"]] == ["fade_in"]
-    assert nb["clip"]["shape"] == "tiles" and names(nb) == ["reveal"]
-    assert nc["clip"] == {"shape": "star"} and names(nc) == ["reveal", "sepia"]
-    assert nd["slices"] == {"count": 6, "seed": 0} and names(nd) == ["glitch", "negative"]
-    flash = next(la for la in new["layers"] if la["id"] == f"{e['id']}_flash_out")
-    assert flash["endMs"] == e["endMs"] and [u["name"] for u in flash["presets"]] == ["flash_out"]
-    for la in (na, nb, nc, nd, ne):
-        assert la["transitionIn"]["type"] == "cut"
-        assert la.get("transitionOut", {"type": "cut"})["type"] == "cut"
+    layer = {la["id"]: la for la in new["layers"]}
+    names = lambda la: [u["name"] for u in la.get("presets", [])]  # noqa: E731
+    assert all("transitionIn" not in la and "transitionOut" not in la for la in new["layers"])
+    assert names(layer["c1"]) == ["fade_in", "zoom_blur_out"] and layer["c1"]["effects"] == []
+    assert layer["c1_grid"]["fill"]["kind"] == "grid" and names(layer["c1_grid"]) == ["fade_in"]
+    assert layer["c2"]["clip"]["shape"] == "tiles" and names(layer["c2"]) == ["reveal"]
+    assert layer["c3"]["clip"] == {"shape": "star"} and names(layer["c3"]) == ["reveal", "sepia"]
+    assert layer["c4"]["slices"] == {"count": 6, "seed": 0}
+    assert names(layer["c4"]) == ["glitch", "negative"]
+    assert names(layer["c5"]) == ["silhouette_white"]
+    assert names(layer["c5_flash_out"]) == ["flash_out"] and layer["c5_flash_out"]["endMs"] == 5000
+    assert layer["c6"]["clip"] == {"shape": "rect", "dir": "right"} and names(layer["c6"]) == [
+        "reveal"
+    ]
+    # a 1.0 effect that was never drawn is dropped, and said so
+    assert any(w["layerId"] == "c6" and "vignette" in w["message"] for w in new["warnings"])
+    assert migrate(new) == new  # 1.1 passes through

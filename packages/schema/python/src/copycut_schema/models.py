@@ -8,15 +8,6 @@ from pydantic import BaseModel, ConfigDict, Field, RootModel, StringConstraints,
 from typing_extensions import TypeAliasType
 
 
-class SchemaVersion(Enum):
-    """
-    1.1: edits are presets and blocks (ADR 0003); copycut_schema.migrate turns 1.0 into 1.1.
-    """
-
-    field_1_0 = "1.0"
-    field_1_1 = "1.1"
-
-
 class Kind(StrEnum):
     template = "template"
     project = "project"
@@ -319,76 +310,18 @@ class Slot(BaseModel):
 class Type2(StrEnum):
     color_correct = "color_correct"
     color_grade = "color_grade"
-    zoom_in = "zoom_in"
-    zoom_out = "zoom_out"
-    blur = "blur"
-    vignette = "vignette"
-    grain = "grain"
-    silhouette_white = "silhouette_white"
-    invert = "invert"
-    grid_lines = "grid_lines"
 
 
 class Effect(BaseModel):
+    """
+    Colour only. Every other edit is a preset writing tracks (ADR 0003).
+    """
+
     model_config = ConfigDict(
         extra="forbid",
     )
     type: Type2
     params: dict[str, Any] | None = None
-
-
-class Type3(StrEnum):
-    cut = "cut"
-    fade = "fade"
-    dip_to_black = "dip_to_black"
-    zoom = "zoom"
-    wipe = "wipe"
-    zoom_blur = "zoom_blur"
-    glitch = "glitch"
-    flash = "flash"
-    shape_wipe = "shape_wipe"
-    grid_reveal = "grid_reveal"
-
-
-class Dir1(StrEnum):
-    left = "left"
-    right = "right"
-    up = "up"
-    down = "down"
-
-
-class Shape(StrEnum):
-    """
-    shape_wipe: the opening shape, grown from the centre.
-    """
-
-    star = "star"
-    circle = "circle"
-
-
-class OrderItem(RootModel[int]):
-    root: Annotated[int, Field(ge=0, le=255)]
-
-
-class Transition(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    type: Type3
-    durationMs: Annotated[int | None, Field(ge=0)] = 0
-    dir: Dir1 | None = None
-    shape: Annotated[
-        Shape | None, Field(description="shape_wipe: the opening shape, grown from the centre.")
-    ] = None
-    cols: Annotated[int | None, Field(description="grid_reveal: tiles across.", ge=1, le=16)] = None
-    rows: Annotated[int | None, Field(description="grid_reveal: tiles down.", ge=1, le=16)] = None
-    order: Annotated[
-        list[OrderItem] | None,
-        Field(
-            description="grid_reveal: tile indices (row-major) in the order they show the incoming clip, evenly spread over durationMs. A permutation of 0..cols*rows-1.",
-            max_length=256,
-        ),
-    ] = None
 
 
 class Subject1(StrEnum):
@@ -578,7 +511,7 @@ class Tracks(BaseModel):
     sliceAmount: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
 
 
-class Shape1(StrEnum):
+class Shape(StrEnum):
     rect = "rect"
     roundRect = "roundRect"
     ellipse = "ellipse"
@@ -588,7 +521,7 @@ class Shape1(StrEnum):
     tiles = "tiles"
 
 
-class Dir2(StrEnum):
+class Dir1(StrEnum):
     """
     rect: the edge a wipe starts from.
     """
@@ -604,6 +537,10 @@ class Point(RootModel[list[float]]):
     root: Annotated[list[float], Field(max_length=2, min_length=2)]
 
 
+class OrderItem(RootModel[int]):
+    root: Annotated[int, Field(ge=0, le=255)]
+
+
 class Clip(BaseModel):
     """
     The shape that the clipProgress track opens (1 = the layer is fully shown).
@@ -612,8 +549,8 @@ class Clip(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    shape: Shape1
-    dir: Annotated[Dir2 | None, Field(description="rect: the edge a wipe starts from.")] = "center"
+    shape: Shape
+    dir: Annotated[Dir1 | None, Field(description="rect: the edge a wipe starts from.")] = "center"
     cx: Annotated[Rel | None, Field(validate_default=True)] = 0.5
     cy: Annotated[Rel | None, Field(validate_default=True)] = 0.5
     radius: Annotated[
@@ -972,8 +909,6 @@ class VideoRegionLayer(BaseModel):
     geometry: Geometry
     slot: Slot
     effects: Annotated[list[Effect] | None, Field(validate_default=True)] = []
-    transitionIn: Transition | None = None
-    transitionOut: Transition | None = None
     mask: Mask | None = None
     cutout: Cutout | None = None
     tracks: Tracks | None = None
@@ -1023,9 +958,9 @@ class Project(BaseModel):
         extra="forbid",
     )
     schemaVersion: Annotated[
-        SchemaVersion,
+        Literal["1.1"],
         Field(
-            description="1.1: edits are presets and blocks (ADR 0003); copycut_schema.migrate turns 1.0 into 1.1."
+            description="Edits are presets and blocks (ADR 0003). 1.0 documents are turned into 1.1 by copycut_schema.migrate where they enter."
         ),
     ]
     id: Id

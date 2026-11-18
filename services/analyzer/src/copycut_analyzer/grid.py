@@ -204,8 +204,7 @@ def apply_grid(template: dict[str, Any], grid: Grid, found: list[Reveal], fps: i
         la["slot"]["signature"]["refFrames"] = [
             f"emb:ref/shot_{n + 1:03d}_{k}" for k in ("start", "mid", "end")
         ]
-        la["transitionIn"] = {"type": "cut"}
-        for key in ("transitionOut", "presets", "tracks", "clip", "slices"):
+        for key in ("presets", "tracks", "clip", "slices"):
             la.pop(key, None)
         la["effects"] = []
         if start in reveal_at:  # ADR 0003: a tiles clip opened by the reveal preset

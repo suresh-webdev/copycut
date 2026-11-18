@@ -43,9 +43,9 @@ export type Ease = "linear" | "easeIn" | "easeOut" | "easeInOut" | "hold";
  */
 export interface Project {
   /**
-   * 1.1: edits are presets and blocks (ADR 0003); copycut_schema.migrate turns 1.0 into 1.1.
+   * Edits are presets and blocks (ADR 0003). 1.0 documents are turned into 1.1 by copycut_schema.migrate where they enter.
    */
-  schemaVersion: "1.0" | "1.1";
+  schemaVersion: "1.1";
   id: Id;
   kind: "template" | "project";
   meta: Meta;
@@ -148,8 +148,6 @@ export interface VideoRegionLayer {
   geometry: Geometry;
   slot: Slot;
   effects?: Effect[];
-  transitionIn?: Transition;
-  transitionOut?: Transition;
   mask?: Mask;
   cutout?: Cutout;
   tracks?: Tracks;
@@ -257,52 +255,16 @@ export interface SlotSource {
   };
 }
 /**
+ * Colour only. Every other edit is a preset writing tracks (ADR 0003).
+ *
  * This interface was referenced by `Project`'s JSON-Schema
  * via the `definition` "Effect".
  */
 export interface Effect {
-  type:
-    | "color_correct"
-    | "color_grade"
-    | "zoom_in"
-    | "zoom_out"
-    | "blur"
-    | "vignette"
-    | "grain"
-    | "silhouette_white"
-    | "invert"
-    | "grid_lines";
+  type: "color_correct" | "color_grade";
   params?: {
     [k: string]: unknown;
   };
-}
-/**
- * This interface was referenced by `Project`'s JSON-Schema
- * via the `definition` "Transition".
- */
-export interface Transition {
-  type:
-    "cut" | "fade" | "dip_to_black" | "zoom" | "wipe" | "zoom_blur" | "glitch" | "flash" | "shape_wipe" | "grid_reveal";
-  durationMs?: number;
-  dir?: "left" | "right" | "up" | "down";
-  /**
-   * shape_wipe: the opening shape, grown from the centre.
-   */
-  shape?: "star" | "circle";
-  /**
-   * grid_reveal: tiles across.
-   */
-  cols?: number;
-  /**
-   * grid_reveal: tiles down.
-   */
-  rows?: number;
-  /**
-   * grid_reveal: tile indices (row-major) in the order they show the incoming clip, evenly spread over durationMs. A permutation of 0..cols*rows-1.
-   *
-   * @maxItems 256
-   */
-  order?: number[];
 }
 /**
  * Animated rectangular clip window in OUTPUT-relative units. The footage is laid out by `geometry` (position, size, fit) and only the part inside the mask is visible. Use it when a region opens/closes without the footage moving or rescaling (a reveal), which resizing `geometry` cannot express because cover-fit would rescale the footage.

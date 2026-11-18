@@ -62,7 +62,7 @@ def test_late_beats_wrong_text_timing_and_a_false_fade_are_caught(key: dict[str,
     text["endMs"] -= 200
     text["style"]["fontFamily"] = "Inter"
     clip = next(la for la in auto["layers"] if la["type"] == "video_region" and la["startMs"] > 0)
-    clip["transitionIn"] = {"type": "fade", "durationMs": 200}
+    clip["presets"] = [{"name": "fade_in", "fromMs": 0, "toMs": 200}]  # ADR 0003
     score = compare(key, auto)
     assert score.beat_alignment_ms == 120
     assert score.text_timing_error_ms == 200 and score.font_match == 0.75

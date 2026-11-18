@@ -2,7 +2,6 @@ import type React from "react";
 import { AbsoluteFill, Img, OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Asset, VideoRegionLayer } from "../../../../packages/schema/ts/project";
 import { boxAt, clipInset, placeCropped } from "../lib/geometry";
-import { transitionOpacity } from "../lib/matte";
 import { mediaSrc } from "../lib/media";
 import {
   type AutoLook,
@@ -16,7 +15,6 @@ import {
   tableAt,
 } from "../lib/support";
 import { msToFrame } from "../lib/time";
-import { transitionLook } from "../lib/transitions";
 import { blockLook } from "../lib/blocks";
 import { blendMode, sliceClip } from "./Blocks";
 
@@ -87,10 +85,10 @@ interface Props {
 
 export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
   const frame = useCurrentFrame(); // relative to the layer's <Sequence>
-  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
   const tMs = (frame / fps) * 1000;
   const box = boxAt(layer.geometry.keyframes, tMs);
-  const opacity = box.opacity * transitionOpacity(layer, frame, fps, durationInFrames);
+  const opacity = box.opacity; // fades are opacity tracks (blocks, below)
 
   // Optional mask: a clip window in output space. The footage box stays where `geometry` puts
   // it (so cover-fit never rescales the footage) and only the part inside the window shows.
@@ -127,14 +125,12 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
   let mediaStyle: React.CSSProperties = { width: "100%", height: "100%", objectFit: fit };
   const boxW = box.w * width;
   const boxH = box.h * height;
-  const motion = transitionLook(layer, frame, fps, durationInFrames, boxW, boxH);
   const blocks = blockLook(layer, tMs, frame, boxW, boxH, width, height); // ADR 0003
   const filter =
-    [effectsFilter(layer.effects ?? [], layer.id, tMs), motion.blurPx > 0 ? `blur(${motion.blurPx.toFixed(2)}px)` : "", blocks.filter ?? ""]
+    [effectsFilter(layer.effects ?? [], layer.id), blocks.filter ?? ""]
       .filter(Boolean)
       .join(" ") || undefined;
-  const transform = [blocks.transform ?? "", motion.scale !== 1 ? `scale(${motion.scale})` : ""].filter(Boolean).join(" ") || undefined;
-  const slices = blocks.slices ?? motion.slices;
+  const { transform, slices } = blocks;
   const correctEffect = (layer.effects ?? []).find((e) => e.type === "color_correct");
   const correct = correctEffect ? colorCorrectParams(correctEffect) : null;
   const lookEffect = (layer.effects ?? []).find((e) => e.type === "color_grade");
@@ -156,14 +152,13 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
       <OffthreadVideo src={uri} trimBefore={msToFrame(src.inMs, fps)} muted transparent={asset.alpha ?? false} style={mediaStyle} />
     );
   const fill: React.CSSProperties = { position: "absolute", inset: 0 };
-  const grid = (layer.effects ?? []).find((e) => e.type === "grid_lines");
-  // Outer: box, mask and fade. Inner: effects, the transition's clip, zoom and blur (CSS takes
+  // Outer: box, mask and the opacity track. Inner: colour, block filters, clip shape, transform (CSS takes
   // one clip-path per element, so the mask and the transition's shape need one each).
   return (
     <div style={{ ...style, opacity: (style.opacity as number) * blocks.opacity, mixBlendMode: blendMode(layer.blend) }}>
       {correct ? <CorrectFilter id={correctFilterId(layer.id)} c={correct} /> : null}
       {look ? <LookFilter id={lookFilterId(layer.id)} look={look} /> : null}
-      <div style={{ ...fill, overflow: "hidden", filter, clipPath: blocks.clipPath ?? motion.clipPath, transform, transformOrigin: blocks.transformOrigin }}>
+      <div style={{ ...fill, overflow: "hidden", filter, clipPath: blocks.clipPath, transform, transformOrigin: blocks.transformOrigin }}>
         {slices
           ? slices.map((sl, i) => (
               <div key={i} style={{ ...fill, clipPath: sliceClip(sl), transform: `translateX(${sl.dx.toFixed(1)}px)` }}>
@@ -172,26 +167,6 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets }) => {
             ))
           : media}
       </div>
-      {grid ? <GridLines w={boxW} h={boxH} params={grid.params ?? {}} /> : null}
-      {motion.flash > 0 ? <div style={{ ...fill, background: "#FFFFFF", opacity: motion.flash }} /> : null}
     </div>
-  );
-};
-
-/** grid_lines {cols, rows, color, width (of the output height)}: thin lines over the clip. */
-const GridLines: React.FC<{ w: number; h: number; params: Record<string, unknown> }> = ({ w, h, params }) => {
-  const { height } = useVideoConfig();
-  const cols = params["cols"] as number;
-  const rows = params["rows"] as number;
-  const stroke = (params["width"] as number) * height;
-  const lines: React.ReactNode[] = [];
-  for (let i = 1; i < cols; i++) lines.push(<line key={`c${i}`} x1={(i * w) / cols} y1={0} x2={(i * w) / cols} y2={h} />);
-  for (let j = 1; j < rows; j++) lines.push(<line key={`r${j}`} x1={0} y1={(j * h) / rows} x2={w} y2={(j * h) / rows} />);
-  return (
-    <svg width={w} height={h} style={{ position: "absolute", inset: 0 }} aria-hidden>
-      <g stroke={params["color"] as string} strokeWidth={stroke}>
-        {lines}
-      </g>
-    </svg>
   );
 };

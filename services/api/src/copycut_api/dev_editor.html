@@ -242,7 +242,8 @@ function clipRow(layer) {
 
   const fade = el("select", { title: "How this clip comes in" },
     el("option", { value: "cut", textContent: "cut in" }), el("option", { value: "fade", textContent: "fade in" }));
-  fade.value = layer.transitionIn?.type === "fade" ? "fade" : "cut";
+  // a fade is a fade_in preset from the clip's start (ADR 0003)
+  fade.value = (layer.presets ?? []).some((u) => u.name === "fade_in" && u.fromMs === 0) ? "fade" : "cut";
   fade.onchange = () => sendOp({ op: "set_transition", layerId: layer.id,
     transition: fade.value === "fade" ? { type: "fade", durationMs: 200 } : { type: "cut" } });
 

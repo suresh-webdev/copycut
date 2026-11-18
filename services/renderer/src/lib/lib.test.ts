@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Keyframe, Project, VideoRegionLayer } from "../../../../packages/schema/ts/project";
 import himachal from "../../../../templates/himachal_v1.json";
+import { blockLook } from "./blocks";
 import { boxAt, clipInset, placeCropped } from "./geometry";
 import { exportsAsClip, holesAt } from "./matte";
 import { scrambleText } from "./scramble";
@@ -48,14 +49,15 @@ describe("unsupported features", () => {
   it("himachal template is fully supported", () => {
     expect(findUnsupported(base)).toEqual([]);
   });
-  it("undeclared wipe is refused, declared one allowed", () => {
+  it("an undeclared matte is refused, a declared one allowed", () => {
     const p = structuredClone(base);
     // pick a region with no warning of its own (some Himachal layers declare cut-out effects)
     const warned = new Set((p.warnings ?? []).map((w) => w.layerId));
     const region = p.layers.find((l) => l.type === "video_region" && !warned.has(l.id))!;
-    if (region.type === "video_region") region.transitionIn = { type: "wipe", durationMs: 300 };
+    const other = p.layers.find((l) => l.id !== region.id)!;
+    region.matte = { layerId: other.id }; // mattes are not drawn yet (ADR 0003)
     expect(undeclaredUnsupported(p)).toHaveLength(1);
-    p.warnings = [...(p.warnings ?? []), { code: "UNSUPPORTED_EFFECT", layerId: region.id, message: "wipe" }];
+    p.warnings = [...(p.warnings ?? []), { code: "UNSUPPORTED_EFFECT", layerId: region.id, message: "matte" }];
     expect(undeclaredUnsupported(p)).toHaveLength(0);
   });
 });
@@ -157,7 +159,7 @@ describe("export overlay holes", () => {
       endMs: 1000,
       geometry: { keyframes: [{ tMs: 0, x: 0, y: 0, w: 1, h: 1 }] },
       mask: { keyframes: [{ tMs: 0, x: 0.5, y: 0.25, w: 1, h: 0.5 }] },
-      transitionIn: { type: "fade" as const, durationMs: 1000 },
+      tracks: { opacity: [{ tMs: 0, v: 0 }, { tMs: 1000, v: 1 }] }, // a fade (ADR 0003)
     };
     const holes = holesAt({ ...p, layers: [masked] }, 15);
     expect(holes).toHaveLength(1);
@@ -179,7 +181,7 @@ describe("export overlay holes", () => {
     if (region.type !== "video_region") throw new Error("unreachable");
     const grade = { type: "color_grade" as const, params: { look: "cinematic", strength: 0.5 } };
     expect(exportsAsClip({ ...region, effects: [grade] })).toBe(true);
-    expect(exportsAsClip({ ...region, effects: [grade, { type: "silhouette_white" }] })).toBe(false);
+    expect(exportsAsClip({ ...region, effects: [grade], tracks: { invert: [{ tMs: 0, v: 1 }] } })).toBe(false);
   });
 
   it("bakes a region whose box moves into the overlay, but not one that only fades", () => {
@@ -214,10 +216,12 @@ describe("color_grade (set_color_strength)", () => {
     }
   });
 
-  it("grades before the silhouette flash, so the flash stays white", () => {
-    expect(effectsFilter([grade({ look: "cinematic", strength: 1 }), { type: "silhouette_white" }], "l1")).toBe(
-      "contrast(1.1200) saturate(0.9000) sepia(0.0800) brightness(0.9800) brightness(0) invert(1)",
+  it("grades before the silhouette flash (a block, applied after the colour), so it stays white", () => {
+    expect(effectsFilter([grade({ look: "cinematic", strength: 1 })], "l1")).toBe(
+      "contrast(1.1200) saturate(0.9000) sepia(0.0800) brightness(0.9800)",
     );
+    const white = blockLook({ id: "l1", tracks: { brightness: [{ tMs: 0, v: 0 }], invert: [{ tMs: 0, v: 1 }] } }, 0, 0, 10, 10, 10, 10);
+    expect(white.filter).toBe("brightness(0.0000) invert(1.0000)");
     expect(effectsFilter([], "l1")).toBeUndefined();
   });
 

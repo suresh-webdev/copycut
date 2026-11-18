@@ -35,6 +35,8 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from copycut_schema.presets import expand_presets
+
 OUT = Path(__file__).resolve().parents[1] / "himachal_v1.json"
 
 FPS = 30
@@ -297,7 +299,6 @@ def region(
             "source": None,
         },
         "effects": [],
-        "transitionIn": {"type": "cut"},
     }
     beat = nearest_beat(ms(start), beats) if snap_beat else None
     if beat is not None:
@@ -405,7 +406,9 @@ def build() -> dict[str, Any]:
             layer_id, slot_no, start, end, band, tags, beats, z=z, snap_beat=False, cutout=cut
         )
         if layer_id == "hero_flash":
-            layer["effects"] = [{"type": "silhouette_white"}]
+            layer["presets"] = [  # ADR 0003: a preset, expanded into tracks below
+                {"name": "silhouette_white", "fromMs": 0, "toMs": ms(end) - ms(start)}
+            ]
             fade = [
                 {"tMs": 0, **band, "opacity": 1, "ease": "linear"},
                 {"tMs": ms(end) - ms(start), **band, "opacity": 0, "ease": "linear"},
@@ -427,7 +430,7 @@ def build() -> dict[str, Any]:
     ]
 
     return {
-        "schemaVersion": "1.0",
+        "schemaVersion": "1.1",
         "id": "himachal_v1",
         "kind": "template",
         "meta": {
@@ -461,5 +464,7 @@ def build() -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    OUT.write_text(json.dumps(build(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    doc = build()
+    expand_presets(doc)  # presets → tracks (copycut_schema, ADR 0003)
+    OUT.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {OUT}")

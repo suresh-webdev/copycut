@@ -44,8 +44,6 @@ def test_any_preset_goes_on_any_layer_and_comes_off(project: dict[str, Any]) -> 
     assert _layer(out, clip)["tracks"]["sepia"][0]["v"] == 0.6
     out = apply_operation(out, {"op": "remove_preset", "layerId": clip, "name": "sepia"})
     assert "tracks" not in _layer(out, clip)
-    with pytest.raises(OperationError):  # 1.0 projects have no presets
-        apply_operation(project, {"op": "apply_preset", "layerId": clip, "name": "sepia"})
     with pytest.raises(OperationError):
         apply_operation(out, {"op": "apply_preset", "layerId": clip, "name": "no_such"})
 

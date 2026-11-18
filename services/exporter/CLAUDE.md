@@ -29,9 +29,9 @@ Fades and masks become hole opacity/shape, so the timeline needs only plain cuts
 Colour-corrected and graded clips (`color_correct`, `color_grade`) stay real clips but go to the editor UNGRADED; `text.txt`
 lists each one's look and strength, and `reference.mp4` shows it.
 
-Clips with a motion transition (`zoom_blur`, `glitch`, `flash`, `shape_wipe`, `grid_reveal`)
-or an `invert`/`grid_lines` effect are not clip-exported: an editor timeline has cuts and
-dissolves only, so they are baked into the overlay (`EDITABLE_TRANSITIONS`).
+A clip with any block (ADR 0003) other than an opacity track is not clip-exported: an editor
+timeline has cuts and dissolves only, so zooms, wipes, reveals, glitches and filters are baked
+into the overlay. A fade (an opacity track only) stays a real clip; the overlay hole follows it.
 
 ### Known limits
 

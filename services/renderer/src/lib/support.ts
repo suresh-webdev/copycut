@@ -2,31 +2,18 @@ import type { Effect, Project } from "../../../../packages/schema/ts/project";
 
 // What this renderer reproduces at full quality. Anything else must be declared in
 // project.warnings, otherwise rendering is refused (CLAUDE.md §2.5: never silently approximate).
-export const SUPPORTED_TRANSITIONS = new Set([
-  "cut", "fade", "dip_to_black", "zoom_blur", "glitch", "flash", "shape_wipe", "grid_reveal",
-]);
-export const SUPPORTED_EFFECTS = new Set<string>([
-  "silhouette_white", "color_grade", "color_correct", "invert", "grid_lines",
-]);
+// Effects are colour only (color_correct, color_grade); every other edit is a block (ADR 0003).
 
 // color_grade {look: "cinematic", strength 0..1} (set by the editor's set_color_strength).
 // At full strength: a little more contrast, a little less saturation, a touch of warmth and a
 // hair darker. Kept subtle on purpose so skin tones stay natural (CLAUDE.md §6).
 const CINEMATIC = { contrast: 0.12, saturate: -0.1, sepia: 0.08, brightness: -0.02 };
 
-// Stylised looks measured on reference Reels (v3's sepia photo; black and white).
-const STYLE_LOOKS: Record<string, (s: number) => string> = {
-  sepia: (s) => `sepia(${s.toFixed(4)})`,
-  bw: (s) => `grayscale(${s.toFixed(4)})`,
-};
-
 /** CSS filter for a color_grade effect, or null when its params are not a look we reproduce. */
 export function colorGradeFilter(effect: Effect): string | null {
   const look = effect.params?.["look"];
   const strength = effect.params?.["strength"];
   if (typeof strength !== "number" || !(strength >= 0 && strength <= 1)) return null;
-  const styled = typeof look === "string" ? STYLE_LOOKS[look] : undefined;
-  if (styled && Object.keys(effect.params ?? {}).length === 2) return styled(strength);
   if (look !== "cinematic") return null;
   const f = (base: number, delta: number): string => (base + delta * strength).toFixed(4);
   return (
@@ -119,14 +106,8 @@ export const SKIN_RAMPS = [
  * the layer's inline SVG filter (`CorrectFilter` in VideoRegion). Unsupported effects add
  * nothing here: they are refused by `undeclaredUnsupported` before rendering.
  */
-export function effectsFilter(effects: Effect[], layerId: string, tMs = 0): string | undefined {
+export function effectsFilter(effects: Effect[], layerId: string): string | undefined {
   const parts = effects.map((e) => {
-    if (e.type === "silhouette_white") return "brightness(0) invert(1)";
-    if (e.type === "invert") {
-      const from = (e.params?.["fromMs"] as number | undefined) ?? 0;
-      const to = (e.params?.["toMs"] as number | undefined) ?? Number.POSITIVE_INFINITY;
-      return tMs >= from && tMs < to ? "invert(1)" : null;
-    }
     if (e.type === "color_grade") return autoLookParams(e) ? `url(#${lookFilterId(layerId)})` : colorGradeFilter(e);
     if (e.type === "color_correct" && colorCorrectParams(e)) return `url(#${correctFilterId(layerId)})`;
     return null;
@@ -136,8 +117,7 @@ export function effectsFilter(effects: Effect[], layerId: string, tMs = 0): stri
 
 function isSupportedEffect(effect: Effect): boolean {
   if (effect.type === "color_grade") return colorGradeFilter(effect) !== null || autoLookParams(effect) !== null;
-  if (effect.type === "color_correct") return colorCorrectParams(effect) !== null;
-  return SUPPORTED_EFFECTS.has(effect.type);
+  return colorCorrectParams(effect) !== null;
 }
 
 export interface Unsupported {
@@ -154,11 +134,6 @@ export function findUnsupported(project: Project): Unsupported[] {
     if (layer.matte) out.push({ layerId: layer.id, feature: "block:matte" });
     if (layer.clip?.shape === "path") out.push({ layerId: layer.id, feature: "clip:path" });
     if (layer.type !== "video_region") continue;
-    for (const t of [layer.transitionIn, layer.transitionOut]) {
-      if (t && !SUPPORTED_TRANSITIONS.has(t.type)) {
-        out.push({ layerId: layer.id, feature: `transition:${t.type}` });
-      }
-    }
     for (const e of layer.effects ?? []) {
       if (!isSupportedEffect(e)) out.push({ layerId: layer.id, feature: `effect:${e.type}` });
     }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "id": "himachal_v1",
   "kind": "template",
   "meta": {
@@ -122,10 +122,7 @@
         },
         "source": null
       },
-      "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      }
+      "effects": []
     },
     {
       "id": "strip_1",
@@ -168,9 +165,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -273,9 +267,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 0,
       "mask": {
         "keyframes": [
@@ -379,9 +370,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -484,9 +472,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -589,9 +574,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 1,
       "mask": {
         "keyframes": [
@@ -695,9 +677,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -800,9 +779,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -865,9 +841,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -930,9 +903,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -995,9 +965,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1060,9 +1027,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1125,9 +1089,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1190,9 +1151,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1255,9 +1213,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1320,9 +1275,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1385,9 +1337,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1450,9 +1399,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1515,9 +1461,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1580,9 +1523,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1645,9 +1585,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1710,9 +1647,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1775,9 +1709,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1840,9 +1771,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1905,9 +1833,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -1970,9 +1895,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2035,9 +1957,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2100,9 +2019,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2165,9 +2081,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2230,9 +2143,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2295,9 +2205,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2360,9 +2267,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2425,9 +2329,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2490,9 +2391,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2555,9 +2453,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2620,9 +2515,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2685,9 +2577,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2750,9 +2639,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2815,9 +2701,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2880,9 +2763,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -2945,9 +2825,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3010,9 +2887,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3075,9 +2949,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3141,9 +3012,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3206,9 +3074,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3271,9 +3136,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3336,9 +3198,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3401,9 +3260,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3466,9 +3322,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3531,9 +3384,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3596,9 +3446,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3661,9 +3508,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3726,9 +3570,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3791,9 +3632,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3856,9 +3694,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3921,9 +3756,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -3986,9 +3818,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -4051,9 +3880,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -4116,9 +3942,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -4181,9 +4004,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -4246,9 +4066,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -4311,9 +4128,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -4376,9 +4190,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -4441,9 +4252,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -4506,9 +4314,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "mask": {
         "keyframes": [
           {
@@ -4570,10 +4375,7 @@
         },
         "source": null
       },
-      "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      }
+      "effects": []
     },
     {
       "id": "feat_02",
@@ -4616,9 +4418,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 28
     },
     {
@@ -4662,9 +4461,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 30
     },
     {
@@ -4709,9 +4505,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 32
     },
     {
@@ -4755,9 +4548,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 33
     },
     {
@@ -4801,9 +4591,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 35
     },
     {
@@ -4847,9 +4634,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 36
     },
     {
@@ -4893,9 +4677,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 37
     },
     {
@@ -4940,9 +4721,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 38
     },
     {
@@ -4985,10 +4763,7 @@
         },
         "source": null
       },
-      "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      }
+      "effects": []
     },
     {
       "id": "feat_11",
@@ -5031,9 +4806,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "startBeat": 40
     },
     {
@@ -5077,9 +4849,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "cutout": {
         "subject": "person",
         "continues": "shot_01"
@@ -5135,17 +4904,41 @@
         },
         "source": null
       },
-      "effects": [
-        {
-          "type": "silhouette_white"
-        }
-      ],
-      "transitionIn": {
-        "type": "cut"
-      },
+      "effects": [],
       "cutout": {
         "subject": "person",
         "continues": "shot_01"
+      },
+      "presets": [
+        {
+          "name": "silhouette_white",
+          "fromMs": 0,
+          "toMs": 300
+        }
+      ],
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0.0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 0.0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1.0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 1.0
+          }
+        ]
       }
     },
     {
@@ -5189,9 +4982,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "cutout": {
         "subject": "foreground"
       }
@@ -5238,9 +5028,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "cutout": {
         "subject": "people",
         "continues": "shot_69"
@@ -5287,9 +5074,6 @@
         "source": null
       },
       "effects": [],
-      "transitionIn": {
-        "type": "cut"
-      },
       "cutout": {
         "subject": "object"
       }

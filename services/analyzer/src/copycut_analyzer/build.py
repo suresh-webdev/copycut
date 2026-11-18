@@ -243,7 +243,6 @@ def build_template(
                 "source": None,
             },
             "effects": [],
-            "transitionIn": {"type": "cut"},
         }
         if beat_of[number - 1] is not None:
             layer["startBeat"] = beat_of[number - 1]

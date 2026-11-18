@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 import math
-import re
 from dataclasses import dataclass
 from functools import cache
 from importlib import resources
@@ -222,53 +221,6 @@ def _auto_look_ok(p: dict[str, Any]) -> bool:
     )
 
 
-_HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
-
-
-def _check_motion_effects(layer: dict[str, Any], layer_len: int, lp: str) -> list[Issue]:
-    """Params the schema cannot pin down. invert: optional {fromMs, toMs} window inside the
-    layer (a flash of negative), nothing else. grid_lines: {cols, rows 1-16, color, width
-    0-0.02 of the output height}. shape_wipe needs a shape; grid_reveal needs cols, rows and
-    an order that shows every tile exactly once."""
-    issues: list[Issue] = []
-    for i, e in enumerate(layer.get("effects", [])):
-        p, ep = e.get("params") or {}, f"{lp}/effects/{i}/params"
-        if e["type"] == "invert":
-            frm, to = p.get("fromMs", 0), p.get("toMs", layer_len)
-            ok = set(p) <= {"fromMs", "toMs"} and all(isinstance(v, int) for v in (frm, to))
-            if not ok or not 0 <= frm < to <= layer_len:
-                issues.append(Issue("EFFECT_PARAMS", ep, "invert: fromMs < toMs inside the layer"))
-        if e["type"] == "grid_lines":
-            ok = (
-                set(p) == {"cols", "rows", "color", "width"}
-                and all(isinstance(p[k], int) and 1 <= p[k] <= 16 for k in ("cols", "rows"))
-                and isinstance(p["color"], str)
-                and bool(_HEX.match(p["color"]))
-                and _num(p["width"], 0, 0.02)
-            )
-            if not ok:
-                issues.append(
-                    Issue("EFFECT_PARAMS", ep, "grid_lines: cols, rows 1-16, color, width 0-0.02")
-                )
-    for key in ("transitionIn", "transitionOut"):
-        t, tp = layer.get(key), f"{lp}/{key}"
-        if not t:
-            continue
-        if t["type"] == "shape_wipe" and "shape" not in t:
-            issues.append(Issue("TRANSITION_PARAMS", tp, "shape_wipe needs a shape"))
-        if t["type"] == "grid_reveal":
-            cols, rows = t.get("cols"), t.get("rows")
-            if (
-                cols is None
-                or rows is None
-                or sorted(t.get("order", [])) != list(range(cols * rows))
-            ):
-                issues.append(
-                    Issue("TRANSITION_PARAMS", tp, "grid_reveal: order shows every tile once")
-                )
-    return issues
-
-
 def _check_color_correct(effects: list[dict[str, Any]], ep: str) -> list[Issue]:
     """At most one color_correct, FIRST (it is the starting point every later effect builds
     on, e.g. the creative look), with every param present and inside the safety bounds. An
@@ -336,7 +288,6 @@ def _check_region(
             issues.append(Issue("KEYFRAME_ORDER", f"{lp}/{name}", "keyframe beyond layer end"))
 
     issues.extend(_check_color_correct(layer.get("effects", []), f"{lp}/effects"))
-    issues.extend(_check_motion_effects(layer, layer_len, lp))
 
     slot = layer["slot"]
     if slot["slotId"] in seen_slots:

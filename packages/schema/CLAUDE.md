@@ -71,15 +71,12 @@ existing field needs a version bump plus a migration for stored projects.
   operation and after footage matching. Threshold `MAX_UPSCALE` = 1.25 (root CLAUDE.md §6).
   It needs `asset.width/height` as shown upright (`copycut_media.probe` applies rotation).
 
-## Full-frame Reel additions (2026-11-18, approved; all optional)
+## Schema 1.1 (ADR 0003): no per-type edits
 
-- `style.italic` on text.
-- Effects: `invert {fromMs?, toMs?}` — negative inside that window of the layer (several per
-  layer allowed); `grid_lines {cols, rows 1-16, color, width 0-0.02 of the height}`;
-  `color_grade` also takes `{look: "sepia" | "bw", strength 0..1}` (checked by the renderer).
-- Transitions: `zoom_blur`, `glitch`, `flash`, `shape_wipe` (needs `shape`: star | circle),
-  `grid_reveal` (needs `cols`, `rows` and an `order` that shows every tile exactly once).
-- `validate.py` (`_check_motion_effects`): `EFFECT_PARAMS` / `TRANSITION_PARAMS` issues.
+`schemaVersion` is "1.1". There are no `transitionIn` / `transitionOut` fields and `effects` holds
+colour only (`color_correct`, `color_grade`). Every other edit is a preset (below). 1.0 documents
+are turned into 1.1 by `copycut_schema.migrate` where they enter (the API, the matcher, the
+analyzer writes 1.1 itself). `style.italic` on text is a plain style field.
 
 ## Blocks and presets (ADR 0003) — the way to add any new edit
 
@@ -148,7 +145,7 @@ All take `layerId` like the older ones (layers and slots are 1:1). Each result i
 
 When an operation shortens a slot, its `signature.minContinuousMs` is capped to the new length.
 
-**On 1.1 projects** (ADR 0003, `preset_ops.py`): `set_transition` `{cut | fade | dip_to_black}`
+**Presets in the editor** (ADR 0003, `preset_ops.py`): `set_transition` `{cut | fade | dip_to_black}`
 writes / removes a `fade_in` / `fade_out` preset at that end (other kinds: `apply_preset`).
 **apply_preset** `{layerId, name, params?, fromMs?, toMs?}` or `{layerId, name, side, durationMs}`
 puts any preset (registry or the project's own) on any layer; **remove_preset** `{layerId, name}`.

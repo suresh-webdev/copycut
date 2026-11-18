@@ -16,11 +16,8 @@
   ],
   "properties": {
     "schemaVersion": {
-      "enum": [
-        "1.0",
-        "1.1"
-      ],
-      "description": "1.1: edits are presets and blocks (ADR 0003); copycut_schema.migrate turns 1.0 into 1.1."
+      "const": "1.1",
+      "description": "Edits are presets and blocks (ADR 0003). 1.0 documents are turned into 1.1 by copycut_schema.migrate where they enter."
     },
     "id": {
       "$ref": "#/$defs/Id"
@@ -569,89 +566,14 @@
           "type": "string",
           "enum": [
             "color_correct",
-            "color_grade",
-            "zoom_in",
-            "zoom_out",
-            "blur",
-            "vignette",
-            "grain",
-            "silhouette_white",
-            "invert",
-            "grid_lines"
+            "color_grade"
           ]
         },
         "params": {
           "type": "object"
         }
-      }
-    },
-    "Transition": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "type"
-      ],
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "cut",
-            "fade",
-            "dip_to_black",
-            "zoom",
-            "wipe",
-            "zoom_blur",
-            "glitch",
-            "flash",
-            "shape_wipe",
-            "grid_reveal"
-          ]
-        },
-        "durationMs": {
-          "type": "integer",
-          "minimum": 0,
-          "default": 0
-        },
-        "dir": {
-          "type": "string",
-          "enum": [
-            "left",
-            "right",
-            "up",
-            "down"
-          ]
-        },
-        "shape": {
-          "type": "string",
-          "enum": [
-            "star",
-            "circle"
-          ],
-          "description": "shape_wipe: the opening shape, grown from the centre."
-        },
-        "cols": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 16,
-          "description": "grid_reveal: tiles across."
-        },
-        "rows": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 16,
-          "description": "grid_reveal: tiles down."
-        },
-        "order": {
-          "type": "array",
-          "items": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 255
-          },
-          "maxItems": 256,
-          "description": "grid_reveal: tile indices (row-major) in the order they show the incoming clip, evenly spread over durationMs. A permutation of 0..cols*rows-1."
-        }
-      }
+      },
+      "description": "Colour only. Every other edit is a preset writing tracks (ADR 0003)."
     },
     "VideoRegionLayer": {
       "type": "object",
@@ -701,12 +623,6 @@
             "$ref": "#/$defs/Effect"
           },
           "default": []
-        },
-        "transitionIn": {
-          "$ref": "#/$defs/Transition"
-        },
-        "transitionOut": {
-          "$ref": "#/$defs/Transition"
         },
         "mask": {
           "$ref": "#/$defs/Mask"

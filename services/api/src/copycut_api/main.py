@@ -119,14 +119,18 @@ def _owned(store: ProjectStore, project_id: str, user_id: str) -> StoredProject:
 def create_project(
     user: CurrentUser, store: Store, doc: Annotated[dict[str, Any], Body()]
 ) -> dict[str, Any]:
-    doc = {**doc, "id": "pending"}
+    # 1.0 input is still accepted: it becomes 1.1 (edits as presets, ADR 0003) before validation
+    try:
+        doc = migrate({**doc, "id": "pending"})
+    except (KeyError, TypeError, ValueError) as e:  # not a project at all
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "not a project") from e
     issues = check_project(doc)
     if issues:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             [{"code": i.code, "path": i.path, "message": i.message} for i in issues],
         )
-    sp = store.create(user.id, migrate(doc))  # stored with edits as presets (ADR 0003)
+    sp = store.create(user.id, doc)
     log.info("project.created project_id=%s", sp.id)
     return {"id": sp.id, "version": sp.version, "project": sp.doc}
 

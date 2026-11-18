@@ -38,7 +38,7 @@ def test_missing_shifted_and_wrongly_linked_cut_outs_are_caught(key: dict[str, A
     auto["layers"] = [la for la in auto["layers"] if la["id"] != "feat_10_pre"]
     _layer(auto, "fg_cut")["startMs"] += 200  # 6 frames late
     _layer(auto, "fg_cut")["cutout"]["continues"] = "shot_66"  # wrong: the key has no link
-    _layer(auto, "hero_flash")["effects"] = []
+    _layer(auto, "hero_flash").pop("presets")  # the silhouette preset missed (ADR 0003)
     s = cc.score_cutouts(key, auto)
     assert (s.cutout_recall, s.cutout_precision, s.cutout_start_error) == (0.8, 1.0, 6)
     assert s.continues_accuracy == 0.75 and s.silhouette_accuracy == 0.75

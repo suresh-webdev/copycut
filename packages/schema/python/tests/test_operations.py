@@ -97,8 +97,9 @@ def test_set_transition_is_schema_checked(project: dict[str, Any]) -> None:
     out = apply_operation(
         project, {"op": "set_transition", "layerId": "feat_02", "transition": fade}
     )
-    assert _layer(out, "feat_02")["transitionIn"] == fade
-    with pytest.raises(ProjectValidationError):
+    # a fade is a fade_in preset (ADR 0003)
+    assert _layer(out, "feat_02")["presets"] == [{"name": "fade_in", "fromMs": 0, "toMs": 200}]
+    with pytest.raises(OperationError):
         apply_operation(
             project,
             {"op": "set_transition", "layerId": "feat_02", "transition": {"type": "sparkle"}},
@@ -352,7 +353,7 @@ def test_add_clip_appends_a_full_frame_clip(project: dict[str, Any]) -> None:
     assert out["meta"]["durationMs"] == 23300
     assert layer["slot"]["source"] == {"assetId": "clip_b", "inMs": 1000, "outMs": 2500}
     assert layer["geometry"]["fit"] == "cover"
-    assert layer["transitionIn"] == {"type": "cut"}
+    assert "transitionIn" not in layer and "presets" not in layer  # a plain cut
     again = apply_operation(out, {"op": "add_clip", "assetId": "clip", "inMs": 0, "outMs": 50})
     second = _layer(again, "added_02")  # unique id; 50 ms rounds to 2 whole frames
     assert (second["startMs"], second["endMs"]) == (23300, 23367)
@@ -387,12 +388,12 @@ def test_set_color_strength_all_keeps_other_effects(project: dict[str, Any]) -> 
     out = apply_operation(project, {"op": "set_color_strength", "layerId": "all", "strength": 1})
     regions = [la for la in out["layers"] if la["type"] == "video_region"]
     assert all(la["effects"][0]["type"] == "color_grade" for la in regions)
-    assert [e["type"] for e in _layer(out, "hero_flash")["effects"]] == [
-        "color_grade",
-        "silhouette_white",
-    ]
+    flash = _layer(out, "hero_flash")  # its white silhouette is a preset (ADR 0003): kept
+    assert [e["type"] for e in flash["effects"]] == ["color_grade"]
+    assert [u["name"] for u in flash["presets"]] == ["silhouette_white"]
     off = apply_operation(out, {"op": "set_color_strength", "layerId": "all", "strength": 0})
-    assert [e["type"] for e in _layer(off, "hero_flash")["effects"]] == ["silhouette_white"]
+    assert _layer(off, "hero_flash")["effects"] == []
+    assert [u["name"] for u in _layer(off, "hero_flash")["presets"]] == ["silhouette_white"]
 
 
 def test_set_color_strength_scales_an_auto_look_and_keeps_it_at_zero(
@@ -423,7 +424,6 @@ def test_set_color_strength_keeps_the_clip_correction_first(project: dict[str, A
     assert [e["type"] for e in _layer(out, "hero_flash")["effects"]] == [
         "color_correct",
         "color_grade",
-        "silhouette_white",
     ]
 
 

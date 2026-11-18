@@ -7,6 +7,8 @@ template could also carry.
 | 1.0                                      | 1.1                                                  |
 |------------------------------------------|------------------------------------------------------|
 | transition `fade` / `dip_to_black`       | preset `fade_in` / `fade_out` over its duration      |
+| transition `zoom` / `wipe` (never drawn) | `punch_in/out` / rect `clip` with its `dir` + reveal |
+| effect `zoom_in`                         | `push_in` over the clip                              |
 | transition `zoom_blur`                   | `zoom_blur_in` / `zoom_blur_out`                     |
 | transition `glitch`                      | `slices {count 6, seed 0}` + `glitch`                |
 | transition `shape_wipe` / `grid_reveal`  | `clip` star / ellipse / tiles + `reveal` / `conceal` |
@@ -17,8 +19,9 @@ template could also carry.
 | effect `silhouette_white`                | `silhouette_white`                                   |
 
 `color_grade` cinematic and auto looks, `color_correct`, text animations and geometry
-keyframes are already data and stay. Transitions of other types (`zoom`, `wipe`: never drawn)
-and unsupported effects are left as they are, still declared by their warnings.
+keyframes are already data and stay. 1.0 effects that were never drawn and have no preset
+(`zoom_out`, `blur`, `vignette`, `grain`) are dropped with an UNSUPPORTED_EFFECT warning.
+1.1 has no transition fields: every one is removed (cuts need nothing).
 """
 
 from __future__ import annotations
@@ -42,11 +45,11 @@ def _window(layer: Doc, t: Doc, side: str) -> tuple[int, int]:
     return (0, d) if side == "in" else (_length(layer) - d, _length(layer))
 
 
-def _migrate_region(layer: Doc, extra: list[Doc]) -> None:
+def _migrate_region(layer: Doc, extra: list[Doc], dropped: list[str]) -> None:
     uses: list[Doc] = []
     for side, key in (("in", "transitionIn"), ("out", "transitionOut")):
-        t = layer.get(key)
-        if not t or t["type"] == "cut" or t["type"] in ("zoom", "wipe"):
+        t = layer.pop(key, None)  # 1.1 has no transition fields
+        if not t or t["type"] == "cut":
             continue
         frm, to = _window(layer, t, side)
         kind = t["type"]
@@ -68,6 +71,13 @@ def _migrate_region(layer: Doc, extra: list[Doc]) -> None:
             uses.append(
                 {"name": "reveal" if side == "in" else "conceal", "fromMs": frm, "toMs": to}
             )
+        elif kind == "zoom":  # never drawn in 1.0; a quick zoom is what it described
+            uses.append({"name": f"punch_{side}", "fromMs": frm, "toMs": to})
+        elif kind == "wipe":
+            layer["clip"] = {"shape": "rect", "dir": t.get("dir", "left")}
+            uses.append(
+                {"name": "reveal" if side == "in" else "conceal", "fromMs": frm, "toMs": to}
+            )
         elif kind == "flash":
             extra.append({
                 "id": f"{layer['id']}_flash_{side}", "type": "shape",
@@ -76,7 +86,6 @@ def _migrate_region(layer: Doc, extra: list[Doc]) -> None:
                 "fill": {"kind": "solid", "color": "#FFFFFF"},
                 "presets": [{"name": f"flash_{side}", "fromMs": 0, "toMs": to - frm}],
             })  # fmt: skip
-        layer[key] = {"type": "cut"}
     kept = []
     for e in layer.get("effects", []):
         p = e.get("params") or {}
@@ -97,8 +106,12 @@ def _migrate_region(layer: Doc, extra: list[Doc]) -> None:
                 "fill": {"kind": "grid", "color": p["color"], "cols": p["cols"],
                          "rows": p["rows"], "width": p["width"]},
             })  # fmt: skip
-        else:
+        elif e["type"] in ("color_correct", "color_grade"):
             kept.append(e)
+        elif e["type"] == "zoom_in":
+            uses.append({"name": "push_in", "fromMs": 0, "toMs": _length(layer)})
+        else:  # never drawn in 1.0 (zoom_out, blur, vignette, grain): said so, not faked
+            dropped.append(e["type"])
     layer["effects"] = kept
     if uses:
         layer["presets"] = [*layer.get("presets", []), *uses]
@@ -117,8 +130,14 @@ def migrate(doc: Doc) -> Doc:
     layers: list[Doc] = []
     for layer in out["layers"]:
         extra: list[Doc] = []
+        dropped: list[str] = []
         if layer["type"] == "video_region":
-            _migrate_region(layer, extra)
+            _migrate_region(layer, extra, dropped)
+        for kind in dropped:
+            out.setdefault("warnings", []).append({
+                "code": "UNSUPPORTED_EFFECT", "layerId": layer["id"],
+                "message": f"1.0 effect {kind} was never rendered and has no preset yet: dropped.",
+            })  # fmt: skip
         # drawn right above their clip: same zIndex, later in the list
         layers.extend([layer, *extra])
     out["layers"] = layers
