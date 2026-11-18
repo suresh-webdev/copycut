@@ -40,13 +40,28 @@ def _color_jump(a: WindowStats, b: WindowStats) -> float:
     return min(1.0, abs(a.luma - b.luma) / 120.0 + abs(a.warmth - b.warmth) / 40.0)
 
 
+def shortlist(options: list[Candidate], k: int, per_asset: int) -> list[Candidate]:
+    """Pure: the best `k` candidates with at most `per_asset` windows from one file. Without the
+    cap one sharp, steady clip filled every place in the shortlist (66 of 76 slots on the trip
+    footage), and the spread penalty had nothing else to choose."""
+    picked: list[Candidate] = []
+    per: dict[str, int] = {}
+    for c in sorted(options, key=lambda c: -c.score):
+        if per.get(c.window.asset_id, 0) < per_asset:
+            picked.append(c)
+            per[c.window.asset_id] = per.get(c.window.asset_id, 0) + 1
+        if len(picked) == k:
+            break
+    return picked
+
+
 def assign(
     slots: list[SlotSpec], candidates: dict[str, list[Candidate]], cfg: MatchConfig
 ) -> dict[str, Candidate | None]:
     """Best candidate per slot (None where a slot has no candidate at all)."""
     beam: list[tuple[float, tuple[Candidate | None, ...]]] = [(0.0, ())]
     for slot in slots:
-        options = sorted(candidates.get(slot.slot_id, []), key=lambda c: -c.score)[: cfg.top_k]
+        options = shortlist(candidates.get(slot.slot_id, []), cfg.top_k, cfg.per_asset)
         grown: list[tuple[float, tuple[Candidate | None, ...]]] = []
         for total, picks in beam:
             if not options:

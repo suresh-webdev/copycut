@@ -44,7 +44,8 @@ quality = 1.0
 
 [assign]
 beam_width = 32
-top_k = 8                        # best candidates kept per slot before the global search
+top_k = 8                        # best candidates kept per slot before the global search ...
+per_asset = 2                    # ... at most this many from one file (else one clip fills them all)
 penalty_repeat_overlap = 0.6     # per slot, scaled by how much of it reuses footage
 penalty_color_jump = 0.15        # per consecutive pair, scaled by how different they look
 penalty_asset_share = 0.5        # per slot, scaled by the share of earlier picks from the same

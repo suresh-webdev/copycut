@@ -202,3 +202,15 @@ def test_one_decode_feeds_analysis_cuts_and_embedding_frames(tmp_path: Path, hwa
     assert len(got.scenes) == 60  # every frame: cuts need full frame rate
     assert len(got.rgb) == 2 * 64 * 36 * 3  # 1 fps x 2 s embedding frames
     assert decode(clip, 5, 160, None, "").rgb == b""
+
+
+def test_one_strong_file_cannot_fill_the_whole_shortlist() -> None:
+    from copycut_footage.assign import shortlist
+
+    def c(asset: str, start: int, score: float) -> Candidate:
+        return Candidate(Window(asset, start, start + 1000), score, _stats())
+
+    # the trip footage: one sharp static clip outscored everything in every window
+    options = [c("night", i * 1000, 0.95 - i * 0.001) for i in range(20)] + [c("valley", 0, 0.7)]
+    picked = shortlist(options, 8, 2)
+    assert [p.window.asset_id for p in picked] == ["night", "night", "valley"]
