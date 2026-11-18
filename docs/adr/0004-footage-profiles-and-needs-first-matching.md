@@ -1,6 +1,6 @@
 # ADR 0004 — Footage profiles (analyse once) and needs-first matching
 
-**Status:** proposed · 2026-11-18
+**Status:** accepted · 2026-11-18
 
 ## Context
 The matcher (`services/footage`) ranks a user's clips mainly by "looks like the reference frame"
