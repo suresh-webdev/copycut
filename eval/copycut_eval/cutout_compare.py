@@ -80,7 +80,9 @@ def _linked_start(template: dict[str, Any], layer: dict[str, Any], fps: int) -> 
 
 
 def _white(layer: dict[str, Any]) -> bool:
-    return any(e["type"] == "silhouette_white" for e in layer.get("effects", []))
+    return any(e["type"] == "silhouette_white" for e in layer.get("effects", [])) or any(
+        u["name"] == "silhouette_white" for u in layer.get("presets", [])
+    )  # 1.0 effect or 1.1 preset (ADR 0003)
 
 
 def score_cutouts(key: dict[str, Any], auto: dict[str, Any]) -> CutoutScore:

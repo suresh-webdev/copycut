@@ -23,6 +23,7 @@ import torch
 
 from copycut_media import MediaLimits
 from copycut_schema import validate_project
+from copycut_schema.migrate import migrate
 
 from . import (
     audio,
@@ -281,6 +282,22 @@ def _same_place_and_time(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return overlap and max(dx, dy) < 0.02
 
 
+def _part_of(a: dict[str, Any], b: dict[str, Any], width: int, height: int) -> bool:
+    """`a` is a piece of text `b`: its words are inside b's, it overlaps b in time, and its
+    centre lies inside b's box (estimated from b's size: ~0.6 em per character, 1 em tall)."""
+    words = a["text"].replace(" ", "").lower()
+    if not words or words not in b["text"].replace(" ", "").lower() or a["text"] == b["text"]:
+        return False
+    if not (a["startMs"] < b["endMs"] and b["startMs"] < a["endMs"]):
+        return False
+    size = b["style"]["sizeRel"] * height
+    half_w = 0.6 * size * len(b["text"]) / 2 / width
+    half_h = size / 2 / height
+    dx = abs(a["position"]["x"] - b["position"]["x"])
+    dy = abs(a["position"]["y"] - b["position"]["y"])
+    return bool(dx <= half_w and dy <= half_h)
+
+
 def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     info = ingest(src, MediaLimits.load())
     if not info.width or not info.height or not info.fps:
@@ -331,6 +348,8 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
         src, width, height, fps, cfg.overlay_text, cfg.text, len(texts) + 1
     )
     for t in over:
+        if any(_part_of(t, k, width, height) for k in texts):
+            continue  # a letter of a text that is being drawn (Himachal's scrambling title)
         same = [k for k in texts if _same_place_and_time(t, k)]
         if not same:
             texts.append(t)
@@ -435,10 +454,13 @@ def main() -> None:
     cutouts.add_cutouts(args.reel, template, args.out)  # cut-out layers + SAM 2.1 mattes
     validate_project(template)
     describe_slots(args.reel, template, cfg, args.out)
+    # edits as presets and blocks (ADR 0003): what a user's own template would carry
+    template = migrate(template)
+    validate_project(template)
     target = args.out / "template.json"
     target.write_text(json.dumps(template, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     clips = sum(1 for la in template["layers"] if la["type"] == "video_region")
-    texts = len(template["layers"]) - clips
+    texts = sum(1 for la in template["layers"] if la["type"] == "text")
     beats = len(template["music"]["beatsMs"])
     print(f"template: written ({clips} clips, {texts} text layers, {beats} beats)")
 

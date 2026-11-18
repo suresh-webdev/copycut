@@ -57,6 +57,11 @@ def test_dev_auth_refused_outside_dev(monkeypatch: pytest.MonkeyPatch) -> None:
     get_settings.cache_clear()
 
 
+def test_a_created_project_is_stored_with_edits_as_presets(client: TestClient) -> None:
+    r = client.post("/v1/projects", json=TEMPLATE, headers=ALICE)  # a 1.0 document
+    assert r.json()["project"]["schemaVersion"] == "1.1"  # ADR 0003
+
+
 def test_create_and_get(client: TestClient) -> None:
     r = client.post("/v1/projects", json=TEMPLATE, headers=ALICE)
     assert r.status_code == 201, r.text

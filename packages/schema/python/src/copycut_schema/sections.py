@@ -2,12 +2,82 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from .operations import Doc, Op, OperationError, _fit_source_to_slot, _keyframes, _need
+from .presets import preset_tracks
 
 
 def _split(layer: Doc, edge: str) -> OperationError:
     reason = f"{layer['id']} is animated across the {edge} of the section; it cannot be cut there"
     return OperationError("SECTION_SPLITS_ANIMATION", reason)
+
+
+def _constant(doc: Doc, use: Doc) -> bool:
+    """A preset whose values do not change over its window (a look held over the clip): cutting
+    its window keeps what it shows."""
+    return all(len({k["v"] for k in keys}) == 1 for keys in preset_tracks(doc, use).values())
+
+
+def _trim_blocks_head(doc: Doc, layer: Doc, cut: int) -> None:
+    """ADR 0003 blocks of a layer starting `cut` ms later: preset windows and hand-written
+    tracks move with it; one animating across the cut is refused like any animation."""
+    uses = []
+    for u in layer.get("presets", []):
+        if u["toMs"] <= cut:
+            continue  # it already played before the cut
+        if u["fromMs"] < cut and not _constant(doc, u):
+            raise _split(layer, "start")
+        uses.append({**u, "fromMs": max(0, u["fromMs"] - cut), "toMs": u["toMs"] - cut})
+    preset_props = {p for u in layer.get("presets", []) for p in preset_tracks(doc, u)}
+    tracks = {}
+    for prop, keys in (layer.get("tracks") or {}).items():
+        if prop in preset_props:
+            continue  # re-expanded from the moved windows
+        before = [k for k in keys if k["tMs"] <= cut]
+        after = [k for k in keys if k["tMs"] > cut]
+        last = before[-1] if before else None
+        if (
+            last
+            and after
+            and last["tMs"] < cut
+            and last.get("ease") != "hold"
+            and last["v"] != after[0]["v"]
+        ):
+            raise _split(layer, "start")
+        tracks[prop] = ([{**last, "tMs": 0}] if last else []) + [
+            {**k, "tMs": k["tMs"] - cut} for k in after
+        ]
+    _replace_blocks(layer, uses, tracks)
+
+
+def _trim_blocks_tail(doc: Doc, layer: Doc, length: int) -> None:
+    """Blocks of a layer cut to `length`: windows that only start later never showed."""
+    uses = []
+    for u in layer.get("presets", []):
+        if u["fromMs"] >= length:
+            continue
+        if u["toMs"] > length and not _constant(doc, u):
+            raise _split(layer, "end")
+        uses.append({**u, "toMs": min(u["toMs"], length)})
+    preset_props = {p for u in layer.get("presets", []) for p in preset_tracks(doc, u)}
+    tracks = {}
+    for prop, keys in (layer.get("tracks") or {}).items():
+        if prop in preset_props:
+            continue
+        if any(k["tMs"] > length for k in keys):
+            raise _split(layer, "end")
+        tracks[prop] = keys
+    _replace_blocks(layer, uses, tracks)
+
+
+def _replace_blocks(layer: Doc, uses: list[Doc], tracks: dict[str, Any]) -> None:
+    layer.pop("presets", None)
+    layer.pop("tracks", None)
+    if uses:
+        layer["presets"] = uses
+    if tracks:
+        layer["tracks"] = tracks
 
 
 def _trim_head(layer: Doc, start: int) -> None:
@@ -28,7 +98,7 @@ def _trim_head(layer: Doc, start: int) -> None:
             if cut < tin.get("durationMs", 0):
                 raise split
             layer["transitionIn"] = {"type": "cut"}
-        for holder in (layer["geometry"], layer.get("mask")):
+        for holder in (layer.get("geometry"), layer.get("mask")):
             if holder is None:
                 continue
             before = [k for k in holder["keyframes"] if k["tMs"] <= cut]
@@ -40,7 +110,7 @@ def _trim_head(layer: Doc, start: int) -> None:
                     raise split
             head = [{**last, "tMs": 0}] if last is not None else []
             holder["keyframes"] = head + [{**k, "tMs": k["tMs"] - cut} for k in after]
-        if layer["slot"]["source"] is not None:
+        if (layer.get("slot") or {}).get("source") is not None:
             layer["slot"]["source"]["inMs"] += cut
     layer["startMs"] = start
 
@@ -96,8 +166,10 @@ def use_template_section(doc: Doc, op: Op) -> None:
     new_index = {i: n for n, i in enumerate(i for i, b in enumerate(beats) if start <= b < end)}
     for la in kept:
         if la["startMs"] < start:
+            _trim_blocks_head(doc, la, start - la["startMs"])
             _trim_head(la, start)
         if la["endMs"] > end:
+            _trim_blocks_tail(doc, la, end - la["startMs"])
             _trim_tail(la, end)
         if la["type"] == "video_region":
             _fit_source_to_slot(la)

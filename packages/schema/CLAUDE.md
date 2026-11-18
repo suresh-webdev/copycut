@@ -112,10 +112,11 @@ write a preset.
   grid becomes a white / grid `shape` layer right above its clip. Compared frame by frame on
   real footage: identical, except the flash (per-ms vs per-frame ramp, 45 dB) and grid lines
   during a fade (their own layer now, 42-50 dB on the line pixels).
-- Status (2026-11-18): schema, expansion, validation, registry, renderer and the migration
-  function are in. Next (roadmap §0.5): run the migration where projects enter (API, templates,
-  analyzer, footage matcher), move operations / sections / eval / exporter (fades as dissolves)
-  / Android to presets, then remove the 1.0 types.
+- Status (2026-11-18): schema, expansion, validation, registry, renderer, migration, preset
+  operations. Projects become 1.1 where they enter: the API (`POST /v1/projects`), the analyzer
+  (its output) and the footage matcher (the template it loads). The exporter keeps a clip whose
+  only block is an opacity track (a fade) as a real clip. Next (roadmap §0.5): the analyzer
+  emitting blocks itself, then removing the 1.0 types.
 
 ## Editor operations (`operations.py`)
 
@@ -146,6 +147,16 @@ All take `layerId` like the older ones (layers and slots are 1:1). Each result i
   `endBeat` and sections move into the new timeline.
 
 When an operation shortens a slot, its `signature.minContinuousMs` is capped to the new length.
+
+**On 1.1 projects** (ADR 0003, `preset_ops.py`): `set_transition` `{cut | fade | dip_to_black}`
+writes / removes a `fade_in` / `fade_out` preset at that end (other kinds: `apply_preset`).
+**apply_preset** `{layerId, name, params?, fromMs?, toMs?}` or `{layerId, name, side, durationMs}`
+puts any preset (registry or the project's own) on any layer; **remove_preset** `{layerId, name}`.
+Every operation then re-expands presets (`expand_presets`); a layer whose length changed
+(snap_to_beat) has its windows stretched like its keyframes (an exit stays at the end).
+`use_template_section` moves windows and hand tracks with a trimmed head, drops windows that
+finished before the cut or start after the end, keeps a held look (constant preset) clipped,
+and refuses an animation across the cut (`SECTION_SPLITS_ANIMATION`).
 
 ## Entry points
 

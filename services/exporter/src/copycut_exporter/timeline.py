@@ -49,8 +49,10 @@ def exports_as_clip(layer: dict[str, Any]) -> bool:
             (layer.get(k) or {}).get("type", "cut") in EDITABLE_TRANSITIONS
             for k in ("transitionIn", "transitionOut")
         )
-        # ADR 0003 blocks animate or reshape the picture: the overlay carries them
-        and not any(b in layer for b in ("tracks", "clip", "slices", "matte", "blend"))
+        # ADR 0003 blocks animate or reshape the picture: the overlay carries them. An opacity
+        # track alone (a fade or dip) is the overlay hole's opacity, so the clip still exports.
+        and set(layer.get("tracks") or {}) <= {"opacity"}
+        and not any(b in layer for b in ("clip", "slices", "matte", "blend"))
     )
 
 

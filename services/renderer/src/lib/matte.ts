@@ -1,5 +1,6 @@
 import type { Project, VideoRegionLayer } from "../../../../packages/schema/ts/project";
 import { boxAt } from "./geometry";
+import { trackValue } from "./blocks";
 import { msToFrame } from "./time";
 
 /** Fade / dip in/out multiplier (motion transitions: `transitions.ts`) for a layer, `frame` relative to the layer start, `total` its length. */
@@ -36,8 +37,10 @@ export function exportsAsClip(layer: VideoRegionLayer): boolean {
   const plain = (layer.effects ?? []).every((e) => e.type === "color_grade" || e.type === "color_correct");
   // an editor timeline has cuts and dissolves; any motion transition is baked into the overlay
   const editable = [layer.transitionIn, layer.transitionOut].every((t) => !t || EDITABLE_TRANSITIONS.has(t.type));
-  // ADR 0003 blocks animate or reshape the picture: the overlay carries them
-  const blocks = [layer.tracks, layer.clip, layer.slices, layer.matte, layer.blend].some((b) => b !== undefined);
+  // ADR 0003 blocks animate or reshape the picture: the overlay carries them. An opacity track
+  // alone (a fade or dip) is a hole whose opacity follows it, so the clip still exports.
+  const tracksOtherThanOpacity = Object.keys(layer.tracks ?? {}).some((k) => k !== "opacity");
+  const blocks = tracksOtherThanOpacity || [layer.clip, layer.slices, layer.matte, layer.blend].some((b) => b !== undefined);
   return layer.slot.source != null && !layer.cutout && plain && still && editable && !blocks;
 }
 
@@ -74,7 +77,7 @@ export function holesAt(project: Project, frame: number): Hole[] {
       w = x2 - x;
       h = y2 - y;
     }
-    const opacity = box.opacity * transitionOpacity(layer, rel, fps, total);
+    const opacity = box.opacity * transitionOpacity(layer, rel, fps, total) * trackValue(layer.tracks?.opacity, tMs, 1);
     if (w > 0 && h > 0 && opacity > 0) holes.push({ x, y, w, h, opacity });
   }
   return holes;

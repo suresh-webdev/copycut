@@ -22,6 +22,7 @@ from copycut_schema import (
     apply_operation,
     check_project,
 )
+from copycut_schema.migrate import migrate
 
 from .auth import CurrentUser
 from .config import Settings, get_settings
@@ -125,7 +126,7 @@ def create_project(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             [{"code": i.code, "path": i.path, "message": i.message} for i in issues],
         )
-    sp = store.create(user.id, doc)
+    sp = store.create(user.id, migrate(doc))  # stored with edits as presets (ADR 0003)
     log.info("project.created project_id=%s", sp.id)
     return {"id": sp.id, "version": sp.version, "project": sp.doc}
 

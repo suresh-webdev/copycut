@@ -18,6 +18,8 @@ import math
 from collections.abc import Callable
 from typing import Any
 
+from .preset_ops import apply_preset, fit_presets, remove_preset, set_presets
+from .presets import PresetError, expand_presets
 from .upscale import refresh_upscale_warnings
 from .validate import AUTO_LOOKS, ProjectValidationError, check_project
 
@@ -116,8 +118,11 @@ def _relink_cutouts(doc: Doc, layer: Doc) -> None:
 
 
 def _keyframes(layer: Doc) -> list[Doc]:
-    """Every geometry and mask keyframe of a region."""
-    return [*layer["geometry"]["keyframes"], *layer.get("mask", {}).get("keyframes", [])]
+    """Every geometry and mask keyframe of a layer (a shape layer may have no box)."""
+    return [
+        *layer.get("geometry", {}).get("keyframes", []),
+        *layer.get("mask", {}).get("keyframes", []),
+    ]
 
 
 def _retime_keyframes(layer: Doc, old_len: int) -> None:
@@ -214,7 +219,22 @@ def _set_transition(doc: Doc, op: Op) -> None:
     side = op.get("side", "in")
     if side not in _TRANSITION_SLOTS:
         raise OperationError("BAD_OPERATION", "'side' must be 'in' or 'out'")
-    layer[_TRANSITION_SLOTS[side]] = _need(op, "transition", dict)
+    transition = _need(op, "transition", dict)
+    if doc.get("schemaVersion") == "1.0":
+        layer[_TRANSITION_SLOTS[side]] = transition
+        return
+    # 1.1 (ADR 0003): the editor's cut / fade / dip choice is a fade preset at that end
+    kind = transition.get("type", "cut")
+    if kind not in ("cut", "fade", "dip_to_black"):
+        raise OperationError("BAD_OPERATION", "use apply_preset for other transitions")
+    name = f"fade_{side}"
+    uses = [u for u in layer.get("presets", []) if u["name"] != name]
+    if kind != "cut":
+        length = layer["endMs"] - layer["startMs"]
+        d = min(max(1, int(transition.get("durationMs", 300))), length)
+        uses.append({"name": name, "fromMs": 0 if side == "in" else length - d,
+                     "toMs": d if side == "in" else length})  # fmt: skip
+    set_presets(doc, layer, uses)
 
 
 def _remove_slot(doc: Doc, op: Op) -> None:
@@ -396,6 +416,8 @@ _HANDLERS: dict[str, Callable[[Doc, Op], None]] = {
     "swap_source": _swap_source,
     "slide_interval": _slide_interval,
     "set_transition": _set_transition,
+    "apply_preset": apply_preset,
+    "remove_preset": remove_preset,
     "remove_slot": _remove_slot,
     "set_music": _set_music,
     "snap_to_beat": _snap_to_beat,
@@ -428,6 +450,12 @@ def apply_operation(doc: Doc, op: Op) -> Doc:
         doc["meta"]["height"],
     ):
         raise OperationError("CANVAS_LOCKED", "the output size is fixed by the template")
+    if name != "use_template_section":  # sections trim windows themselves (sections.py)
+        fit_presets(doc, result)
+    try:
+        expand_presets(result)
+    except PresetError as e:
+        raise OperationError(e.code, str(e)) from e
     refresh_upscale_warnings(result)
     issues = check_project(result)
     if issues:

@@ -120,7 +120,16 @@ def _transition_scores(
     """
 
     def kind(layer: dict[str, Any]) -> str:
-        return str(layer.get("transitionIn", {}).get("type", "cut"))
+        # 1.1 (ADR 0003): an incoming fade is a fade_in preset from the clip's start; a dip
+        # renders the same ramp (only the clip timing differs), so both count as "fade"
+        if any(u["name"] == "fade_in" and u["fromMs"] == 0 for u in layer.get("presets", [])):
+            return "fade"
+        t = str(layer.get("transitionIn", {}).get("type", "cut"))
+        return "fade" if t == "dip_to_black" else t
+
+    def fade_ms(layer: dict[str, Any]) -> int:
+        use = next((u for u in layer.get("presets", []) if u["name"] == "fade_in"), None)
+        return int(use["toMs"]) if use else int(layer["transitionIn"].get("durationMs", 0))
 
     auto_clips = [la for la in _clips(auto) if la["startMs"] > 0]
     truth = [la for la in _clips(key) if la["startMs"] > 0]
@@ -132,9 +141,7 @@ def _transition_scores(
             a
             for a in auto_clips
             if kind(a) == "fade"
-            and _frame(a["startMs"], fps)
-            <= frame
-            <= _frame(a["startMs"] + a["transitionIn"].get("durationMs", 0), fps)
+            and _frame(a["startMs"], fps) <= frame <= _frame(a["startMs"] + fade_ms(a), fps)
         ]
         answer = next(iter(same or covering), None)
         if answer is not None:

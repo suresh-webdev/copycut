@@ -54,3 +54,19 @@ describe("slices", () => {
     expect(blockLook(l, 100, 6, 1000, 500, 1000, 500).slices).toBeUndefined();
   });
 });
+
+describe("export overlay (1.1 fades)", () => {
+  it("a clip whose only block is an opacity track exports, its hole following the track", async () => {
+    const { exportsAsClip, holesAt } = await import("./matte");
+    const clip = {
+      id: "c1", type: "video_region" as const, startMs: 0, endMs: 1000, zIndex: 0,
+      geometry: { keyframes: [{ tMs: 0, x: 0, y: 0, w: 1, h: 1 }] },
+      slot: { slotId: "s1", signature: { refFrames: [], minContinuousMs: 1000 }, source: { assetId: "a", inMs: 0, outMs: 1000 } },
+      tracks: { opacity: [{ tMs: 0, v: 0 }, { tMs: 400, v: 1 }] },
+    };
+    const project = { meta: { fps: 25, width: 100, height: 100, durationMs: 1000 }, layers: [clip] } as never;
+    expect(exportsAsClip(clip as never)).toBe(true);
+    expect(holesAt(project, 5)[0]!.opacity).toBeCloseTo(0.5); // frame 5 = 200 ms
+    expect(exportsAsClip({ ...clip, tracks: { ...clip.tracks, scale: [{ tMs: 0, v: 2 }] } } as never)).toBe(false);
+  });
+});

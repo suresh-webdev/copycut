@@ -22,6 +22,7 @@ from typing import Any
 
 from copycut_media import MediaLimits, MediaRejected, probe
 from copycut_schema import validate_project
+from copycut_schema.migrate import migrate
 
 from .assign import Candidate, SlotSpec, assign
 from .candidates import Shot, candidate_windows
@@ -168,7 +169,7 @@ def main() -> None:
     args = ap.parse_args()
 
     files = sorted(p for p in args.footage.iterdir() if p.suffix.lower() in VIDEO_SUFFIXES)
-    template = json.loads(args.template.read_text("utf-8"))
+    template = migrate(json.loads(args.template.read_text("utf-8")))  # 1.1: edits as presets
     public = args.out / "public"
     emb_path = args.embeddings or REPO / "build/embeddings" / f"{args.template.stem}.npz"
     refs = read_npz(emb_path) if emb_path.is_file() else None

@@ -25,7 +25,8 @@ Editor: `make recreate` once (creates the sample project and media in `build/rec
 
 - Every route except `/healthz` depends on `CurrentUser`.
 - Every resource lookup goes through `_owned()`: missing and not-yours both return 404.
-- Every project body goes through `check_project` from `copycut_schema` before it is stored.
+- Every project body goes through `check_project` from `copycut_schema` before it is stored, and
+  is stored as 1.1 (`copycut_schema.migrate`: edits as presets and blocks, ADR 0003).
 - Logs carry ids only — no media, filenames, text content or PII.
 - Media never passes through the API; clients use short-lived signed URLs (≤ 15 min).
 - Editor operations (§5.3) are implemented once, in `copycut_schema.operations`

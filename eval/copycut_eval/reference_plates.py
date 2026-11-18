@@ -166,7 +166,11 @@ def white_ranges(template: dict[str, Any], fps: float) -> list[tuple[int, int]]:
     return sorted(
         _span(la, fps)
         for la in _regions(template)
-        if "cutout" in la and any(e["type"] == "silhouette_white" for e in la.get("effects", []))
+        if "cutout" in la
+        and (
+            any(e["type"] == "silhouette_white" for e in la.get("effects", []))
+            or any(u["name"] == "silhouette_white" for u in la.get("presets", []))
+        )
     )
 
 
