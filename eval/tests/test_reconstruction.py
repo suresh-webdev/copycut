@@ -100,6 +100,26 @@ class TestReferencePlates:
         assert plates.plate_jobs(template, 720, 1280, 30.0) == []
         assert "removelogo" not in plates.clean_plate_graph([], None, "m.png")
 
+    def test_text_and_subjects_with_no_clean_frame_stay_in_the_plate(
+        self, template: dict[str, Any]
+    ) -> None:
+        # most Reels (unlike Himachal): text always over footage, a subject on screen for its
+        # clip's whole life; nothing to erase them with, so the score shows it, no crash
+        cut = next(la for la in template["layers"] if "cutout" in la)
+        under = next(
+            la
+            for la in template["layers"]
+            if la.get("slot", {}).get("slotId") == cut["cutout"]["continues"] and "cutout" not in la
+        )
+        under["startMs"], under["endMs"] = cut["startMs"], cut["endMs"]
+        cover = {**under, "id": "cover", "startMs": 0, "endMs": template["meta"]["durationMs"],
+                 "zIndex": -1}  # fmt: skip
+        template["layers"] = [cover, under, cut] + [
+            la for la in template["layers"] if la["type"] == "text"
+        ]
+        assert plates.text_cleanup(template, 30.0) is None
+        assert len(plates.plate_jobs(template, 720, 1280, 30.0)) == 1  # the cover only
+
     def test_white_silhouette_ranges_limit_the_matte(self, template: dict[str, Any]) -> None:
         white = plates.white_ranges(template, 30.0)
         assert white == [(37, 46)]

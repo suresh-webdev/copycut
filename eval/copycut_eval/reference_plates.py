@@ -92,7 +92,10 @@ def plate_jobs(template: dict[str, Any], width: int, height: int, fps: float) ->
             # already on screen, otherwise the first frame after the episode.
             plate = ep_start - 1 if start < ep_start else ep_end
             if not start <= plate < end:
-                raise ValueError(f"layer {layer['id']} has no subject-free frame for a plate")
+                # the subject is on screen for the clip's whole life: nothing to erase it with,
+                # so it stays in the plate (drawn twice) and lowers the score honestly
+                print(f"plate: {layer['id']} has no subject-free frame; subject left in")
+                continue
             box = layer["geometry"]["keyframes"][0]
             x = max(0, round(box["x"] * width))
             y = max(0, round(box["y"] * height))
@@ -111,7 +114,8 @@ def plate_jobs(template: dict[str, Any], width: int, height: int, fps: float) ->
 
 
 def text_cleanup(template: dict[str, Any], fps: float) -> TextCleanup | None:
-    """Where to read the title mask and which frames to clean. None if there is no text.
+    """Where to read the title mask and which frames to clean. None if there is no text, or no
+    frame shows it alone (then it stays in the plate).
 
     The mask frame must show the finished text with no footage on screen, so thresholding it
     yields the glyphs and nothing else.
@@ -130,7 +134,9 @@ def text_cleanup(template: dict[str, Any], fps: float) -> TextCleanup | None:
     for frame in range(all_on, settled - 1, -1):
         if not any(start <= frame < end for start, end in region_spans):
             return TextCleanup(mask_frame=frame, first=first, last=last)
-    raise ValueError("no frame shows the finished text alone on the background")
+    # text always over footage (most Reels, unlike Himachal): it stays in the plate (drawn twice)
+    print("plate: no frame shows the text alone on the background; text left in")
+    return None
 
 
 def still_args(reference: str, frame: int, out_png: str, vf_extra: str = "") -> list[str]:
