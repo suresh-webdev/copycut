@@ -67,7 +67,7 @@ def plan(
 ) -> tuple[list[Job], dict[str, str]]:
     """(jobs, layer id → why it cannot be made): a cut-out needs its slot filled, the moment
     inside the clip, a described frame showing a subject of its kind, and no person already in
-    the other shots on screen with it. Reasons: no_slot, no_subject, doubled."""
+    the other shots on screen with it. Reasons: unlinked, no_slot, no_subject, doubled."""
     assets = {a["id"]: a for a in project["assets"]}
     by_slot = {
         la["slot"]["slotId"]: la for la in project["layers"]
@@ -82,7 +82,7 @@ def plan(
             continue
         src = target["slot"]["source"] if target is not None else None
         if target is None or src is None:
-            unmade[la["id"]] = "no_slot"  # unlinked, or its slot was left empty
+            unmade[la["id"]] = "no_slot" if cut.get("continues") else "unlinked"
             continue
         offset = src["inMs"] - target["startMs"]
         in_ms, out_ms = la["startMs"] + offset, la["endMs"] + offset
@@ -245,7 +245,7 @@ def fill_cutouts(
     labels: Labels, sam: Sam2Box, long_side: int, rules: MatteRules,
 ) -> tuple[int, dict[str, str]]:  # fmt: skip
     """Make every plannable cut-out whose matte passes `matte_ok` and fill its layer; returns
-    (made, layer id → why not made: no_slot, no_subject, doubled, bad_matte)."""
+    (made, layer id → why not made: unlinked, no_slot, no_subject, doubled, bad_matte)."""
     jobs, unmade = plan(project, descriptions, labels)
     assets = {a["id"]: a for a in project["assets"]}
     fps = float(project["meta"]["fps"])

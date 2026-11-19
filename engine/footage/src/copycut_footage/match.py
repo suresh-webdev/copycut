@@ -230,6 +230,8 @@ class Models:
 
 
 _WHY = {
+    "unlinked": "in the original it shows a subject that is not from any of the template's "
+    "shots, so there is nothing of yours to cut out",
     "no_slot": "its shot was left empty",
     "no_subject": "the clip has no clear subject to cut out at that moment",
     "doubled": "another shot on screen already shows a person, so it would look like the same "

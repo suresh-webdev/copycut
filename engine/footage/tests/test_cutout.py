@@ -43,7 +43,7 @@ def test_a_cut_out_is_the_same_moment_of_its_slots_clip(project: dict[str, Any])
     assert (job.in_ms, job.out_ms) == (cut["startMs"] + offset, cut["endMs"] + offset)
     assert job.asset_id == "clip_01" and job.box == PERSON
     assert job.in_ms <= job.prompt_ms < job.out_ms
-    assert "fg_cut" in unmade  # its slot was left empty
+    assert unmade["fg_cut"] == "unlinked"  # not tied to any shot of the template
 
 
 def test_no_subject_of_the_kind_means_no_cut_out(project: dict[str, Any]) -> None:
