@@ -11,8 +11,16 @@ import org.json.JSONObject
  * of the pixel's own colour, so a table reproduces it up to its resolution. Pure.
  */
 class Colour(effects: JSONArray) {
-    private val correct: JSONObject? = find(effects, "color_correct")
-    private val look: JSONObject? = find(effects, "color_grade")?.takeIf { it.has("curves") }
+    private val correct: Correct? = find(effects, "color_correct")?.let(::Correct)
+    private val look: Look? = find(effects, "color_grade")?.takeIf { it.has("curves") }?.let(::Look)
+
+    /** `color_correct` params, read once (a 65-point table evaluates [apply] 274,625 times). */
+    private class Correct(p: JSONObject) {
+        val gains = DoubleArray(3) { p.getJSONArray("gains").getDouble(it) }
+        val scale = p.getDouble("scale")
+        val offset = p.getDouble("offset")
+        val gamma = p.getDouble("gamma")
+    }
 
     /** True when there is something to apply (else no table is needed). */
     val active: Boolean get() = correct != null || look != null
@@ -21,11 +29,7 @@ class Colour(effects: JSONArray) {
     fun apply(r: Double, g: Double, b: Double): DoubleArray {
         var px = doubleArrayOf(r, g, b)
         correct?.let { c ->
-            val gains = c.getJSONArray("gains")
-            val scale = c.getDouble("scale")
-            val offset = c.getDouble("offset")
-            val gamma = c.getDouble("gamma")
-            px = DoubleArray(3) { i -> Math.pow(clamp01(px[i] * gains.getDouble(i) * scale + offset), gamma) }
+            px = DoubleArray(3) { i -> Math.pow(clamp01(px[i] * c.gains[i] * c.scale + c.offset), c.gamma) }
         }
         look?.let { px = applyLook(px, it) }
         return px
@@ -44,6 +48,17 @@ class Colour(effects: JSONArray) {
                 (0xFF shl 24) or (byte(out[0]) shl 16) or (byte(out[1]) shl 8) or byte(out[2])
             }
         }
+    }
+
+    /** A look's params, read once: the strength-scaled tables and saturation. */
+    private class Look(p: JSONObject) {
+        private val st = p.getDouble("strength")
+        val tables = Array(3) { c ->
+            val t = p.getJSONObject("curves").getJSONArray("rgb"[c].toString())
+            DoubleArray(t.length()) { i -> (1 - st) * (i / (t.length() - 1.0)) + st * t.getDouble(i) }
+        }
+        val saturation = 1 + st * (p.getDouble("saturation") - 1)
+        val skinProtect = p.getDouble("skinProtect")
     }
 
     companion object {
@@ -69,22 +84,18 @@ class Colour(effects: JSONArray) {
         }
 
         /** `look.apply_look`: strength-scaled tables → saturate matrix → skin-weighted blend. */
-        fun applyLook(px: DoubleArray, p: JSONObject): DoubleArray {
-            val st = p.getDouble("strength")
-            val curves = p.getJSONObject("curves")
-            val curved = DoubleArray(3) { c ->
-                val t = curves.getJSONArray("rgb"[c].toString())
-                val scaled = DoubleArray(t.length()) { i -> (1 - st) * (i / (t.length() - 1.0)) + st * t.getDouble(i) }
-                table(px[c], scaled)
-            }
-            val s = 1 + st * (p.getDouble("saturation") - 1)
+        fun applyLook(px: DoubleArray, p: JSONObject): DoubleArray = applyLook(px, Look(p))
+
+        private fun applyLook(px: DoubleArray, p: Look): DoubleArray {
+            val curved = DoubleArray(3) { c -> table(px[c], p.tables[c]) }
+            val s = p.saturation
             val (cr, cg, cb) = Triple(curved[0], curved[1], curved[2])
             val sat = doubleArrayOf(
                 clamp01((0.213 + 0.787 * s) * cr + (0.715 - 0.715 * s) * cg + (0.072 - 0.072 * s) * cb),
                 clamp01((0.213 - 0.213 * s) * cr + (0.715 + 0.285 * s) * cg + (0.072 - 0.072 * s) * cb),
                 clamp01((0.213 - 0.213 * s) * cr + (0.715 - 0.715 * s) * cg + (0.072 + 0.928 * s) * cb),
             )
-            val keep = 1 - p.getDouble("skinProtect") * skinMask(px[0], px[1], px[2])
+            val keep = 1 - p.skinProtect * skinMask(px[0], px[1], px[2])
             return DoubleArray(3) { i -> keep * sat[i] + (1 - keep) * px[i] }
         }
     }

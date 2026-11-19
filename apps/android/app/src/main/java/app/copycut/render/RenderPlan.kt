@@ -20,16 +20,18 @@ data class Rect(val x: Double, val y: Double, val w: Double, val h: Double)
 /** One mask keyframe: the visible window at [tMs] (layer time), easing toward the next. */
 data class MaskKey(val tMs: Long, val rect: Rect, val ease: String)
 
-/** One clip on a track. Times in ms of the Reel; [inMs]..[outMs] in its asset. */
+/**
+ * One clip on a track, in whole frames as the web renderer cuts (`msToFrame`): it shows on Reel
+ * frames [startFrame, endFrame) and plays its asset straight on from frame [inFrame].
+ */
 data class Clip(
     val layerId: String,
     val assetUri: String,
     val assetWidth: Int,
     val assetHeight: Int,
-    val inMs: Long,
-    val outMs: Long,
-    val startMs: Long,
-    val endMs: Long,
+    val inFrame: Long,
+    val startFrame: Long,
+    val endFrame: Long,
     val box: Rect,
     /** The part of the source shown: [placeCropped] cover-fit of the source crop into the box. */
     val window: Rect,
@@ -44,12 +46,26 @@ data class RenderPlan(
     val height: Int,
     val fps: Int,
     val durationMs: Long,
+    val frames: Long,
     val background: Int, // ARGB
     /** Paint order bottom to top; clips on one track never overlap in time. */
     val tracks: List<List<Clip>>,
     val music: Music?,
     val notDrawn: List<String>,
 )
+
+/**
+ * `lib/time.ts msToFrame` (round half up, the exporter's rule too), so both renderers cut on the
+ * same frames. Millisecond times are not whole frames (4 frames = 133.33 ms): rounded per item,
+ * Media3 drifted 2 frames over a montage of 133 ms cuts.
+ */
+fun msToFrame(ms: Long, fps: Int): Long {
+    require(ms >= 0) { "ms must be >= 0" }
+    return (2 * ms * fps + 1000) / 2000
+}
+
+/** Start of [frame] in µs. */
+fun frameUs(frame: Long, fps: Int): Long = Math.round(frame * 1_000_000.0 / fps)
 
 /** `geometry.ts applyEase`: the ease on keyframe k governs the segment k → k+1. */
 fun applyEase(ease: String, t: Double): Double = when (ease) {
@@ -102,15 +118,15 @@ fun assignTracks(clips: List<Pair<Clip, Int>>): List<List<Clip>> {
     val tracks = mutableListOf<MutableList<Clip>>()
     val placed = mutableListOf<Pair<Clip, Int>>() // clip and its track
     for ((clip, _) in clips) {
-        val below = placed.filter { (c, _) -> c.startMs < clip.endMs && clip.startMs < c.endMs }
+        val below = placed.filter { (c, _) -> c.startFrame < clip.endFrame && clip.startFrame < c.endFrame }
             .maxOfOrNull { it.second } ?: -1
         var t = below + 1
-        while (t < tracks.size && tracks[t].any { it.startMs < clip.endMs && clip.startMs < it.endMs }) t++
+        while (t < tracks.size && tracks[t].any { it.startFrame < clip.endFrame && clip.startFrame < it.endFrame }) t++
         if (t == tracks.size) tracks.add(mutableListOf())
         tracks[t].add(clip)
         placed.add(clip to t)
     }
-    return tracks.map { track -> track.sortedBy { it.startMs } }
+    return tracks.map { track -> track.sortedBy { it.startFrame } }
 }
 
 fun planFor(project: JSONObject): RenderPlan {
@@ -153,10 +169,11 @@ fun planFor(project: JSONObject): RenderPlan {
                 MaskKey(k.getLong("tMs"), rectOf(k), k.optString("ease", "linear"))
             }
         } ?: emptyList()
+        val start = msToFrame(layer.getLong("startMs"), fps)
         val clip = Clip(
             layerId = id, assetUri = asset.getString("uri"), assetWidth = srcW, assetHeight = srcH,
-            inMs = source.getLong("inMs"), outMs = source.getLong("outMs"),
-            startMs = layer.getLong("startMs"), endMs = layer.getLong("endMs"), box = box,
+            inFrame = msToFrame(source.getLong("inMs"), fps), startFrame = start,
+            endFrame = start + maxOf(1, msToFrame(layer.getLong("endMs"), fps) - start), box = box,
             window = coverWindow(box.w * width, box.h * height, srcW, srcH, crop),
             mask = mask, effects = layer.optJSONArray("effects") ?: JSONArray(),
         )
@@ -165,5 +182,6 @@ fun planFor(project: JSONObject): RenderPlan {
     val music = project.optJSONObject("music")?.optString("assetId")?.takeIf { it.isNotEmpty() }
         ?.let { assets[it] }?.let { Music(it.getString("uri"), project.getJSONObject("music").optLong("offsetMs", 0)) }
     val background = project.getJSONObject("background").optString("color", "#000000")
-    return RenderPlan(width, height, fps, meta.getLong("durationMs"), argb(background), assignTracks(clips), music, notDrawn)
+    val durationMs = meta.getLong("durationMs")
+    return RenderPlan(width, height, fps, durationMs, msToFrame(durationMs, fps), argb(background), assignTracks(clips), music, notDrawn)
 }

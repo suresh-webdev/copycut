@@ -7,6 +7,13 @@ import org.junit.Test
 
 class RenderPlanTest {
     @Test
+    fun msToFrameMatchesTheWebRenderer() { // engine/renderer lib.test.ts cases (integer fps)
+        listOf(Triple(625L, 30, 19L), Triple(22000L, 30, 660L), Triple(0L, 30, 0L), Triple(500L, 25, 13L), Triple(133L, 30, 4L))
+            .forEach { (ms, fps, frame) -> assertEquals(frame, msToFrame(ms, fps)) }
+        assertEquals(33_333L, frameUs(1, 30))
+    }
+
+    @Test
     fun coverWindowMatchesTheWebRenderersPlaceCropped() {
         // a 16:9 source in a 9:16 box, no crop: the middle 0.316 of the width shows
         val w = coverWindow(1080.0, 1920.0, 3840, 2160, Rect(0.0, 0.0, 1.0, 1.0))
@@ -18,7 +25,7 @@ class RenderPlanTest {
 
     @Test
     fun overlappingClipsKeepThePaintOrder() {
-        fun clip(id: String, s: Long, e: Long) = Clip(id, "u", 10, 10, 0, e - s, s, e, Rect(0.0, 0.0, 1.0, 1.0), Rect(0.0, 0.0, 1.0, 1.0), emptyList(), org.json.JSONArray())
+        fun clip(id: String, s: Long, e: Long) = Clip(id, "u", 10, 10, 0, s, e, Rect(0.0, 0.0, 1.0, 1.0), Rect(0.0, 0.0, 1.0, 1.0), emptyList(), org.json.JSONArray())
         // painted in this order: base under everything, then two strips at once, then a later clip
         val tracks = assignTracks(listOf(clip("base", 0, 3000) to 0, clip("s1", 500, 2000) to 1, clip("s2", 600, 2500) to 2, clip("late", 3000, 4000) to 3))
         val trackOf = tracks.flatMapIndexed { t, cs -> cs.map { it.layerId to t } }.toMap()

@@ -21,6 +21,7 @@ apps/android/build/
 apps/android/app/build/
 apps/android/local.properties
 apps/android/.idea/
+apps/android/.kotlin/
 # compiled Java/Kotlin output and unpacked libraries never belong in git (the Gradle wrapper does)
 *.class
 apps/android/**/*.jar

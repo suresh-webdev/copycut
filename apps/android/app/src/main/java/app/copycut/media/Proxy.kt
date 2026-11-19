@@ -1,7 +1,6 @@
 package app.copycut.media
 
 import android.content.Context
-import android.media.MediaCodec
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -11,6 +10,7 @@ import androidx.media3.common.Metadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
+import androidx.media3.muxer.BufferInfo
 import androidx.media3.muxer.Muxer
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultMuxer
@@ -49,8 +49,8 @@ private class NoMetadataMuxerFactory : Muxer.Factory {
     override fun create(path: String): Muxer {
         val muxer = inner.create(path)
         return object : Muxer {
-            override fun addTrack(format: Format): Muxer.TrackToken = muxer.addTrack(format)
-            override fun writeSampleData(t: Muxer.TrackToken, data: ByteBuffer, info: MediaCodec.BufferInfo) =
+            override fun addTrack(format: Format): Int = muxer.addTrack(format)
+            override fun writeSampleData(t: Int, data: ByteBuffer, info: BufferInfo) =
                 muxer.writeSampleData(t, data, info)
             override fun addMetadataEntry(entry: Metadata.Entry) = Unit // privacy: nothing leaves
             override fun close() = muxer.close()
