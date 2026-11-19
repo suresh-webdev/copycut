@@ -1,0 +1,65 @@
+package app.copycut.render
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RenderPlanTest {
+    @Test
+    fun coverWindowMatchesTheWebRenderersPlaceCropped() {
+        // a 16:9 source in a 9:16 box, no crop: the middle 0.316 of the width shows
+        val w = coverWindow(1080.0, 1920.0, 3840, 2160, Rect(0.0, 0.0, 1.0, 1.0))
+        assertEquals(0.3164, w.w, 1e-3); assertEquals(1.0, w.h, 1e-9); assertEquals(0.3418, w.x, 1e-3)
+        // the crop's centre is what the box shows
+        val c = coverWindow(1080.0, 1920.0, 3840, 2160, Rect(0.0, 0.0, 0.3164, 1.0))
+        assertEquals(0.0, c.x, 1e-3)
+    }
+
+    @Test
+    fun overlappingClipsKeepThePaintOrder() {
+        fun clip(id: String, s: Long, e: Long) = Clip(id, "u", 10, 10, 0, e - s, s, e, Rect(0.0, 0.0, 1.0, 1.0), Rect(0.0, 0.0, 1.0, 1.0), emptyList(), org.json.JSONArray())
+        // painted in this order: base under everything, then two strips at once, then a later clip
+        val tracks = assignTracks(listOf(clip("base", 0, 3000) to 0, clip("s1", 500, 2000) to 1, clip("s2", 600, 2500) to 2, clip("late", 3000, 4000) to 3))
+        val trackOf = tracks.flatMapIndexed { t, cs -> cs.map { it.layerId to t } }.toMap()
+        assertTrue(trackOf.getValue("base") < trackOf.getValue("s1"))
+        assertTrue(trackOf.getValue("s1") < trackOf.getValue("s2"))
+        assertEquals(0, trackOf.getValue("late")) // reuses the lowest free track
+        assertEquals(3, tracks.size)
+    }
+
+    @Test
+    fun masksEaseLikeTheWebRenderer() {
+        val keys = listOf(MaskKey(0, Rect(0.0, 0.5, 1.0, 0.0), "easeInOut"), MaskKey(100, Rect(0.0, 0.3, 1.0, 0.4), "linear"))
+        assertEquals(0.0, maskAt(keys, -5.0).h, 1e-9)
+        assertEquals(0.2, maskAt(keys, 50.0).h, 1e-9) // easeInOut is half way at the midpoint
+        assertEquals(0.4 * 4 * 0.25 * 0.25 * 0.25, maskAt(keys, 25.0).h, 1e-9)
+        assertEquals(0.4, maskAt(keys, 500.0).h, 1e-9)
+    }
+
+    @Test
+    fun whatStageOneDoesNotDrawIsListedNotDropped() {
+        val project = JSONObject(
+            """{"meta": {"width": 1080, "height": 1920, "fps": 30, "durationMs": 2000},
+            "background": {"type": "solid", "color": "#101010"},
+            "music": {"assetId": "music", "offsetMs": 250},
+            "assets": [{"id": "clip_01", "uri": "clip_01.mp4", "width": 1920, "height": 1080, "durationMs": 9000},
+                       {"id": "music", "uri": "music.m4a", "durationMs": 9000}],
+            "layers": [
+              {"id": "a", "type": "video_region", "startMs": 0, "endMs": 2000,
+               "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]},
+               "slot": {"slotId": "s1", "source": {"assetId": "clip_01", "inMs": 100, "outMs": 2100}}},
+              {"id": "empty", "type": "video_region", "startMs": 0, "endMs": 2000,
+               "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]}, "slot": {"slotId": "s2", "source": null}},
+              {"id": "cut", "type": "video_region", "startMs": 0, "endMs": 500, "cutout": {"subject": "person"},
+               "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]}, "slot": {"slotId": "s3", "source": null}},
+              {"id": "title", "type": "text", "startMs": 0, "endMs": 2000, "text": "GOA"}
+            ]}""",
+        )
+        val plan = planFor(project)
+        assertEquals(listOf("a"), plan.tracks.flatten().map { it.layerId })
+        assertEquals(3, plan.notDrawn.size)
+        assertEquals(Music("music.m4a", 250), plan.music)
+        assertEquals(0xFF101010.toInt(), plan.background)
+    }
+}
