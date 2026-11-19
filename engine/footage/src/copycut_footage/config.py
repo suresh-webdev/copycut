@@ -54,6 +54,7 @@ class MatchConfig:
     beam_width: int
     top_k: int
     per_asset: int
+    shortlist_diversity: float
     penalty_repeat_overlap: float
     penalty_color_jump: float
     penalty_asset_share: float
@@ -133,6 +134,7 @@ class MatchConfig:
             beam_width=int(c["assign"]["beam_width"]),
             top_k=int(c["assign"]["top_k"]),
             per_asset=int(c["assign"]["per_asset"]),
+            shortlist_diversity=float(c["assign"]["shortlist_diversity"]),
             penalty_repeat_overlap=float(c["assign"]["penalty_repeat_overlap"]),
             penalty_color_jump=float(c["assign"]["penalty_color_jump"]),
             penalty_asset_share=float(c["assign"]["penalty_asset_share"]),

@@ -67,18 +67,34 @@ def _alike(
     return out
 
 
-def shortlist(options: list[Candidate], k: int, per_asset: int) -> list[Candidate]:
-    """Pure: the best `k` candidates with at most `per_asset` windows from one file. Without the
-    cap one sharp, steady clip filled every place in the shortlist (66 of 76 slots on the trip
-    footage), and the spread penalty had nothing else to choose."""
+def _listed_value(c: Candidate, seen: torch.Tensor | None, diversity: float) -> float:
+    """A candidate's score less how much it looks like what is already on the list."""
+    if seen is None or c.look is None or diversity == 0.0:
+        return c.score
+    return c.score - diversity * max(0.0, float((seen @ c.look).max()))
+
+
+def shortlist(
+    options: list[Candidate], k: int, per_asset: int, diversity: float = 0.0
+) -> list[Candidate]:
+    """Pure: `k` good AND different candidates, at most `per_asset` windows from one file.
+    Greedy: each next pick maximises its score minus `diversity` x its highest look similarity
+    to the picks already on the list (windows without a look count as unlike). Without the file
+    cap one sharp clip filled 66 of 76 slots; without the look term every place on a slot's list
+    could be the same view, and the global variety penalty had nothing else to choose."""
     picked: list[Candidate] = []
     per: dict[str, int] = {}
-    for c in sorted(options, key=lambda c: -c.score):
-        if per.get(c.window.asset_id, 0) < per_asset:
-            picked.append(c)
-            per[c.window.asset_id] = per.get(c.window.asset_id, 0) + 1
-        if len(picked) == k:
+    pool = sorted(options, key=lambda c: -c.score)
+    while pool and len(picked) < k:
+        looks = [p.look for p in picked if p.look is not None]
+        seen = torch.stack(looks) if looks else None
+        allowed = [c for c in pool if per.get(c.window.asset_id, 0) < per_asset]
+        if not allowed:
             break
+        best = max(allowed, key=lambda c: _listed_value(c, seen, diversity))
+        picked.append(best)
+        per[best.window.asset_id] = per.get(best.window.asset_id, 0) + 1
+        pool.remove(best)
     return picked
 
 
@@ -88,7 +104,9 @@ def assign(
     """Best candidate per slot (None where a slot has no candidate at all)."""
     beam: list[tuple[float, tuple[Candidate | None, ...]]] = [(0.0, ())]
     for slot in slots:
-        options = shortlist(candidates.get(slot.slot_id, []), cfg.top_k, cfg.per_asset)
+        options = shortlist(
+            candidates.get(slot.slot_id, []), cfg.top_k, cfg.per_asset, cfg.shortlist_diversity
+        )
         grown: list[tuple[float, tuple[Candidate | None, ...]]] = []
         for total, picks in beam:
             if not options:

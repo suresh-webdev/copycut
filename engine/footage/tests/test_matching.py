@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 import torch
 
-from copycut_footage.assign import Candidate, SlotSpec, assign
+from copycut_footage.assign import Candidate, SlotSpec, assign, shortlist
 from copycut_footage.candidates import Shot, Window
 from copycut_footage.config import MatchConfig
 from copycut_footage.features import FrameFeat, parse_metadata, split_shots
@@ -144,6 +144,20 @@ def test_the_first_and_last_slots_are_the_opening_and_the_closing(
     assert slot_role(template, regions[len(regions) // 2], CFG) is None
     regions[-1]["slot"]["signature"]["role"] = "people"  # the template's own role wins
     assert slot_role(template, regions[-1], CFG) == "people"
+
+
+def test_a_shortlist_is_good_and_different() -> None:
+    """Every place on a slot's list could be the same view; the global search then had
+    nothing different to pick."""
+    v = lambda *x: torch.nn.functional.normalize(torch.tensor(x), dim=0)  # noqa: E731
+    same = [
+        Candidate(Window(f"a{i}", 0, 1000), 0.9 - i * 0.01, _stats(), look=v(1.0, 0.0, 0.01 * i))
+        for i in range(4)
+    ]
+    other = Candidate(Window("b", 0, 1000), 0.8, _stats(), look=v(0.0, 1.0, 0.0))
+    plain = shortlist([*same, other], 2, 2, diversity=0.0)
+    varied = shortlist([*same, other], 2, 2, diversity=0.5)
+    assert other not in plain and other in varied and same[0] in varied
 
 
 def test_assign_reports_slots_without_candidates() -> None:
