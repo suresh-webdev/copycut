@@ -70,3 +70,22 @@ def test_reference_subject_is_a_soft_preference() -> None:
     assert subject_fit("object", [_d(0, FACE)], LAB) == 0.0  # faces never count
     assert subject_fit("text", [_d(0, BOAT)], LAB) is None
     assert subject_fit("person", [], LAB) is None
+
+
+def test_the_crop_follows_the_subject_and_stays_in_the_frame() -> None:
+    """Landscape footage in a 9:16 slot shows a third of its width: that third is where the
+    subject is, not always the middle."""
+    from copycut_footage.fit import subject_crop
+
+    left = [_d(t, Box("person", 0.05, 0.2, 0.2, 0.9)) for t in (0, 1, 2)]
+    crop = subject_crop(left, "person", 9 / 16, 16 / 9, LAB, 0.03)
+    assert crop is not None and crop["x"] == 0.0 and crop["w"] == pytest.approx(0.3164, abs=1e-3)
+    mid = [_d(0, PERSON_CENTRE)]
+    assert subject_crop(mid, "person", 9 / 16, 16 / 9, LAB, 0.03) is None  # centre is right
+    assert subject_crop(left, "person", 16 / 9, 16 / 9, LAB, 0.03) is None  # same shape
+    assert subject_crop([_d(0)], "person", 9 / 16, 16 / 9, LAB, 0.03) is None  # nobody there
+    outlier = [*left, _d(9, Box("person", 0.8, 0.2, 0.95, 0.9))]  # one odd frame
+    assert subject_crop(outlier, "person", 9 / 16, 16 / 9, LAB, 0.03) == crop
+    low = [_d(0, Box("person", 0.4, 0.75, 0.6, 0.98))]  # portrait clip in a square slot
+    tall = subject_crop(low, "any", 1.0, 9 / 16, LAB, 0.03)
+    assert tall is not None and tall["y"] + tall["h"] == pytest.approx(1.0, abs=1e-3)

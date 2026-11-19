@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from dataclasses import dataclass
-from statistics import fmean
+from statistics import fmean, median
 from typing import Any
 
 from .describe import Box, Description
@@ -125,3 +125,35 @@ def subject_fit(subject: str | None, descs: list[Description], lab: Labels) -> f
         else:  # object, food, vehicle, animal: something other than people stands out
             hits.append(bool(_things(d, lab)))
     return fmean(1.0 if h else 0.0 for h in hits)
+
+
+def subject_crop(
+    descs: list[Description], kind: str, slot_aspect: float, footage_aspect: float, lab: Labels,
+    min_shift: float,
+) -> dict[str, float] | None:  # fmt: skip
+    """The largest slot-shaped crop of the footage (source-relative x, y, w, h) centred on the
+    subject: the median centre of the biggest box of `kind` over the window's described frames
+    (one odd frame cannot yank it). None when the footage already has the slot's shape, nothing
+    was found, or it would move the view less than `min_shift` from the plain centre crop."""
+    if abs(footage_aspect - slot_aspect) < 1e-3 or not descs:
+        return None
+    centres = []
+    for d in descs:
+        boxes = subjects_of(d, kind, lab, lab.min_area)
+        if boxes:
+            b = max(boxes, key=_area)
+            centres.append(((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2))
+    if not centres:
+        return None
+    cx, cy = median(c[0] for c in centres), median(c[1] for c in centres)
+    if footage_aspect > slot_aspect:  # wider footage: slide the crop sideways
+        w = slot_aspect / footage_aspect
+        x = min(max(cx - w / 2, 0.0), 1 - w)
+        crop = {"x": x, "y": 0.0, "w": w, "h": 1.0}
+        shift = abs(x - (1 - w) / 2)
+    else:  # taller footage: slide it up or down
+        h = footage_aspect / slot_aspect
+        y = min(max(cy - h / 2, 0.0), 1 - h)
+        crop = {"x": 0.0, "y": y, "w": 1.0, "h": h}
+        shift = abs(y - (1 - h) / 2)
+    return {k: round(v, 4) for k, v in crop.items()} if shift >= min_shift else None

@@ -170,6 +170,17 @@ def test_a_cut_out_adapts_when_its_clip_has_no_subject_to_cut_out(
     assert "hero_cut" in {la["id"] for la in kept["layers"]} and summary.adapted == 0
 
 
+def test_a_reframed_slot_is_still_a_valid_project(template: dict[str, Any]) -> None:
+    asset = FootageAsset("clip_01", 600_000, 1920, 1080, 30.0, "clip_01.mp4")
+    hero = next(la for la in template["layers"] if la["id"] == "hero")
+    slot = hero["slot"]["slotId"]
+    pick = Candidate(Window("clip_01", 0, hero["endMs"] - hero["startMs"]), 0.8, _stats())
+    crop = {"x": 0.0, "y": 0.0, "w": 0.3164, "h": 1.0}
+    project, _ = fill_project(template, [asset], {slot: pick}, CFG, crops={slot: crop})
+    filled = next(la for la in project["layers"] if la["id"] == "hero")
+    assert filled["slot"]["source"]["crop"] == crop and check_project(project) == []
+
+
 def test_missing_footage_is_described_in_plain_language(template: dict[str, Any]) -> None:
     layer = next(la for la in template["layers"] if la["id"] == "feat_04")
     text = describe_needed(layer)

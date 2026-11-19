@@ -47,7 +47,7 @@ from .describe import Description, Florence
 from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
 from .fill import FootageAsset, MatchSummary, fill_project
-from .fit import in_window, needs_fit, subject_fit
+from .fit import in_window, needs_fit, subject_crop, subject_fit
 from .grade import GradeConfig
 from .profile import VERSION as PROFILE_VERSION
 from .profile import Profile, digest, get_or_build, prune
@@ -114,6 +114,35 @@ def build_candidates(
             scored.append(Candidate(window, score, stats, need))
         out[slot_id] = scored
     return slots, out
+
+
+def _crops(
+    template: dict[str, Any],
+    picks: dict[str, Candidate | None],
+    descriptions: dict[str, list[Description]],
+    aspects: dict[str, float],
+    cfg: MatchConfig,
+) -> dict[str, dict[str, float]]:
+    """Each picked slot reframed onto its subject (the kind its edits need, else any)."""
+    width, height = template["meta"]["width"], template["meta"]["height"]
+    out: dict[str, dict[str, float]] = {}
+    for layer in template["layers"]:
+        if layer["type"] != "video_region" or "cutout" in layer:
+            continue
+        pick = picks.get(layer["slot"]["slotId"])
+        if pick is None:
+            continue
+        box = layer["geometry"]["keyframes"][0]
+        slot_aspect = box["w"] * width / max(box["h"] * height, 1e-6)
+        kind = slot_needs(template, layer).get("subject", {}).get("kind", "any")
+        w = pick.window
+        seen = in_window(descriptions.get(w.asset_id, []), w.in_ms, w.out_ms)
+        crop = subject_crop(
+            seen, kind, slot_aspect, aspects[w.asset_id], cfg.labels, cfg.crop_min_shift
+        )
+        if crop is not None:
+            out[layer["slot"]["slotId"]] = crop
+    return out
 
 
 def build_profile(
@@ -245,7 +274,9 @@ def match(
         template, shots, frames, cfg, embeddings if use_content else None, refs,
         descriptions if described else None, aspects,
     )  # fmt: skip
-    project, summary = fill_project(template, assets, assign(slots, candidates, cfg), cfg)
+    picks = assign(slots, candidates, cfg)
+    crops = _crops(template, picks, descriptions, aspects, cfg) if described else None
+    project, summary = fill_project(template, assets, picks, cfg, crops=crops)
     sam_dir = Path(os.environ.get("COPYCUT_MODELS_DIR") or cfg.models_dir).expanduser() / "sam2"
     if described and (sam_dir / "model.safetensors").is_file():
         made, unmade = fill_cutouts(

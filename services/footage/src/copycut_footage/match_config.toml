@@ -57,6 +57,9 @@ scenery_max_person = 0.05 # "scenery" shots: no person bigger than this
 long_side = 1024        # px the frames are segmented at (the model's input size); the matte is
                         # scaled up onto the clip's original pixels
 
+[crop]                  # reframing: the slot shows the part of the clip where the subject is (fit.subject_crop)
+min_shift = 0.03        # share of the frame the crop must move from the centre to be worth setting
+
 [score_weights]         # relative weights; each window's total is the weighted mean of the terms
 # it has (a term without data, e.g. no descriptions, is left out). Order of ADR 0004: what the
 # slot's edits need, then what the reference showed, then how it looked.

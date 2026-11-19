@@ -39,6 +39,7 @@ class MatchConfig:
     describe_beams: int
     labels: Labels
     cutout_long_side: int
+    crop_min_shift: float
     weight_needs: float
     weight_subject: float
     weight_similarity: float
@@ -93,6 +94,7 @@ class MatchConfig:
             describe_height=int(c["describe"]["height"]),
             describe_beams=int(c["describe"]["num_beams"]),
             cutout_long_side=int(c["cutout"]["long_side"]),
+            crop_min_shift=float(c["crop"]["min_shift"]),
             labels=Labels(
                 person=frozenset(str(x).lower() for x in c["describe"]["labels"]["person"]),
                 ignored=frozenset(str(x).lower() for x in c["describe"]["labels"]["ignored"]),

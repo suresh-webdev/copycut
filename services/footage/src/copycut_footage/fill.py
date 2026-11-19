@@ -109,8 +109,10 @@ def fill_project(
     picks: dict[str, Candidate | None],
     cfg: MatchConfig,
     project_id: str = "matched",
+    crops: dict[str, dict[str, float]] | None = None,
 ) -> tuple[dict[str, Any], MatchSummary]:
-    """Pure: template + footage + assignment → project and a summary of the outcome."""
+    """Pure: template + footage + assignment → project and a summary of the outcome. `crops`
+    (slotId → source-relative crop, fit.subject_crop) reframes slots onto their subject."""
     project = copy.deepcopy(template)
     project["kind"] = "project"
     project["id"] = project_id
@@ -167,6 +169,8 @@ def fill_project(
             "inMs": pick.window.in_ms,
             "outMs": pick.window.out_ms,
         }
+        if crops and slot["slotId"] in crops:
+            slot["source"]["crop"] = crops[slot["slotId"]]
         if pick.score >= cfg.good:
             good += 1
         else:
