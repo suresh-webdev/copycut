@@ -4,6 +4,7 @@ everything gone after DELETE, "delete my data", or one hour."""
 from __future__ import annotations
 
 import io
+import json
 import os
 import sys
 import time
@@ -37,6 +38,13 @@ import sys, shutil
 a = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 shutil.copyfile(a["--template"], a["--out"])
 """
+# stands in for `python -m copycut_media.render_job`
+FAKE_RENDER = """
+import sys, pathlib
+a = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+assert pathlib.Path(a["--project"]).is_file()
+pathlib.Path(a["--out"]).write_bytes(b"mp4")
+"""
 REPO = Path(__file__).resolve().parents[3]
 
 
@@ -53,6 +61,7 @@ def env(tmp_path: Path) -> Iterator[tuple[TestClient, LocalJobRunner, Clock]]:
     commands = {
         "analysis": [sys.executable, "-c", FAKE],
         "match": [sys.executable, "-c", FAKE_MATCH],
+        "render": [sys.executable, "-c", FAKE_RENDER],
     }
     runner = LocalJobRunner(tmp_path, 3600, commands, clock)
     settings = Settings(
@@ -199,3 +208,49 @@ def test_a_match_becomes_the_users_project_and_leaves_nothing(
     assert project.status_code == 200
     assert client.get(f"/v1/projects/{state['projectId']}", headers=BOB).status_code == 404
     assert client.get(f"/v1/match/{job}", headers=ALICE).status_code == 404  # job is gone
+
+
+def test_a_render_uses_the_uploaded_pieces_and_leaves_nothing(
+    env: tuple[TestClient, LocalJobRunner, Clock], tmp_path: Path
+) -> None:
+    client, _, _ = env
+    template = json.loads((REPO / "templates/himachal_v1.json").read_text())
+    pid = client.post("/v1/projects", headers=ALICE, json=template).json()["id"]
+    assert client.post(f"/v1/projects/{pid}/render", headers=BOB).status_code == 404
+    made = client.post(f"/v1/projects/{pid}/render", headers=ALICE).json()
+    job = made["jobId"]
+    assert client.get(f"/v1/render/{job}", headers=BOB).status_code == 404
+    client.put(made["upload"]["url"], headers=ALICE, content=b"pieces")
+    assert _wait_render(client, job) == "ready"
+    assert not (tmp_path / job / "upload").exists()  # the pieces go as soon as it rendered
+    assert not (tmp_path / job / "project.json").exists()
+    video = client.get(f"/v1/render/{job}/video", headers=ALICE)
+    assert video.status_code == 200 and video.content == b"mp4"
+    assert client.get(f"/v1/render/{job}/video", headers=BOB).status_code == 404
+    assert client.delete(f"/v1/render/{job}", headers=ALICE).status_code == 204
+    assert not (tmp_path / job).exists()
+
+
+def _wait_render(client: TestClient, job: str) -> str:
+    for _ in range(200):
+        state: str = client.get(f"/v1/render/{job}", headers=ALICE).json()["status"]
+        if state not in {"running", "awaiting_upload"}:
+            return state
+        time.sleep(0.05)
+    raise AssertionError("render never finished")
+
+
+def test_an_unexpected_error_fails_the_job_instead_of_hanging(tmp_path: Path) -> None:
+    """A job whose kind has no command (any bug in the worker) ends as failed, files gone."""
+    runner = LocalJobRunner(tmp_path, 3600, {}, Clock())
+    job = runner.create("alice", "render", tmp_path, {"a": 1})
+    runner.upload_path(job).write_bytes(b"pieces")
+    runner.start(job)
+    for _ in range(100):
+        got = runner.get("alice", job.id)
+        if got is not None and got.status == "failed":
+            break
+        time.sleep(0.02)
+    assert got is not None and got.status == "failed"
+    assert not (tmp_path / job.id / "upload").exists()
+    assert not (tmp_path / job.id / "project.json").exists()

@@ -16,6 +16,7 @@ Logs carry ids only.
 
 from __future__ import annotations
 
+import json
 import logging
 import shutil
 import subprocess
@@ -41,10 +42,11 @@ log = logging.getLogger("copycut.api.jobs")
 
 JOB_TIMEOUT_S = 1800
 UPLOAD = "upload"
-RESULTS = {"analysis": "profile.zip", "match": "project.json"}
+RESULTS = {"analysis": "profile.zip", "match": "project.json", "render": "video.mp4"}
 COMMANDS = {
     "analysis": [sys.executable, "-m", "copycut_footage.analyse"],
     "match": [sys.executable, "-m", "copycut_footage.match_job"],
+    "render": [sys.executable, "-m", "copycut_media.render_job"],
 }
 
 
@@ -54,8 +56,8 @@ class Job:
     owner_id: str
     created: float  # wall clock, seconds
     status: str  # "awaiting_upload" | "running" | "ready" | "failed"
-    kind: str = "analysis"  # "analysis" | "match"
-    template: Path | None = None  # match: the template file
+    kind: str = "analysis"  # "analysis" | "match" | "render"
+    template: Path | None = None  # match: the template file; render: the renderer folder
 
 
 class LocalJobRunner:
@@ -77,10 +79,19 @@ class LocalJobRunner:
     def _folder(self, job_id: str) -> Path:
         return self._dir / job_id
 
-    def create(self, owner_id: str, kind: str = "analysis", template: Path | None = None) -> Job:
+    def create(
+        self,
+        owner_id: str,
+        kind: str = "analysis",
+        template: Path | None = None,
+        project: dict[str, Any] | None = None,
+    ) -> Job:
+        """A job awaiting its upload. `render` jobs snapshot the project they render."""
         self.sweep()
         job = Job(uuid.uuid4().hex, owner_id, self._clock(), "awaiting_upload", kind, template)
         self._folder(job.id).mkdir(parents=True)
+        if project is not None:
+            (self._folder(job.id) / "project.json").write_text(json.dumps(project), "utf-8")
         with self._lock:
             self._jobs[job.id] = job
         return job
@@ -148,8 +159,11 @@ class LocalJobRunner:
         try:
             if job.kind == "analysis":
                 args = ["--video", str(upload), "--out", str(folder / "profile")]
-            else:
+            elif job.kind == "match":
                 args = ["--template", str(job.template), "--bundle", str(upload), "--out", str(tmp)]
+            else:  # render: the pieces of footage the phone uploaded
+                args = ["--project", str(folder / "project.json"), "--bundle", str(upload),
+                        "--out", str(tmp), "--renderer", str(job.template)]  # fmt: skip
             subprocess.run(
                 [*self._cmds[job.kind], *args],
                 check=True, timeout=JOB_TIMEOUT_S, capture_output=True,
@@ -160,10 +174,11 @@ class LocalJobRunner:
                         if f.is_file():
                             z.write(f, f.relative_to(folder / "profile"))
             ok = tmp.is_file()
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
-            pass
+        except Exception:
+            log.warning("job.error kind=%s job_id=%s", job.kind, job.id)  # ids only
         finally:
-            upload.unlink(missing_ok=True)  # the clip / profiles are not needed any more
+            upload.unlink(missing_ok=True)  # the clip / profiles / pieces are not needed any more
+            (folder / "project.json").unlink(missing_ok=True)
             shutil.rmtree(folder / "profile", ignore_errors=True)
         with self._lock:
             current = self._jobs.get(job.id)

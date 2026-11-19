@@ -393,3 +393,35 @@ def get_match(job_id: str, user: CurrentUser, runner: jobs.Jobs, store: Store) -
 @app.delete("/v1/match/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_match(job_id: str, user: CurrentUser, runner: jobs.Jobs) -> None:
     runner.delete(jobs.mine(runner, user.id, job_id, "match").id)
+
+
+# --- rendering from the phone's pieces (ADR 0005) -------------------------------------------------
+
+
+@app.post("/v1/projects/{project_id}/render", status_code=status.HTTP_201_CREATED)
+def create_render(
+    project_id: str, user: CurrentUser, store: Store, runner: jobs.Jobs, settings: Config
+) -> dict[str, Any]:
+    """Render this version: upload one piece per used clip (the moments it uses) to `upload`."""
+    sp = _owned(store, project_id, user.id)
+    job = runner.create(user.id, "render", settings.dev_renderer_dir, sp.doc)
+    return {**jobs.body(job), "upload": {"method": "PUT", "url": f"/dev/transfers/{job.id}"}}
+
+
+@app.get("/v1/render/{job_id}")
+def get_render(job_id: str, user: CurrentUser, runner: jobs.Jobs) -> dict[str, Any]:
+    return jobs.body(jobs.mine(runner, user.id, job_id, "render"))
+
+
+@app.get("/v1/render/{job_id}/video")
+def get_render_video(job_id: str, user: CurrentUser, runner: jobs.Jobs) -> FileResponse:
+    """The MP4; save it on the phone, then DELETE the job (else it goes after an hour)."""
+    video = runner.result(jobs.mine(runner, user.id, job_id, "render"))
+    if video is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not ready")
+    return FileResponse(video, media_type="video/mp4", headers={"Cache-Control": "no-store"})
+
+
+@app.delete("/v1/render/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_render(job_id: str, user: CurrentUser, runner: jobs.Jobs) -> None:
+    runner.delete(jobs.mine(runner, user.id, job_id, "render").id)
