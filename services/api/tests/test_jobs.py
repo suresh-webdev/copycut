@@ -15,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from copycut_api.config import Settings, get_settings
-from copycut_api.jobs import LocalAnalysisRunner, analysis_runner, get_analysis
+from copycut_api.jobs import LocalJobRunner, get_jobs, job_runner
 from copycut_api.main import app, get_store
 from copycut_api.store import InMemoryProjectStore
 
@@ -31,6 +31,15 @@ out = pathlib.Path(a["--out"]) / "abc"; out.mkdir(parents=True)
 """
 
 
+# stands in for `python -m copycut_footage.match_job`: the template itself is a valid result
+FAKE_MATCH = """
+import sys, shutil
+a = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+shutil.copyfile(a["--template"], a["--out"])
+"""
+REPO = Path(__file__).resolve().parents[3]
+
+
 class Clock:
     now = 1_000_000.0
 
@@ -39,13 +48,20 @@ class Clock:
 
 
 @pytest.fixture
-def env(tmp_path: Path) -> Iterator[tuple[TestClient, LocalAnalysisRunner, Clock]]:
+def env(tmp_path: Path) -> Iterator[tuple[TestClient, LocalJobRunner, Clock]]:
     clock = Clock()
-    runner = LocalAnalysisRunner(tmp_path, 3600, [sys.executable, "-c", FAKE], clock)
-    settings = Settings(env="dev", dev_auth=True, max_transfer_bytes=1000)
+    commands = {
+        "analysis": [sys.executable, "-c", FAKE],
+        "match": [sys.executable, "-c", FAKE_MATCH],
+    }
+    runner = LocalJobRunner(tmp_path, 3600, commands, clock)
+    settings = Settings(
+        env="dev", dev_auth=True, max_transfer_bytes=1000, templates_dir=REPO / "templates"
+    )
     app.dependency_overrides[get_settings] = lambda: settings
-    app.dependency_overrides[analysis_runner] = lambda: runner
-    app.dependency_overrides[get_store] = InMemoryProjectStore
+    app.dependency_overrides[job_runner] = lambda: runner
+    store = InMemoryProjectStore()  # one store for the whole test
+    app.dependency_overrides[get_store] = lambda: store
     yield TestClient(app), runner, clock
     app.dependency_overrides.clear()
 
@@ -53,14 +69,14 @@ def env(tmp_path: Path) -> Iterator[tuple[TestClient, LocalAnalysisRunner, Clock
 def _wait(client: TestClient, job: str, headers: dict[str, str]) -> str:
     for _ in range(200):
         state: str = client.get(f"/v1/analysis/{job}", headers=headers).json()["status"]
-        if state not in {"analysing", "awaiting_upload"}:
+        if state not in {"running", "awaiting_upload"}:
             return state
         time.sleep(0.05)
     raise AssertionError("analysis never finished")
 
 
 def test_upload_analyse_download_then_nothing_is_left(
-    env: tuple[TestClient, LocalAnalysisRunner, Clock], tmp_path: Path
+    env: tuple[TestClient, LocalJobRunner, Clock], tmp_path: Path
 ) -> None:
     client, _, _ = env
     made = client.post("/v1/analysis", headers=ALICE).json()
@@ -69,7 +85,7 @@ def test_upload_analyse_download_then_nothing_is_left(
     r = client.put(made["upload"]["url"], headers=ALICE, content=b"proxy")
     assert r.status_code == 200
     assert _wait(client, job, ALICE) == "ready"
-    assert not (tmp_path / job / "proxy.mp4").exists()  # the clip goes as soon as it is analysed
+    assert not (tmp_path / job / "upload").exists()  # the clip goes as soon as it is analysed
     z = client.get(f"/v1/analysis/{job}/profile", headers=ALICE)
     assert z.status_code == 200 and z.headers["cache-control"] == "no-store"
     assert zipfile.ZipFile(io.BytesIO(z.content)).namelist() == ["abc/profile.json"]
@@ -78,7 +94,7 @@ def test_upload_analyse_download_then_nothing_is_left(
     assert client.get(f"/v1/analysis/{job}", headers=ALICE).status_code == 404
 
 
-def test_jobs_are_owner_only(env: tuple[TestClient, LocalAnalysisRunner, Clock]) -> None:
+def test_jobs_are_owner_only(env: tuple[TestClient, LocalJobRunner, Clock]) -> None:
     client, _, _ = env
     job = client.post("/v1/analysis", headers=ALICE).json()["jobId"]
     assert client.get(f"/v1/analysis/{job}", headers=BOB).status_code == 404
@@ -89,7 +105,7 @@ def test_jobs_are_owner_only(env: tuple[TestClient, LocalAnalysisRunner, Clock])
 
 
 def test_everything_goes_after_an_hour_whatever_its_state(
-    env: tuple[TestClient, LocalAnalysisRunner, Clock], tmp_path: Path
+    env: tuple[TestClient, LocalJobRunner, Clock], tmp_path: Path
 ) -> None:
     client, runner, clock = env
     waiting = client.post("/v1/analysis", headers=ALICE).json()["jobId"]
@@ -106,18 +122,18 @@ def test_everything_goes_after_an_hour_whatever_its_state(
 
 
 def test_a_failed_analysis_still_deletes_the_clip(
-    env: tuple[TestClient, LocalAnalysisRunner, Clock], tmp_path: Path
+    env: tuple[TestClient, LocalJobRunner, Clock], tmp_path: Path
 ) -> None:
     client, _, _ = env
     job = client.post("/v1/analysis", headers=ALICE).json()["jobId"]
     client.put(f"/dev/transfers/{job}", headers=ALICE, content=b"bad")
     assert _wait(client, job, ALICE) == "failed"
-    assert not (tmp_path / job / "proxy.mp4").exists()
+    assert not (tmp_path / job / "upload").exists()
     assert client.get(f"/v1/analysis/{job}/profile", headers=ALICE).status_code == 409
 
 
 def test_uploads_are_capped_and_need_a_length(
-    env: tuple[TestClient, LocalAnalysisRunner, Clock],
+    env: tuple[TestClient, LocalJobRunner, Clock],
 ) -> None:
     client, _, _ = env
     job = client.post("/v1/analysis", headers=ALICE).json()["jobId"]
@@ -128,7 +144,7 @@ def test_uploads_are_capped_and_need_a_length(
 
 
 def test_delete_my_data_removes_analysis_jobs(
-    env: tuple[TestClient, LocalAnalysisRunner, Clock], tmp_path: Path
+    env: tuple[TestClient, LocalJobRunner, Clock], tmp_path: Path
 ) -> None:
     client, _, _ = env
     job = client.post("/v1/analysis", headers=ALICE).json()["jobId"]
@@ -137,9 +153,9 @@ def test_delete_my_data_removes_analysis_jobs(
 
 
 def test_off_outside_dev_and_ttl_capped(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert analysis_runner(Settings(env="prod")) is None
+    assert job_runner(Settings(env="prod")) is None
     with pytest.raises(Exception, match="not found"):
-        get_analysis(None)
+        get_jobs(None)
     monkeypatch.setenv("COPYCUT_API_JOB_TTL_S", "7200")
     get_settings.cache_clear()
     try:
@@ -147,3 +163,39 @@ def test_off_outside_dev_and_ttl_capped(monkeypatch: pytest.MonkeyPatch) -> None
             get_settings()
     finally:
         get_settings.cache_clear()
+
+
+def test_templates_are_listed(env: tuple[TestClient, LocalJobRunner, Clock]) -> None:
+    client, _, _ = env
+    listed = client.get("/v1/templates", headers=ALICE).json()
+    himachal = next(t for t in listed if t["id"] == "himachal_v1")
+    assert (himachal["width"], himachal["height"]) == (1080, 1920) and himachal["slots"] > 0
+
+
+@pytest.mark.parametrize("template_id", ["../CLAUDE", "nope", "himachal_v1.json", ""])
+def test_only_published_templates_can_be_matched(
+    env: tuple[TestClient, LocalJobRunner, Clock], template_id: str
+) -> None:
+    client, _, _ = env
+    r = client.post("/v1/match", headers=ALICE, json={"templateId": template_id})
+    assert r.status_code == 404
+
+
+def test_a_match_becomes_the_users_project_and_leaves_nothing(
+    env: tuple[TestClient, LocalJobRunner, Clock], tmp_path: Path
+) -> None:
+    client, _, _ = env
+    made = client.post("/v1/match", headers=ALICE, json={"templateId": "himachal_v1"}).json()
+    job = made["jobId"]
+    assert client.get(f"/v1/match/{job}", headers=BOB).status_code == 404
+    client.put(made["upload"]["url"], headers=ALICE, content=b"profiles-bundle")
+    for _ in range(200):
+        state = client.get(f"/v1/match/{job}", headers=ALICE).json()
+        if state["status"] not in {"running", "awaiting_upload", "ready"}:
+            break
+        time.sleep(0.05)
+    assert state["status"] == "done" and not (tmp_path / job).exists()
+    project = client.get(f"/v1/projects/{state['projectId']}", headers=ALICE)
+    assert project.status_code == 200
+    assert client.get(f"/v1/projects/{state['projectId']}", headers=BOB).status_code == 404
+    assert client.get(f"/v1/match/{job}", headers=ALICE).status_code == 404  # job is gone

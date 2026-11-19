@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     # for signed upload URLs (a low-res proxy is a few MB).
     dev_analysis_dir: Path = Path("build/analysis")
     max_transfer_bytes: int = 200 * 1024 * 1024
+    # Published templates users can fill (top-level *.json; relative to where the API starts).
+    templates_dir: Path = Path("templates")
 
 
 @cache

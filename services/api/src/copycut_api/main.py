@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from functools import cache
 from importlib import resources
 from pathlib import Path
@@ -303,7 +304,7 @@ def delete_my_data(
     user: CurrentUser,
     store: Store,
     settings: Config,
-    analysis: Annotated[jobs.LocalAnalysisRunner | None, Depends(jobs.analysis_runner)],
+    analysis: Annotated[jobs.LocalJobRunner | None, Depends(jobs.job_runner)],
 ) -> dict[str, Any]:
     """'Delete my data' (§10). Projects deleted here; media/derived-data deletion jobs TODO."""
     runner = _local_runner(settings)
@@ -324,7 +325,7 @@ def delete_my_account(
     store: Store,
     settings: Config,
     verifier: Annotated[Verifier | None, Depends(get_verifier)],
-    analysis: Annotated[jobs.LocalAnalysisRunner | None, Depends(jobs.analysis_runner)],
+    analysis: Annotated[jobs.LocalJobRunner | None, Depends(jobs.job_runner)],
 ) -> dict[str, Any]:
     """'Delete my account' (ADR 0005): the user's data as `DELETE /v1/me/data`, then the Firebase
     account itself. Media and profiles live on the phone; the app deletes those."""
@@ -333,3 +334,62 @@ def delete_my_account(
         verifier.delete_account(user.id)
     log.info("audit.delete_account")
     return {**result, "accountDeleted": verifier is not None}
+
+
+# --- templates and matching (ADR 0005: the phone sends profiles, never videos) ------------------
+
+_TEMPLATE_ID = re.compile(r"^[a-z0-9_]{1,64}$")
+
+
+@app.get("/v1/templates")
+def list_templates(user: CurrentUser, settings: Config) -> list[dict[str, Any]]:
+    """The templates a user can fill (top-level `templates/*.json` that are valid templates)."""
+    out = []
+    for f in sorted(settings.templates_dir.glob("*.json")):
+        try:
+            doc = migrate(json.loads(f.read_text("utf-8")))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if doc.get("kind") != "template" or check_project(doc):
+            continue
+        meta = doc["meta"]
+        slots = sum(
+            1 for la in doc["layers"] if la["type"] == "video_region" and "cutout" not in la
+        )
+        out.append({"id": f.stem, "durationMs": meta["durationMs"], "width": meta["width"],
+                    "height": meta["height"], "slots": slots})  # fmt: skip
+    return out
+
+
+@app.post("/v1/match", status_code=status.HTTP_201_CREATED)
+def create_match(
+    user: CurrentUser, runner: jobs.Jobs, settings: Config, body: Annotated[dict[str, Any], Body()]
+) -> dict[str, Any]:
+    """Fill a template from the user's clips: upload a bundle of their profiles to `upload`."""
+    template_id = str(body.get("templateId", ""))
+    path = settings.templates_dir / f"{template_id}.json"
+    if not _TEMPLATE_ID.match(template_id) or not path.is_file():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "no such template")
+    job = runner.create(user.id, "match", path)
+    return {**jobs.body(job), "upload": {"method": "PUT", "url": f"/dev/transfers/{job.id}"}}
+
+
+@app.get("/v1/match/{job_id}")
+def get_match(job_id: str, user: CurrentUser, runner: jobs.Jobs, store: Store) -> dict[str, Any]:
+    """Poll; when the match is done it becomes the user's project and the job's files go."""
+    job = jobs.mine(runner, user.id, job_id, "match")
+    result = runner.result(job)
+    if result is None:
+        return jobs.body(job)
+    doc = migrate(json.loads(result.read_text("utf-8")))
+    runner.delete(job.id)
+    if check_project(doc):
+        return {**jobs.body(job), "status": "failed"}
+    sp = store.create(user.id, doc)
+    log.info("match.done job_id=%s project_id=%s", job.id, sp.id)
+    return {**jobs.body(job), "status": "done", "projectId": sp.id}
+
+
+@app.delete("/v1/match/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_match(job_id: str, user: CurrentUser, runner: jobs.Jobs) -> None:
+    runner.delete(jobs.mine(runner, user.id, job_id, "match").id)
