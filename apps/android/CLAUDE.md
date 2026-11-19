@@ -6,20 +6,24 @@ MVVM, Coroutines/Flow, Compose, Media3. Not built in CI yet. Dependency versions
 ## Status
 
 The **guided editor** works against a local server on a sample project, previews and exports in the
-template's own (fixed) ratio, and saves the authenticated download into Movies. Sign-in and "My videos" (ADR 0005) are built. Not built yet: template picker, matching from the
-stored profiles, upload of selected intervals. Not yet run end to end on a device.
+template's own (fixed) ratio, and saves the authenticated download into Movies. Sign-in, "My videos" and "Templates" (ADR 0005) are built: pick a template and the server fills it
+from your videos' profiles. Not built yet: upload of the selected intervals for preview and final
+render (a matched project shows its structure; its previews need that upload). Not yet run end to
+end on a device.
 
 ## Files
 
 | Path | Role |
 |---|---|
-| `app/src/main/java/app/copycut/MainActivity.kt` | Single activity. `AppRoot`: sign-in first, then the editor; the editor's "Account" button opens sign out / delete account (`DELETE /v1/me`). Without Firebase settings (fresh checkout, debug) it skips sign-in and uses the dev token. |
+| `app/src/main/java/app/copycut/MainActivity.kt` | Single activity. `AppRoot`: sign-in first, then three tabs (My videos, Templates, Editor); making a Reel opens it in the editor; the editor's "Account" button opens sign out / delete account (`DELETE /v1/me`). Without Firebase settings (fresh checkout, debug) it skips sign-in and uses the dev token. |
 | `.../auth/Auth.kt` | Firebase Authentication (ADR 0005): email + password (Firebase sends verification and reset emails; unverified accounts wait on a "check your inbox" step), Google sign-in via Credential Manager, App Check with Play Integrity in release builds (debug builds skip it: Play Integrity needs a Play-installed app; the local dev API runs with App Check off). Initialised from `BuildConfig` fields filled from the git-ignored `local.properties` (`firebase.projectId`, `firebase.appId`, `firebase.apiKey`, `firebase.webClientId`). `credentials` = fresh ID token + App Check token per call. |
 | `.../auth/SignInScreen.kt` | Sign in, create account, forgot password, verify email, continue with Google; plain-language errors (`signInMessage`). |
 | `.../data/Credentials.kt` | What identifies the user on each call: Firebase (`Auth.credentials`) or `DevCredentials`. `ApiClient` fetches headers per request; a failed token becomes "Please sign in again." The editor keeps fresh headers (`mediaHeaders`) for the player and the download. |
 | `.../media/LibraryScreen.kt` + `LibraryViewModel.kt` | **My videos** (ADR 0005): pick with the system photo picker (persisted read access, no copy), each video analysed ONCE in the background: proxy → `POST /v1/analysis` → upload → poll → download the profile zip → unpack → `DELETE` the job (always, even on failure; else the server's 1-hour cap). One analysis loop at a time; an interrupted one restarts. Manual delete (entry, profile, read access; the video stays in the gallery); entries unused for 60 days are removed on start; "delete my account" removes all of it. |
 | `.../media/Library.kt` | `library.json` + `profiles/<key>/` in the app's private storage. `expired` (60-day rule), atomic save, `unpack` accepts only `<64-hex key>/<plain name>` entries (no zip slip). Pure parts unit tested. |
 | `.../media/Proxy.kt` | `makeProxy`: Media3 Transformer → H.264, short side 540 px (`proxySize`), same frame rate (cuts need every frame), no audio, NO metadata: a muxer wrapper drops every metadata entry (Media3 otherwise copies the GPS location). |
+| `.../templates/TemplatesScreen.kt` + `TemplatesViewModel.kt` | **Templates** (ADR 0005): list (`GET /v1/templates`), "Make my Reel" → bundle of the Ready videos' facts + profiles → `POST /v1/match` → upload → poll until `done` → the editor opens the new project (`EditorViewModel.open`). The bundle is deleted on the phone at once and the job on the server whatever happens; used videos restart their 60-day clock (`LibraryViewModel.markUsed`). |
+| `.../media/Bundle.kt` | `buildBundle`: `manifest.json` (each clip's key, duration, upright size, fps, HDR) + `<key>/` profile folders, the names the server's `match_job` accepts; `clipFacts` reads them on the phone (MediaMetadataRetriever). Unit tested. |
 | `.../data/ApiClient.kt` | Calls `services/api` with `HttpURLConnection` + `org.json` (no networking library). Server errors become readable messages. |
 | `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. `canSlide`: Timing stays inside the footage. `snapToFrame`: whole-frame times (frame-exact cuts); `snapToStep`: 100 ms fade steps on whole frames. `maxTextSize`: largest text size that stays inside the frame (UI guard; the server has no such limit). Pure, unit tested. |
 | `.../editor/EditorViewModel.kt` | `EditorUiState` as a `StateFlow`; sends operations/undo and polls preview/export jobs. The server's reply is always the new truth. |

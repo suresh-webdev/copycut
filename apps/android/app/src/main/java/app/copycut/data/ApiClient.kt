@@ -63,12 +63,14 @@ class ApiClient(private val baseUrl: String, private val credentials: Credential
     suspend fun deleteAnalysis(jobId: String): JSONObject = request("DELETE", "/v1/analysis/$jobId")
 
     /** PUT the proxy to the job's upload target: our API path (dev) or a signed URL (no headers). */
-    suspend fun uploadProxy(target: String, file: File) {
+    suspend fun uploadProxy(target: String, file: File) = upload(target, file, "video/mp4")
+
+    suspend fun upload(target: String, file: File, contentType: String) {
         val signed = target.startsWith("https://")
         val auth = if (signed) emptyMap() else signedIn()
         transfer("PUT", if (signed) target else baseUrl + target, auth) { conn ->
             conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "video/mp4")
+            conn.setRequestProperty("Content-Type", contentType)
             conn.setFixedLengthStreamingMode(file.length())
             file.inputStream().use { input -> conn.outputStream.use { input.copyTo(it) } }
         }
@@ -99,10 +101,27 @@ class ApiClient(private val baseUrl: String, private val credentials: Credential
         }
     }
 
+    // --- templates and matching (ADR 0005: profiles go up, never videos) ----------------------
+
+    suspend fun templates(): JSONArray = JSONArray(requestText("GET", "/v1/templates"))
+
+    suspend fun createMatch(templateId: String): JSONObject =
+        request("POST", "/v1/match", JSONObject().put("templateId", templateId))
+
+    /** When the match is done the server returns `projectId` and has deleted the job's files. */
+    suspend fun matchState(jobId: String): JSONObject = request("GET", "/v1/match/$jobId")
+
+    suspend fun deleteMatch(jobId: String): JSONObject = request("DELETE", "/v1/match/$jobId")
+
+    suspend fun project(projectId: String): JSONObject = request("GET", "/v1/projects/$projectId")
+
     /** "Delete my account" (ADR 0005): the server deletes the account and everything it holds. */
     suspend fun deleteAccount(): JSONObject = request("DELETE", "/v1/me")
 
-    private suspend fun request(method: String, path: String, body: JSONObject? = null): JSONObject {
+    private suspend fun request(method: String, path: String, body: JSONObject? = null): JSONObject =
+        JSONObject(requestText(method, path, body).ifBlank { "{}" })
+
+    private suspend fun requestText(method: String, path: String, body: JSONObject? = null): String {
         val auth = signedIn()
         return withContext(Dispatchers.IO) {
             val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
@@ -124,7 +143,7 @@ class ApiClient(private val baseUrl: String, private val credentials: Credential
                 val text = (if (ok) conn.inputStream else conn.errorStream)
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 if (!ok) throw ApiException(errorMessage(conn.responseCode, text))
-                JSONObject(text.ifBlank { "{}" })
+                text
             } finally {
                 conn.disconnect()
             }

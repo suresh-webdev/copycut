@@ -74,6 +74,17 @@ class LibraryViewModel(app: Application, private val api: ApiClient) : AndroidVi
         }
     }
 
+    /** These videos were used (a match): their 60-day clock starts again. */
+    fun markUsed(keys: Set<String>) {
+        viewModelScope.launch {
+            lock.withLock {
+                val now = System.currentTimeMillis()
+                _entries.value = _entries.value.map { if (it.profileKey in keys) it.copy(lastUsedAt = now) else it }
+                library.save(_entries.value)
+            }
+        }
+    }
+
     /** "Delete my account": everything CopyCut keeps on this phone goes too. */
     suspend fun deleteAll() {
         lock.withLock {

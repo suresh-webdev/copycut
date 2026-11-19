@@ -26,6 +26,8 @@ import app.copycut.editor.EditorTheme
 import app.copycut.editor.EditorViewModel
 import app.copycut.media.LibraryScreen
 import app.copycut.media.LibraryViewModel
+import app.copycut.templates.TemplatesScreen
+import app.copycut.templates.TemplatesViewModel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -67,6 +69,12 @@ private fun AppRoot(auth: Auth) {
     val library: LibraryViewModel = viewModel(
         factory = viewModelFactory { initializer { LibraryViewModel(this[APPLICATION_KEY]!!, api) } },
     )
+    val editor: EditorViewModel = viewModel(factory = viewModelFactory { initializer { EditorViewModel(api) } })
+    val templates: TemplatesViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { TemplatesViewModel(this[APPLICATION_KEY]!!, api, library.entries, library::markUsed) }
+        },
+    )
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var account by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -74,16 +82,16 @@ private fun AppRoot(auth: Auth) {
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(tab == 0, { tab = 0 }, icon = {}, label = { Text("My videos") })
-                NavigationBarItem(tab == 1, { tab = 1 }, icon = {}, label = { Text("Editor") })
+                NavigationBarItem(tab == 1, { tab = 1 }, icon = {}, label = { Text("Templates") })
+                NavigationBarItem(tab == 2, { tab = 2 }, icon = {}, label = { Text("Editor") })
             }
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            if (tab == 0) {
-                LibraryScreen(library, Modifier.statusBarsPadding())
-            } else {
-                val vm: EditorViewModel = viewModel(factory = viewModelFactory { initializer { EditorViewModel(api) } })
-                EditorScreen(vm, onAccount = if (auth.configured) ({ account = true }) else null)
+            when (tab) {
+                0 -> LibraryScreen(library, Modifier.statusBarsPadding())
+                1 -> TemplatesScreen(templates, onProject = { id -> editor.open(id); tab = 2 }, Modifier.statusBarsPadding())
+                else -> EditorScreen(editor, onAccount = if (auth.configured) ({ account = true }) else null)
             }
         }
     }

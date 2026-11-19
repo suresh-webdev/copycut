@@ -67,6 +67,19 @@ class EditorViewModel(val api: ApiClient) : ViewModel() {
         }
     }
 
+    /** Open a project the server made (a matched template, ADR 0005) instead of the sample. */
+    fun open(projectId: String) {
+        _state.update { EditorUiState() }
+        viewModelScope.launch {
+            call {
+                val body = api.project(projectId)
+                _state.update { it.copy(projectId = projectId, loading = false) }
+                adopt(body)
+            }
+            _state.update { it.copy(loading = false) }
+        }
+    }
+
     fun select(selection: Selection?) {
         val view = _state.value.view
         val startMs = when (selection) {
