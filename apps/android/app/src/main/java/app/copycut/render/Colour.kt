@@ -4,8 +4,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A clip's colour effects as one per-pixel function, sampled into a 3D table for Media3's
- * `SingleColorLut` (ADR 0006). Ported line by line from the reference maths, which the web
+ * A clip's colour effects as one per-pixel function, sampled into a 3D table for the
+ * phone renderer's shader (ADR 0006). Ported line by line from the reference maths, which the web
  * renderer also follows: `engine/footage grade.apply` (color_correct) and `look.apply_look` +
  * `skin_mask` (an auto look's tables, saturation and skin protection). Every step is a function
  * of the pixel's own colour, so a table reproduces it up to its resolution. Pure.
@@ -36,7 +36,7 @@ class Colour(effects: JSONArray) {
     }
 
     /**
-     * The table Media3 expects: [n][n][n] indexed [R][G][B], ARGB ints. 65 points per channel:
+     * The table: [n][n][n] indexed [R][G][B], ARGB ints. 65 points per channel:
      * the skin-protection mask is steep, and 33 points left up to 1.8 colour levels of error;
      * 65 keeps it within 1.25 (0.5 of it is the 8-bit table itself), as the unit test checks.
      */

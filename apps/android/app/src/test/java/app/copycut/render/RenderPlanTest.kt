@@ -45,6 +45,25 @@ class RenderPlanTest {
     }
 
     @Test
+    fun eachReelFrameShowsTheNearestSourceFrame() {
+        val c = Clip("a", "u", 10, 10, inFrame = 40, startFrame = 100, endFrame = 130, box = Rect(0.0, 0.0, 1.0, 1.0), window = Rect(0.0, 0.0, 1.0, 1.0), mask = emptyList(), effects = org.json.JSONArray())
+        assertEquals(frameUs(45, 30), sourceUs(c, 105, 30))
+        val t = frameUs(45, 30)
+        assertTrue(isDue(t + 1, t, 33_333)) // µs rounding of the same frame
+        assertTrue(!isDue(frameUs(46, 30), t, 33_333)) // the next 30 fps frame
+        assertTrue(isDue(t + 8_000, t, 16_667) && !isDue(t + 8_334, t, 16_667)) // 60 fps: nearest, tie → earlier
+    }
+
+    @Test
+    fun masksAreInTheBoxsOwnUnits() {
+        val box = Rect(0.2, 0.4, 0.5, 0.2)
+        val c = Clip("a", "u", 10, 10, 0, 30, 60, box, Rect(0.0, 0.0, 1.0, 1.0), listOf(MaskKey(0, Rect(0.2, 0.45, 0.25, 0.1), "linear")), org.json.JSONArray())
+        val m = maskInBox(c, 40, 30)
+        listOf(0.0 to m.x, 0.25 to m.y, 0.5 to m.w, 0.5 to m.h).forEach { (want, got) -> assertEquals(want, got, 1e-9) }
+        assertEquals(Rect(0.0, 0.0, 1.0, 1.0), maskInBox(c.copy(mask = emptyList()), 40, 30))
+    }
+
+    @Test
     fun whatStageOneDoesNotDrawIsListedNotDropped() {
         val project = JSONObject(
             """{"meta": {"width": 1080, "height": 1920, "fps": 30, "durationMs": 2000},

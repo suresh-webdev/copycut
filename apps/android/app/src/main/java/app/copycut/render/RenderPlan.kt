@@ -67,6 +67,24 @@ fun msToFrame(ms: Long, fps: Int): Long {
 /** Start of [frame] in µs. */
 fun frameUs(frame: Long, fps: Int): Long = Math.round(frame * 1_000_000.0 / fps)
 
+/** The source time a clip shows on Reel [frame]: it plays its asset straight on from [Clip.inFrame]. */
+fun sourceUs(clip: Clip, frame: Long, fps: Int): Long = frameUs(clip.inFrame + frame - clip.startFrame, fps)
+
+/**
+ * Nearest-frame rule: a decoded frame starting at [ptsUs] may stand for [targetUs] when it starts
+ * less than half a source frame after it (an exact tie goes to the earlier frame). The decoder
+ * shows the LAST such frame.
+ */
+fun isDue(ptsUs: Long, targetUs: Long, sourceFrameUs: Long): Boolean = 2 * (ptsUs - targetUs) < sourceFrameUs
+
+/** The clip's mask on Reel [frame] in its box's own units (0-1, y down); the whole box without one. */
+fun maskInBox(clip: Clip, frame: Long, fps: Int): Rect {
+    if (clip.mask.isEmpty()) return Rect(0.0, 0.0, 1.0, 1.0)
+    val m = maskAt(clip.mask, (frame - clip.startFrame) * 1000.0 / fps) // layer time, as Sequence
+    val b = clip.box
+    return Rect((m.x - b.x) / b.w, (m.y - b.y) / b.h, m.w / b.w, m.h / b.h)
+}
+
 /** `geometry.ts applyEase`: the ease on keyframe k governs the segment k → k+1. */
 fun applyEase(ease: String, t: Double): Double = when (ease) {
     "easeIn" -> t * t * t

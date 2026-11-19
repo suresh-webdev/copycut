@@ -4,7 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.util.Log
 import android.widget.TextView
-import app.copycut.render.Media3Renderer
+import app.copycut.render.FrameRenderer
 import app.copycut.render.planFor
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +16,7 @@ import org.json.JSONObject
 
 /**
  * Debug builds only: render `project.json` + its media from the app's external files folder
- * `render/` with the Media3 renderer into `render/out.mp4`, to compare with the web renderer
+ * `render/` with the phone renderer into `render/out.mp4`, to compare with the web renderer
  * (ADR 0006 gate 6). Started by `adb shell am start -n app.copycut/.debug.RenderActivity`.
  * Logs counts and timings only.
  */
@@ -32,7 +32,7 @@ class RenderActivity : Activity() {
             val started = System.currentTimeMillis()
             val message = try {
                 val plan = planFor(JSONObject(File(dir, "project.json").readText()))
-                Media3Renderer(this@RenderActivity).render(plan, dir, File(dir, "out.mp4"))
+                FrameRenderer().render(plan, dir, File(dir, "out.mp4"))
                 "done in ${(System.currentTimeMillis() - started) / 1000} s; tracks ${plan.tracks.size}, " +
                     "clips ${plan.tracks.sumOf { it.size }}, not drawn ${plan.notDrawn.size}"
             } catch (e: Exception) {
