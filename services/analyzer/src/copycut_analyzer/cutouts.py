@@ -369,6 +369,18 @@ def decode(
     return torch.frombuffer(bytearray(raw), dtype=torch.uint8).view(-1, height, width, 3)
 
 
+def unreliable(found: list[Cutout], template: dict[str, Any], cfg: dict[str, Any]) -> bool:
+    """Pure: detection fired far more often, or would cost far more SAM work, than any real
+    Reel (`[cutouts] max_per_second`, `max_span_ratio`): it is reading the layout, not subjects."""
+    if not found:
+        return False
+    fps = float(template["meta"]["fps"])
+    seconds = float(template["meta"]["durationMs"]) / 1000
+    span = sum((c.flash.zero if c.flash is not None else c.end) - c.start for c in found)
+    too_many = len(found) / max(seconds, 1e-6) > float(cfg["max_per_second"])
+    return too_many or span / max(seconds * fps, 1.0) > float(cfg["max_span_ratio"])
+
+
 def add_cutouts(src: Path, template: dict[str, Any], out_dir: Path | None) -> None:
     """Detect cut-outs, append their layers to `template` (in place) and, when SAM 2.1 weights
     are installed and `out_dir` is given, write the subject mattes there."""
@@ -389,6 +401,13 @@ def add_cutouts(src: Path, template: dict[str, Any], out_dir: Path | None) -> No
     crop_f = f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}"
     regions = regions_of(template, pw, ref_h)
     found = detect(decode(src, crop_f, pw, ph), regions, cfg)
+    if unreliable(found, template, cfg):
+        template["warnings"].append({
+            "code": "LOW_CONFIDENCE",
+            "message": f"Cut-out detection fired {len(found)} times: this layout (e.g. collage "
+            "tiles switching) reads as cut-outs, so none were kept. Add real ones by hand.",
+        })  # fmt: skip
+        found = []
     rect = {"x": 0.0, "y": round(top / ref_h, 4), "w": 1.0, "h": round((bottom - top) / ref_h, 4)}
     slots = [la["slot"]["slotId"] for la in template["layers"] if la["type"] == "video_region"]
     first = 1 + max(

@@ -159,3 +159,20 @@ def test_sam2_tracks_a_plain_square() -> None:
     for m in masks:
         inter = int((m & _area()).sum())
         assert inter / int((m | _area()).sum()) > 0.7
+
+
+def test_detection_that_reads_the_layout_as_cut_outs_is_dropped() -> None:
+    """v4's collage fired 84 times in 12 s (38x the video in SAM work, >1 h of GPU) while real
+    Reels stay near 1/s and under 1x; past the caps no cut-out is kept."""
+    cfg = cutouts.load_config()
+    seed = torch.zeros(4, 4, dtype=torch.bool)
+    template = {"meta": {"fps": 25, "durationMs": 12_200}}
+
+    def cut(start: int, end: int) -> Cutout:
+        return Cutout(start, end, seed, start, None, "person", None)
+
+    real = [cut(i * 20, i * 20 + 15) for i in range(14)]  # like v1: 14 short cut-outs
+    assert not cutouts.unreliable(real, template, cfg)
+    misfire = [cut(0, 140) for _ in range(84)]  # like v4: 84 long overlapping spans
+    assert cutouts.unreliable(misfire, template, cfg)
+    assert not cutouts.unreliable([], template, cfg)

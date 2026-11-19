@@ -269,3 +269,9 @@ foreground_rows = 0.1        # bottom share of the band rows checked for a foreg
 foreground_bottom_share = 0.6 # ... the subject is `foreground` when it covers this share of them; else unknown (`object` + warning)
 sam_width = 360              # frames given to SAM 2.1 (it resizes to 1024 internally; this only bounds decoding and mask detail)
 dedupe_share = 0.05          # a frame is only segmented when this share of the subject's area changed since the last one segmented (a still subject reads ~0.01-0.02 from compression noise)
+# Sanity caps: detection that fires this often is reading a layout (collage tiles switching) as
+# cut-outs, and SAM would re-segment the same frames many times. Measured: Himachal 0.18/s and
+# 0.14x, v1 1.14/s and 0.60x (real cut-outs); v4's collage 6.9/s and 38.5x (none real, >1 h of GPU).
+# Above either cap no cut-out is kept and a LOW_CONFIDENCE warning says why.
+max_per_second = 3.0         # cut-outs per second of video
+max_span_ratio = 3.0         # frames SAM would process / frames in the video
