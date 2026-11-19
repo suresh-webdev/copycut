@@ -42,6 +42,8 @@ class MatchConfig:
     cutout_long_side: int
     matte: MatteRules
     crop_min_shift: float
+    sideways_min_people: int
+    sideways_ratio: float
     weight_needs: float
     weight_role: float
     opener_ms: int
@@ -112,6 +114,8 @@ class MatchConfig:
                 stable_share=float(c["cutout"]["stable_share"]),
             ),
             crop_min_shift=float(c["crop"]["min_shift"]),
+            sideways_min_people=int(c["orientation"]["min_people"]),
+            sideways_ratio=float(c["orientation"]["wide_ratio"]),
             labels=Labels(
                 person=frozenset(str(x).lower() for x in c["describe"]["labels"]["person"]),
                 ignored=frozenset(str(x).lower() for x in c["describe"]["labels"]["ignored"]),

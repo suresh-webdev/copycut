@@ -179,3 +179,16 @@ def role_fit(role: str | None, descs: list[Description], words: RoleWords) -> fl
         said = set(re.findall(r"[a-z]+", d.caption.lower()))
         per_frame.append(0.0 if said & avoid else 1.0 if said & prefer else 0.5)
     return fmean(per_frame)
+
+
+def sideways(descs: list[Description], lab: Labels, min_people: int, wide_ratio: float) -> bool:
+    """A clip stored on its side: its people are wider than tall. Upright trip clips: person
+    boxes 0.22-0.80 as wide as tall over hundreds of detections; a clip saved sideways: 2.25.
+    Needs at least `min_people` person boxes (a clip without people is not judged; people lying
+    down could read as sideways)."""
+    ratios = sorted(
+        (b.x1 - b.x0) / (b.y1 - b.y0)
+        for d in descs for b in d.boxes
+        if b.label.lower() in lab.person and b.y1 > b.y0
+    )  # fmt: skip
+    return len(ratios) >= min_people and ratios[len(ratios) // 2] >= wide_ratio

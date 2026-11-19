@@ -64,6 +64,11 @@ min_box_fill = 0.15     # mask area / box area: a person fills ~30-70% of their 
 max_box_fill = 1.1
 stable_share = 0.8      # share of frames whose mask area stays within 0.3x-3x of the prompt frame's
 
+[orientation]           # clips stored on their side are not used (fit.sideways)
+min_people = 2          # person boxes needed to judge a clip ...
+wide_ratio = 1.5        # ... sideways when their median width / height is at least this
+                        # (upright trip clips 0.22-0.80; a sideways one 2.25)
+
 [crop]                  # reframing: the slot shows the part of the clip where the subject is (fit.subject_crop)
 min_shift = 0.03        # share of the frame the crop must move from the centre to be worth setting
 

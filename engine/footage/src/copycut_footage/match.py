@@ -48,7 +48,7 @@ from .describe import Description, Florence
 from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
 from .fill import FootageAsset, MatchSummary, fill_project
-from .fit import in_window, needs_fit, role_fit, subject_crop, subject_fit
+from .fit import in_window, needs_fit, role_fit, sideways, subject_crop, subject_fit
 from .grade import GradeConfig
 from .profile import VERSION as PROFILE_VERSION
 from .profile import Profile, digest, get_or_build, prune
@@ -273,6 +273,14 @@ def match_profiles(
     embeddings: dict[str, FrameEmbs] = {}
     descriptions: dict[str, list[Description]] = {}
     aspects: dict[str, float] = {}
+    upright = [
+        (asset, prof) for asset, prof in clips
+        if not sideways(prof.descriptions or [], cfg.labels, cfg.sideways_min_people,
+                        cfg.sideways_ratio)
+    ]  # fmt: skip
+    if len(upright) < len(clips):
+        print(f"{len(clips) - len(upright)} clip(s) skipped (SIDEWAYS)")
+    clips = upright or clips  # never leave nothing to match
     for asset, prof in clips:
         frames[asset.id] = prof.frames
         # a scene score for every frame, so no cut is missed

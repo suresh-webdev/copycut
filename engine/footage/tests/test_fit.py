@@ -104,3 +104,14 @@ def test_an_ending_suits_a_sunset_not_a_road() -> None:
     assert role_fit("closer", plain, words) == 0.5
     assert role_fit("closer", sunset + road, words) == 0.5
     assert role_fit(None, sunset, words) is None and role_fit("closer", [], words) is None
+
+
+def test_a_clip_whose_people_are_wider_than_tall_is_sideways() -> None:
+    from copycut_footage.fit import sideways
+
+    upright = [_d(t, Box("person", 0.4, 0.1, 0.6, 0.9)) for t in range(3)]  # w/h 0.25
+    on_its_side = [_d(t, Box("person", 0.1, 0.4, 0.9, 0.6)) for t in range(3)]  # w/h 4
+    assert not sideways(upright, LAB, 2, 1.5)
+    assert sideways(on_its_side, LAB, 2, 1.5)
+    assert not sideways(on_its_side[:1], LAB, 2, 1.5)  # one box is not enough to judge
+    assert not sideways([_d(0, BOAT)], LAB, 2, 1.5)  # no people: not judged
