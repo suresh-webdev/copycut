@@ -13,7 +13,7 @@ import pytest
 from copycut_footage.describe import Box, Description
 from copycut_footage.features import FrameFeat
 from copycut_footage.match_job import clips_from, unpack
-from copycut_footage.profile import Profile, save
+from copycut_footage.profile import VERSION, Profile, save
 from copycut_schema import check_project
 
 REPO = Path(__file__).resolve().parents[3]
@@ -26,7 +26,7 @@ def _bundle(tmp: Path, manifest: dict[str, object], extra: dict[str, bytes] | No
     desc = [
         Description(t, "", [Box("person", 0.4, 0.2, 0.6, 0.95)]) for t in range(0, 30_000, 2000)
     ]
-    save(store, KEY, Profile(frames, [frames[0]], None, desc), {"version": 3})
+    save(store, KEY, Profile(frames, [frames[0]], None, desc), {"version": VERSION})
     out = tmp / "bundle.zip"
     with zipfile.ZipFile(out, "w") as z:
         z.writestr("manifest.json", json.dumps(manifest))

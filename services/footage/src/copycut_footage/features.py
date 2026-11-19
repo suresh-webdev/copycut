@@ -81,7 +81,11 @@ def decode_command(
         graph += f";[be]fps={e_fps},scale={e_w}:{e_h}:flags=area,format=rgb24[e]"
         outputs += ["-map", "[e]", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     for i, (f_fps, f_w, f_h, f_file) in enumerate(files):
-        graph += f";[bf{i}]fps={f_fps},scale={f_w}:{f_h}:flags=area,format=rgb24[f{i}]"
+        # eof_action=pass: a clip shorter than one sample (0.78 s at 0.5 fps) still yields its
+        # last frame; without it ffmpeg gets no frame for this output and the whole decode fails
+        graph += (
+            f";[bf{i}]fps={f_fps}:eof_action=pass,scale={f_w}:{f_h}:flags=area,format=rgb24[f{i}]"
+        )
         outputs += ["-map", f"[f{i}]", "-f", "rawvideo", "-pix_fmt", "rgb24", "-y", str(f_file)]
     accel = ["-hwaccel", hwaccel] if hwaccel else []  # falls back to software when unsupported
     return [

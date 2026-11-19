@@ -17,7 +17,7 @@ from copycut_footage.describe import Box, Description
 from copycut_footage.features import FrameFeat, decode
 from copycut_footage.profile import Profile, digest, get_or_build, load, prune, save
 
-PARAMS = {"version": 1, "fps": 5, "proxy_width": 320, "embed": [1.0, 398, 224, 1.6, 4]}
+PARAMS = {"version": 4, "fps": 5, "proxy_width": 320, "embed": [1.0, 398, 224, 1.6, 4]}
 
 
 def _profile(embs: bool = True) -> Profile:
@@ -132,3 +132,16 @@ def test_the_server_job_command_writes_one_profile(
         capture_output=True, text=True, timeout=60, env=env,
     )  # fmt: skip
     assert refused.returncode != 0 and "rejected" in refused.stderr
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_a_clip_shorter_than_one_sample_is_still_described(tmp_path: Path) -> None:
+    """A 0.78 s GoPro clip gave 0 frames at 0.5 fps and the whole decode failed."""
+    clip = tmp_path / "short.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=0.8:r=30",
+         "-pix_fmt", "yuv420p", str(clip)],
+        check=True, timeout=60,
+    )  # fmt: skip
+    got = decode(clip, 5, 160, (1.0, 64, 36), "", [(0.5, 128, 72), (1.0, 32, 18)])
+    assert len(got.files[0]) >= 128 * 72 * 3 and len(got.files[1]) >= 32 * 18 * 3

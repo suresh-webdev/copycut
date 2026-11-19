@@ -279,7 +279,12 @@ def match(
             continue
         uri = f"{asset_id}{path.suffix.lower()}"
         _link_or_copy(path, public / uri)
-        prof, reused = build_profile(path, info.width, info.height, cfg, store, models)
+        try:
+            prof, reused = build_profile(path, info.width, info.height, cfg, store, models)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            print(f"{asset_id}: skipped (DECODE_FAILED)")  # one bad clip never stops the match
+            (public / uri).unlink(missing_ok=True)
+            continue
         asset = FootageAsset(
             asset_id, info.duration_ms, info.width, info.height, info.fps or 30.0, uri, info.hdr
         )
