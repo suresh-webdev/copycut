@@ -1,0 +1,95 @@
+"""Match a template from what the phone sends (ADR 0005): profiles, never videos.
+
+    python -m copycut_footage.match_job --template FILE --bundle ZIP --out project.json
+
+The bundle is a zip of `manifest.json` (`{"clips": [{"key", "durationMs", "width", "height",
+"fps", "hdr"}]}`, at most `MAX_CLIPS`) and one `<key>/` profile folder per clip (profile.py
+format). Untrusted input: names are checked before anything is written (no zip slip), sizes
+are capped, profiles load through `profile.load` (JSON + raw float32, no pickle). The caller
+deletes the bundle and the work folder when the job ends. Prints ids and counts only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import tempfile
+import zipfile
+from pathlib import Path
+from typing import Any
+
+from copycut_schema import validate_project
+from copycut_schema.migrate import migrate
+
+from .config import MatchConfig
+from .fill import FootageAsset
+from .match import match_profiles
+from .profile import Profile, load
+
+MAX_CLIPS = 200
+MAX_UNPACKED = 512 * 1024 * 1024  # bytes: a profile is KB-MB; anything near this is not one
+_NAME = re.compile(r"^(manifest\.json|[0-9a-f]{64}/[A-Za-z0-9_.]+)$")
+_KEY = re.compile(r"^[0-9a-f]{64}$")
+
+
+def unpack(bundle: Path, into: Path) -> dict[str, Any]:
+    """Checked extraction; returns the manifest."""
+    with zipfile.ZipFile(bundle) as z:
+        infos = z.infolist()
+        if any(not _NAME.match(i.filename) for i in infos):
+            raise ValueError("unexpected file in bundle")
+        if sum(i.file_size for i in infos) > MAX_UNPACKED:
+            raise ValueError("bundle too large")
+        for i in infos:
+            target = into / i.filename
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(z.read(i))
+    manifest: dict[str, Any] = json.loads((into / "manifest.json").read_text("utf-8"))
+    return manifest
+
+
+def clips_from(manifest: dict[str, Any], profiles: Path) -> list[tuple[FootageAsset, Profile]]:
+    """Each manifest clip with its profile; assets get neutral ids (clip_01…) and their key as
+    the uri, so the phone knows which of its videos each slot uses."""
+    entries = manifest.get("clips", [])
+    if not isinstance(entries, list) or not 0 < len(entries) <= MAX_CLIPS:
+        raise ValueError("manifest needs 1-200 clips")
+    out: list[tuple[FootageAsset, Profile]] = []
+    for n, c in enumerate(entries, start=1):
+        key = str(c["key"])
+        if not _KEY.match(key):
+            raise ValueError("bad clip key")
+        prof = load(profiles, key, None)
+        if prof is None:
+            raise ValueError("a clip's profile is missing or unreadable")
+        w, h, dur = int(c["width"]), int(c["height"]), int(c["durationMs"])
+        if w <= 0 or h <= 0 or dur <= 0:
+            raise ValueError("bad clip facts")
+        hdr = str(c.get("hdr", "none"))
+        asset = FootageAsset(f"clip_{n:02d}", dur, w, h, float(c.get("fps") or 30.0), key, hdr)
+        out.append((asset, prof))
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Fill a template from a bundle of clip profiles.")
+    ap.add_argument("--template", type=Path, required=True)
+    ap.add_argument("--bundle", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args()
+    template = migrate(json.loads(args.template.read_text("utf-8")))
+    with tempfile.TemporaryDirectory(prefix="copycut-match-") as tmp:
+        work = Path(tmp)
+        try:
+            clips = clips_from(unpack(args.bundle, work), work)
+        except (ValueError, KeyError, TypeError, zipfile.BadZipFile) as e:
+            raise SystemExit(f"rejected: {e}") from None
+        project, summary, _ = match_profiles(template, clips, MatchConfig.load())
+    validate_project(project)
+    args.out.write_text(json.dumps(project), encoding="utf-8")
+    print(f"slots: {summary.good} good, {summary.usable} usable, {summary.missing} empty")
+
+
+if __name__ == "__main__":
+    main()
