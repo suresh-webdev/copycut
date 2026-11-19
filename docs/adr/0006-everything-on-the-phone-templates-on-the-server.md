@@ -1,6 +1,6 @@
 # ADR 0006 — Everything on the phone; only templates on the server
 
-**Status:** proposed · 2026-11-19 (direction set by the product owner: "templates JSON only by
+**Status:** accepted · 2026-11-19 (direction set by the product owner: "templates JSON only by
 server; video upload to template to grading, all only on mobile")
 
 ## Context
