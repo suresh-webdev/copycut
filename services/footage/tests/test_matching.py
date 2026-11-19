@@ -40,7 +40,8 @@ def template() -> dict[str, Any]:
 
 def test_weights_are_normalised() -> None:
     total = CFG.weight_similarity + CFG.weight_motion + CFG.weight_quality
-    assert total + CFG.weight_needs + CFG.weight_subject == pytest.approx(1.0)
+    rest = CFG.weight_needs + CFG.weight_subject + CFG.weight_role
+    assert total + rest == pytest.approx(1.0)
     assert 0 < CFG.min_quality < 1 and 0 < CFG.good <= 1
 
 
@@ -129,6 +130,20 @@ def test_a_shot_that_looks_like_one_already_used_loses_to_a_different_one() -> N
     plain = [Candidate(c.window, c.score, c.stats) for c in (same_view, different)]
     no_looks = assign(slots, {"s1": [Candidate(first.window, 0.9, _stats())], "s2": plain}, CFG)
     assert no_looks["s2"] is plain[0]  # without looks only scores and the old penalties decide
+
+
+def test_the_first_and_last_slots_are_the_opening_and_the_closing(
+    template: dict[str, Any],
+) -> None:
+    from copycut_footage.match import slot_role
+
+    regions = sorted((la for la in template["layers"] if la["type"] == "video_region"
+                      and "cutout" not in la), key=lambda la: la["startMs"])  # fmt: skip
+    assert slot_role(template, regions[0], CFG) == "opener"
+    assert slot_role(template, regions[-1], CFG) == "closer"
+    assert slot_role(template, regions[len(regions) // 2], CFG) is None
+    regions[-1]["slot"]["signature"]["role"] = "people"  # the template's own role wins
+    assert slot_role(template, regions[-1], CFG) == "people"
 
 
 def test_assign_reports_slots_without_candidates() -> None:

@@ -67,12 +67,25 @@ stable_share = 0.8      # share of frames whose mask area stays within 0.3x-3x o
 [crop]                  # reframing: the slot shows the part of the clip where the subject is (fit.subject_crop)
 min_shift = 0.03        # share of the frame the crop must move from the centre to be worth setting
 
+[roles]                 # opening and closing shots (fit.role_fit); a template's own signature.role wins
+opener_ms = 1500        # slots starting in the first this-many ms are the opening ...
+closer_ms = 2000        # ... and slots ending in the last this-many ms the closing
+# caption words (Florence-2 captions, lower case); the closing must feel like an ending
+opener_prefer = ["view", "landscape", "mountain", "mountains", "sea", "ocean", "beach", "coast",
+                 "city", "skyline", "sky", "lake", "valley", "island", "aerial", "sunrise"]
+opener_avoid = ["road", "car", "street", "traffic", "highway", "parking", "bus", "truck", "dashboard"]
+closer_prefer = ["sunset", "sunrise", "sea", "ocean", "beach", "horizon", "sky", "mountain",
+                 "mountains", "lake", "view", "waves", "clouds", "boat", "island", "coast"]
+closer_avoid = ["road", "car", "street", "traffic", "highway", "parking", "bus", "truck",
+                "dashboard", "building", "sign"]
+
 [score_weights]         # relative weights; each window's total is the weighted mean of the terms
 # it has (a term without data, e.g. no descriptions, is left out). Order of ADR 0004: what the
 # slot's edits need, then what the reference showed, then how it looked.
 # No colour term: the template's colorMood comes from the GRADED reference, and footage is
 # graded after matching (grade.py), so ungraded footage must not lose points for its colour.
 needs = 3.0             # the subject the edits need, kept out of areas under text (fit.py)
+role = 2.0              # opening / closing shots that suit their place in the Reel (fit.role_fit)
 subject = 1.5           # what the reference shot showed (person / people / scenery / object)
 similarity = 1.0        # looks like the reference frames (SigLIP): a tie-breaker
 motion = 1.0

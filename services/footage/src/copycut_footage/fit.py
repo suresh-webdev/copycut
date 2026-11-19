@@ -12,6 +12,7 @@ nothing to judge (no need, no description), so the term is left out rather than 
 
 from __future__ import annotations
 
+import re
 from bisect import bisect_left
 from dataclasses import dataclass
 from statistics import fmean, median
@@ -157,3 +158,24 @@ def subject_crop(
         crop = {"x": 0.0, "y": y, "w": 1.0, "h": h}
         shift = abs(y - (1 - h) / 2)
     return {k: round(v, 4) for k, v in crop.items()} if shift >= min_shift else None
+
+
+@dataclass(frozen=True, slots=True)
+class RoleWords:
+    prefer: dict[str, frozenset[str]]  # role → caption words that suit it
+    avoid: dict[str, frozenset[str]]  # role → caption words that do not
+
+
+def role_fit(role: str | None, descs: list[Description], words: RoleWords) -> float | None:
+    """0-1: how well the window's captions suit the slot's role (an opening that sets the scene,
+    a closing that feels like an ending: a trip Reel ended on a road and felt unfinished).
+    Per described frame: 0 if a caption names something to avoid, 1 if it names something
+    preferred, else 0.5. None for slots without a role or windows without descriptions."""
+    if role is None or role not in words.prefer or not descs:
+        return None
+    prefer, avoid = words.prefer[role], words.avoid.get(role, frozenset())
+    per_frame = []
+    for d in descs:
+        said = set(re.findall(r"[a-z]+", d.caption.lower()))
+        per_frame.append(0.0 if said & avoid else 1.0 if said & prefer else 0.5)
+    return fmean(per_frame)

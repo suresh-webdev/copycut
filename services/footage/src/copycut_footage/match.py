@@ -48,7 +48,7 @@ from .describe import Description, Florence
 from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
 from .fill import FootageAsset, MatchSummary, fill_project
-from .fit import in_window, needs_fit, subject_crop, subject_fit
+from .fit import in_window, needs_fit, role_fit, subject_crop, subject_fit
 from .grade import GradeConfig
 from .profile import VERSION as PROFILE_VERSION
 from .profile import Profile, digest, get_or_build, prune
@@ -65,6 +65,19 @@ def _link_or_copy(source: Path, destination: Path) -> None:
         os.link(source, destination)
     except OSError:
         shutil.copyfile(source, destination)
+
+
+def slot_role(template: dict[str, Any], layer: dict[str, Any], cfg: MatchConfig) -> str | None:
+    """The slot's own `signature.role`, else "opener" for slots starting in the first
+    `[roles] opener_ms` and "closer" for slots ending in the last `closer_ms`."""
+    own = layer["slot"].get("signature", {}).get("role")
+    if own is not None:
+        return str(own)
+    if layer["startMs"] < cfg.opener_ms:
+        return "opener"
+    if layer["endMs"] > template["meta"]["durationMs"] - cfg.closer_ms:
+        return "closer"
+    return None
 
 
 def build_candidates(
@@ -92,6 +105,7 @@ def build_candidates(
         length = layer["endMs"] - layer["startMs"]
         signature = layer["slot"].get("signature", {})
         needs = slot_needs(template, layer)
+        role = slot_role(template, layer, cfg)
         box = layer["geometry"]["keyframes"][0]
         slot_aspect = box["w"] * width / max(box["h"] * height, 1e-6)
         slots.append(SlotSpec(slot_id, length))
@@ -108,12 +122,13 @@ def build_candidates(
                 if ref is not None:
                     lo, hi = cfg.cos_low, cfg.cos_high
                     sim = content_similarity(embs, window.in_ms, window.out_ms, ref, lo, hi)
-            need = subj = None
+            need = subj = fits_role = None
             if descriptions is not None and aspects is not None:
                 seen = in_window(descriptions.get(window.asset_id, []), window.in_ms, window.out_ms)
                 need = needs_fit(needs, seen, slot_aspect, aspects[window.asset_id], cfg.labels)
                 subj = subject_fit(signature.get("subject"), seen, cfg.labels)
-            score = score_window(signature, stats, cfg, sim, need, subj)
+                fits_role = role_fit(role, seen, cfg.role_words)
+            score = score_window(signature, stats, cfg, sim, need, subj, fits_role)
             scored.append(Candidate(window, score, stats, need, look))
         out[slot_id] = scored
     return slots, out

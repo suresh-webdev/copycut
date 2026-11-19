@@ -89,3 +89,18 @@ def test_the_crop_follows_the_subject_and_stays_in_the_frame() -> None:
     low = [_d(0, Box("person", 0.4, 0.75, 0.6, 0.98))]  # portrait clip in a square slot
     tall = subject_crop(low, "any", 1.0, 9 / 16, LAB, 0.03)
     assert tall is not None and tall["y"] + tall["h"] == pytest.approx(1.0, abs=1e-3)
+
+
+def test_an_ending_suits_a_sunset_not_a_road() -> None:
+    """A trip Reel ended on a road and felt unfinished."""
+    from copycut_footage.fit import role_fit
+
+    words = MatchConfig.load().role_words
+    sunset = [Description(0, "a sunset over the sea", [])]
+    road = [Description(0, "a car driving on a road", [])]
+    plain = [Description(0, "a man holding a cup", [])]
+    assert role_fit("closer", sunset, words) == 1.0
+    assert role_fit("closer", road, words) == 0.0
+    assert role_fit("closer", plain, words) == 0.5
+    assert role_fit("closer", sunset + road, words) == 0.5
+    assert role_fit(None, sunset, words) is None and role_fit("closer", [], words) is None

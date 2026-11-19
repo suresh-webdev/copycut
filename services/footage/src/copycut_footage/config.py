@@ -8,7 +8,7 @@ from importlib import resources
 from pathlib import Path
 
 from .cutout import MatteRules
-from .fit import Labels
+from .fit import Labels, RoleWords
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +43,10 @@ class MatchConfig:
     matte: MatteRules
     crop_min_shift: float
     weight_needs: float
+    weight_role: float
+    opener_ms: int
+    closer_ms: int
+    role_words: RoleWords
     weight_subject: float
     weight_similarity: float
     weight_motion: float
@@ -115,6 +119,13 @@ class MatchConfig:
                 scenery_max_person=float(c["describe"]["labels"]["scenery_max_person"]),
             ),
             weight_needs=float(weights["needs"]) / total,
+            weight_role=float(weights["role"]) / total,
+            opener_ms=int(c["roles"]["opener_ms"]),
+            closer_ms=int(c["roles"]["closer_ms"]),
+            role_words=RoleWords(
+                prefer={r: frozenset(c["roles"][f"{r}_prefer"]) for r in ("opener", "closer")},
+                avoid={r: frozenset(c["roles"][f"{r}_avoid"]) for r in ("opener", "closer")},
+            ),
             weight_subject=float(weights["subject"]) / total,
             weight_similarity=float(weights["similarity"]) / total,
             weight_motion=float(weights["motion"]) / total,

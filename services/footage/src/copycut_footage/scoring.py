@@ -110,6 +110,7 @@ def score_window(
     similarity: float | None = None,
     needs: float | None = None,
     subject: float | None = None,
+    role: float | None = None,
 ) -> float:
     """0-1 fit of a window to a slot (higher is better): the weighted mean of the terms it has.
     `needs` and `subject` (fit.py, from descriptions) and `similarity` (content.py) are None
@@ -120,6 +121,7 @@ def score_window(
         (cfg.weight_similarity, similarity),
         (cfg.weight_needs, needs),
         (cfg.weight_subject, subject),
+        (cfg.weight_role, role),
     ]
     have = [(w, v) for w, v in terms if v is not None]
     return sum(w * v for w, v in have) / sum(w for w, _ in have)
