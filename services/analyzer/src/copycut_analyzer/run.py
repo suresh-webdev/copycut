@@ -305,12 +305,17 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     width, height, fps = info.width, info.height, round(info.fps)
 
     occupancy = profiles.occupancy_rows(src, height, cfg.layout["background_luma"])
+    if info.duration_ms:
+        # decoding can add a frame past the end (v4: 306 for 12.2 s at 25 fps), and a template
+        # longer than its video puts the last clip past the end of the footage
+        occupancy = occupancy[: info.duration_ms * fps // 1000]
     raw_band = layout.bands(occupancy, cfg.layout["row_fill"])
     episodes = layout.episodes(raw_band, cfg.layout["min_episode_frames"])
     in_episode = [any(s <= f < e for s, e in episodes) for f in range(len(raw_band))]
     raw_band = [b if keep else None for b, keep in zip(raw_band, in_episode, strict=True)]
 
-    changed_rows = profiles.change_rows(src, height, cfg.cuts["pixel_change"], len(raw_band))
+    n = len(raw_band)  # every per-frame decode is cut to the video's own length (see above)
+    changed_rows = profiles.change_rows(src, height, cfg.cuts["pixel_change"], n)[:n]
     change = cuts.change_fraction(changed_rows, raw_band)
     cut_frames = cuts.full_cuts(change, raw_band, cfg.cuts)
     band = layout.fix_dark_footage(
@@ -320,7 +325,7 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
 
     top, bottom = footage_box(band)
     box = profiles.Box(0, top, width, bottom - top)
-    changed_cols = profiles.change_columns(src, box, cfg.cuts["pixel_change"], len(band))
+    changed_cols = profiles.change_columns(src, box, cfg.cuts["pixel_change"], len(band))[:n]
     pops = cuts.region_pops(changed_cols, band, box.h, set(cut_frames), cfg.regions)
     # a "cut" confined to some of the columns is a region pop (a split screen's panel)
     cut_frames = [c for c in cut_frames if c not in {p.frame for p in pops}]
