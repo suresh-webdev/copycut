@@ -1,0 +1,107 @@
+"""Render a project from the pieces of footage the phone uploaded (ADR 0005).
+
+    python -m copycut_media.render_job --project P --bundle ZIP --out OUT.mp4 --renderer DIR
+
+The phone keeps its videos; for a render it uploads, per used clip, ONE continuous piece cut
+from the original (original quality, metadata stripped) covering every moment the project
+uses, plus `manifest.json`: `{"pieces": [{"assetId", "startMs", "file"}]}` where `startMs` is
+where the piece starts in the original. The project is rebased onto the pieces (`rebase`) and
+rendered once. Untrusted input: fixed names only, every file probed first (§10). The caller
+deletes the bundle, the pieces and the output once the phone has the MP4.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import re
+import tempfile
+import zipfile
+from pathlib import Path
+from typing import Any
+
+from .final_render import render
+from .limits import MediaLimits
+from .probe import MediaRejected, probe
+
+_FILE = re.compile(r"^clip_[0-9]{2,3}\.(mp4|mov|m4v)$")
+
+
+def rebase(project: dict[str, Any], pieces: dict[str, tuple[int, str, int]]) -> dict[str, Any]:
+    """Pure: the project with each clip replaced by its piece. `pieces`: assetId → (start of
+    the piece in the original ms, piece file name, piece duration ms). Every slot (and anything
+    derived from the clip) shifts by that start; a moment the piece does not cover is refused,
+    never guessed (continuity: one asset, one continuous interval)."""
+    doc = copy.deepcopy(project)
+    frame = 1000 / float(doc["meta"]["fps"])  # probed durations can be a frame short
+    for asset in doc.get("assets", []):
+        if asset["id"] in pieces:
+            _, name, duration = pieces[asset["id"]]
+            asset["uri"], asset["durationMs"] = name, duration
+        parent = asset.get("derivedFrom")
+        if parent and parent["assetId"] in pieces:
+            parent["offsetMs"] -= pieces[parent["assetId"]][0]
+    for layer in doc["layers"]:
+        src = layer.get("slot", {}).get("source") if layer["type"] == "video_region" else None
+        if src is None:
+            continue
+        piece = pieces.get(src["assetId"])
+        derived = any(a["id"] == src["assetId"] and a.get("derivedFrom") for a in doc["assets"])
+        if piece is None:
+            if derived:
+                continue  # a cut-out's own alpha file: its parent offset moved above
+            raise ValueError("a used clip has no uploaded piece")
+        start, _, duration = piece
+        src["inMs"] -= start
+        src["outMs"] -= start
+        if src["inMs"] < 0 or src["outMs"] > duration + frame:
+            raise ValueError("an uploaded piece does not cover a slot")
+    return doc
+
+
+def unpack(bundle: Path, into: Path) -> dict[str, tuple[int, str, int]]:
+    """Checked extraction and probing; returns the pieces for `rebase`."""
+    limits = MediaLimits.load()
+    with zipfile.ZipFile(bundle) as z:
+        names = [i.filename for i in z.infolist()]
+        if "manifest.json" not in names or any(
+            n != "manifest.json" and not _FILE.match(n) for n in names
+        ):
+            raise ValueError("unexpected file in bundle")
+        # sizes before writing anything: a zip can expand far beyond its own size
+        if any(i.file_size > limits.max_size_bytes for i in z.infolist()):
+            raise ValueError("a piece is too large")
+        z.extractall(into)  # names checked above: plain file names only
+    manifest = json.loads((into / "manifest.json").read_text("utf-8"))
+    pieces: dict[str, tuple[int, str, int]] = {}
+    for p in manifest.get("pieces", []):
+        name = str(p["file"])
+        if not _FILE.match(name) or not (into / name).is_file():
+            raise ValueError("a piece is missing")
+        info = probe(into / name, limits)  # untrusted media: limits first (§10)
+        if info.kind != "video" or not info.duration_ms:
+            raise ValueError("a piece is not a video")
+        pieces[str(p["assetId"])] = (int(p["startMs"]), name, int(info.duration_ms))
+    return pieces
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Render a project from uploaded pieces.")
+    ap.add_argument("--project", type=Path, required=True)
+    ap.add_argument("--bundle", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--renderer", type=Path, required=True)
+    args = ap.parse_args()
+    loaded: dict[str, Any] = json.loads(args.project.read_text("utf-8"))
+    with tempfile.TemporaryDirectory(prefix="copycut-pieces-") as tmp:
+        media = Path(tmp)
+        try:
+            project = rebase(loaded.get("project", loaded), unpack(args.bundle, media))
+        except (ValueError, KeyError, TypeError, zipfile.BadZipFile, MediaRejected) as e:
+            raise SystemExit(f"rejected: {e}") from None
+        render(project, media, args.out, args.renderer)
+
+
+if __name__ == "__main__":
+    main()
