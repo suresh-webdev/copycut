@@ -26,8 +26,9 @@ Heavy work stays on the server (the models and the renderer do not run on phones
 nothing outlives the job:
 - **Analysis**: the phone uploads a small proxy of a clip (CLAUDE.md §5.2: low resolution,
   EXIF/GPS stripped); a sandboxed worker builds the profile and returns it; proxy and profile are
-  deleted from the server when the job ends (target: minutes; hard cap 1 hour, enforced by a
-  bucket lifecycle rule as a backstop).
+  deleted from the server when the job ends (target: minutes; hard cap 1 hour, enforced by our
+  own sweep run every few minutes — Cloud Storage lifecycle rules work in whole days, so the
+  bucket's 1-day delete rule is only a backstop if the sweep ever stops).
 - **Cut-outs and final render**: the phone uploads only the chosen intervals in original quality
   (§5.2 step 8); the worker returns the alpha files / MP4 / export package; all copies are
   deleted when the phone confirms the download (hard cap 1 hour).
@@ -64,7 +65,7 @@ nothing outlives the job:
   store with 2-month cleanup, manual delete; root CLAUDE.md §10 updated to match.
 
 ## Checkpoints
-- No user media or profile on the server 1 hour after any job (test with the lifecycle rule and a
-  job that never confirms download).
+- No user media or profile on the server 1 hour after any job (test the sweep with a job that never
+  confirms its download; the 1-day bucket rule is the backstop).
 - API rejects calls without a valid Firebase ID token (tests with a fake signer); IDOR tests pass.
 - Android: a profile unused for 60 days is deleted; "delete video" removes its profile and files.
