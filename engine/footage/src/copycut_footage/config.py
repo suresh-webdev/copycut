@@ -53,6 +53,17 @@ class MatchConfig:
     weight_similarity: float
     weight_motion: float
     weight_quality: float
+    weight_pace: float
+    weight_beat: float
+    weight_size: float
+    size_medium_from: float
+    size_close_from: float
+    hold_ms: int
+    flash_ms: int
+    peak_near_ms: int
+    peak_far_ms: int
+    peak_prominence: float
+    importance: dict[str, float]
     beam_width: int
     top_k: int
     per_asset: int
@@ -135,6 +146,17 @@ class MatchConfig:
             weight_similarity=float(weights["similarity"]) / total,
             weight_motion=float(weights["motion"]) / total,
             weight_quality=float(weights["quality"]) / total,
+            weight_pace=float(weights["pace"]) / total,
+            weight_beat=float(weights["beat"]) / total,
+            weight_size=float(weights["shot_size"]) / total,
+            size_medium_from=float(c["shot_size"]["medium_from"]),
+            size_close_from=float(c["shot_size"]["close_from"]),
+            hold_ms=int(c["pace"]["hold_ms"]),
+            flash_ms=int(c["pace"]["flash_ms"]),
+            peak_near_ms=int(c["pace"]["peak_near_ms"]),
+            peak_far_ms=int(c["pace"]["peak_far_ms"]),
+            peak_prominence=float(c["pace"]["peak_prominence"]),
+            importance={k: float(c["pace"]["importance"][k]) for k in ("hold", "beat", "flash")},
             beam_width=int(c["assign"]["beam_width"]),
             top_k=int(c["assign"]["top_k"]),
             per_asset=int(c["assign"]["per_asset"]),

@@ -84,6 +84,34 @@ closer_prefer = ["sunset", "sunrise", "sea", "ocean", "beach", "horizon", "sky",
 closer_avoid = ["road", "car", "street", "traffic", "highway", "parking", "bus", "truck",
                 "dashboard", "building", "sign"]
 
+[pace]                  # what kind of moment a slot is, from the template's own timing (scoring.slot_pace)
+# Editors keep the shots they most want to show for the slow, held moments and put movement and
+# action in the quick cuts (slow down scenery and key moments, sparingly; build energy toward the
+# drop; land the key action on the beat). Himachal: intro strips held 2.7-3.4 s, montage flashes
+# of 133 ms, feature shots 0.2-1.5 s.
+hold_ms = 1500          # a slot this long or longer is a HOLD: a showcase shot (calm, sharp, steady:
+                        # a held shot shows every shake) ...
+flash_ms = 400          # ... shorter than this a FLASH: montage energy (movement reads in 4 frames);
+                        # in between a BEAT shot, where an action peak should land on a beat
+# A window's energy is its motion ranked among all analysed frames of THIS footage (0 calmest,
+# 1 busiest): calm and busy are judged against what the user filmed. The [motion] thresholds do
+# not fit real footage: trip 1.5 s windows' motion deciles run 10.7-39, while "medium" ends at 9.
+peak_near_ms = 100      # an action peak this close to a beat inside the slot is ON the beat ...
+peak_far_ms = 300       # ... this far or more, off it (motion is sampled every 200 ms: [sampling] fps)
+peak_prominence = 4.0   # peak motion this far above the window's mean: a clear action moment
+
+[shot_size]             # story (Murch's rule of six: story before rhythm): the shot is as wide or
+                        # close as the reference's `shotType` (establish wide, then medium and close).
+                        # Judged from the biggest person's share of the frame only: a mountain box
+                        # filling the frame is not a close-up, so shots without people are not judged.
+medium_from = 0.12      # trip footage: largest-person area deciles 0.09-0.67; full body below this,
+close_from = 0.45       # waist-up up to this, a close shot from here
+
+[pace.importance]       # how much each kind of slot counts in the global assignment. Slots are
+hold = 3.0              # also filled in this order (holds first, then beats, then flashes), so
+beat = 2.0              # 4-frame montage flashes cannot use up the best shots before the showcase
+flash = 1.0             # slots choose (the look-alike penalty then kept them from those views)
+
 [score_weights]         # relative weights; each window's total is the weighted mean of the terms
 # it has (a term without data, e.g. no descriptions, is left out). Order of ADR 0004: what the
 # slot's edits need, then what the reference showed, then how it looked.
@@ -95,6 +123,9 @@ subject = 1.5           # what the reference shot showed (person / people / scen
 similarity = 1.0        # looks like the reference frames (SigLIP): a tie-breaker
 motion = 1.0
 quality = 1.0
+pace = 2.0              # the shot suits the slot's pace: calm + sharp for holds, energy for flashes
+shot_size = 1.0         # as wide / close as the reference shot (fit.size_fit, people shots only)
+beat = 1.5              # beat shots: the window's action peak lands on a beat inside the slot
 
 [assign]
 beam_width = 32

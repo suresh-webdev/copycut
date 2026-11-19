@@ -48,11 +48,21 @@ from .describe import Description, Florence
 from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
 from .fill import FootageAsset, MatchSummary, fill_project
-from .fit import in_window, needs_fit, role_fit, sideways, subject_crop, subject_fit
+from .fit import in_window, needs_fit, role_fit, sideways, size_fit, subject_crop, subject_fit
 from .grade import GradeConfig
 from .profile import VERSION as PROFILE_VERSION
 from .profile import Profile, digest, get_or_build, prune
-from .scoring import passes_gate, score_window, window_stats
+from .scoring import (
+    beat_fit,
+    energy,
+    energy_scale,
+    pace_fit,
+    passes_gate,
+    quality_parts,
+    score_window,
+    slot_pace,
+    window_stats,
+)
 
 REPO = Path(__file__).resolve().parents[4]
 VIDEO_SUFFIXES = {".mp4", ".mov", ".m4v", ".mkv", ".webm"}
@@ -100,6 +110,8 @@ def build_candidates(
     width, height = template["meta"]["width"], template["meta"]["height"]
     slots: list[SlotSpec] = []
     out: dict[str, list[Candidate]] = {}
+    scale = energy_scale(frames)  # calm vs busy, judged against this footage
+    beats = [int(b) for b in (template.get("music") or {}).get("beatsMs") or []]
     for layer in regions:
         slot_id = layer["slot"]["slotId"]
         length = layer["endMs"] - layer["startMs"]
@@ -108,7 +120,8 @@ def build_candidates(
         role = slot_role(template, layer, cfg)
         box = layer["geometry"]["keyframes"][0]
         slot_aspect = box["w"] * width / max(box["h"] * height, 1e-6)
-        slots.append(SlotSpec(slot_id, length))
+        pace = slot_pace(length, cfg)
+        slots.append(SlotSpec(slot_id, length, layer["startMs"], cfg.importance[pace]))
         ref = slot_refs(refs, slot_id) if refs is not None else None
         scored: list[Candidate] = []
         for window in candidate_windows(shots, length, cfg.window_step_ms, cfg.handle_ms):
@@ -122,13 +135,27 @@ def build_candidates(
                 if ref is not None:
                     lo, hi = cfg.cos_low, cfg.cos_high
                     sim = content_similarity(embs, window.in_ms, window.out_ms, ref, lo, hi)
-            need = subj = fits_role = None
+            need = subj = fits_role = fits_size = None
             if descriptions is not None and aspects is not None:
                 seen = in_window(descriptions.get(window.asset_id, []), window.in_ms, window.out_ms)
                 need = needs_fit(needs, seen, slot_aspect, aspects[window.asset_id], cfg.labels)
                 subj = subject_fit(signature.get("subject"), seen, cfg.labels)
                 fits_role = role_fit(role, seen, cfg.role_words)
-            score = score_window(signature, stats, cfg, sim, need, subj, fits_role)
+                fits_size = size_fit(
+                    signature.get("shotType"), seen, cfg.labels, cfg.size_medium_from,
+                    cfg.size_close_from,
+                )  # fmt: skip
+            sharp, _, steady = quality_parts(stats, cfg)
+            fits_pace = pace_fit(pace, energy(scale, stats.motion), sharp, steady)
+            on_beat = None
+            if pace == "beat":
+                on_beat = beat_fit(
+                    frames[window.asset_id], window.in_ms, window.out_ms, layer["startMs"], beats,
+                    cfg,
+                )  # fmt: skip
+            score = score_window(
+                signature, stats, cfg, sim, need, subj, fits_role, fits_pace, on_beat, fits_size
+            )
             scored.append(Candidate(window, score, stats, need, look))
         out[slot_id] = scored
     return slots, out

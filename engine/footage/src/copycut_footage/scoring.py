@@ -2,7 +2,9 @@
 
 Terms (ADR 0004 order): what the slot's edits need and what the reference showed (fit.py, from
 the clip's descriptions), similarity to the reference frames (content.py), camera motion and
-technical quality. Each is 0-1; the total is the weighted mean of the terms a window has.
+technical quality, and the slot's pace (an editor's placement: calm, sharp showcase shots in the
+held slots, movement in the montage flashes, the action peak on a beat in between). Each is
+0-1; the total is the weighted mean of the terms a window has.
 Colour is deliberately not scored: the reference's colour is its grade, and the footage is
 graded after matching (grade.py). Pose is not scored yet.
 """
@@ -103,6 +105,58 @@ def passes_gate(s: WindowStats, cfg: MatchConfig) -> bool:
     return min(quality_parts(s, cfg)) >= cfg.min_quality
 
 
+def slot_pace(length_ms: int, cfg: MatchConfig) -> str:
+    """'hold' (a showcase shot), 'beat' or 'flash' (montage), from the slot's length alone."""
+    if length_ms >= cfg.hold_ms:
+        return "hold"
+    return "beat" if length_ms >= cfg.flash_ms else "flash"
+
+
+def energy_scale(frames: dict[str, list[FrameFeat]]) -> list[float]:
+    """Every analysed frame's motion in this footage, sorted (each clip's first frame has no
+    previous frame to compare with and is left out): what [energy] ranks against."""
+    return sorted(f.motion for fr in frames.values() for f in fr[1:])
+
+
+def energy(scale: list[float], motion: float) -> float:
+    """0-1: how busy a window is compared with the rest of THIS footage (0 calmest)."""
+    return bisect_left(scale, motion) / len(scale) if scale else 0.5
+
+
+def pace_fit(pace: str, energy_: float, sharp: float, steady: float) -> float | None:
+    """How well a window suits its slot's pace: a hold shows off a calm, sharp, steady shot (a
+    held shot shows every shake); a flash wants movement (a still landscape for 4 frames reads
+    as nothing). Beat shots are judged by [beat_fit] instead, so None."""
+    if pace == "hold":
+        return ((1.0 - energy_) + sharp + steady) / 3.0
+    if pace == "flash":
+        return energy_
+    return None
+
+
+def beat_fit(
+    frames: list[FrameFeat],
+    in_ms: int,
+    out_ms: int,
+    slot_start_ms: int,
+    beats_ms: list[int],
+    cfg: MatchConfig,
+) -> float | None:
+    """0-1: the window's clearest action moment (its motion peak) lands on a beat inside the
+    slot. None when the slot holds no beat or the window has too few analysed frames."""
+    slot_end = slot_start_ms + out_ms - in_ms
+    inside = [b for b in beats_ms if slot_start_ms <= b < slot_end]
+    times = [f.t_ms for f in frames]
+    window = frames[bisect_left(times, in_ms) : bisect_left(times, out_ms)][1:]
+    if not inside or len(window) < 3:
+        return None
+    peak = max(window, key=lambda f: f.motion)
+    prominence = _ramp(peak.motion - fmean(f.motion for f in window), 0.0, cfg.peak_prominence)
+    at = slot_start_ms + peak.t_ms - in_ms  # the footage plays straight, so this is Reel time
+    off = min(abs(at - b) for b in inside)
+    return prominence * (1.0 - _ramp(off, cfg.peak_near_ms, cfg.peak_far_ms))
+
+
 def score_window(
     signature: dict[str, Any],
     s: WindowStats,
@@ -111,6 +165,9 @@ def score_window(
     needs: float | None = None,
     subject: float | None = None,
     role: float | None = None,
+    pace: float | None = None,
+    beat: float | None = None,
+    size: float | None = None,
 ) -> float:
     """0-1 fit of a window to a slot (higher is better): the weighted mean of the terms it has.
     `needs` and `subject` (fit.py, from descriptions) and `similarity` (content.py) are None
@@ -122,6 +179,9 @@ def score_window(
         (cfg.weight_needs, needs),
         (cfg.weight_subject, subject),
         (cfg.weight_role, role),
+        (cfg.weight_pace, pace),
+        (cfg.weight_beat, beat),
+        (cfg.weight_size, size),
     ]
     have = [(w, v) for w, v in terms if v is not None]
     return sum(w * v for w, v in have) / sum(w for w, _ in have)

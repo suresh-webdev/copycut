@@ -1,6 +1,6 @@
 """Global assignment of footage windows to slots (CLAUDE.md §5.2 step 5).
 
-Beam search over the whole Reel in timeline order, not per-slot greedy: a window that is the
+Beam search over the whole Reel, showcase slots first, not per-slot greedy: a window that is the
 best for one slot may be needed more by another, the same footage should not be reused, one
 file should not fill the Reel, no shot should look like one already used (the same view from
 another moment or clip reads as repetition), and the Reel should not jump between unrelated
@@ -32,6 +32,8 @@ class Candidate:
 class SlotSpec:
     slot_id: str
     length_ms: int
+    start_ms: int = 0
+    importance: float = 1.0  # [pace.importance]: holds count more and choose first
 
 
 def _overlap_fraction(a: Window, b: Window) -> float:
@@ -101,9 +103,19 @@ def shortlist(
 def assign(
     slots: list[SlotSpec], candidates: dict[str, list[Candidate]], cfg: MatchConfig
 ) -> dict[str, Candidate | None]:
-    """Best candidate per slot (None where a slot has no candidate at all)."""
+    """Best candidate per slot (None where a slot has no candidate at all). Slots are filled by
+    importance, then timeline (an editor places the showcase shots first and fills the montage
+    with the rest), and each slot's value counts by its importance. Colour jumps are judged
+    against the nearest slot in the timeline that is already filled."""
+    order = sorted(range(len(slots)), key=lambda i: (-slots[i].importance, slots[i].start_ms, i))
+    neighbour: list[int | None] = []  # per step: the earlier step nearest to it in the timeline
+    for k, i in enumerate(order):
+        done = order[:k]
+        near = min(done, key=lambda j: abs(slots[j].start_ms - slots[i].start_ms), default=None)
+        neighbour.append(None if near is None else order.index(near))
     beam: list[tuple[float, tuple[Candidate | None, ...]]] = [(0.0, ())]
-    for slot in slots:
+    for step, index in enumerate(order):
+        slot = slots[index]
         options = shortlist(
             candidates.get(slot.slot_id, []), cfg.top_k, cfg.per_asset, cfg.shortlist_diversity
         )
@@ -112,7 +124,8 @@ def assign(
             if not options:
                 grown.append((total, (*picks, None)))
                 continue
-            previous = next((p for p in reversed(picks) if p is not None), None)
+            near = neighbour[step]
+            beside = picks[near] if near is not None else None
             alike = _alike(picks, options, cfg)
             for option, similar in zip(options, alike, strict=True):
                 reuse = sum(
@@ -123,11 +136,11 @@ def assign(
                 if earlier:
                     same = sum(p.window.asset_id == option.window.asset_id for p in earlier)
                     value -= cfg.penalty_asset_share * same / len(earlier)
-                if previous is not None:
-                    value -= cfg.penalty_color_jump * _color_jump(previous.stats, option.stats)
+                if beside is not None:
+                    value -= cfg.penalty_color_jump * _color_jump(beside.stats, option.stats)
                 value -= cfg.penalty_similar_look * similar
-                grown.append((total + value, (*picks, option)))
+                grown.append((total + slot.importance * value, (*picks, option)))
         grown.sort(key=lambda entry: -entry[0])
         beam = grown[: cfg.beam_width]
     best = beam[0][1]
-    return {slot.slot_id: pick for slot, pick in zip(slots, best, strict=True)}
+    return {slots[index].slot_id: pick for index, pick in zip(order, best, strict=True)}

@@ -192,3 +192,34 @@ def sideways(descs: list[Description], lab: Labels, min_people: int, wide_ratio:
         if b.label.lower() in lab.person and b.y1 > b.y0
     )  # fmt: skip
     return len(ratios) >= min_people and ratios[len(ratios) // 2] >= wide_ratio
+
+
+# the reference's shotType as a size class: 0 wide (full body or less), 1 medium, 2 close
+SIZE_LEVEL = {
+    "extreme_wide": 0,
+    "wide": 0,
+    "medium": 1,
+    "close": 2,
+    "extreme_close": 2,
+    "detail": 2,
+}
+
+
+def size_fit(
+    shot_type: str | None,
+    seen: list[Description],
+    lab: Labels,
+    medium_from: float,
+    close_from: float,
+) -> float | None:
+    """1 when the window is as wide / close as the reference shot, 0.5 one size off, 0 two.
+    The size is the median, over the window's descriptions, of the biggest person's share of
+    the frame. None without a shotType or without people (a scenery shot's size is not read
+    from object boxes: a mountain box can fill the frame)."""
+    want = SIZE_LEVEL.get(shot_type or "")
+    sizes = [max(_area(b) for b in ppl) for d in seen if (ppl := _people(d, lab, lab.min_area))]
+    if want is None or not sizes:
+        return None
+    area = median(sizes)
+    have = 0 if area < medium_from else 1 if area < close_from else 2
+    return 1.0 - 0.5 * abs(want - have)

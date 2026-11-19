@@ -15,7 +15,16 @@ from copycut_footage.config import MatchConfig
 from copycut_footage.features import FrameFeat, parse_metadata, split_shots
 from copycut_footage.fill import FootageAsset, describe_needed, fill_project
 from copycut_footage.match import build_candidates, match
-from copycut_footage.scoring import WindowStats, score_window, window_stats
+from copycut_footage.scoring import (
+    WindowStats,
+    beat_fit,
+    energy,
+    energy_scale,
+    pace_fit,
+    score_window,
+    slot_pace,
+    window_stats,
+)
 from copycut_schema import check_project
 
 REPO = Path(__file__).resolve().parents[3]
@@ -41,6 +50,7 @@ def template() -> dict[str, Any]:
 def test_weights_are_normalised() -> None:
     total = CFG.weight_similarity + CFG.weight_motion + CFG.weight_quality
     rest = CFG.weight_needs + CFG.weight_subject + CFG.weight_role
+    rest += CFG.weight_pace + CFG.weight_beat + CFG.weight_size
     assert total + rest == pytest.approx(1.0)
     assert 0 < CFG.min_quality < 1 and 0 < CFG.good <= 1
 
@@ -341,3 +351,68 @@ def test_one_strong_file_cannot_fill_the_whole_shortlist() -> None:
     options = [c("night", i * 1000, 0.95 - i * 0.001) for i in range(20)] + [c("valley", 0, 0.7)]
     picked = shortlist(options, 8, 2)
     assert [p.window.asset_id for p in picked] == ["night", "night", "valley"]
+
+
+def test_slots_are_holds_beats_or_flashes_by_length() -> None:
+    assert [slot_pace(n, CFG) for n in (3000, 1500, 700, 400, 133)] == [
+        "hold", "hold", "beat", "beat", "flash",
+    ]  # fmt: skip
+
+
+def test_energy_is_judged_against_the_users_own_footage() -> None:
+    frames = {"a": [_frame(i * 200, motion=float(i)) for i in range(11)]}  # motions 1..10 ranked
+    scale = energy_scale(frames)
+    assert len(scale) == 10  # the first frame has nothing before it
+    assert energy(scale, 1.0) == 0.0 and energy(scale, 10.0) == 0.9 and energy(scale, 99.0) == 1.0
+    assert energy([], 5.0) == 0.5
+
+
+def test_holds_want_calm_sharp_shots_and_flashes_want_movement() -> None:
+    assert pace_fit("hold", 0.1, 1.0, 1.0) > pace_fit("hold", 0.9, 1.0, 1.0)  # type: ignore[operator]
+    assert pace_fit("hold", 0.1, 1.0, 1.0) > pace_fit("hold", 0.1, 0.2, 1.0)  # type: ignore[operator]
+    assert pace_fit("hold", 0.1, 1.0, 1.0) > pace_fit("hold", 0.1, 1.0, 0.3)  # type: ignore[operator]
+    assert pace_fit("flash", 0.9, 0.5, 1.0) > pace_fit("flash", 0.1, 0.5, 1.0)  # type: ignore[operator]
+    assert pace_fit("beat", 0.5, 1.0, 1.0) is None  # judged by beat_fit
+
+
+def test_the_action_peak_should_land_on_a_beat() -> None:
+    # a burst of motion 600 ms into the window; the slot starts at 10 000 ms on the Reel
+    frames = [_frame(t, motion=12.0 if t == 600 else 2.0) for t in range(0, 1200, 200)]
+    on = beat_fit(frames, 0, 1000, 10_000, [10_600], CFG)
+    off = beat_fit(frames, 0, 1000, 10_000, [10_200], CFG)
+    assert on == pytest.approx(1.0) and off == pytest.approx(0.0)
+    flat = [_frame(t, motion=2.0) for t in range(0, 1200, 200)]
+    assert beat_fit(flat, 0, 1000, 10_000, [10_600], CFG) == 0.0  # no action moment at all
+    assert beat_fit(frames, 0, 1000, 10_000, [], CFG) is None  # no beat in the slot
+
+
+def test_showcase_slots_choose_before_montage_flashes() -> None:
+    """The best shot goes to the hold even though a flash comes first in the timeline (the
+    look-alike penalty would otherwise keep the hold from that view)."""
+    hero = Candidate(Window("a", 0, 3000), 0.9, _stats())
+    plain = Candidate(Window("b", 0, 3000), 0.6, _stats())
+    flash = SlotSpec("flash", 133, start_ms=0, importance=CFG.importance["flash"])
+    hold = SlotSpec("hold", 3000, start_ms=5000, importance=CFG.importance["hold"])
+    picks = assign([flash, hold], {"flash": [hero, plain], "hold": [hero, plain]}, CFG)
+    assert picks["hold"] is hero and picks["flash"] is plain
+
+
+def test_shot_size_follows_the_reference_and_only_people_are_measured() -> None:
+    from copycut_footage.describe import Box, Description
+    from copycut_footage.fit import size_fit
+
+    def seen(*boxes: Box) -> list[Description]:
+        return [Description(0, "", list(boxes))]
+
+    lab, lo, hi = CFG.labels, CFG.size_medium_from, CFG.size_close_from
+    full_body = Box("person", 0.45, 0.4, 0.55, 0.9)  # 5 % of the frame
+    waist_up = Box("person", 0.2, 0.3, 0.8, 1.0)  # 42 %
+    face_fill = Box("person", 0.0, 0.1, 1.0, 1.0)  # 90 %
+    assert size_fit("wide", seen(full_body), lab, lo, hi) == 1.0
+    assert size_fit("medium", seen(waist_up), lab, lo, hi) == 1.0
+    assert size_fit("close", seen(face_fill), lab, lo, hi) == 1.0
+    assert size_fit("wide", seen(face_fill), lab, lo, hi) == 0.0
+    assert size_fit("medium", seen(face_fill), lab, lo, hi) == 0.5
+    mountain = Box("mountain", 0.0, 0.0, 1.0, 1.0)
+    assert size_fit("wide", seen(mountain), lab, lo, hi) is None  # scenery is not measured
+    assert size_fit(None, seen(full_body), lab, lo, hi) is None
