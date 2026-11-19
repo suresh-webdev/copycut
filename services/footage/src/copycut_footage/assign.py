@@ -2,13 +2,17 @@
 
 Beam search over the whole Reel in timeline order, not per-slot greedy: a window that is the
 best for one slot may be needed more by another, the same footage should not be reused, one
-file should not fill the Reel, and the Reel should not jump between unrelated looks. Every pick
+file should not fill the Reel, no shot should look like one already used (the same view from
+another moment or clip reads as repetition), and the Reel should not jump between unrelated
+colours. Every pick
 is one window of one asset, so the continuity rule holds by construction.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+import torch
 
 from .candidates import Window
 from .config import MatchConfig
@@ -21,6 +25,7 @@ class Candidate:
     score: float  # 0-1 fit to the slot on its own
     stats: WindowStats
     needs: float | None = None  # 0-1: the slot's needs met (fit.needs_fit); None = nothing to judge
+    look: torch.Tensor | None = None  # unit SigLIP vector of the window's middle frame
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +44,27 @@ def _overlap_fraction(a: Window, b: Window) -> float:
 def _color_jump(a: WindowStats, b: WindowStats) -> float:
     """0-1: how different two consecutive picks look (brightness and warmth)."""
     return min(1.0, abs(a.luma - b.luma) / 120.0 + abs(a.warmth - b.warmth) / 40.0)
+
+
+def _alike(
+    picks: tuple[Candidate | None, ...], options: list[Candidate], cfg: MatchConfig
+) -> list[float]:
+    """0-1 per option: how much it looks like the most similar shot already in the Reel (cosine
+    ramped from `look_from`, a similar place, to `look_full`, the same view). Measured on the
+    trip footage: shots from different clips median 0.74 and 99% below 0.88; the same clip
+    reused 0.95."""
+    earlier = [p.look for p in picks if p is not None and p.look is not None]
+    if not earlier:
+        return [0.0] * len(options)
+    seen = torch.stack(earlier)
+    out = []
+    for option in options:
+        if option.look is None:
+            out.append(0.0)
+            continue
+        cos = float((seen @ option.look).max())
+        out.append(min(1.0, max(0.0, (cos - cfg.look_from) / (cfg.look_full - cfg.look_from))))
+    return out
 
 
 def shortlist(options: list[Candidate], k: int, per_asset: int) -> list[Candidate]:
@@ -69,7 +95,8 @@ def assign(
                 grown.append((total, (*picks, None)))
                 continue
             previous = next((p for p in reversed(picks) if p is not None), None)
-            for option in options:
+            alike = _alike(picks, options, cfg)
+            for option, similar in zip(options, alike, strict=True):
                 reuse = sum(
                     _overlap_fraction(option.window, p.window) for p in picks if p is not None
                 )
@@ -80,6 +107,7 @@ def assign(
                     value -= cfg.penalty_asset_share * same / len(earlier)
                 if previous is not None:
                     value -= cfg.penalty_color_jump * _color_jump(previous.stats, option.stats)
+                value -= cfg.penalty_similar_look * similar
                 grown.append((total + value, (*picks, option)))
         grown.sort(key=lambda entry: -entry[0])
         beam = grown[: cfg.beam_width]

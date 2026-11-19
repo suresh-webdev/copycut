@@ -128,7 +128,7 @@ def embed_frames(
     return out
 
 
-def _nearest(embs: FrameEmbs, t_ms: int) -> torch.Tensor:
+def nearest(embs: FrameEmbs, t_ms: int) -> torch.Tensor:
     times = [t for t, _ in embs]
     i = min(bisect_left(times, t_ms), len(embs) - 1)
     j = max(i - 1, 0)
@@ -143,7 +143,7 @@ def similarity(
     if not embs:
         return 0.0
     moments = (in_ms, (in_ms + out_ms) // 2, max(in_ms, out_ms - 1))
-    cos = sum(float(_nearest(embs, t) @ r) for t, r in zip(moments, refs, strict=True)) / 3
+    cos = sum(float(nearest(embs, t) @ r) for t, r in zip(moments, refs, strict=True)) / 3
     return min(1.0, max(0.0, (cos - low) / (high - low)))
 
 

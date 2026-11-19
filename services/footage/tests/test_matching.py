@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import torch
 
 from copycut_footage.assign import Candidate, SlotSpec, assign
 from copycut_footage.candidates import Shot, Window
@@ -112,6 +113,22 @@ def test_assign_does_not_reuse_the_same_footage() -> None:
     slots = [SlotSpec("s1", 1000), SlotSpec("s2", 1000)]
     picks = assign(slots, {"s1": [best, other], "s2": [best, other]}, CFG)
     assert {p.window.in_ms for p in picks.values() if p} == {0, 5000}
+
+
+def test_a_shot_that_looks_like_one_already_used_loses_to_a_different_one() -> None:
+    """The same view twice (one clip reused, or one place filmed twice) reads as repetition."""
+    beach = torch.nn.functional.normalize(torch.tensor([1.0, 0.0, 0.0]), dim=0)
+    beach_again = torch.nn.functional.normalize(torch.tensor([0.98, 0.2, 0.0]), dim=0)
+    forest = torch.nn.functional.normalize(torch.tensor([0.0, 0.0, 1.0]), dim=0)
+    first = Candidate(Window("a", 0, 1000), 0.9, _stats(), look=beach)
+    same_view = Candidate(Window("b", 0, 1000), 0.85, _stats(), look=beach_again)
+    different = Candidate(Window("c", 0, 1000), 0.75, _stats(), look=forest)
+    slots = [SlotSpec("s1", 1000), SlotSpec("s2", 1000)]
+    picks = assign(slots, {"s1": [first], "s2": [same_view, different]}, CFG)
+    assert picks["s2"] is different
+    plain = [Candidate(c.window, c.score, c.stats) for c in (same_view, different)]
+    no_looks = assign(slots, {"s1": [Candidate(first.window, 0.9, _stats())], "s2": plain}, CFG)
+    assert no_looks["s2"] is plain[0]  # without looks only scores and the old penalties decide
 
 
 def test_assign_reports_slots_without_candidates() -> None:

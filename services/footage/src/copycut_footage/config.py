@@ -51,6 +51,9 @@ class MatchConfig:
     penalty_repeat_overlap: float
     penalty_color_jump: float
     penalty_asset_share: float
+    penalty_similar_look: float
+    look_from: float
+    look_full: float
     good: float
     min_quality: float
     needs_met: float
@@ -113,6 +116,9 @@ class MatchConfig:
             penalty_repeat_overlap=float(c["assign"]["penalty_repeat_overlap"]),
             penalty_color_jump=float(c["assign"]["penalty_color_jump"]),
             penalty_asset_share=float(c["assign"]["penalty_asset_share"]),
+            penalty_similar_look=float(c["assign"]["penalty_similar_look"]),
+            look_from=float(c["assign"]["look_from"]),
+            look_full=float(c["assign"]["look_full"]),
             good=float(c["outcome"]["good"]),
             min_quality=float(c["outcome"]["min_quality"]),
             needs_met=float(c["outcome"]["needs_met"]),

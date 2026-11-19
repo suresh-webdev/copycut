@@ -38,6 +38,7 @@ from .content import (
     embed_size,
     frames_from_raw,
     model_dir,
+    nearest,
     read_npz,
     slot_refs,
 )
@@ -100,18 +101,20 @@ def build_candidates(
             stats = window_stats(frames[window.asset_id], window.in_ms, window.out_ms)
             if stats is None or not passes_gate(stats, cfg):
                 continue  # the gate: blurred, badly exposed or shaky footage is never used
-            sim = None
-            if ref is not None and embeddings is not None:
+            sim = look = None
+            if embeddings is not None:
                 embs = embeddings[window.asset_id]
-                lo, hi = cfg.cos_low, cfg.cos_high
-                sim = content_similarity(embs, window.in_ms, window.out_ms, ref, lo, hi)
+                look = nearest(embs, (window.in_ms + window.out_ms) // 2)  # for variety
+                if ref is not None:
+                    lo, hi = cfg.cos_low, cfg.cos_high
+                    sim = content_similarity(embs, window.in_ms, window.out_ms, ref, lo, hi)
             need = subj = None
             if descriptions is not None and aspects is not None:
                 seen = in_window(descriptions.get(window.asset_id, []), window.in_ms, window.out_ms)
                 need = needs_fit(needs, seen, slot_aspect, aspects[window.asset_id], cfg.labels)
                 subj = subject_fit(signature.get("subject"), seen, cfg.labels)
             score = score_window(signature, stats, cfg, sim, need, subj)
-            scored.append(Candidate(window, score, stats, need))
+            scored.append(Candidate(window, score, stats, need, look))
         out[slot_id] = scored
     return slots, out
 
@@ -238,10 +241,10 @@ def match_profiles(
         aspects[asset.id] = asset.width / asset.height
     if not clips:
         raise ValueError("no clips to match")
-    use_content = refs is not None and len(embeddings) == len(clips)
+    embedded = len(embeddings) == len(clips)  # looks: variety, and similarity when refs exist
     described = len(descriptions) == len(clips)
     slots, candidates = build_candidates(
-        template, shots, frames, cfg, embeddings if use_content else None, refs,
+        template, shots, frames, cfg, embeddings if embedded else None, refs,
         descriptions if described else None, aspects,
     )  # fmt: skip
     picks = assign(slots, candidates, cfg)
