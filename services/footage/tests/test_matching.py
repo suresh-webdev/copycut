@@ -181,6 +181,27 @@ def test_a_reframed_slot_is_still_a_valid_project(template: dict[str, Any]) -> N
     assert filled["slot"]["source"]["crop"] == crop and check_project(project) == []
 
 
+def test_matching_works_from_profiles_alone_without_any_media(template: dict[str, Any]) -> None:
+    """ADR 0005: the phone sends each clip's facts and profile; no video reaches the matcher."""
+    from copycut_footage.describe import Box, Description
+    from copycut_footage.match import match_profiles
+    from copycut_footage.profile import Profile
+
+    person = [Description(t, "a man walking", [Box("person", 0.05, 0.2, 0.25, 0.95)])
+              for t in range(0, 60_000, 2000)]  # fmt: skip
+    clips = [
+        (FootageAsset(f"clip_0{i}", 60_000, 1920, 1080, 30.0, f"clip_0{i}.mp4"),
+         Profile([_frame(t) for t in range(0, 60_000, 200)], [_frame(0)], None, person))
+        for i in (1, 2)
+    ]  # fmt: skip
+    project, summary, descs = match_profiles(template, clips, CFG)
+    assert check_project(project) == [] and set(descs) == {"clip_01", "clip_02"}
+    assert summary.good + summary.usable > 0
+    crops = [la["slot"]["source"].get("crop") for la in project["layers"]
+             if la["type"] == "video_region" and la["slot"].get("source")]  # fmt: skip
+    assert any(c is not None and c["x"] < 0.1 for c in crops)  # reframed onto the person
+
+
 def test_missing_footage_is_described_in_plain_language(template: dict[str, Any]) -> None:
     layer = next(la for la in template["layers"] if la["id"] == "feat_04")
     text = describe_needed(layer)

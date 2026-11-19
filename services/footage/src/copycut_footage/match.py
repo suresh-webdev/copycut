@@ -211,6 +211,46 @@ class Models:
         return self._florence
 
 
+def match_profiles(
+    template: dict[str, Any],
+    clips: list[tuple[FootageAsset, Profile]],
+    cfg: MatchConfig,
+    refs: Vectors | None = None,
+) -> tuple[dict[str, Any], MatchSummary, dict[str, list[Description]]]:
+    """Fill the template from the clips' stored profiles alone — no media is read (ADR 0005:
+    the phone keeps the videos and sends only each clip's facts and profile). Returns the
+    project, its summary and the descriptions by asset (for cut-outs, which need the media)."""
+    shots: list[Shot] = []
+    frames: dict[str, list[FrameFeat]] = {}
+    embeddings: dict[str, FrameEmbs] = {}
+    descriptions: dict[str, list[Description]] = {}
+    aspects: dict[str, float] = {}
+    for asset, prof in clips:
+        frames[asset.id] = prof.frames
+        # a scene score for every frame, so no cut is missed
+        shots += split_shots(
+            asset.id, prof.scenes, asset.duration_ms, cfg.scene_threshold, cfg.min_shot_ms
+        )
+        if prof.embeddings is not None:
+            embeddings[asset.id] = prof.embeddings
+        if prof.descriptions is not None:
+            descriptions[asset.id] = prof.descriptions
+        aspects[asset.id] = asset.width / asset.height
+    if not clips:
+        raise ValueError("no clips to match")
+    use_content = refs is not None and len(embeddings) == len(clips)
+    described = len(descriptions) == len(clips)
+    slots, candidates = build_candidates(
+        template, shots, frames, cfg, embeddings if use_content else None, refs,
+        descriptions if described else None, aspects,
+    )  # fmt: skip
+    picks = assign(slots, candidates, cfg)
+    crops = _crops(template, picks, descriptions, aspects, cfg) if described else None
+    assets = [asset for asset, _ in clips]
+    project, summary = fill_project(template, assets, picks, cfg, crops=crops)
+    return project, summary, descriptions if described else {}
+
+
 def match(
     template: dict[str, Any],
     footage: list[Path],
@@ -219,18 +259,14 @@ def match(
     store: Path,
     refs: Vectors | None = None,
 ) -> tuple[dict[str, Any], MatchSummary]:
+    """The local command's path: probe and profile each file, match, then make the cut-outs."""
     limits = MediaLimits.load()
     public.mkdir(parents=True, exist_ok=True)
     pruned = prune(store, cfg.retention_days)
     if pruned:
         print(f"profiles: {pruned} past retention deleted")
     models = Models(cfg)
-    assets: list[FootageAsset] = []
-    shots: list[Shot] = []
-    frames: dict[str, list[FrameFeat]] = {}
-    embeddings: dict[str, FrameEmbs] = {}
-    descriptions: dict[str, list[Description]] = {}
-    aspects: dict[str, float] = {}
+    clips: list[tuple[FootageAsset, Profile]] = []
     for index, path in enumerate(footage, start=1):
         asset_id = f"clip_{index:02d}"
         try:
@@ -244,41 +280,17 @@ def match(
         uri = f"{asset_id}{path.suffix.lower()}"
         _link_or_copy(path, public / uri)
         prof, reused = build_profile(path, info.width, info.height, cfg, store, models)
-        frames[asset_id] = prof.frames
-        cuts = prof.scenes  # a score for every frame, so no cut is missed
-        found = split_shots(asset_id, cuts, info.duration_ms, cfg.scene_threshold, cfg.min_shot_ms)
-        shots += found
-        if prof.embeddings is not None:
-            embeddings[asset_id] = prof.embeddings
-        if prof.descriptions is not None:
-            descriptions[asset_id] = prof.descriptions
-        aspects[asset_id] = info.width / info.height
-        assets.append(
-            FootageAsset(
-                asset_id,
-                info.duration_ms,
-                info.width,
-                info.height,
-                info.fps or 30.0,
-                uri,
-                info.hdr,
-            )
+        asset = FootageAsset(
+            asset_id, info.duration_ms, info.width, info.height, info.fps or 30.0, uri, info.hdr
         )
+        clips.append((asset, prof))
         how = "profile reused" if reused else "analysed"
-        print(f"{asset_id}: {info.duration_ms / 1000:.1f} s, {len(found)} shot(s), {how}")
-    if not assets:
+        print(f"{asset_id}: {info.duration_ms / 1000:.1f} s, {how}")
+    if not clips:
         raise SystemExit("no usable video files found")
-    use_content = refs is not None and len(embeddings) == len(assets)
-    described = len(descriptions) == len(assets)
-    slots, candidates = build_candidates(
-        template, shots, frames, cfg, embeddings if use_content else None, refs,
-        descriptions if described else None, aspects,
-    )  # fmt: skip
-    picks = assign(slots, candidates, cfg)
-    crops = _crops(template, picks, descriptions, aspects, cfg) if described else None
-    project, summary = fill_project(template, assets, picks, cfg, crops=crops)
+    project, summary, descriptions = match_profiles(template, clips, cfg, refs)
     sam_dir = Path(os.environ.get("COPYCUT_MODELS_DIR") or cfg.models_dir).expanduser() / "sam2"
-    if described and (sam_dir / "model.safetensors").is_file():
+    if descriptions and (sam_dir / "model.safetensors").is_file():
         made, unmade = fill_cutouts(
             project, public, descriptions, cfg.labels, Sam2Box(sam_dir), cfg.cutout_long_side
         )
