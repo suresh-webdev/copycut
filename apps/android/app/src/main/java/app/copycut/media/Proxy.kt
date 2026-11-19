@@ -104,3 +104,30 @@ private fun uprightSize(context: Context, source: Uri): Pair<Int, Int> {
         r.release()
     }
 }
+
+/**
+ * One render piece (ADR 0005): the original from [startMs] to [endMs], original quality — trim
+ * optimisation re-encodes only up to the first key frame and copies the rest — with audio kept
+ * and NO metadata (same muxer as the proxy: no GPS, no device tags). HDR stays HDR; the server
+ * tone-maps it once in the final render.
+ */
+@OptIn(UnstableApi::class)
+suspend fun cutPiece(context: Context, source: Uri, startMs: Long, endMs: Long, out: File) {
+    val clip = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(startMs).setEndPositionMs(endMs).build()
+    val item = MediaItem.Builder().setUri(source).setClippingConfiguration(clip).build()
+    withContext(Dispatchers.Main) {
+        suspendCancellableCoroutine { cont ->
+            val transformer = Transformer.Builder(context)
+                .experimentalSetTrimOptimizationEnabled(true)
+                .setMuxerFactory(NoMetadataMuxerFactory())
+                .addListener(object : Transformer.Listener {
+                    override fun onCompleted(composition: Composition, result: ExportResult) = cont.resume(Unit)
+                    override fun onError(composition: Composition, result: ExportResult, e: ExportException) =
+                        cont.resumeWithException(e)
+                })
+                .build()
+            cont.invokeOnCancellation { transformer.cancel() }
+            transformer.start(item, out.absolutePath)
+        }
+    }
+}

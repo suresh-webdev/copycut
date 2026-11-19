@@ -168,6 +168,7 @@ private fun TopBar(
                 when (state.export) {
                     ExportStatus.Rendering -> "Exporting…"
                     ExportStatus.Ready -> "Save MP4"
+                    ExportStatus.Saved -> "Saved to Movies"
                     ExportStatus.Failed, ExportStatus.None -> "Export"
                 }
             )

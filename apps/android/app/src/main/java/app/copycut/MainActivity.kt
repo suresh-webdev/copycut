@@ -24,6 +24,12 @@ import app.copycut.data.DevCredentials
 import app.copycut.editor.EditorScreen
 import app.copycut.editor.EditorTheme
 import app.copycut.editor.EditorViewModel
+import app.copycut.editor.OwnVideos
+import app.copycut.media.exportWithPieces
+import app.copycut.media.piecesFor
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import org.json.JSONObject
 import app.copycut.media.LibraryScreen
 import app.copycut.media.LibraryViewModel
 import app.copycut.templates.TemplatesScreen
@@ -69,7 +75,20 @@ private fun AppRoot(auth: Auth) {
     val library: LibraryViewModel = viewModel(
         factory = viewModelFactory { initializer { LibraryViewModel(this[APPLICATION_KEY]!!, api) } },
     )
-    val editor: EditorViewModel = viewModel(factory = viewModelFactory { initializer { EditorViewModel(api) } })
+    val context = LocalContext.current.applicationContext
+    val own = remember {
+        object : OwnVideos {
+            private fun resolve(key: String): Uri? =
+                library.entries.value.firstOrNull { it.profileKey == key }?.uri?.let(Uri::parse)
+
+            override fun covers(project: JSONObject): Boolean =
+                piecesFor(project).let { p -> p.isNotEmpty() && p.all { resolve(it.key) != null } }
+
+            override suspend fun export(projectId: String, project: JSONObject): Uri =
+                exportWithPieces(context, api, projectId, project, ::resolve)
+        }
+    }
+    val editor: EditorViewModel = viewModel(factory = viewModelFactory { initializer { EditorViewModel(api, own) } })
     val templates: TemplatesViewModel = viewModel(
         factory = viewModelFactory {
             initializer { TemplatesViewModel(this[APPLICATION_KEY]!!, api, library.entries, library::markUsed) }

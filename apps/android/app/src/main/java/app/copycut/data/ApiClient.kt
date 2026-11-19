@@ -115,6 +115,21 @@ class ApiClient(private val baseUrl: String, private val credentials: Credential
 
     suspend fun project(projectId: String): JSONObject = request("GET", "/v1/projects/$projectId")
 
+    // --- rendering from the phone's pieces (ADR 0005) -------------------------------------------
+
+    suspend fun createRender(projectId: String): JSONObject =
+        request("POST", "/v1/projects/$projectId/render")
+
+    suspend fun renderState(jobId: String): JSONObject = request("GET", "/v1/render/$jobId")
+
+    suspend fun deleteRender(jobId: String): JSONObject = request("DELETE", "/v1/render/$jobId")
+
+    suspend fun downloadRender(jobId: String, dest: File) {
+        transfer("GET", "$baseUrl/v1/render/$jobId/video", signedIn()) { conn ->
+            if (conn.responseCode == 200) conn.inputStream.use { input -> dest.outputStream().use { input.copyTo(it) } }
+        }
+    }
+
     /** "Delete my account" (ADR 0005): the server deletes the account and everything it holds. */
     suspend fun deleteAccount(): JSONObject = request("DELETE", "/v1/me")
 

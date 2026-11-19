@@ -23,7 +23,7 @@ sealed interface Selection {
 }
 
 enum class PreviewStatus { None, Rendering, Ready, Failed }
-enum class ExportStatus { None, Rendering, Ready, Failed }
+enum class ExportStatus { None, Rendering, Ready, Failed, Saved }
 
 data class EditorUiState(
     val loading: Boolean = true,
@@ -44,7 +44,17 @@ data class EditorUiState(
 /** Ask the player to jump; `token` makes repeated jumps to the same time distinct. */
 data class SeekRequest(val ms: Long, val token: Int)
 
-class EditorViewModel(val api: ApiClient) : ViewModel() {
+/** Export through the user's own videos (ADR 0005): pieces cut on the phone, nothing kept. */
+interface OwnVideos {
+    /** Every clip the project uses is one of the user's videos on this phone. */
+    fun covers(project: JSONObject): Boolean
+
+    /** Render and save to Movies; returns where it was saved. */
+    suspend fun export(projectId: String, project: JSONObject): android.net.Uri
+}
+
+class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : ViewModel() {
+    private var raw: JSONObject? = null // the project as the server last returned it
     private val _state = MutableStateFlow(EditorUiState())
     val state: StateFlow<EditorUiState> = _state.asStateFlow()
     private var previewJob: Job? = null
@@ -120,6 +130,21 @@ class EditorViewModel(val api: ApiClient) : ViewModel() {
     fun export() {
         val id = _state.value.projectId ?: return
         if (_state.value.export == ExportStatus.Rendering) return
+        val project = raw
+        if (own != null && project != null && own.covers(project)) {
+            viewModelScope.launch {
+                _state.update { it.copy(export = ExportStatus.Rendering) }
+                try {
+                    own.export(id, project)
+                    _state.update { it.copy(export = ExportStatus.Saved) }
+                } catch (e: ApiException) {
+                    _state.update { it.copy(export = ExportStatus.Failed, error = e.message) }
+                } catch (e: java.io.IOException) {
+                    _state.update { it.copy(export = ExportStatus.Failed, error = OFFLINE) }
+                }
+            }
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(export = ExportStatus.Rendering) }
             try {
@@ -150,6 +175,7 @@ class EditorViewModel(val api: ApiClient) : ViewModel() {
 
     /** Take the server's answer as the new truth, then ask for a fresh preview. */
     private fun adopt(body: JSONObject) {
+        raw = body.getJSONObject("project")
         val view = parseProject(body.getJSONObject("project"))
         _state.update { old ->
             // a removed layer cannot stay selected

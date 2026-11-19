@@ -7,9 +7,9 @@ MVVM, Coroutines/Flow, Compose, Media3. Not built in CI yet. Dependency versions
 
 The **guided editor** works against a local server on a sample project, previews and exports in the
 template's own (fixed) ratio, and saves the authenticated download into Movies. Sign-in, "My videos" and "Templates" (ADR 0005) are built: pick a template and the server fills it
-from your videos' profiles. Not built yet: upload of the selected intervals for preview and final
-render (a matched project shows its structure; its previews need that upload). Not yet run end to
-end on a device.
+from your videos' profiles. Export of a matched project cuts one piece per used clip on the phone and renders it
+server-side, keeping nothing. Not built yet: low-res previews of a matched project (they need the
+same pieces; the editor shows its structure). Not yet run end to end on a device.
 
 ## Files
 
@@ -24,6 +24,7 @@ end on a device.
 | `.../media/Proxy.kt` | `makeProxy`: Media3 Transformer → H.264, short side 540 px (`proxySize`), same frame rate (cuts need every frame), no audio, NO metadata: a muxer wrapper drops every metadata entry (Media3 otherwise copies the GPS location). |
 | `.../templates/TemplatesScreen.kt` + `TemplatesViewModel.kt` | **Templates** (ADR 0005): list (`GET /v1/templates`), "Make my Reel" → bundle of the Ready videos' facts + profiles → `POST /v1/match` → upload → poll until `done` → the editor opens the new project (`EditorViewModel.open`). The bundle is deleted on the phone at once and the job on the server whatever happens; used videos restart their 60-day clock (`LibraryViewModel.markUsed`). |
 | `.../media/Bundle.kt` | `buildBundle`: `manifest.json` (each clip's key, duration, upright size, fps, HDR) + `<key>/` profile folders, the names the server's `match_job` accepts; `clipFacts` reads them on the phone (MediaMetadataRetriever). Unit tested. |
+| `.../media/Pieces.kt` + `PiecesExport.kt` | **Export from your own videos** (ADR 0005): `piecesFor` (pure, unit tested) = per used clip ONE continuous range covering every moment it is used + 500 ms handles, clamped (continuity: never stitched; cut-out assets come from their parent). `exportWithPieces`: `cutPiece` (Proxy.kt: Media3 trim optimisation = original quality, audio kept, no metadata) → stored zip + manifest → `POST /v1/projects/{id}/render` → upload → poll → download → save to Movies/CopyCut (MediaStore) → `DELETE` the job and the local pieces whatever happens. The editor uses it when every used clip is in the library (`OwnVideos`); the sample project keeps the old export. |
 | `.../data/ApiClient.kt` | Calls `services/api` with `HttpURLConnection` + `org.json` (no networking library). Server errors become readable messages. |
 | `.../data/ProjectView.kt` | `parseProject`: the few fields the editor shows (texts, clips, footage). `Ops`: builders for the shared editor operations. `zoomCrop`: reframe maths. `canSlide`: Timing stays inside the footage. `snapToFrame`: whole-frame times (frame-exact cuts); `snapToStep`: 100 ms fade steps on whole frames. `maxTextSize`: largest text size that stays inside the frame (UI guard; the server has no such limit). Pure, unit tested. |
 | `.../editor/EditorViewModel.kt` | `EditorUiState` as a `StateFlow`; sends operations/undo and polls preview/export jobs. The server's reply is always the new truth. |
