@@ -21,6 +21,10 @@ apps/android/build/
 apps/android/app/build/
 apps/android/local.properties
 apps/android/.idea/
+# compiled Java/Kotlin output and unpacked libraries never belong in git (the Gradle wrapper does)
+*.class
+apps/android/**/*.jar
+!apps/android/gradle/wrapper/gradle-wrapper.jar
 *.iml
 
 # Terraform
