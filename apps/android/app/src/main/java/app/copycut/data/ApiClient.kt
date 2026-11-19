@@ -12,7 +12,7 @@ import org.json.JSONObject
 class ApiException(message: String) : Exception(message)
 
 /**
- * Thin client for services/api. The app never edits the project itself: it sends the shared
+ * Thin client for server/api. The app never edits the project itself: it sends the shared
  * editor operations and shows whatever validated project the server returns.
  */
 class ApiClient(private val baseUrl: String, private val credentials: Credentials) {

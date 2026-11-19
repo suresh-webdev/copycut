@@ -15,7 +15,7 @@ from pathlib import Path
 from huggingface_hub import hf_hub_download
 
 CONFIG = Path(__file__).resolve().parents[1] / (
-    "services/analyzer/src/copycut_analyzer/analyzer_config.toml"
+    "studio/analyzer/src/copycut_analyzer/analyzer_config.toml"
 )
 
 

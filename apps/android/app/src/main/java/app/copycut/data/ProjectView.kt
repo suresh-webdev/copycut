@@ -66,7 +66,7 @@ data class ProjectView(
 
 /**
  * Largest `sizeRel` at which this text, centred where it is, stays inside the canvas. Mirrors the
- * renderer's text box (services/renderer TextLayer: font size = sizeRel x height, letter spacing
+ * renderer's text box (engine/renderer TextLayer: font size = sizeRel x height, letter spacing
  * in em after every glyph plus the same padding on the left, line height 1). Glyph widths are
  * unknown here, so each glyph is taken as [WIDE_GLYPH_EM] wide: generous for capitals in the
  * curated sans fonts, so the guard errs on the side of keeping the text inside.

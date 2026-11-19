@@ -43,7 +43,7 @@ report it; do not "fix" it by loosening a test, threshold or guardrail.
 - Continuity rule: every slot source is ONE asset and ONE continuous interval. Never stitch.
 - Never force bad footage: leave a slot empty with a plain-language note instead.
 - Logs and CLI output carry ids and counts only, never file names, paths or text content.
-- The renderer stays pure: no network, clock, randomness or storage in `services/renderer/src`.
+- The renderer stays pure: no network, clock, randomness or storage in `engine/renderer/src`.
 - After each task: update the folder `CLAUDE.md` you changed, run `make check` and
   `make guardrails`, then make one Conventional Commit per concern.
 
@@ -69,7 +69,7 @@ templates with edits we have never seen; the app must take them as DATA, without
 3. The analyzer FITS blocks per clip / boundary (analysis by synthesis, root CLAUDE.md §5.1):
    motion → transform, brightness/colour changes → filters and opacity, shapes → masks,
    cut-outs → mattes; re-render, measure the residual, flag what is left (never fake it). The
-   detectors in `services/analyzer` (`effects.py`, `grid.py`, `overlay_text.py`,
+   detectors in `studio/analyzer` (`effects.py`, `grid.py`, `overlay_text.py`,
    `florence_text.py`, region pops, insets) become fast paths that OUTPUT blocks.
 4. Migration: `schemaVersion` bump; today's types (`fade`, `dip_to_black`, `zoom_blur`, `glitch`,
    `flash`, `shape_wipe`, `grid_reveal`, `invert`, `grid_lines`, `color_grade` looks, italic)
@@ -80,7 +80,7 @@ templates with edits we have never seen; the app must take them as DATA, without
 - ADR approved by the user.
 - `make check`, `make guardrails`, `make eval` pass; Himachal `make recreate` SSIM unchanged.
 - Every current feature renders pixel-identically as a preset (frame-by-frame test on one
-  project per feature: the v2-v5 templates and `services/renderer/src/lib/transitions.test.ts`).
+  project per feature: the v2-v5 templates and `engine/renderer/src/lib/transitions.test.ts`).
 - A NEW edit (not in the registry) is added as a preset file only, with no code change, and
   renders.
 - The analyzer outputs blocks for v1-v5 (`templates/videos/v1-v5.mp4`, local only) and the
@@ -99,7 +99,7 @@ clips; (d) block fitting for edits no detector knows (§5.1).
 
 **Where things stood before it.** Commits 080967c..5f8b2d9: per-type support for the
 v1-v5 edits. What each Reel still misses is listed under "Not yet" in
-`services/analyzer/CLAUDE.md`. Footage for an end-to-end test (user's trip clips, PRIVATE: never
+`studio/analyzer/CLAUDE.md`. Footage for an end-to-end test (user's trip clips, PRIVATE: never
 share or commit) is in `build/footage/trip/` (git-ignored).
 
 ## 1. MP4 export at the quality bar
@@ -127,9 +127,9 @@ Checkpoints:
 
 ## 2. Editor export package (DaVinci Resolve first, then Premiere)
 
-**Why:** root `CLAUDE.md` §5.6. Built 2026-11-17 (`make export`); see `services/exporter/CLAUDE.md`.
+**Why:** root `CLAUDE.md` §5.6. Built 2026-11-17 (`make export`); see `engine/exporter/CLAUDE.md`.
 
-Build in `services/exporter` (dependency to approve: **OpenTimelineIO**, Apache-2.0):
+Build in `engine/exporter` (dependency to approve: **OpenTimelineIO**, Apache-2.0):
 - Project JSON → OTIO timeline: one clip per filled slot with exact in/out, tracks by zIndex,
   cuts and cross-dissolves, beat markers. Use `copycut_exporter.timecode.ms_to_frame` for
   every time so cuts match the renderer frame for frame.
@@ -147,13 +147,13 @@ Checkpoints:
 - [x] The overlay video has an alpha channel (`ffprobe` pix_fmt contains `a`, e.g.
       `yuva444p10le`).
 - [ ] **Human step:** import the FCPXML into DaVinci Resolve (free). Record "imports without
-      errors, clip count and timing identical" in `eval/export/` and `eval/THRESHOLDS.md`.
+      errors, clip count and timing identical" in `studio/eval/export/` and `studio/eval/THRESHOLDS.md`.
       An agent cannot mark this done.
 
 ## 3. Content-aware footage matching
 
 **Why:** the matcher ignores WHAT is in a shot and centre-crops every slot. See
-`services/footage/CLAUDE.md`.
+`engine/footage/CLAUDE.md`.
 
 Dependencies to approve (free, open source; verify weight licences):
 - image embeddings: SigLIP 2 (base) on the server, MobileCLIP on device;
@@ -169,9 +169,9 @@ Build:
 
 Checkpoints:
 - [ ] An eval set exists: 3–5 footage sets for Himachal with a **human-picked** best segment
-      per slot (manifest in `eval/fixtures/`, media NOT committed).
+      per slot (manifest in `studio/eval/fixtures/`, media NOT committed).
 - [ ] `make eval` reports top-3 hit rate per footage set; a threshold is recorded in
-      `eval/THRESHOLDS.md` and `eval/copycut_eval/thresholds.toml`.
+      `studio/eval/THRESHOLDS.md` and `studio/eval/copycut_eval/thresholds.toml`.
 - [ ] The model-based matcher beats the current baseline matcher on that metric (record both).
 - [ ] No pick ever crosses a shot boundary (existing tests still pass).
 
@@ -262,7 +262,7 @@ Checkpoints:
       hold on uncertain, strike counting, ban enforcement on every route, audit records
       contain no media or file names.
 - [ ] Classifier threshold and its false-positive rate on a benign set (beach, gym, dance
-      footage the human provides) are recorded in `eval/THRESHOLDS.md`.
+      footage the human provides) are recorded in `studio/eval/THRESHOLDS.md`.
 
 ## 8. Editor polish (InShot/CapCut-level usability, still a guided editor)
 

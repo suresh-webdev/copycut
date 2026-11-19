@@ -1,0 +1,277 @@
+# Reference analyzer config (CLAUDE.md §9). BASELINE values tuned on ONE Reel (Himachal);
+# they are starting points until more hand-made answer keys exist. Record changes in
+# studio/eval/THRESHOLDS.md.
+
+[layout]
+background_luma = 14        # 8-bit luma at or below this counts as background
+row_fill = 0.6              # a row belongs to a footage band if this share of it is not background
+inset_margin = 0.02         # a clip whose footage leaves dark margins this wide on both sides is an inset (framed photo)
+min_episode_frames = 3      # shorter flashes of content are ignored
+dark_fix_tolerance_px = 6   # a band edge this far inside its neighbours' trend is dark footage, not layout
+still_edge_px = 2           # neighbours' edges this close on both sides of a clip: the layout is not moving there ...
+still_dark_fix_tolerance_px = 1  # ... so a clip edge more than this inside the trend is dark footage (1 px = row rounding)
+keyframe_tolerance_px = 2.0 # max deviation allowed when simplifying a band edge into keyframes
+
+[cuts]
+pixel_change = 12           # a pixel "changed" if it differs from the previous frame by more than this
+cut_fraction = 0.25         # share of the band that must change for a cut
+cut_rise = 2.0              # ... and it must be this many times the previous frame's share
+total_change = 0.9          # near-total change is a cut even right after fast motion
+total_rise = 1.25
+
+[regions]                   # a new region (e.g. a strip) covering part of the band
+min_band_share = 0.4        # only looked for while the band is at least this share of its full height
+column_changed = 0.6        # a column belongs to the new region if this share of it changed
+outside_quiet = 0.08        # ... while the rest of the band stays below this
+min_width = 0.04            # as a share of the frame width
+max_width = 0.9
+edge_gradient = 20          # horizontal gradient that counts as an edge pixel
+edge_rows = 0.5             # a column is a region boundary if this share of rows has an edge there
+snap_width = 0.08           # snap a region side to a boundary within this share of the width
+spike_rise = 3.0            # moving neighbours: a new region's columns change this many times more than on the frame before
+spike_gap = 0.02            # ... bridging cold gaps up to this share of the width (a panel's still corner)
+
+[text]
+ink_luma = 100              # glyph pixels on a bare background: strongest RGB channel above this (red text counts)
+cap_height_ratio = 0.72     # cap height / font size for common sans faces
+side_bearing_em = 0.12      # typical gap between glyphs at zero letter-spacing
+word_gap_lines = 0.8        # a gap wider than this x line height splits text into separate layers
+max_line_height = 0.3       # ink taller than this share of the frame is footage, not text (a bright picture on a full-frame Reel)
+default_font = "Inter"      # reported family when no candidate font could be compared
+# Font match (fonts.py): each candidate is rendered with Tesseract's text2image and compared
+# glyph by glyph. Only fonts already installed are used; a missing one is skipped. The list is
+# a curated set of common display sans/serif families found on macOS; on other machines
+# (e.g. the Linux workers) set font_dir and the list to what is installed there. The result is
+# the NEAREST candidate, never a claim of the exact font (FONT_APPROXIMATED stays).
+font_dir = "/System/Library/Fonts"   # searched recursively by fontconfig
+font_candidates = [
+  "Gill Sans", "Futura Medium", "Avenir", "Avenir Next", "Helvetica", "Helvetica Neue",
+  "Arial", "Optima", "Verdana", "Trebuchet MS", "Georgia", "Baskerville", "Didot",
+  # bold and serif display faces common on Reels (weight comes from the name: fonts.css_font)
+  "Helvetica Bold", "Helvetica Neue Bold", "Arial Bold", "Avenir Next Bold",
+  "Avenir Next Demi Bold", "Futura Bold", "Gill Sans Bold", "Georgia Bold", "Didot Bold",
+  "Bodoni 72 Bold", "Baskerville Bold", "Times New Roman Bold", "Palatino Bold",
+]
+font_render_ptsize = 48     # with font_render_dpi = 300 the em is 200 px: well above the Reel's text
+font_render_dpi = 300
+font_min_score = 0.5        # glyph-shape soft IoU below this means no candidate fits: report the default
+font_min_height_px = 24     # text shorter than this (ink height) takes the Reel-wide best family
+present_contrast = 20       # glyphs must be this much brighter than their surroundings
+scramble_change = 0.02      # share of a text box that must change for it to count as animating
+appear_luma = 40            # a pixel this bright on the bare background shows text is on screen (low, so fade-ins count from their first frame)
+appear_share = 0.25         # ... over at least this share of what the text covers once settled
+fade_min_frames = 3         # a steady brightness ramp at least this long is a fade, not a cut
+
+[audio]
+sample_rate = 11025
+min_bpm = 80
+max_bpm = 170
+# Octave-spaced band edges (Hz) for the log-spectral flux onset curve: kick, bass, low/high
+# mids, presence and hats each get a band, so rises in quiet high bands are not drowned by
+# the bass (which made the old broadband curve pick off-beats).
+band_edges_hz = [60, 120, 240, 480, 960, 1920, 3840]
+floor_db = 80.0             # band energy is clipped this far below its loudest step (as librosa's top_db)
+tightness = 100.0           # penalty weight for beat intervals off the tempo period (Ellis 2007 default)
+# startBeat on clips (build.py). Editors cut slightly ahead of the hit so the new shot is seen
+# on it: a clip starts on a beat when one falls up to `lead` frames after its cut, or up to
+# `lag` frames before it (the cut is rounded to whole frames).
+start_beat_lead_frames = 4
+start_beat_lag_frames = 1
+start_beat_min_gap = 0.5    # in beats: cuts closer than this to a neighbouring boundary are on subdivisions (e.g. a 16th-note montage) and get no startBeat
+
+[mood]                      # how a slot's average colour is described
+warm_cool_split = 5.0
+dark_luma = 70.0
+bright_luma = 150.0
+muted_saturation = 12.0     # chroma distance of the AVERAGE colour, so smaller than per-pixel values
+saturated_saturation = 30.0
+still_motion = 0.12         # share of the band changing per frame at or below which a shot is static
+
+[transitions]               # fade / dip-to-black vs hard cut at each boundary (transitions.py)
+grid_cols = 32              # footage box shrunk to this many luma cells per frame for the fit
+grid_rows = 24
+min_cells = 16              # fewer cells fully inside the footage than this: no fit (e.g. a band only a few px tall)
+max_side_frames = 8         # a transition may start/end this many frames from the detected cut (fades up to ~0.5 s)
+min_frames = 2              # in-between frames needed to call anything soft
+min_mismatch = 10.0         # RMS luma difference (0-255) the in-between frames must have from BOTH ends; below it they are just A or B with motion
+alpha_min = 0.05            # fade weights must lie strictly inside (0, 1) ...
+alpha_max = 0.95
+max_residual_ratio = 0.25   # ... and the fade/dip model must leave at most this share of the hard-cut residual
+dip_dark_gain = 0.35        # a dip must darken its darkest frame to at most this share of A or B
+
+[models]
+# Self-hosted open models (CLAUDE.md §3, §10). Fetched once by `make models`
+# (scripts/fetch_models.py) into `dir`; analysis loads them offline and never downloads.
+# COPYCUT_MODELS_DIR overrides `dir`. Every file is pinned by repo revision and sha256.
+dir = "~/.cache/copycut/models"
+
+[models.sam2]                # SAM 2.1 small: subject cut-outs that follow the subject over a clip
+repo = "facebook/sam2.1-hiera-small"
+revision = "ee5bba1d82bb8749febdf90f45e84b687142ba03"
+licence = "Apache-2.0 (code and weights)"
+files = ["config.json", "model.safetensors", "preprocessor_config.json", "processor_config.json", "video_preprocessor_config.json"]
+
+[models.sam2.sha256]
+"config.json" = "97ff9f65b76d107acda4247885f0a5555d0048850ae3c5f97183df289aaecde9"
+"model.safetensors" = "0a4067b11ce1e23d5229203f11c718a823060d15a4b23fa2372a7d4b77cbbc60"
+"preprocessor_config.json" = "6ebf229ee259368ce4a8d4f2fe893a72b053023710853e257253939e601f583d"
+"processor_config.json" = "f8a68e865cfad115c1c2763f3d93eca7b1c622da06da2a9273eb437fb2389b6d"
+"video_preprocessor_config.json" = "9fccfe5f464ec38c2f236d0e6a68e95511c80c22132fc2fa4b9f7b65f24fad95"
+
+[models.siglip2]             # SigLIP 2 base: frame embeddings and zero-shot shot/subject labels
+repo = "google/siglip2-base-patch16-224"
+revision = "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"
+licence = "Apache-2.0"
+files = ["config.json", "model.safetensors", "preprocessor_config.json", "special_tokens_map.json", "tokenizer.json", "tokenizer.model", "tokenizer_config.json"]
+
+[models.siglip2.sha256]
+"config.json" = "fe8b5fe6d5734360678fd71c11c21e1ea3364bd8598d34295d9206335973ffd7"
+"model.safetensors" = "612923381c76ec5a9bed335d1c48827e3f2e506ac31b044b63b2031fadee6a0b"
+"preprocessor_config.json" = "9b36b57ebaf20f09bf4c22100ccc21877ea6bfe5aead0c00c59f8af8ccefacfc"
+"special_tokens_map.json" = "baec30ea10906f16adb8c18af7a34023002c1746542612b8b41c9f09e1351351"
+"tokenizer.json" = "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"
+"tokenizer.model" = "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+"tokenizer_config.json" = "14afe629fe4959b9e0d51e1852b8d9f7ad074f90a1a7125a4fcdd17f06e78fc8"
+
+[models.florence2]           # Florence-2 base: finds and reads stylised text (image-filled, translucent, behind a subject)
+repo = "florence-community/Florence-2-base"   # the transformers-native conversion: no remote code
+revision = "00921df66db728a9ceb750f5eca43e5c203a2051"
+licence = "MIT (code and weights)"
+files = ["added_tokens.json", "config.json", "generation_config.json", "merges.txt", "model.safetensors", "preprocessor_config.json", "processor_config.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json", "vocab.json"]
+
+[models.florence2.sha256]
+"added_tokens.json" = "1d75deda84dfa81fb6c09301f3fed00f9695059568bbb1403a6bf299cd84fc37"
+"config.json" = "2a4dfe9885d183da121f239ada734bd700ee6908b650a7a25ab32eb104fe1d7a"
+"generation_config.json" = "0251459c49cc358ac033b5d4b8569e61ac22bde5d76be404b97a44cfb33fb12e"
+"merges.txt" = "1ce1664773c50f3e0cc8842619a93edc4624525b728b188a9e0be33b7726adc5"
+"model.safetensors" = "62f3e696da74f8869a68ddb529a9b3e14eb25b21c592cb3dea6179bf944df6a0"
+"preprocessor_config.json" = "1396ec5a0a7adfe1c04fb777b09e8ba753be6dbb5868212ab3c3ef39d91fe031"
+"processor_config.json" = "cd0e3bf41a39b1276503fbd273bc03b9afc70d7a15ea681a92a1b4b77f858ee6"
+"special_tokens_map.json" = "72ff172dc769bc1551b1b4211628ce3271643bc60379e4da45d85a9be9332c39"
+"tokenizer.json" = "3ad7001f773409abe6bba33eac92662611a73d72f459bda2f00d2a221dd31ce4"
+"tokenizer_config.json" = "cb5f80bd9afa767bb1bb798ee5f0a79eae45239b8e72506166b4218175a16723"
+"vocab.json" = "ed19656ea1707df69134c4af35c8ceda2cc9860bf2c3495026153a133670ab5e"
+
+[florence_text]              # stylised text read by Florence-2 (florence_text.py), after the pixel paths
+sample_ms = 200              # one frame read this often (~1 s each on an M-series CPU); kinetic words last ~500 ms
+min_alnum_single = 4         # a text read in only one sample needs this many letters/digits ...
+big_text = 0.08              # ... and to be at least this tall (share of the frame): scene text is small
+font = "Helvetica Neue"      # no glyph mask to match fonts against: this family, weight 700 (FONT_APPROXIMATED)
+cap_height_ratio = 0.72      # box height / font size (Florence boxes hug caps and descenders)
+
+[grid]                       # grid mosaics (grid.py): v4's grid lines and tile-by-tile reveals
+line_samples = 20            # frames sampled across the Reel to find the grid lines (full size)
+line_contrast = 6            # a line pixel differs from both neighbours 2 px away by at least this (luma)
+line_share = 0.5             # ... on this share of the rows (columns), median over the samples
+even_tolerance = 0.15        # lines within this share of a cell of an even split make a grid
+switch_change = 12           # a tile switches when its mean change is above this ...
+switch_rise = 3.0            # ... and this many times its change on the frame before
+reveal_gap = 3               # switches at most this many frames apart belong to one reveal
+reveal_share = 0.5           # a reveal switches at least this share of the tiles
+
+[effects]                    # picture effects on full-frame Reels (effects.py): v2's negative flash + whip
+grid_cols = 16               # luma grid per frame for the negative test
+grid_rows = 12
+invert_toggle = 0.5          # a frame anti-correlated with the one before by at least this turns negative on/off
+invert_max_ms = 500          # ... and the toggle back must follow within this (a lone toggle is a cut)
+whip_reach_ms = 200          # a whip is the soft frames at most this far from the cut ...
+whip_drop = 0.5              # ... under this share of the sharpness of the clips either side
+
+[overlay_text]               # text drawn over moving footage (overlay_text.py): full-frame Reels
+proxy_width = 480            # grey proxy for finding candidates (the box is then read at full size)
+window_ms = 200              # a glyph stem must hold still this long to count (kinetic words last ~300 ms)
+edge = 120                   # |horizontal gradient| of a glyph stem on the proxy (0-1020 Sobel scale)
+change = 20                  # ... while the picture around it changes by at least this much (luma)
+cell_px = 8                  # proxy grid cell; candidates are linked cells in (x, y, time)
+cell_share = 0.08            # share of a cell's pixels that must be held stems
+min_cells_wide = 4           # narrower candidates are a strip's edge or a grid line, not text
+min_aspect = 1.5             # text lines are wider than tall; footage that held still is any shape
+min_windows = 3              # seen in fewer windows: a coincidence
+pad_px = 12                  # extra full-size pixels around a candidate (plus one cell)
+still_tolerance = 12         # a held pixel stays within this luma of its median ...
+still_share = 0.6            # ... in this share of the candidate's frames (text appears late, blurs out)
+link_px = 4                  # lines: shapes linked on a grid this coarse ...
+link_cells = 3               # ... widened by this many cells along the row (letters of a word join)
+core_share = 0.4             # a shape's core rows hold this share of its widest row (no ascenders/descenders)
+min_shape_cells = 6          # smaller shapes are specks of footage
+min_line_px = 8              # thinner groups are slivers, never readable text
+ocr_scales = [4, 2, 1]       # Tesseract reads best at a certain glyph size: each is tried, best kept
+min_conf = 40                # mean word confidence (0-100) a reading needs (display fonts read ~40-60)
+small_text_px = 24           # text shorter than this ...
+small_text_conf = 80         # ... needs this confidence, as does a reading with no 3-letter word (footage texture reads as short words)
+follow_tolerance = 30        # following: a glyph pixel shows the text when every channel is within this of its fill
+follow_on = 0.6              # share of glyph pixels that must show it (and of the rest that must not)
+follow_off = 0.3             # below this share the text is gone; between: no evidence
+bridge_ms = 1000             # gaps this short are bridged (flashes, inverts and blur hide the text)
+min_text_ms = 200            # shorter appearances are dropped
+
+[signatures]                 # slot signatures (signatures.py): labels, camera motion, colour, refFrames
+margin_frames = 2            # start/end frames are taken this far inside the clip (away from the cuts); short clips use less
+inset_px = 2                 # crops stay this far inside the visible rectangle (soft edges, mask rounding)
+min_crop_px = 64             # footage thinner than this (a band still opening, or what is left beside overlay text) is upscaled > 3x to the model's 224 px: the clip's most visible frame is used, and if even that is too thin the labels get confidence 0
+tile_max_aspect = 1.6        # the model squashes images to a square; longer crops are cut into tiles up to this aspect ...
+max_tiles = 4                # ... at most this many, whose embeddings are averaged
+min_confidence = 0.5         # zero-shot top-label probability below this adds a LOW_CONFIDENCE warning on the layer
+proxy_width = 360            # greyscale proxy width (px) for camera motion; half of a 720 px Reel keeps narrow strips ~55 px wide
+text_pad_px = 4              # rows of the template's own text layers (± half the font size + this) are cut out of crops: overlay text is not footage
+
+[signatures.motion]          # rates are in frame widths per second, measured at the 2x2 quadrant centres
+min_quadrant_px = 12         # a stable rectangle with quadrants smaller than this cannot be measured
+move_rate = 0.03             # a pan/tilt/zoom/roll moving at least this fast ...
+coherence_min = 0.6          # ... and in a consistent direction (|mean step| / mean |step|) is reported as that move
+handheld_rate = 0.03         # otherwise frame-to-frame shake at least this large is handheld, below it static
+medium_rate = 0.1            # speed: below this slow ...
+fast_rate = 0.3              # ... below this medium, above fast
+
+# Zero-shot prompts per schema enum value. Kept GENERIC on purpose: they describe the category,
+# never a particular Reel's shots (tuning them on the one benchmark Reel would overfit it).
+# Each class is the mean of its prompts' embeddings.
+[signatures.prompts.shotType]
+# Framing words alone ("an extreme long shot", "a mid shot") were tried once and scored far
+# worse (SigLIP knows little film vocabulary), so each class pairs the framing word with the
+# typical thing it frames.
+extreme_wide = ["an extreme wide shot of a vast landscape", "a very distant aerial view"]
+wide = ["a wide shot", "a wide shot showing the whole scene"]
+medium = ["a medium shot", "a medium shot of a person from the waist up"]
+close = ["a close-up shot", "a close-up of a person's face"]
+extreme_close = ["an extreme close-up shot", "a macro photo"]
+detail = ["a detail shot of a small object", "a close-up of hands holding something"]
+
+[signatures.prompts.subject]
+scenery = ["a photo of a landscape", "a photo of nature scenery"]
+person = ["a photo of a person", "a photo of one person"]
+people = ["a photo of a group of people", "a photo of two people"]
+object = ["a photo of an object", "a photo of a thing"]
+food = ["a photo of food", "a photo of a meal"]
+vehicle = ["a photo of a vehicle", "a photo of a car or a motorbike"]
+animal = ["a photo of an animal", "a photo of animals"]
+text = ["a photo of text", "a sign with writing on it"]
+other = ["a photo of a building", "a photo of something"]
+
+[cutouts]                    # cut-out layers (cutouts.py). Tuned on ONE Reel (Himachal): starting points only.
+detect_width = 180           # proxy width (px) of the footage box for detection; height keeps its ratio
+pixel_change = 12            # a proxy pixel "changed" when a colour channel differs by more than this from the previous frame
+stay_change = 32             # ... and "stayed" across a cut/pop below this: a held subject under a soft edge or regrade still moves ~15-25
+event_min_share = 0.04       # a partial change covers at least this share of the band (smaller ones are motion or noise) ...
+event_max_share = 0.6        # ... and at most this (more is a cut)
+event_rise = 2.0             # ... and is this many times the share that changed on the frame before (a spike, not motion)
+hold_min_overlap = 0.2       # a cut/pop takes part in a hold-over when its columns cover this share of the subject's area ...
+hold_stay_share = 0.8        # ... and this share of what it covered stayed (below it: the subject changed there, the walk back stops)
+continue_change_max = 0.05   # a hold-over continues its parent clip unless this share of the subject's area changed where the layer starts
+preroll_max_frames = 30      # an early subject must reach its own cut within this many frames (1 s at 30 fps)
+preroll_continue_ratio = 0.5 # a pre-roll continues the incoming clip when its area changes at most this share of what the rest of the band changes at the cut
+white_luma = 200             # a held subject turning this bright (median luma) ...
+white_chroma = 48            # ... with this little colour (mean max-min channel spread) is a white silhouette
+fade_change_share = 0.5      # silhouette frames where this share of its area changes are fading
+flash_max_frames = 30        # the silhouette must settle on its plate within this many frames, or no flash is reported
+opacity_tolerance = 0.02     # silhouette opacity this close to 1 (or 0) counts as fully on (off)
+foreground_rows = 0.1        # bottom share of the band rows checked for a foreground subject ...
+foreground_bottom_share = 0.6 # ... the subject is `foreground` when it covers this share of them; else unknown (`object` + warning)
+sam_width = 360              # frames given to SAM 2.1 (it resizes to 1024 internally; this only bounds decoding and mask detail)
+dedupe_share = 0.05          # a frame is only segmented when this share of the subject's area changed since the last one segmented (a still subject reads ~0.01-0.02 from compression noise)
+# Sanity caps: detection that fires this often is reading a layout (collage tiles switching) as
+# cut-outs, and SAM would re-segment the same frames many times. Measured: Himachal 0.18/s and
+# 0.14x, v1 1.14/s and 0.60x (real cut-outs); v4's collage 6.9/s and 38.5x (none real, >1 h of GPU).
+# Above either cap no cut-out is kept and a LOW_CONFIDENCE warning says why.
+max_per_second = 3.0         # cut-outs per second of video
+max_span_ratio = 3.0         # frames SAM would process / frames in the video

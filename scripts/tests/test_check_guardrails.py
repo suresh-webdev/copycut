@@ -32,37 +32,45 @@ def test_dep_name(spec: str, name: str | None) -> None:
 
 
 def test_layout_rejects_stray_files_and_unapproved_services() -> None:
-    files = ["NOTES.md", "services/newsvc/x.py", "random/x.py", "README.md", "services/api/a.py"]
+    files = [
+        "NOTES.md",
+        "services/newsvc/x.py",
+        "random/x.py",
+        "README.md",
+        "server/api/a.py",
+        "engine/newpart/x.py",
+        "studio/eval/x.py",
+    ]
     rules = {v.where for v in g.check_layout(files, CFG)}
-    assert rules == {"NOTES.md", "services/newsvc/x.py", "random/x.py"}
+    assert rules == {"NOTES.md", "services/newsvc/x.py", "random/x.py", "engine/newpart/x.py"}
 
 
 def test_unapproved_and_misplaced_deps(tmp_path: Path) -> None:
-    (tmp_path / "services/footage").mkdir(parents=True)
-    (tmp_path / "services/footage/pyproject.toml").write_text(
+    (tmp_path / "engine/footage").mkdir(parents=True)
+    (tmp_path / "engine/footage/pyproject.toml").write_text(
         '[project]\nname="x"\ndependencies=["leftpad", "fastapi"]\n'
     )
-    msgs = [v.message for v in g.check_deps(tmp_path, ["services/footage/pyproject.toml"], CFG)]
+    msgs = [v.message for v in g.check_deps(tmp_path, ["engine/footage/pyproject.toml"], CFG)]
     assert any("'leftpad' not approved" in m for m in msgs)
     assert any("'fastapi' approved only in" in m for m in msgs)
 
 
 def test_ai_sdk_and_network_boundaries(tmp_path: Path) -> None:
     files = {
-        "services/footage/src/a.py": "import requests\nfrom openai import OpenAI\n",
-        "services/assistant/src/b.py": "import google.genai\n",
-        "services/api/src/c.py": "import httpx\n",
+        "engine/footage/src/a.py": "import requests\nfrom openai import OpenAI\n",
+        "engine/assistant/src/b.py": "import google.genai\n",
+        "server/api/src/c.py": "import httpx\n",
     }
     for f, src in files.items():
         (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / f).write_text(src)
     rules = sorted((v.rule, v.where) for v in g.check_imports(tmp_path, list(files), CFG))
-    assert rules == [("ai-boundary", "services/footage/src/a.py"),
-                     ("no-network", "services/footage/src/a.py")]  # fmt: skip
+    assert rules == [("ai-boundary", "engine/footage/src/a.py"),
+                     ("no-network", "engine/footage/src/a.py")]  # fmt: skip
 
 
 def test_renderer_purity_ignores_comments(tmp_path: Path) -> None:
-    f = "services/renderer/src/x.ts"
+    f = "engine/renderer/src/x.ts"
     (tmp_path / f).parent.mkdir(parents=True)
     code = "// no Math.random() here\nconst u = 'https://x';\nconst t = Date.now();\n"
     (tmp_path / f).write_text(code)

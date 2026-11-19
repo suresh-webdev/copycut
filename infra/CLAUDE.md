@@ -5,7 +5,7 @@ online.
 
 ## Constraints every resource must respect (root CLAUDE.md §3, §10)
 
-- `services/api` is the only public entry point (rate limited, App Check).
+- `server/api` is the only public entry point (rate limited, App Check).
 - Analyzer, footage, renderer and exporter workers run in sandboxed containers with **no
   outbound internet** and CPU/memory/time limits — they parse untrusted media with FFmpeg.
 - One least-privilege service account per service.

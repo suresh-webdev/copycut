@@ -9,16 +9,16 @@ Video editing only; photo features live in the separate AuraShot repo.
 
 ```
 apps/android        Kotlin + Compose app (guided editor against the local API)
-services/api        FastAPI — the only public entry point
-services/analyzer   Reference Reel → template JSON           (works on the black-background family)
-services/footage    User footage → slot matching             (baseline matcher, no eval yet)
-services/renderer   Remotion: project JSON + media → MP4     (regions, keyframes, masks, text, fades)
-services/exporter   OTIO → FCPXML / Premiere XML             (frame-exact timecode implemented)
-services/assistant  LLM layer: explanations, text commands   (config only)
+server/api        FastAPI — the only public entry point
+studio/analyzer   Reference Reel → template JSON           (works on the black-background family)
+engine/footage    User footage → slot matching             (baseline matcher, no eval yet)
+engine/renderer   Remotion: project JSON + media → MP4     (regions, keyframes, masks, text, fades)
+engine/exporter   OTIO → FCPXML / Premiere XML             (frame-exact timecode implemented)
+engine/assistant  LLM layer: explanations, text commands   (config only)
 packages/schema     JSON Schema + generated Pydantic/TS types + validators (continuity rule)
 packages/media      ffprobe gate + limits for untrusted media
 templates/          Hand-made templates (product content + eval answer keys)
-eval/               Metrics, fixtures, thresholds
+studio/eval/               Metrics, fixtures, thresholds
 infra/              Terraform (skeleton)
 docs/adr/           Architecture decisions
 ```

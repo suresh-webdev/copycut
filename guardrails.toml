@@ -8,9 +8,12 @@ root_files = [
   "README.md", "CLAUDE.md", "Makefile", "pyproject.toml", "requirements-dev.txt",
   "guardrails.toml", "COMMIT_CONVENTIONS.md", ".releaserc.json", ".gitignore", ".editorconfig",
 ]
-root_dirs = ["apps", "services", "packages", "templates", "eval", "infra", "docs", "scripts", ".github", ".githooks", ".claude", ".vscode"]
-# Adding a service/package/app is an architecture change: write an ADR in docs/adr first.
-services = ["api", "analyzer", "footage", "renderer", "exporter", "assistant"]
+root_dirs = ["apps", "server", "studio", "engine", "packages", "templates", "infra", "docs", "scripts", ".github", ".githooks", ".claude", ".vscode"]
+# Grouped by where the code runs (ADR 0007). Adding a part to any group is an architecture
+# change: write an ADR in docs/adr first.
+server = ["api"]                                   # deployed: sign-in, templates, payments
+studio = ["analyzer", "eval"]                      # run by us: template making, quality evals
+engine = ["footage", "renderer", "exporter", "assistant"]  # matching/render/export; the phone port's reference
 packages = ["schema", "media"]
 apps = ["android"]
 
@@ -21,7 +24,7 @@ source_ext = [".py", ".ts", ".tsx", ".kt", ".kts"]
 generated = [            # produced by `make schema` / npm; exempt from size limits
   "packages/schema/python/src/copycut_schema/models.py",
   "packages/schema/ts/project.ts",
-  "services/renderer/package-lock.json",
+  "engine/renderer/package-lock.json",
 ]
 
 # Every third-party dependency: which manifests may declare it, and why it earns its place.
@@ -30,32 +33,32 @@ generated = [            # produced by `make schema` / npm; exempt from size lim
 [deps.python]
 pydantic = { where = ["packages/schema/python"], why = "typed project models generated from the schema" }
 jsonschema = { where = ["packages/schema/python"], why = "validates projects against the authoritative JSON Schema" }
-fastapi = { where = ["services/api"], why = "public API framework" }
-pydantic-settings = { where = ["services/api"], why = "env-based settings with validation" }
-uvicorn = { where = ["services/api"], why = "ASGI server for the API" }
+fastapi = { where = ["server/api"], why = "public API framework" }
+pydantic-settings = { where = ["server/api"], why = "env-based settings with validation" }
+uvicorn = { where = ["server/api"], why = "ASGI server for the API" }
 # Approved 2026-11-18 (ADR 0005). Apache-2.0, Google's official Admin SDK. API only: verifies
 # Firebase ID tokens (email/password and Google sign-in) and App Check tokens, deletes accounts.
-firebase-admin = { where = ["services/api"], why = "verifies Firebase sign-in and App Check tokens; deletes accounts (ADR 0005)" }
-httpx = { where = ["services/api"], why = "test-only: required by FastAPI TestClient" }
-pytest = { where = ["services/api", "."], why = "test runner" }
+firebase-admin = { where = ["server/api"], why = "verifies Firebase sign-in and App Check tokens; deletes accounts (ADR 0005)" }
+httpx = { where = ["server/api"], why = "test-only: required by FastAPI TestClient" }
+pytest = { where = ["server/api", "."], why = "test runner" }
 ruff = { where = ["."], why = "lint + format (also the security lint: S rules)" }
 mypy = { where = ["."], why = "strict type checking" }
 types-jsonschema = { where = ["."], why = "type stubs for mypy" }
 datamodel-code-generator = { where = ["."], why = "generates Pydantic models in `make schema`" }
 # Approved 2026-11-17 for the editor export package (phase 2). Apache-2.0, Academy Software Foundation.
-opentimelineio = { where = ["services/exporter"], why = "timeline model shared by all editor formats (CLAUDE.md §5.6)" }
-otio-fcpx-xml-adapter = { where = ["services/exporter"], why = "OTIO plugin: FCPXML for DaVinci Resolve and Final Cut Pro" }
-otio-fcp-adapter = { where = ["services/exporter"], why = "OTIO plugin: Final Cut Pro 7 XML for Premiere Pro" }
+opentimelineio = { where = ["engine/exporter"], why = "timeline model shared by all editor formats (CLAUDE.md §5.6)" }
+otio-fcpx-xml-adapter = { where = ["engine/exporter"], why = "OTIO plugin: FCPXML for DaVinci Resolve and Final Cut Pro" }
+otio-fcp-adapter = { where = ["engine/exporter"], why = "OTIO plugin: Final Cut Pro 7 XML for Premiere Pro" }
 # Approved 2026-11-17 for the analyzer's model step (cut-outs, slot descriptions). Server only.
 # Weights: SAM 2.1 small (Meta, Apache-2.0) and SigLIP 2 base (Google, Apache-2.0), pinned by
 # revision + sha256 in analyzer_config.toml, fetched by scripts/fetch_models.py, loaded offline.
 # NOT the PyPI "sam2" package: it is an unofficial fork; SAM 2.1 runs through transformers.
-# 2026-11-18: also services/footage (user-approved): the matcher compares footage frames with the
+# 2026-11-18: also engine/footage (user-approved): the matcher compares footage frames with the
 # template's reference frames using the SAME pinned SigLIP 2 weights. Offline, sandboxed worker.
-torch = { where = ["services/analyzer", "services/footage"], why = "runs the self-hosted SAM 2.1 and SigLIP 2 models" }
-transformers = { where = ["services/analyzer", "services/footage"], why = "loads SAM 2.1 (video segmentation) and SigLIP 2 (image embeddings) from local weights" }
-torchvision = { where = ["services/analyzer", "services/footage"], why = "required by the official SAM 2 / SigLIP 2 pre-processing in transformers (BSD-3)" }
-pillow = { where = ["services/analyzer"], why = "image I/O for the model pre-processing (HPND licence)" }
+torch = { where = ["studio/analyzer", "engine/footage"], why = "runs the self-hosted SAM 2.1 and SigLIP 2 models" }
+transformers = { where = ["studio/analyzer", "engine/footage"], why = "loads SAM 2.1 (video segmentation) and SigLIP 2 (image embeddings) from local weights" }
+torchvision = { where = ["studio/analyzer", "engine/footage"], why = "required by the official SAM 2 / SigLIP 2 pre-processing in transformers (BSD-3)" }
+pillow = { where = ["studio/analyzer"], why = "image I/O for the model pre-processing (HPND licence)" }
 # Model weights approved 2026-11-18: Florence-2 base (MIT, florence-community conversion, no remote
 # code) for stylised text the classic paths miss. Pinned in analyzer_config.toml [models.florence2].
 
@@ -66,27 +69,27 @@ pillow = { where = ["services/analyzer"], why = "image I/O for the model pre-pro
 # media3-muxer (Apache-2.0, same Media3 family as the player): analysis proxies without metadata.
 
 [deps.npm]
-remotion = { where = ["services/renderer"], why = "renderer engine" }
-"@remotion/cli" = { where = ["services/renderer"], why = "render/still/studio commands" }
-react = { where = ["services/renderer"], why = "required by Remotion" }
-react-dom = { where = ["services/renderer"], why = "required by Remotion" }
-typescript = { where = ["services/renderer"], why = "strict type checking" }
-"@types/node" = { where = ["services/renderer"], why = "type definitions" }
-"@types/react" = { where = ["services/renderer"], why = "type definitions" }
-vitest = { where = ["services/renderer"], why = "unit tests" }
+remotion = { where = ["engine/renderer"], why = "renderer engine" }
+"@remotion/cli" = { where = ["engine/renderer"], why = "render/still/studio commands" }
+react = { where = ["engine/renderer"], why = "required by Remotion" }
+react-dom = { where = ["engine/renderer"], why = "required by Remotion" }
+typescript = { where = ["engine/renderer"], why = "strict type checking" }
+"@types/node" = { where = ["engine/renderer"], why = "type definitions" }
+"@types/react" = { where = ["engine/renderer"], why = "type definitions" }
+vitest = { where = ["engine/renderer"], why = "unit tests" }
 
 [imports]
-# Hosted AI SDKs: only services/assistant may talk to an AI provider (CLAUDE.md §3, §10).
+# Hosted AI SDKs: only engine/assistant may talk to an AI provider (CLAUDE.md §3, §10).
 llm_sdks = ["openai", "anthropic", "google.genai", "google.generativeai", "vertexai", "litellm", "langchain", "cohere", "mistralai"]
-llm_allowed_in = ["services/assistant"]
+llm_allowed_in = ["engine/assistant"]
 # Network clients: media workers and shared packages run with no outbound internet (§3, §10).
 network = ["requests", "httpx", "aiohttp", "urllib.request", "urllib3", "http.client", "socket", "ftplib", "smtplib", "websockets"]
-network_banned_in = ["packages", "services/analyzer", "services/footage", "services/exporter", "eval", "templates"]
+network_banned_in = ["packages", "studio/analyzer", "engine/footage", "engine/exporter", "studio/eval", "templates"]
 
 [renderer]
 # Compositions are pure functions of the project JSON (§9): no network, clock, randomness,
 # storage or console noise. Matched in code with comments stripped.
-dir = "services/renderer/src"
+dir = "engine/renderer/src"
 banned = ["fetch(", "XMLHttpRequest", "WebSocket", "Math.random(", "Date.now(", "new Date(", "localStorage", "sessionStorage", "console."]
 
 [privacy]

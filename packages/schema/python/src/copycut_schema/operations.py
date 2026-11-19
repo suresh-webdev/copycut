@@ -29,7 +29,7 @@ Op = dict[str, Any]
 MAX_TEXT_LEN = 500  # same limit as the schema's TextLayer.text
 # Text style fields the editor may change (values are still checked by the schema).
 _STYLE_FIELDS = frozenset({"fontFamily", "weight", "sizeRel", "color", "letterSpacing", "align"})
-# set_color_strength: the one look the renderer reproduces (services/renderer/src/lib/support.ts).
+# set_color_strength: the one look the renderer reproduces (engine/renderer/src/lib/support.ts).
 COLOR_LOOK = "cinematic"
 ALL_LAYERS = "all"
 _FULL_FRAME = {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}], "fit": "cover"}

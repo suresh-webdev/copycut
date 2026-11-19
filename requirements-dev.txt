@@ -1,12 +1,12 @@
 # Local dev / CI: installs every Python package in editable mode plus tooling.
 -e packages/schema/python
 -e packages/media
--e services/api[test]
--e services/analyzer
--e services/footage
--e services/exporter
--e services/assistant
--e eval
+-e server/api[test]
+-e studio/analyzer
+-e engine/footage
+-e engine/exporter
+-e engine/assistant
+-e studio/eval
 
 ruff>=0.6
 mypy>=1.11

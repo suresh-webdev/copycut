@@ -30,7 +30,7 @@ _FRAME_TOLERANCE = 1
 # color_correct params {gains: [r, g, b], scale, offset, gamma}: out = clamp(in*gain*scale +
 # offset) ** gamma per channel. Safety bounds only (the footage grader stays far inside them):
 # anything outside is a broken or hostile document, not a correction.
-# color_grade auto looks (footage grader, services/footage/look.py): explicit per-channel tone
+# color_grade auto looks (footage grader, engine/footage/look.py): explicit per-channel tone
 # tables + saturation + skin protection, so the renderer needs no look definitions of its own.
 AUTO_LOOKS = frozenset({"golden_warm", "lush_vivid", "muted_film", "clean_airy", "night"})
 _LOOK_KEYS = {"look", "strength", "curves", "saturation", "skinProtect"}

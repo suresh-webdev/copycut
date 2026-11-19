@@ -2,13 +2,13 @@ SHELL := /bin/bash
 PY ?= python3.12
 VENV := .venv
 BIN := $(VENV)/bin
-RENDERER := services/renderer
+RENDERER := engine/renderer
 FIXTURE ?= himachal
 FRAME ?= 300
 BUILD := build
 
-PY_SRC := packages/schema/python/src packages/media/src services/api/src services/analyzer/src \
-          services/footage/src services/exporter/src services/assistant/src eval/copycut_eval
+PY_SRC := packages/schema/python/src packages/media/src server/api/src studio/analyzer/src \
+          engine/footage/src engine/exporter/src engine/assistant/src studio/eval/copycut_eval
 
 .PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks analyze eval render render-project still recreate match export api editor models clean
 

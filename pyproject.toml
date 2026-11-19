@@ -42,10 +42,10 @@ addopts = "-q --import-mode=importlib"
 testpaths = [
   "packages/schema/python/tests",
   "packages/media/tests",
-  "services/api/tests",
-  "services/analyzer/tests",
-  "services/footage/tests",
-  "services/exporter/tests",
-  "services/assistant/tests",
-  "eval/tests",
+  "server/api/tests",
+  "studio/analyzer/tests",
+  "engine/footage/tests",
+  "engine/exporter/tests",
+  "engine/assistant/tests",
+  "studio/eval/tests",
 ]

@@ -61,6 +61,9 @@ def _under(path: str, prefixes: list[str]) -> bool:
 # --- layout & size ---------------------------------------------------------------------------
 
 
+GROUPS = ("server", "studio", "engine", "packages", "apps")  # each lists its approved parts
+
+
 def check_layout(files: list[str], cfg: dict[str, Any]) -> list[Violation]:
     lay = cfg["layout"]
     out: list[Violation] = []
@@ -72,7 +75,7 @@ def check_layout(files: list[str], cfg: dict[str, Any]) -> list[Violation]:
             continue
         if parts[0] not in lay["root_dirs"]:
             out.append(Violation("layout", f, f"top-level dir '{parts[0]}' not allowed"))
-        elif parts[0] in ("services", "packages", "apps") and parts[1] not in lay[parts[0]]:
+        elif parts[0] in GROUPS and parts[1] not in lay[parts[0]]:
             out.append(Violation("layout", f, f"{parts[0]}/{parts[1]} not approved (needs an ADR)"))
     return out
 

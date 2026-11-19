@@ -27,23 +27,25 @@ This file tells Claude Code how to build and work in this repository. Read it fu
 5. **Quality over coverage.** Support a few editing style families perfectly rather than many badly. A template whose edits the renderer can't reproduce at full quality is not published. Unsupported effects are flagged, never silently approximated.
 6. **Never force bad footage.** Score, warn, suggest a swap, or tell the user exactly what footage is missing. Users may override.
 7. **Privacy and security are top priority** (§10). User media is the most sensitive data we hold. When in doubt, process on-device, upload less, keep it shorter, log nothing.
-8. **Measure, don't assume.** Every AI component has an eval in `eval/` with numeric metrics. No claim of "works" without a passing eval.
+8. **Measure, don't assume.** Every AI component has an eval in `studio/eval/` with numeric metrics. No claim of "works" without a passing eval.
 9. **No custom foundation models.** Combine existing models + our own orchestration, matching and validation logic.
 
 ## 3. Architecture
 
+Grouped by where the code runs (ADR 0007):
+
 ```
-apps/android        Kotlin + Jetpack Compose. Capture/import, on-device pre-analysis (proxies),
-                    upload of selected segments, preview, guided editor, export download.
-services/api        Python FastAPI. Auth, projects, jobs, signed URLs. The ONLY public entry point.
-services/analyzer   Python. Reference Reel → measured analysis → template JSON (+ validation).
-services/footage    Python. User footage → continuous segments + features → slot matching.
-services/renderer   Node + Remotion. JSON project + media → MP4 (and transparent overlay layers).
-services/exporter   Python + OpenTimelineIO. JSON project → FCPXML / Premiere XML / OTIO package.
-services/assistant  Python. LLM layer: edit explanations, text commands → validated JSON operations.
+server/api          DEPLOYED. Python FastAPI: auth, projects, templates, jobs. The ONLY public entry point.
+studio/analyzer     Run by us. Reference Reel → measured analysis → template JSON (+ validation).
+studio/eval         Run by us. Benchmarks, fixtures, metrics scripts (Himachal benchmark lives here).
+engine/footage      Python. User footage → continuous segments + features → slot matching.
+engine/renderer     Node + Remotion. JSON project + media → MP4 (and transparent overlay layers).
+engine/exporter     Python + OpenTimelineIO. JSON project → FCPXML / Premiere XML / OTIO package.
+engine/assistant    Python. LLM layer: edit explanations, text commands → validated JSON operations.
+apps/android        Kotlin + Jetpack Compose. Import, analysis, preview, guided editor, export.
 packages/schema     JSON Schema for project/template + generated types (Pydantic, TypeScript, Kotlin).
+packages/media      Untrusted-media gate (probe, limits) and the delivery render.
 templates/          Hand-made, verified templates (product content + answer keys).
-eval/               Benchmarks, fixtures, metrics scripts (Himachal benchmark lives here).
 infra/              Terraform / deployment config.
 docs/               Architecture notes, ADRs, flowcharts.
 ```
@@ -54,7 +56,7 @@ docs/               Architecture notes, ADRs, flowcharts.
 - Storage (ADR 0005): user media and its analysis stay on the user's phone. The server keeps
   accounts and project JSON only (Postgres); media passes through short-lived transfer storage
   (GCS, signed URLs) for a job and is deleted when it ends (hard cap 1 hour).
-- Models: **free, open-source models only — no paid or hosted model APIs.** Self-hosted, quantised where possible (e.g. SigLIP 2 / MobileCLIP for similarity, SAM 2 for cut-outs, PaddleOCR or Tesseract for text, MediaPipe for pose/detection, a Qwen-class model for the assistant). Small models run on device, heavy ones in the sandboxed workers. The LLM/VLM lives behind `services/assistant` only. Check the licence of each model's WEIGHTS for commercial use before integrating; every model is a dependency approved in `guardrails.toml`.
+- Models: **free, open-source models only — no paid or hosted model APIs.** Self-hosted, quantised where possible (e.g. SigLIP 2 / MobileCLIP for similarity, SAM 2 for cut-outs, PaddleOCR or Tesseract for text, MediaPipe for pose/detection, a Qwen-class model for the assistant). Small models run on device, heavy ones in the sandboxed workers. The LLM/VLM lives behind `engine/assistant` only. Check the licence of each model's WEIGHTS for commercial use before integrating; every model is a dependency approved in `guardrails.toml`.
 
 ## 4. The project schema (packages/schema)
 
@@ -103,7 +105,7 @@ Times in ms + beat index where relevant (so templates can be re-timed to another
 
 ## 5. Pipelines
 
-### 5.1 Reference Reel → template (services/analyzer)
+### 5.1 Reference Reel → template (studio/analyzer)
 
 Method: **analysis by synthesis** — hypothesize a parametric model per element, fit parameters to pixels, render, measure error, keep the best fit.
 
@@ -114,11 +116,11 @@ Method: **analysis by synthesis** — hypothesize a parametric model per element
 5. **Text:** PaddleOCR → words + boxes; color from pixels; size from box height; animation from box/opacity tracking; font = nearest match from a curated font set (render candidates, compare SSIM). Never claim exact font recovery.
 6. **Audio:** librosa/Essentia beats, onsets, sections; store cut times in ms and beat index.
 7. **Slot signatures:** embeddings (SigLIP 2) of start/mid/end frames, shot type, camera motion (optical flow), subject box, color stats, pose (MediaPipe) for people shots.
-8. **Explanation:** `services/assistant` writes a human-readable shot-by-shot explanation **from the measured JSON only** (never from raw pixels).
+8. **Explanation:** `engine/assistant` writes a human-readable shot-by-shot explanation **from the measured JSON only** (never from raw pixels).
 9. **Validation:** re-render the template using the reference's own region content; compare with the original. Unsupported elements → `warnings`.
 10. **Human review:** low-confidence fields are flagged for correction in an internal template tool before publishing.
 
-### 5.2 User footage → recreated Reel (services/footage + renderer)
+### 5.2 User footage → recreated Reel (engine/footage + renderer)
 
 1. **On device:** user selects media. App generates low-res proxies, strips EXIF location, computes cheap scores (blur/exposure) and optional embeddings (MobileCLIP).
 2. **Segments:** split each video into continuous shots; sample ~2 fps; compute per-frame embedding, quality (blur, exposure, shake), person/face boxes, pose; per-window camera motion.
@@ -129,7 +131,7 @@ Method: **analysis by synthesis** — hypothesize a parametric model per element
 7. **Outcomes per slot:** good match → use · usable with adjustments (crop, stabilize, light color match) → use + note · insufficient → plain-language request for the needed footage (user can override).
 8. **Upload** only the selected source intervals (with small handles) in original quality, for the
    job only: deleted from the server when the result is downloaded (ADR 0005).
-9. **Render** (services/renderer): HDR → SDR tone-map with FFmpeg first; render from originals; encode once at high quality.
+9. **Render** (engine/renderer): HDR → SDR tone-map with FFmpeg first; render from originals; encode once at high quality.
 
 ### 5.3 Basic editor (Android, guided)
 
@@ -137,7 +139,7 @@ All actions are JSON operations shared with text commands and the API:
 `swap_source`, `slide_interval` (move in/out within the same asset — continuity kept), `snap_to_beat`, `edit_text`, `set_color_strength`, `reorder_slots`, `remove_slot`, `add_clip`, `use_template_section`, `set_music`, `set_transition`.
 Every operation is validated server-side (asset exists, interval inside asset duration, continuity rule) and is undoable. Preview = low-res render.
 
-### 5.4 Text commands (services/assistant)
+### 5.4 Text commands (engine/assistant)
 
 LLM with function calling converts user instructions ("use 10–20 s from file 1, then the sunset clip, add 'GOA' at the start") into the operations above. It never writes raw JSON directly; operations are validated, previewed, undoable. Ambiguity → ask the user. English first; Indian languages later via the same layer.
 
@@ -145,7 +147,7 @@ LLM with function calling converts user instructions ("use 10–20 s from file 1
 
 User picks footage + music + a style (Cinematic, Energetic, Calm, Vlog). Style = recipe derived from template families (pacing, transitions allowed, color look, text style, layout family). Generate a project JSON (wide opening → details → people → closing; cuts on beats), then the same matcher/renderer. Offer 2–3 variants.
 
-### 5.6 Export (services/exporter)
+### 5.6 Export (engine/exporter)
 
 Package (zip):
 1. Timeline: FCPXML (Resolve, Final Cut) / Final Cut Pro 7 XML (Premiere) / OTIO — built via OpenTimelineIO. Real cuts, in/out, tracks, supported transforms, cross-dissolves, beat markers.
@@ -153,7 +155,7 @@ Package (zip):
 3. Text content file for retyping in the target editor.
 4. `media/` with originals, relative paths.
 5. Master JSON + finished MP4 reference.
-Test every export by importing into DaVinci Resolve (free) — fixtures in `eval/export/`.
+Test every export by importing into DaVinci Resolve (free) — fixtures in `studio/eval/export/`.
 
 ## 6. Quality bar (render/export)
 
@@ -169,7 +171,7 @@ Test every export by importing into DaVinci Resolve (free) — fixtures in `eval
 - Text: Noto font families for Indic scripts; correct shaping (no broken conjuncts).
 - Color matching is subtle; protect skin tones.
 
-## 7. Evaluation (eval/)
+## 7. Evaluation (studio/eval/)
 
 Every AI component ships with an eval and a threshold. CI fails if a metric regresses.
 
@@ -197,7 +199,7 @@ Every AI component ships with an eval and a threshold. CI fails if a metric regr
 | 5 | Edit explanation + text commands | Commands produce valid operations in eval set |
 | 6 | Auto/Style mode, more style families | Variants rated ≥ baseline by testers |
 
-Targets are set per eval after the first baseline run; record them in `eval/THRESHOLDS.md`.
+Targets are set per eval after the first baseline run; record them in `studio/eval/THRESHOLDS.md`.
 
 ## 9. Engineering conventions
 
@@ -276,7 +278,7 @@ The product must stay small, secure and private. AI assistants tend to over-buil
 
 **Security and privacy are never traded for convenience**
 - Never weaken validation, auth, limits or a test to make something pass — fix the cause.
-- Media workers and shared packages have no network access; only `services/assistant` may import AI SDKs; the renderer stays pure (no network, clock, randomness, storage).
+- Media workers and shared packages have no network access; only `engine/assistant` may import AI SDKs; the renderer stays pure (no network, clock, randomness, storage).
 - Logs carry IDs only. Never log media, filenames, paths, text content, tokens or PII.
 - Never read, print or commit secrets (`.env`, keys, service-account files). Never commit media.
 

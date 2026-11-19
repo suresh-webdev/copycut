@@ -50,6 +50,11 @@ draws the same project JSON: layers, geometry/masks, blocks and presets (ADR 000
 cut-outs (alpha), colour correction and looks, music. The JSON contract and schema do not
 change. This also removes the Remotion company-licence question for a monetised app.
 
+## Quality first
+Quality is priority #1 (product owner). There is no reduced or no-AI tier: a model part is
+only removed or replaced when the gates below show the result is unchanged, and a phone that
+cannot run the full version is told so rather than given a weaker Reel.
+
 ## Quality gates (nothing switches to the phone path before it passes)
 Measured on the trip footage set and the five reference Reels, against today's full models:
 1. **Looks**: int8 image-tower vectors vs today's: cosine ≥ 0.98 per frame; same variety picks.

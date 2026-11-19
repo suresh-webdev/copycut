@@ -11,7 +11,7 @@ repo reads or writes documents that pass this package.
 | `scripts/generate.sh` | `make schema`: copies the schema into the Python package, regenerates the bindings below. |
 | `python/src/copycut_schema/models.py` | GENERATED Pydantic v2 models. Never edit. |
 | `python/src/copycut_schema/project.schema.json` | GENERATED copy (a test fails if it drifts). |
-| `ts/project.ts` | GENERATED TypeScript types used by `services/renderer`. Never edit. |
+| `ts/project.ts` | GENERATED TypeScript types used by `engine/renderer`. Never edit. |
 | `python/src/copycut_schema/validate.py` | Hand-written cross-field rules the schema cannot express. |
 | `python/src/copycut_schema/needs.py` | `slot_needs`: what footage a slot needs (ADR 0004, below). Pure. |
 | `python/src/copycut_schema/operations.py` | Editor operations (`apply_operation`). Pure and re-validated; the single implementation used by the API, editors and later text commands. |
@@ -22,7 +22,7 @@ repo reads or writes documents that pass this package.
 1. Edit `project.schema.json`.
 2. `make schema` then `.venv/bin/ruff format packages/schema/python/src`.
 3. If the change needs a cross-field rule, add it to `validate.py` with a test.
-4. Teach `services/renderer` the new field, or it must be reported by `lib/support.ts`.
+4. Teach `engine/renderer` the new field, or it must be reported by `lib/support.ts`.
 5. `make check`, and commit the regenerated files with the schema change.
 
 Additive optional fields keep `schemaVersion` "1.0". Anything that changes the meaning of an
@@ -57,14 +57,14 @@ existing field needs a version bump plus a migration for stored projects.
   and that templates have `source: null`.
 - **Warnings** are part of the contract: an effect the renderer cannot reproduce must appear as
   `UNSUPPORTED_EFFECT` with the `layerId`, never be silently approximated.
-- **`color_correct`** effect (set by the footage grader, `services/footage/grade.py`): params
+- **`color_correct`** effect (set by the footage grader, `engine/footage/grade.py`): params
   exactly `{gains: [r, g, b], scale, offset, gamma}`, per channel
   `out = clamp(in * gain * scale + offset) ** gamma` on sRGB values. At most one, and it must be
   the FIRST effect (`COLOR_CORRECT`): it is the neutral starting point the look and any other
   effect build on. Bounds in `validate.py` are safety limits only (gain/scale/gamma 0.5-2,
   offset ±0.5); the renderer refuses anything else as unsupported.
 - **Auto looks**: a `color_grade` whose `look` is in `AUTO_LOOKS` (`validate.py`; written by
-  `services/footage/look.py`) must carry exactly `{look, strength 0-1, curves: {r, g, b}
+  `engine/footage/look.py`) must carry exactly `{look, strength 0-1, curves: {r, g, b}
   (2-64 values 0-1 each), saturation 0.5-1.5, skinProtect 0-1}` (`COLOR_GRADE`). The numbers
   are the look, so the renderer needs no look definitions. It comes right after `color_correct`.
 - **UPSCALE** warnings are derived, never hand-written: `refresh_upscale_warnings` recomputes
@@ -146,7 +146,7 @@ All take `layerId` like the older ones (layers and slots are 1:1). Each result i
 - **set_color_strength** `{layerId | "all", strength 0..1}`: sets
   `color_grade {look: "cinematic", strength}` first in the clip's effects (and its cut-outs'),
   right after a `color_correct` if there is one; 0 removes it. A clip that has an auto look
-  keeps it: only its `strength` changes, and 0 keeps it at identity so it can come back. The look is defined in `services/renderer/src/lib/support.ts`.
+  keeps it: only its `strength` changes, and 0 keeps it at identity so it can come back. The look is defined in `engine/renderer/src/lib/support.ts`.
 - **use_template_section** `{section}` (`sections.py`): keeps the layers overlapping the
   section (start → next section or the end), trims them exactly at both ends and moves them to
   start at 0. Trimming is refused (`SECTION_SPLITS_ANIMATION`) when a box/mask animation, a

@@ -1,0 +1,100 @@
+# Eval thresholds
+
+Targets are set per eval **after the first baseline run** (CLAUDE.md §8). CI fails if a metric
+regresses below its threshold. Every change here needs a one-line reason and the baseline run id.
+
+| Component | Metric | Baseline | Threshold | Fixture set | Since |
+|---|---|---|---|---|---|
+| Cut detection | % cuts within ±1 frame | 100% (76/76) | ≥ 97% | himachal | 2026-11-16 |
+| Cut detection | False cut rate | 0% | ≤ 2% | himachal | 2026-11-16 |
+| Layout | Region IoU over time | — | TBD | himachal | — |
+| Layout | Keyframe error (ms) | — | TBD | himachal | — |
+| Text | OCR exact match | 100% (4/4) | 100% | himachal | 2026-11-16 |
+| Text | Position error (frame heights) | 0.0013 (was 0.0017) | ≤ 0.01 | himachal | 2026-11-16 |
+| Text | Timing error, worst start/end (ms) | 0 | ≤ 67 (2 frames) | himachal | 2026-11-17 |
+| Text | Font top-1 match (nearest installed candidate) | 100% (4/4) | 100% | himachal | 2026-11-17 |
+| Text | Size error, mean relative (diagnostic) | 0.033 | n/a | himachal | 2026-11-17 |
+| Text | Text box IoU | — | TBD | himachal | — |
+| Transitions | Type accuracy | 100% (75/75) | ≥ 97% | himachal | 2026-11-17 |
+| Transitions | False soft transitions (fade/dip where the key cuts) | 0 | 0 | himachal | 2026-11-17 |
+| Audio | Beat alignment, median \|auto − key\| (ms) | 29 (42/42 matched, 0 extra) | ≤ 50 | himachal | 2026-11-17 |
+| Audio | Clip startBeat recall (same clip, paired beat) | 81.8% (9/11, 0 extra) | ≥ 80% | himachal | 2026-11-17 |
+| Reconstruction | SSIM, hand-made key (diagnostic only) | mean 0.994 | n/a | himachal | 2026-11-16 |
+| Reconstruction | SSIM, automatic template (diagnostic only) | mean 0.9936 with its 5 cut-out layers (0.9954 before them, when the subjects rode inside the clips; hand key 0.994) | n/a | himachal | 2026-11-17 |
+| Reconstruction | SSIM on the key's cut-out frames (5–45, 417–448, 475–489, 593–599), hand key, alpha from SAM 2.1 matte vs difference key (diagnostic; roadmap 4: within 0.01) | 0.9786 vs 0.9857 (Δ 0.0071) | n/a | himachal | 2026-11-17 |
+| Cut-outs | Layer recall / precision (paired by time overlap) | 100% / 100% (5/5, 0 extra) | ≥ 80% / ≥ 80% | himachal | 2026-11-17 |
+| Cut-outs | Worst start / end error (frames) | 0 / 3 | ≤ 2 / ≤ 4 | himachal | 2026-11-17 |
+| Cut-outs | `continues` link accuracy | 100% (5/5) | ≥ 80% | himachal | 2026-11-17 |
+| Cut-outs | White silhouette effect accuracy | 100% (5/5) | ≥ 80% | himachal | 2026-11-17 |
+| Cut-outs | Subject label accuracy (diagnostic) | 40% (2/5) | n/a | himachal | 2026-11-17 |
+| Cut-outs | Mask IoU, SAM 2.1 matte vs key's difference-key alpha (mean over 95 frames) | 0.5185 | ≥ 0.48 | himachal | 2026-11-17 |
+| Slot signatures | shotType accuracy (SigLIP 2 zero-shot) | 27.6% (21/76) | ≥ 25% | himachal | 2026-11-17 |
+| Slot signatures | subject accuracy (SigLIP 2 zero-shot) | 64.5% (49/76) | ≥ 60% | himachal | 2026-11-17 |
+| Slot signatures | colorMood accuracy | 44.7% (34/76; was 27.6%) | ≥ 42% | himachal | 2026-11-17 |
+| Slot signatures | Camera motion type accuracy | 84.2% (64/76) | ≥ 80% | himachal | 2026-11-17 |
+| Slot signatures | Camera direction accuracy (key clips with a dir) | 66.7% (2/3) | ≥ 66% | himachal | 2026-11-17 |
+| Slot signatures | refFrames: mid frame retrieves its own slot (top-1) | 100% (76/76) | ≥ 95% | himachal | 2026-11-17 |
+| Slot signatures | refFrames: start closer to own end than to any other slot's | 93.4% (71/76) | ≥ 90% | himachal | 2026-11-17 |
+| Footage matching | Top-3 hit rate | — | TBD | 3–5 footage sets / template | — |
+| Export | Imports in Resolve; clip count/timing identical | — | must pass | studio/eval/export | — |
+
+Machine-readable copies live in `copycut_eval/thresholds.toml` and are enforced by `make eval`.
+
+**Caveat on the analyzer baselines:** they come from ONE Reel, and the analyzer's settings were
+chosen while looking at that same Reel. They show the method works on this style; they do not
+show it generalises. Thresholds were set a little below the baseline for that reason. More
+hand-made keys (different Reels of the same family) are needed before trusting them.
+
+**Notes on the 2026-11-17 analyzer metrics** (all from the same single Reel):
+- Beat alignment was 116 ms before the tracker was rebuilt (greedy energy follower → log-spectral
+  flux + dynamic programming). The remaining ~30-40 ms is a constant lag of the key's beats
+  (librosa) behind the onsets our curve measures; it is not corrected with an offset. One
+  stretch of 7 beats (10.9-12.9 s) sits ~80 ms off: the music has four near-equal 16th-note
+  hits per beat there and the beat phase is genuinely ambiguous from energy alone.
+- Text size error rose from 0.006 to 0.033 when sizes started coming from the matched font's
+  own proportions instead of an assumed cap height of 0.72 em. Text2image's Gill Sans has
+  a 0.70 em ink height, so the auto size (0.0513) is larger than the key's tuned 0.05.
+  Diagnostic only until a second key exists.
+- Font match covers only fonts installed on the machine running the eval (macOS here).
+- Text `position` is now the renderer's layout-box centre derived from the matched font's side
+  bearings and ascent/descent (the key was tuned to the same anchor by hand): title x 0.4845 vs
+  key 0.484. This is what lifted the automatic reconstruction from 0.9935 to 0.9953.
+- startBeat recall (new): the 2 missed key values are intro strips that pop ~3 per beat; the
+  analyzer treats cuts closer than half a beat to a neighbour as subdivisions (as the key does
+  for the montage). Threshold just below the baseline.
+- Dropping the onset at the track's start (rise out of digital silence) removed one extra beat
+  at 110 ms (43 → 42 beats) and moved the first four beats from 145/64/29/29 ms to 29/40/6/17 ms
+  off the key; the median stays 29 ms.
+
+**Notes on the slot-signature metrics (2026-11-17, same single Reel):**
+- Labels are compared with the key's hand labels, which the key itself rates at confidence
+  0.6. The key's wide / extreme_wide split is not consistent (feat_06 "wide" and feat_11
+  "extreme_wide" are near-identical vistas), and 22 of the 55 shot-type misses are exactly
+  that boundary; 13 more are montage slivers (band opening) labelled `close`. Prompts are
+  generic and were NOT tuned on this Reel; one variant (framing words only) was tried and
+  scored 6/76, so the first set was kept. Thresholds just under the baseline guard against
+  regressions; they are not quality targets.
+- colorMood is measured on each slot's own crops now; before, it averaged the whole footage
+  box (six strips plus black for every strip). The remaining misses are mostly the thresholds'
+  warm bias (neutral/saturated/bright → warm), which the key judges by look.
+- Motion: phase correlation on 2x2 quadrants, on frames no higher layer covers (the cut-out
+  hikers made feat_03 look like a pan). The missed direction is feat_09's tilt up: measured in
+  the right direction but at 0.010 frame widths/s, below `move_rate` (0.03), which is set for
+  4-frame montage clips where smaller rates are noise. Montage clips have 3 frame steps, so
+  their static/tilt/zoom calls are weak either way.
+- Embedding sanity only shows the crops come from the right slot and time; it says nothing
+  about how well footage will match.
+
+**Notes on the cut-out metrics (2026-11-17, same single Reel, by the cut-out step):**
+- Share thresholds are 0.8: with 5 cut-outs each miss moves a share by 0.2, so they allow at
+  most one regression. The flash's end error (3) is real: the measured fade reaches the plate
+  at frame 43, the key's hand-set linear fade at 46.
+- Subjects: only `foreground` is read from pixels (hikers and hero are reported as
+  `foreground`/`object`, the key says `people`/`person`); diagnostic until a classifier is used.
+- Mask IoU is bounded by the answer key: the difference key also keys strip edges, the
+  foreground clip's own sky (417–430) and the drifting forest behind the flower. Per range:
+  hero 0.36, meadow 0.58, hikers 0.76, flower 0.68; the static event area alone scores 0.48
+  (SAM gains most on the moving subjects: +0.15 hikers, +0.16 flower).
+- Reconstruction with the SAM matte: per range 0.9783 / 0.9799 / 0.9836 / 0.9639 vs the
+  difference key's 0.9861 / 0.9844 / 0.9937 / 0.9729. The mean is within 0.01; the hikers
+  range alone is 0.0101 below.

@@ -10,7 +10,7 @@ dist/
 
 # Node
 node_modules/
-services/renderer/out/
+engine/renderer/out/
 
 # Build outputs
 build/
@@ -44,7 +44,7 @@ service-account*.json
 *.m4a
 *.wav
 *.heic
-eval/fixtures/media/
+studio/eval/fixtures/media/
 
 # OS / editors
 .DS_Store

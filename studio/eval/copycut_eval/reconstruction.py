@@ -1,0 +1,325 @@
+"""Reconstruction check (CLAUDE.md §5.1 step 9, §7): template JSON → the reference video again.
+
+The reference is first split into what the template expects as input (reference_plates.py):
+a clean plate with the title and the cut-out subjects removed, and an alpha video holding only
+the cut-out subjects. Every normal slot is filled from the clean plate (same time range, same
+rectangle), every cut-out layer from the alpha video, the project is rendered and the render is
+compared with the ORIGINAL reference. So the title, the cut-outs, the cuts, the layout and the
+masks all have to come from template layers — nothing rides along inside the footage.
+
+Diagnostic only: pixel similarity does not prove structure (§7). It cannot reach 100%: the
+scramble characters are random by design, removed pixels are estimates, and everything is
+re-encoded.
+
+Run:  make recreate            (or: python -m copycut_eval.reconstruction --help)
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import re
+import shutil
+import statistics
+import subprocess
+from dataclasses import asdict, dataclass
+from fractions import Fraction
+from pathlib import Path
+from typing import Any
+
+from copycut_eval import reference_plates as plates
+
+REPO = Path(__file__).resolve().parents[3]
+RENDERER = REPO / "engine/renderer"
+# names inside the render's public dir
+REF_NAME, CLEAN_NAME, CUTOUTS_NAME = "reference.mp4", "clean.mp4", "cutouts.webm"
+VIDEO_ASSET, AUDIO_ASSET, CUTOUT_ASSET = "ref_video", "ref_audio", "ref_cutouts"
+
+_SSIM_LINE = re.compile(r"n:(\d+) .*All:([0-9.]+)")
+
+
+@dataclass(frozen=True, slots=True)
+class RefInfo:
+    width: int
+    height: int
+    fps: float
+    duration_ms: int
+    has_audio: bool
+
+
+@dataclass(frozen=True, slots=True)
+class SsimSummary:
+    frames: int
+    mean: float
+    median: float
+    p05: float  # 5th percentile: 95% of frames score at least this
+    minimum: float
+    worst_frames: list[int]  # 0-based indices of the ten lowest-scoring frames
+
+
+def _clamp01(v: float) -> float:
+    return min(1.0, max(0.0, v))
+
+
+def build_recreation_project(
+    template: dict[str, Any], ref: RefInfo, font_family: str | None = None
+) -> dict[str, Any]:
+    """Pure: template → project whose slots replay the (cleaned) reference.
+
+    Each slot's source is ONE asset and ONE continuous interval (the slot's own time range),
+    cropped to the rectangle the slot occupies — so the continuity rule holds. Normal slots read
+    the clean plate; cut-out layers read the alpha cut-outs, which are declared as derived from
+    the clean plate at offset 0 so linked cut-outs pass the continuity check.
+    Output size is set to the reference size to compare pixel for pixel without scaling.
+    """
+    project = copy.deepcopy(template)
+    project["kind"] = "project"
+    project["id"] = f"{template['id']}_recreate"
+    project["meta"] = {**project["meta"], "width": ref.width, "height": ref.height}
+    project["provenance"] = {**project["provenance"], "templateId": template["id"]}
+    project["assets"] = [
+        {
+            "id": VIDEO_ASSET,
+            "kind": "video",
+            "durationMs": ref.duration_ms,
+            "width": ref.width,
+            "height": ref.height,
+            "fps": ref.fps,
+            "uri": CLEAN_NAME,
+        }
+    ]
+    if any("cutout" in la for la in project["layers"]):
+        project["assets"].append(
+            {
+                **project["assets"][0],
+                "id": CUTOUT_ASSET,
+                "uri": CUTOUTS_NAME,
+                "alpha": True,
+                "derivedFrom": {"assetId": VIDEO_ASSET, "offsetMs": 0},
+            }
+        )
+    if ref.has_audio:
+        project["assets"].append(
+            {"id": AUDIO_ASSET, "kind": "audio", "durationMs": ref.duration_ms, "uri": REF_NAME}
+        )
+        project["music"] = {**(project.get("music") or {}), "assetId": AUDIO_ASSET}
+
+    for layer in project["layers"]:
+        if layer["type"] == "shape":
+            continue
+        if layer["type"] == "text":
+            if font_family:
+                layer["style"] = {**layer["style"], "fontFamily": font_family}
+            continue
+        box = layer["geometry"]["keyframes"][0]
+        x, y = _clamp01(box["x"]), _clamp01(box["y"])
+        layer["slot"]["source"] = {
+            "assetId": CUTOUT_ASSET if "cutout" in layer else VIDEO_ASSET,
+            "inMs": layer["startMs"],
+            "outMs": layer["endMs"],
+            "crop": {"x": x, "y": y, "w": min(box["w"], 1 - x), "h": min(box["h"], 1 - y)},
+        }
+    return project
+
+
+# Footage edits that cannot be undone on the plate (zoom, blur, colour filters): the reference
+# already shows them, so drawing them again would double them. They are left out of the
+# rebuild, and counted, so the score never claims to have checked them. `invert` is undone on
+# the plate instead (reference_plates.negative_undos) and stays checked.
+BAKED = frozenset({"x", "y", "scale", "rotate", "anchorX", "anchorY", "blur", "brightness",
+                   "contrast", "saturate", "hue", "sepia", "grayscale", "sliceAmount"})  # fmt: skip
+
+
+def strip_baked_edits(project: dict[str, Any]) -> int:
+    """Remove BAKED tracks (and the presets that write only those) from footage layers; returns
+    how many preset uses or hand tracks went."""
+    from copycut_schema.presets import PresetError, preset_def
+
+    gone = 0
+    for la in project["layers"]:
+        if la["type"] != "video_region":
+            continue
+        written: set[str] = set()  # properties some preset drives (the rest are hand tracks)
+        uses = []
+        for u in la.get("presets", []):
+            try:
+                writes = set(preset_def(project, u["name"]).get("writes", {}))
+            except PresetError:
+                writes = set()
+            written |= writes
+            if writes and writes <= BAKED:
+                gone += 1
+            else:
+                uses.append(u)
+        la.pop("presets", None)
+        if uses:
+            la["presets"] = uses
+        tracks = la.pop("tracks", None) or {}
+        gone += sum(1 for k in tracks if k in BAKED and k not in written)
+        kept = {k: v for k, v in tracks.items() if k not in BAKED}
+        if kept:
+            la["tracks"] = kept
+        if la.get("slices") and "sliceAmount" not in kept:
+            la.pop("slices")
+    return gone
+
+
+def parse_ssim_stats(text: str) -> SsimSummary:
+    """Summarise an ffmpeg `ssim=stats_file=...` log (one line per frame, n is 1-based)."""
+    scores = [(int(m[1]) - 1, float(m[2])) for m in _SSIM_LINE.finditer(text)]
+    if not scores:
+        raise ValueError("no SSIM lines found")
+    values = sorted(v for _, v in scores)
+    worst = sorted(scores, key=lambda s: s[1])[:10]
+    return SsimSummary(
+        frames=len(values),
+        mean=round(statistics.fmean(values), 4),
+        median=round(statistics.median(values), 4),
+        p05=round(values[int(0.05 * (len(values) - 1))], 4),
+        minimum=round(values[0], 4),
+        worst_frames=sorted(i for i, _ in worst),
+    )
+
+
+def probe_reference(path: Path) -> RefInfo:
+    cmd = ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams"]
+    out = subprocess.run([*cmd, str(path)], capture_output=True, check=True, timeout=30)
+    data = json.loads(out.stdout)
+    video = next(s for s in data["streams"] if s["codec_type"] == "video")
+    return RefInfo(
+        width=int(video["width"]),
+        height=int(video["height"]),
+        fps=float(Fraction(video["avg_frame_rate"])),
+        duration_ms=round(float(video.get("duration") or data["format"]["duration"]) * 1000),
+        has_audio=any(s["codec_type"] == "audio" for s in data["streams"]),
+    )
+
+
+def _run(cmd: list[str], timeout: int = 600) -> None:
+    subprocess.run(cmd, check=True, timeout=timeout)
+
+
+def split_reference(
+    template: dict[str, Any], reference: Path, ref: RefInfo, public: Path,
+    matte: Path | None = None,
+) -> None:  # fmt: skip
+    """Write clean.mp4 (no title, no cut-out subjects) and cutouts.webm (subjects with alpha).
+
+    With `matte` (the analyzer's SAM 2.1 matte video) the cut-outs' alpha comes from it instead
+    of the difference key; the clean plate is the same either way."""
+    work = public.parent / "plates"
+    work.mkdir(parents=True, exist_ok=True)
+    jobs = plates.plate_jobs(template, ref.width, ref.height, ref.fps)
+    text = plates.text_cleanup(template, ref.fps)
+    undos = plates.negative_undos(template, ref.width, ref.height, ref.fps)
+
+    mask = work / "text_mask.png"
+    if text is not None:
+        _run(
+            plates.still_args(str(reference), text.mask_frame, str(mask), plates.text_mask_filter())
+        )
+    stills: list[str] = []
+    for job in jobs:
+        png = work / f"plate_{job.plate_frame}.png"
+        if not png.exists():
+            _run(plates.still_args(str(reference), job.plate_frame, str(png)))
+        stills += ["-i", str(png)]
+
+    clean = public / CLEAN_NAME
+    _run([
+        "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(reference), *stills,
+        "-filter_complex", plates.clean_plate_graph(jobs, text, str(mask), undos), "-map", "[out]",
+        "-an", "-c:v", "libx264", "-crf", "6", "-g", "15", "-pix_fmt", "yuv420p", str(clean),
+    ])  # fmt: skip
+    episodes = plates.cutout_episodes(template, ref.fps)
+    graph = plates.cutouts_graph(episodes, plates.white_ranges(template, ref.fps))
+    if matte is not None:
+        graph = plates.matte_graph(episodes)
+    _run([
+        "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(reference),
+        "-i", str(clean if matte is None else matte), "-filter_complex", graph,
+        "-map", "[out]", "-an", "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-crf", "12",
+        "-b:v", "0", "-auto-alt-ref", "0", "-g", "15", str(public / CUTOUTS_NAME),
+    ])  # fmt: skip
+
+
+def range_ssim(text: str, ranges: list[tuple[int, int]]) -> float | None:
+    """Mean SSIM over frame ranges [start, end) of an ffmpeg ssim log (n is 1-based)."""
+    picked = [
+        float(m[2])
+        for m in _SSIM_LINE.finditer(text)
+        if any(s <= int(m[1]) - 1 < e for s, e in ranges)
+    ]
+    return round(statistics.fmean(picked), 4) if picked else None
+
+
+def recreate(
+    template_path: Path, reference: Path, out_dir: Path, font: str | None,
+    matte: Path | None = None,
+) -> SsimSummary:  # fmt: skip
+    from copycut_schema import validate_project  # local import: only the runner needs it
+    from copycut_schema.presets import expand_presets
+
+    public = out_dir / "public"
+    public.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(reference, public / REF_NAME)  # still the soundtrack
+
+    ref = probe_reference(reference)
+    template = json.loads(template_path.read_text("utf-8"))
+    split_reference(template, reference, ref, public, matte)
+    project = build_recreation_project(template, ref, font)
+    unchecked = strip_baked_edits(project)
+    expand_presets(project)
+    if unchecked:
+        print(f"{unchecked} footage edits (zoom, blur, colour) already in the plate: not checked")
+    validate_project(project)
+    props = out_dir / "props.json"
+    props.write_text(json.dumps({"project": project}), encoding="utf-8")
+
+    video = out_dir / "recreated.mp4"
+    render = [
+        "npx", "remotion", "render", "src/index.ts", "Project", str(video.resolve()),
+        f"--props={props.resolve()}", f"--public-dir={public.resolve()}", "--crf=12", "--log=error",
+    ]  # fmt: skip
+    subprocess.run(render, cwd=RENDERER, check=True, timeout=1800)
+
+    stats = out_dir / "ssim.log"
+    compare = [
+        "ffmpeg", "-nostdin", "-v", "error", "-i", str(video), "-i", str(reference),
+        "-lavfi", f"[0:v][1:v]ssim=stats_file={stats}", "-f", "null", "-",
+    ]  # fmt: skip
+    subprocess.run(compare, check=True, timeout=600)
+    summary = parse_ssim_stats(stats.read_text("utf-8"))
+    episodes = plates.cutout_episodes(template, ref.fps)
+    print(
+        f"SSIM over the cut-out frames {episodes}: {range_ssim(stats.read_text('utf-8'), episodes)}"
+    )
+    (out_dir / "report.json").write_text(json.dumps(asdict(summary), indent=2), encoding="utf-8")
+    return summary
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--template", type=Path, default=REPO / "templates/himachal_v1.json")
+    ap.add_argument("--reference", type=Path, default=REPO / "templates/videos/template.mp4")
+    ap.add_argument("--out", type=Path, default=REPO / "build/recreate")
+    ap.add_argument("--font", default=None, help="override text font (e.g. one installed locally)")
+    ap.add_argument(
+        "--matte",
+        type=Path,
+        default=None,
+        help="cut-out alpha from this matte video "
+        "(the analyzer's cutout_mattes.mkv) instead of the difference key",
+    )
+    args = ap.parse_args()
+    s = recreate(args.template, args.reference, args.out, args.font, args.matte)
+    print(f"recreated video: {args.out / 'recreated.mp4'}")
+    print(
+        f"SSIM vs reference over {s.frames} frames: mean {s.mean}, median {s.median}, "
+        f"95% of frames >= {s.p05}, worst {s.minimum} (frames {s.worst_frames})"
+    )
+
+
+if __name__ == "__main__":
+    main()
