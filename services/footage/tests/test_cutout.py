@@ -13,7 +13,7 @@ import pytest
 import torch
 
 from copycut_footage.config import MatchConfig
-from copycut_footage.cutout import plan, read_frames, sam_size, write_alpha
+from copycut_footage.cutout import matte_ok, plan, read_frames, sam_size, write_alpha
 from copycut_footage.describe import Box, Description
 
 REPO = Path(__file__).resolve().parents[3]
@@ -81,3 +81,71 @@ def test_alpha_video_keeps_the_clips_pixels_inside_the_matte(tmp_path: Path) -> 
     px = torch.frombuffer(bytearray(raw), dtype=torch.uint8).view(180, 320, 4)
     assert px[90, 40, 3] < 20 and px[90, 280, 3] > 235  # transparent left, opaque right
     assert abs(int(px[90, 280, 1]) - 0xA0) < 12  # the clip's own green, full resolution
+
+
+RULES = MatchConfig.load().matte
+
+
+def _mask(x0: int, y0: int, x1: int, y1: int, size: int = 100) -> torch.Tensor:
+    m = torch.zeros(size, size, dtype=torch.bool)
+    m[y0:y1, x0:x1] = True
+    return m
+
+
+def test_a_mask_that_looks_like_the_subject_passes() -> None:
+    box = Box("person", 0.3, 0.2, 0.7, 0.95)  # 40 x 75 px of 100 x 100
+    person = _mask(38, 25, 62, 95)  # inside the box, ~55% of it
+    assert matte_ok([person] * 10, 0, box, RULES)
+
+
+def test_a_mask_that_spills_or_jumps_is_refused() -> None:
+    """The trip boat clip: SAM took sea, hull and sky; a snorkel cut-out took the waves."""
+    box = Box("person", 0.3, 0.2, 0.7, 0.95)
+    spill = _mask(0, 0, 100, 100)  # the whole frame
+    assert not matte_ok([spill] * 10, 0, box, RULES)
+    sliver = _mask(48, 50, 52, 54)  # a speck, not a person
+    assert not matte_ok([sliver] * 10, 0, box, RULES)
+    person = _mask(38, 25, 62, 95)
+    jumping = [person] + [_mask(0, 0, 100, 100)] * 9  # good on the prompt frame only
+    assert not matte_ok(jumping, 0, box, RULES)
+    assert not matte_ok([torch.zeros(100, 100, dtype=torch.bool)] * 3, 0, box, RULES)
+
+
+def test_a_person_is_not_cut_out_over_a_shot_that_already_has_one(
+    project: dict[str, Any],
+) -> None:
+    """A pre-roll cut-out of a snorkeller over another snorkel shot read as one person twice."""
+    pre = next(la for la in project["layers"] if la.get("cutout", {}).get("subject") == "people")
+    slot = next(la for la in project["layers"]
+                if la.get("slot", {}).get("slotId") == pre["cutout"]["continues"])  # fmt: skip
+    under = next(la for la in project["layers"] if la["type"] == "video_region"
+                 and "cutout" not in la and la["startMs"] < pre["endMs"]
+                 and pre["startMs"] < la["endMs"] and la is not slot)  # fmt: skip
+    project["assets"].append({"id": "clip_02", "kind": "video", "durationMs": 60_000,
+                              "width": 1080, "height": 1920, "uri": "clip_02.mp4"})  # fmt: skip
+    slot["slot"]["source"] = {"assetId": "clip_01", "inMs": 10_000,
+                              "outMs": 10_000 + slot["endMs"] - slot["startMs"]}  # fmt: skip
+    under["slot"]["source"] = {"assetId": "clip_02", "inMs": 0,
+                               "outMs": under["endMs"] - under["startMs"]}  # fmt: skip
+    group = [PERSON, Box("person", 0.05, 0.2, 0.25, 0.95)]
+    descs = {"clip_01": [Description(t, "", group) for t in range(0, 60_000, 500)]}
+    descs["clip_02"] = [Description(t, "", [Box("boat", 0.1, 0.4, 0.9, 0.9)])
+                        for t in range(0, 60_000, 500)]  # fmt: skip
+    _, unmade = plan(project, descs, LAB)
+    assert pre["id"] not in unmade  # nobody else on screen: it can be made
+    descs["clip_02"] = [Description(t, "", [PERSON]) for t in range(0, 60_000, 500)]
+    _, unmade = plan(project, descs, LAB)
+    assert unmade[pre["id"]] == "doubled"
+
+
+def test_cut_outs_not_made_leave_the_project_and_say_why(project: dict[str, Any]) -> None:
+    from copycut_footage.match import drop_unmade_cutouts
+
+    project["warnings"].append({"code": "FOOTAGE_MISSING", "layerId": "hero_cut", "message": "x"})
+    n = drop_unmade_cutouts(project, {"hero_cut": "bad_matte", "fg_cut": "no_slot"})
+    ids = {la["id"] for la in project["layers"]}
+    assert n == 2 and "hero_cut" not in ids and "fg_cut" not in ids and "hero" in ids
+    notes = [w for w in project["warnings"] if w["code"] == "EDIT_ADAPTED"]
+    assert {w["layerId"] for w in notes} == {"hero", "fg_cut"}
+    assert any("separated cleanly" in w["message"] for w in notes)
+    assert not any(w["code"] == "FOOTAGE_MISSING" for w in project["warnings"])

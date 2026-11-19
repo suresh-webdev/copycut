@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
+from .cutout import MatteRules
 from .fit import Labels
 
 
@@ -39,6 +40,7 @@ class MatchConfig:
     describe_beams: int
     labels: Labels
     cutout_long_side: int
+    matte: MatteRules
     crop_min_shift: float
     weight_needs: float
     weight_subject: float
@@ -97,6 +99,13 @@ class MatchConfig:
             describe_height=int(c["describe"]["height"]),
             describe_beams=int(c["describe"]["num_beams"]),
             cutout_long_side=int(c["cutout"]["long_side"]),
+            matte=MatteRules(
+                min_inside_share=float(c["cutout"]["min_inside_share"]),
+                box_margin=float(c["cutout"]["box_margin"]),
+                min_box_fill=float(c["cutout"]["min_box_fill"]),
+                max_box_fill=float(c["cutout"]["max_box_fill"]),
+                stable_share=float(c["cutout"]["stable_share"]),
+            ),
             crop_min_shift=float(c["crop"]["min_shift"]),
             labels=Labels(
                 person=frozenset(str(x).lower() for x in c["describe"]["labels"]["person"]),

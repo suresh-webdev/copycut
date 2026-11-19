@@ -214,6 +214,36 @@ class Models:
         return self._florence
 
 
+_WHY = {
+    "no_slot": "its shot was left empty",
+    "no_subject": "the clip has no clear subject to cut out at that moment",
+    "doubled": "another shot on screen already shows a person, so it would look like the same "
+    "person twice",
+    "bad_matte": "the subject could not be separated cleanly from the background",
+}
+
+
+def drop_unmade_cutouts(project: dict[str, Any], unmade: dict[str, str]) -> int:
+    """Cut-outs that were not made leave the project (an empty layer would render as a
+    placeholder); the slot they continue says why, in plain words (EDIT_ADAPTED)."""
+    layers = {la["id"]: la for la in project["layers"]}
+    by_slot = {la["slot"]["slotId"]: la["id"] for la in project["layers"]
+               if la["type"] == "video_region" and "cutout" not in la}  # fmt: skip
+    for layer_id, why in unmade.items():
+        cut = layers[layer_id]
+        anchor = by_slot.get(cut["cutout"].get("continues", ""), layer_id)
+        project["warnings"].append({
+            "code": "EDIT_ADAPTED", "layerId": anchor,
+            "message": f"A cut-out was left out here: {_WHY[why]}.",
+        })  # fmt: skip
+    project["layers"] = [la for la in project["layers"] if la["id"] not in unmade]
+    project["warnings"] = [
+        w for w in project["warnings"]
+        if not (w["code"] == "FOOTAGE_MISSING" and w.get("layerId") in unmade)
+    ]  # fmt: skip
+    return len(unmade)
+
+
 def match_profiles(
     template: dict[str, Any],
     clips: list[tuple[FootageAsset, Profile]],
@@ -300,14 +330,13 @@ def match(
     sam_dir = Path(os.environ.get("COPYCUT_MODELS_DIR") or cfg.models_dir).expanduser() / "sam2"
     if descriptions and (sam_dir / "model.safetensors").is_file():
         made, unmade = fill_cutouts(
-            project, public, descriptions, cfg.labels, Sam2Box(sam_dir), cfg.cutout_long_side
+            project, public, descriptions, cfg.labels, Sam2Box(sam_dir), cfg.cutout_long_side,
+            cfg.matte,
+        )  # fmt: skip
+        adapted = drop_unmade_cutouts(project, unmade)
+        summary = replace(
+            summary, cutouts_waiting=0, cutouts_made=made, adapted=summary.adapted + adapted
         )
-        done = {la["id"] for la in project["layers"] if "cutout" in la} - set(unmade)
-        project["warnings"] = [
-            w for w in project["warnings"]
-            if not (w["code"] == "FOOTAGE_MISSING" and w.get("layerId") in done)
-        ]  # fmt: skip
-        summary = replace(summary, cutouts_waiting=len(unmade), cutouts_made=made)
     return project, summary
 
 

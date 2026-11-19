@@ -56,6 +56,13 @@ scenery_max_person = 0.05 # "scenery" shots: no person bigger than this
 [cutout]                # cut-outs from the user's footage (cutout.py, SAM 2.1)
 long_side = 1024        # px the frames are segmented at (the model's input size); the matte is
                         # scaled up onto the clip's original pixels
+# a matte is used only if it looks like the subject (cutout.matte_ok); else the cut-out is left
+# out and the slot says so (a boat clip's mask of sea and sky became a white blob in a trip Reel)
+min_inside_share = 0.85 # share of the mask inside the subject's box, widened by box_margin
+box_margin = 0.15       # the box widened by this share of its size on each side
+min_box_fill = 0.15     # mask area / box area: a person fills ~30-70% of their box
+max_box_fill = 1.1
+stable_share = 0.8      # share of frames whose mask area stays within 0.3x-3x of the prompt frame's
 
 [crop]                  # reframing: the slot shows the part of the clip where the subject is (fit.subject_crop)
 min_shift = 0.03        # share of the frame the crop must move from the centre to be worth setting

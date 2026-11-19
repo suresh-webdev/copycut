@@ -40,18 +40,41 @@ class Job:
     box: Box  # 0-1 of the frame
 
 
+def _person_elsewhere(
+    project: dict[str, Any], cut: dict[str, Any], descriptions: dict[str, list[Description]],
+    labels: Labels,
+) -> bool:  # fmt: skip
+    """Another shot on screen while the cut-out shows (not its own slot) already has a person:
+    a cut-out person over it reads as the same person twice (a pre-roll over another snorkel
+    shot did). Boxes labelled "person" only; nothing identifies who."""
+    own = cut["cutout"].get("continues")
+    for la in project["layers"]:
+        src = la.get("slot", {}).get("source") if la["type"] == "video_region" else None
+        if src is None or "cutout" in la or la["slot"]["slotId"] == own:
+            continue
+        start, end = max(la["startMs"], cut["startMs"]), min(la["endMs"], cut["endMs"])
+        if start >= end:
+            continue
+        shift = src["inMs"] - la["startMs"]
+        seen = in_window(descriptions.get(src["assetId"], []), start + shift, end + shift)
+        if any(subjects_of(d, "person", labels, labels.min_area) for d in seen):
+            return True
+    return False
+
+
 def plan(
     project: dict[str, Any], descriptions: dict[str, list[Description]], labels: Labels
-) -> tuple[list[Job], list[str]]:
-    """(jobs, layer ids that cannot be made): a cut-out needs its slot filled, the moment inside
-    the clip, and a described frame showing a subject of its kind."""
+) -> tuple[list[Job], dict[str, str]]:
+    """(jobs, layer id → why it cannot be made): a cut-out needs its slot filled, the moment
+    inside the clip, a described frame showing a subject of its kind, and no person already in
+    the other shots on screen with it. Reasons: no_slot, no_subject, doubled."""
     assets = {a["id"]: a for a in project["assets"]}
     by_slot = {
         la["slot"]["slotId"]: la for la in project["layers"]
         if la["type"] == "video_region" and "cutout" not in la
     }  # fmt: skip
     jobs: list[Job] = []
-    unmade: list[str] = []
+    unmade: dict[str, str] = {}
     for la in project["layers"]:
         cut = la.get("cutout")
         target = by_slot.get(cut.get("continues", "")) if cut else None
@@ -59,7 +82,7 @@ def plan(
             continue
         src = target["slot"]["source"] if target is not None else None
         if target is None or src is None:
-            unmade.append(la["id"])  # unlinked, or its slot was left empty
+            unmade[la["id"]] = "no_slot"  # unlinked, or its slot was left empty
             continue
         offset = src["inMs"] - target["startMs"]
         in_ms, out_ms = la["startMs"] + offset, la["endMs"] + offset
@@ -70,7 +93,12 @@ def plan(
             key=lambda tb: (tb[1].x1 - tb[1].x0) * (tb[1].y1 - tb[1].y0), default=None,
         )  # fmt: skip
         if in_ms < 0 or out_ms > assets[src["assetId"]]["durationMs"] or best is None:
-            unmade.append(la["id"])
+            unmade[la["id"]] = "no_subject"
+            continue
+        if cut["subject"] in ("person", "people") and _person_elsewhere(
+            project, la, descriptions, labels
+        ):
+            unmade[la["id"]] = "doubled"
             continue
         prompt_ms = min(max(best[0], in_ms), out_ms - 1)
         jobs.append(Job(la["id"], src["assetId"], in_ms, out_ms, prompt_ms, best[1]))
@@ -132,6 +160,44 @@ class Sam2Box:
         return [masks[i] for i in range(len(frames))]
 
 
+@dataclass(frozen=True, slots=True)
+class MatteRules:
+    min_inside_share: float  # share of the mask inside the subject's (widened) box
+    box_margin: float  # the box widened by this share of its size on each side
+    min_box_fill: float  # mask area / box area, at least ...
+    max_box_fill: float  # ... and at most
+    stable_share: float  # share of frames whose area stays within 0.3x-3x of the prompt frame's
+
+
+def matte_ok(masks: list[torch.Tensor], at: int, box: Box, rules: MatteRules) -> bool:
+    """Pure: does the tracked mask look like the subject? On the prompt frame it must sit mostly
+    inside the subject's box and fill a sensible share of it, and its size must not jump around
+    from frame to frame. A trip boat clip gave a mask of sea, hull and sky that became a white
+    blob over the opening; a snorkel cut-out took waves with it."""
+    m = masks[at]
+    h, w = m.shape
+    area = float(m.sum())
+    bw, bh = (box.x1 - box.x0) * w, (box.y1 - box.y0) * h
+    if area == 0 or bw <= 0 or bh <= 0:
+        return False
+    x0, x1 = (
+        max(0, int((box.x0 * w) - rules.box_margin * bw)),
+        min(w, int(box.x1 * w + rules.box_margin * bw) + 1),
+    )
+    y0, y1 = (
+        max(0, int((box.y0 * h) - rules.box_margin * bh)),
+        min(h, int(box.y1 * h + rules.box_margin * bh) + 1),
+    )
+    inside = float(m[y0:y1, x0:x1].sum()) / area
+    fill = area / (bw * bh)
+    steady = sum(1 for k in masks if 0.3 * area <= float(k.sum()) <= 3 * area) / len(masks)
+    return (
+        inside >= rules.min_inside_share
+        and rules.min_box_fill <= fill <= rules.max_box_fill
+        and steady >= rules.stable_share
+    )
+
+
 def read_frames(
     src: Path, in_ms: int, out_ms: int, fps: float, width: int, height: int
 ) -> list[torch.Tensor]:
@@ -176,9 +242,10 @@ def sam_size(width: int, height: int, long_side: int) -> tuple[int, int]:
 
 def fill_cutouts(
     project: dict[str, Any], public: Path, descriptions: dict[str, list[Description]],
-    labels: Labels, sam: Sam2Box, long_side: int,
-) -> tuple[int, list[str]]:  # fmt: skip
-    """Make every plannable cut-out and fill its layer; returns (made, layer ids not made)."""
+    labels: Labels, sam: Sam2Box, long_side: int, rules: MatteRules,
+) -> tuple[int, dict[str, str]]:  # fmt: skip
+    """Make every plannable cut-out whose matte passes `matte_ok` and fill its layer; returns
+    (made, layer id → why not made: no_slot, no_subject, doubled, bad_matte)."""
     jobs, unmade = plan(project, descriptions, labels)
     assets = {a["id"]: a for a in project["assets"]}
     fps = float(project["meta"]["fps"])
@@ -188,10 +255,13 @@ def fill_cutouts(
         w, h = sam_size(clip["width"], clip["height"], long_side)
         frames = read_frames(public / clip["uri"], job.in_ms, job.out_ms, fps, w, h)
         if not frames:
-            unmade.append(job.layer_id)
+            unmade[job.layer_id] = "no_subject"
             continue
         at = min(len(frames) - 1, round((job.prompt_ms - job.in_ms) * fps / 1000))
         masks = sam.track(frames, at, job.box)
+        if not matte_ok(masks, at, job.box, rules):
+            unmade[job.layer_id] = "bad_matte"
+            continue
         alpha_id = f"{job.layer_id}_alpha"
         uri = f"{alpha_id}.webm"
         write_alpha(public / clip["uri"], job.in_ms, job.out_ms, masks, fps, public / uri)
