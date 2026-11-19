@@ -118,3 +118,35 @@ def test_tone_map_hits_reference_levels(
     row = gray[8 * width : 9 * width]
     for code, expected in levels.items():
         assert abs(row[round(code * (width - 1))] - expected) <= 4, (code, expected)
+
+
+def test_a_failed_render_is_retried_once_then_given_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The render is a pure function of the project, so one retry is safe (a stalled 4K frame
+    failed a whole trip Reel); a second failure is reported, never hidden."""
+    from copycut_media import final_render
+
+    project: dict[str, Any] = {"meta": {"width": 1080, "height": 1920, "fps": 30,
+                                        "durationMs": 1000}, "assets": []}  # fmt: skip
+    monkeypatch.setattr(final_render, "prepare_media", lambda *_: 0)
+    calls: list[list[str]] = []
+
+    def flaky(cmd: list[str], **_: Any) -> None:
+        calls.append(cmd)
+        if len(calls) == 1:
+            raise subprocess.CalledProcessError(1, cmd)
+        Path(cmd[4]).write_bytes(b"mp4")  # the renderer's output path
+
+    monkeypatch.setattr(final_render.subprocess, "run", flaky)
+    out = tmp_path / "out.mp4"
+    final_render.render(project, tmp_path, out, tmp_path)
+    assert len(calls) == 2 and out.read_bytes() == b"mp4"
+    assert any(a.startswith("--timeout=") for a in calls[0])
+
+    def broken(cmd: list[str], **_: Any) -> None:
+        raise subprocess.CalledProcessError(1, cmd)
+
+    monkeypatch.setattr(final_render.subprocess, "run", broken)
+    with pytest.raises(subprocess.CalledProcessError):
+        final_render.render(project, tmp_path, tmp_path / "again.mp4", tmp_path)

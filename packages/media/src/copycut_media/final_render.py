@@ -16,6 +16,8 @@ from .limits import MediaLimits
 from .probe import probe
 
 RENDER_TIMEOUT_S = 3600
+FRAME_TIMEOUT_MS = 120_000
+RENDER_ATTEMPTS = 2  # one retry of the whole render (per-frame retries are in the renderer)
 TRANSCODE_TIMEOUT_S = 1800
 SHORT_SIDE = 1080  # delivery canvas: the reference's ratio with this short side (CLAUDE.md §6)
 
@@ -189,23 +191,31 @@ def render(
         props.write_text(json.dumps({"project": project, "overlay": overlay}), encoding="utf-8")
         rendered = work / ("output.mov" if overlay else "output.mp4")
         remotion = renderer_dir / "node_modules/.bin/remotion"
-        subprocess.run(
-            [
-                str(remotion),
-                "render",
-                "src/index.ts",
-                "Project",
-                str(rendered),
-                f"--props={props}",
-                f"--public-dir={public}",
-                *(_OVERLAY_ARGS if overlay else _MP4_ARGS),
-                "--log=error",
-            ],
-            cwd=renderer_dir,
-            check=True,
-            timeout=RENDER_TIMEOUT_S,
-            capture_output=True,
-        )
+        cmd = [
+            str(remotion),
+            "render",
+            "src/index.ts",
+            "Project",
+            str(rendered),
+            f"--props={props}",
+            f"--public-dir={public}",
+            *(_OVERLAY_ARGS if overlay else _MP4_ARGS),
+            # a 4K HEVC original can take longer than Remotion's 28 s default to decode one
+            # frame (a trip clip did); waiting longer changes nothing in the output
+            f"--timeout={FRAME_TIMEOUT_MS}",
+            "--log=error",
+        ]
+        for attempt in range(1, RENDER_ATTEMPTS + 1):
+            # the render is a pure function of the project, so running it again is safe
+            try:
+                subprocess.run(
+                    cmd, cwd=renderer_dir, check=True, timeout=RENDER_TIMEOUT_S, capture_output=True
+                )
+                break
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                if attempt == RENDER_ATTEMPTS:
+                    raise
+                print(f"render: attempt {attempt} failed, retrying")
         rendered.replace(output)
     frames = frame_count(int(project["meta"]["durationMs"]), int(project["meta"]["fps"]))
     print(

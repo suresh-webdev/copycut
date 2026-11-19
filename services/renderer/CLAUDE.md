@@ -9,7 +9,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 |---|---|
 | `src/Root.tsx` | Registers the `Project` composition; reads size/fps/duration from `meta`; refuses to render undeclared unsupported features. |
 | `src/ProjectComposition.tsx` | Sorts layers by `zIndex`, wraps each in a `<Sequence>` from `startMs`/`endMs`. |
-| `src/layers/VideoRegion.tsx` | Video slot: geometry box, optional mask clip, fades, empty-slot placeholder. |
+| `src/layers/VideoRegion.tsx` | Video slot: geometry box, optional mask clip, fades, empty-slot placeholder. A stalled frame of a video is retried (`FRAME_RETRIES` = 2, `FRAME_TIMEOUT_MS` = 120 s) instead of failing the render. |
 | `src/layers/TextLayer.tsx` | Text layer and its in/out animations. |
 | `src/lib/geometry.ts` | `boxAt` (keyframe interpolation + easing), `clipInset` (mask → CSS clip-path). |
 | `src/lib/media.ts` | `mediaSrc`: asset uri → loadable source (URL or public-dir file). |

@@ -1,5 +1,11 @@
 import type React from "react";
 import { AbsoluteFill, Img, OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
+
+// A 4K HEVC original can take longer than Remotion's default to give one frame (a trip clip
+// stalled the whole render); a stalled frame is retried rather than failing the Reel. Constants,
+// so the composition stays a pure function of the project JSON.
+const FRAME_RETRIES = 2;
+const FRAME_TIMEOUT_MS = 120_000;
 import type { Asset, VideoRegionLayer } from "../../../../packages/schema/ts/project";
 import { boxAt, clipInset, placeCropped } from "../lib/geometry";
 import { mediaSrc } from "../lib/media";
@@ -151,7 +157,15 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
       <Img src={uri} style={mediaStyle} />
     ) : (
       // One asset, one continuous interval (continuity rule): trim to inMs and play straight through.
-      <OffthreadVideo src={uri} trimBefore={msToFrame(src.inMs, fps)} muted transparent={asset.alpha ?? false} style={mediaStyle} />
+      <OffthreadVideo
+        src={uri}
+        trimBefore={msToFrame(src.inMs, fps)}
+        muted
+        transparent={asset.alpha ?? false}
+        style={mediaStyle}
+        delayRenderRetries={FRAME_RETRIES}
+        delayRenderTimeoutInMilliseconds={FRAME_TIMEOUT_MS}
+      />
     );
   const fill: React.CSSProperties = { position: "absolute", inset: 0 };
   // Outer: box, mask and the opacity track. Inner: colour, block filters, clip shape, transform (CSS takes
