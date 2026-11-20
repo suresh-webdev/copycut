@@ -159,11 +159,10 @@ def _apply_soft(
             if "mask" in incoming:
                 for key in incoming["mask"]["keyframes"]:
                     key["tMs"] += moved
-            outgoing["endMs"] = ms(soft.end, m.fps)
-            outgoing["slot"]["signature"]["minContinuousMs"] += ms(soft.end, m.fps) - ms(
-                start, m.fps
-            )
-            duration = ms(soft.end, m.fps) - ms(soft.start, m.fps)
+            fade_end = ms(min(soft.end, m.frames), m.fps)
+            outgoing["endMs"] = fade_end
+            outgoing["slot"]["signature"]["minContinuousMs"] += fade_end - ms(start, m.fps)
+            duration = fade_end - ms(soft.start, m.fps)
             _preset(incoming, "fade_in", 0, duration)
         else:  # a dip: out to black up to the cut, in from black after it
             out_len = outgoing["endMs"] - outgoing["startMs"]
@@ -174,8 +173,12 @@ def _apply_soft(
 
 
 def _preset(layer: dict[str, Any], name: str, frm: int, to: int) -> None:
-    """Put a registry preset on `layer` over [frm, to] (layer ms; ADR 0003)."""
-    layer.setdefault("presets", []).append({"name": name, "fromMs": frm, "toMs": to})
+    """Keep a measured opacity transition inside the shot and after its preceding fade."""
+    previous = layer.get("presets", [])
+    start = max(frm, previous[-1]["toMs"] if previous else 0)
+    end = min(to, layer["endMs"] - layer["startMs"])
+    if start < end:
+        layer.setdefault("presets", []).append({"name": name, "fromMs": start, "toMs": end})
 
 
 def start_beats(
@@ -265,7 +268,12 @@ def build_template(
             }
         layers.append(layer)
     _apply_soft(m, spans, layers)
-    layers.extend(m.texts)
+    duration_ms = ms(m.frames, m.fps)
+    layers.extend(
+        {**layer, "endMs": min(layer["endMs"], duration_ms)}
+        for layer in m.texts
+        if layer["startMs"] < duration_ms
+    )
 
     sections = [{"name": "section_1", "startMs": 0}]
     marks = sorted({f for ep in m.episodes for f in ep if 0 < f < m.frames})
@@ -300,7 +308,7 @@ def build_template(
         "id": template_id,
         "kind": "template",
         "meta": {
-            "durationMs": ms(m.frames, m.fps),
+            "durationMs": duration_ms,
             "fps": m.fps,
             **canvas_size(m.width, m.height),
             "styleFamily": "black-bg-strips",

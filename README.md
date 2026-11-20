@@ -5,6 +5,10 @@ simple editor or export to DaVinci Resolve / Premiere / Final Cut. See [CLAUDE.m
 for the full product and engineering spec.
 Video editing only; photo features live in the separate AuraShot repo.
 
+## Architecture
+
+See the [high-level design and travel quality plan](docs/high-level-design.md).
+
 ## Layout
 
 ```

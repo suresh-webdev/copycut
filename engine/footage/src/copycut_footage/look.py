@@ -131,11 +131,13 @@ def look_for(light: Light, day_look: str) -> str:
 
 
 def pick_hero(clips: Sequence[tuple[ClipStats, Light]], cfg: LookConfig) -> int | None:
-    """Index of the brightest well-exposed clip (not night, not clipped, mids in range)."""
+    """Index of the brightest well-exposed clip eligible for warmth matching."""
+    from .grade import KEEPS_LIGHT
+
     ok = [
         (s.white, i)
         for i, (s, light) in enumerate(clips)
-        if light != "night"
+        if light not in KEEPS_LIGHT
         and s.white <= cfg.hero_max_white
         and cfg.hero_min_mid <= s.mid <= cfg.hero_max_mid
     ]

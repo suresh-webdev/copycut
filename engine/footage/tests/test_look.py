@@ -70,10 +70,13 @@ def test_hero_is_the_brightest_well_exposed_clip() -> None:
         (_stats(white=0.95), "day"),
         (_stats(white=0.99), "day"),  # clipped
         (_stats(white=0.96, mid=0.1), "night"),
+        (_stats(white=0.96, warmth=0.25), "golden"),
+        (_stats(white=0.96, warmth=-0.25), "blue_hour"),
         (_stats(white=0.96, mid=0.8), "day"),  # over-exposed mids
     ]
     assert pick_hero(clips, CFG) == 1  # type: ignore[arg-type]
     assert pick_hero([(_stats(mid=0.1), "night")], CFG) is None
+    assert pick_hero([(_stats(), "golden"), (_stats(), "blue_hour")], CFG) is None
 
 
 def test_match_pulls_warmth_toward_the_hero_but_keeps_golden_light() -> None:

@@ -6,11 +6,12 @@ import shutil
 import struct
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from copycut_analyzer import audio, cuts, layout, text
-from copycut_analyzer.build import Measured, build_template, canvas_size, ms
+from copycut_analyzer.build import Measured, _preset, build_template, canvas_size, ms
 from copycut_analyzer.config import AnalyzerConfig
 from copycut_analyzer.cuts import Pop
 from copycut_analyzer.run import analyze
@@ -347,3 +348,14 @@ def test_a_letter_of_a_text_being_drawn_is_not_a_text_of_its_own() -> None:
     assert _part_of(letter, title, 720, 1280)
     elsewhere = {**letter, "position": {"x": 0.43, "y": 0.9}}
     assert not _part_of(elsewhere, title, 720, 1280)
+
+
+def test_detected_fades_fit_short_shots_without_overlapping() -> None:
+    layer: dict[str, Any] = {"startMs": 100, "endMs": 200}
+    _preset(layer, "fade_in", 0, 60)
+    _preset(layer, "fade_out", -20, 120)
+    _preset(layer, "fade_in", 120, 150)
+    assert layer["presets"] == [
+        {"name": "fade_in", "fromMs": 0, "toMs": 60},
+        {"name": "fade_out", "fromMs": 60, "toMs": 100},
+    ]
