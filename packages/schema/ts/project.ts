@@ -169,6 +169,10 @@ export interface Geometry {
    * @minItems 1
    */
   keyframes: [Keyframe, ...Keyframe[]];
+  /**
+   * Clockwise rotation of fitted video media in the layer, independent of any animated rotation.
+   */
+  sourceTurn?: -90 | 0 | 90 | 180;
   fit?: "cover" | "contain";
 }
 /**
@@ -613,8 +617,23 @@ export interface Tracks {
    * @maxItems 512
    */
   blur?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
   motionSmear?: TrackKey[];
+  /**
+   * Video-only radial zoom smear. Values from 0 (clear) to 1 (full zoom trail).
+   *
+   * @maxItems 512
+   */
+  radialSmear?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
   edgeStreak?: TrackKey[];
+  /**
+   * @maxItems 512
+   */
   smearAngle?: TrackKey[];
   /**
    * @maxItems 512

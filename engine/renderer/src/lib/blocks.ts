@@ -8,7 +8,7 @@ import { hash01, shapeClip, tilesClip } from "./shapes";
 export const NEUTRAL: Record<keyof Tracks, number> = {
   x: 0, y: 0, scale: 1, rotate: 0, anchorX: 0.5, anchorY: 0.5, opacity: 1, blur: 0,
   brightness: 1, contrast: 1, saturate: 1, hue: 0, invert: 0, sepia: 0, grayscale: 0,
-  clipProgress: 1, sliceAmount: 0, motionSmear: 0, smearAngle: 0, edgeStreak: 0,
+  clipProgress: 1, sliceAmount: 0, motionSmear: 0, radialSmear: 0, smearAngle: 0, edgeStreak: 0,
 };
 
 /** A track's value at `tMs` (layer time); the neutral value when there is no track. Before the
@@ -33,6 +33,7 @@ export interface BlockLook {
   filter?: string;
   clipPath?: string;
   smear?: { dx: number; dy: number };
+  radialSmear?: { amount: number; origin: string };
   slices?: { top: number; bottom: number; dx: number }[];
 }
 
@@ -132,6 +133,10 @@ export function blockLook(layer: Blocked, tMs: number, frame: number, w: number,
   if (length > 0) {
     const angle = v("smearAngle") * Math.PI / 180;
     look.smear = { dx: length * Math.cos(angle), dy: length * Math.sin(angle) };
+  }
+  const radial = v("radialSmear");
+  if (radial > 0) {
+    look.radialSmear = { amount: radial, origin: `${v("anchorX") * 100}% ${v("anchorY") * 100}%` };
   }
   const blur = v("blur");
   if (blur > 0) filters.push(`blur(${((blur * outH) / 1080).toFixed(2)}px)`);

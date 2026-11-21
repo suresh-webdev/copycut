@@ -288,6 +288,8 @@ def fill_cutouts(
             None,
         )
         anchor_source = anchor["slot"]["source"] if anchor else None
+        if anchor is not None and anchor["geometry"].get("sourceTurn"):
+            layer["geometry"].setdefault("sourceTurn", anchor["geometry"]["sourceTurn"])
         if (
             anchor is not None
             and anchor_source

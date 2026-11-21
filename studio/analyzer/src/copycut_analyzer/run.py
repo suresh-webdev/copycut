@@ -30,10 +30,12 @@ from . import (
     cutouts,
     cuts,
     effects,
+    film_burn,
     florence_text,
     grid,
     layout,
     overlay_text,
+    panel_intro,
     profiles,
     signatures,
     text,
@@ -350,6 +352,14 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
         src, cfg.audio["sample_rate"], cfg.audio["band_edges_hz"]
     )
     bpm, beats = audio.analyze_audio(pcm, n_bands, cfg.audio["sample_rate"], cfg.audio)
+    colour = profiles.mean_colour(src, box)
+    burns = [
+        burn
+        for burn in film_burn.find_burns(colour, cut_frames, fps, cfg.transitions)
+        if band[burn.start - 1] is not None and band[burn.end] is not None
+    ]
+    cut_frames = film_burn.compact_cuts(cut_frames, burns)
+    pops = [pop for pop in pops if not any(b.start <= pop.frame < b.end for b in burns)]
     soft = _soft_transitions(src, box, band, episodes, cut_frames, pops, width, cfg.transitions)
     texts = measure_text(src, band, width, height, fps, occupancy, cfg.text)
     over = overlay_text.overlay_text_layers(
@@ -367,7 +377,7 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
             k["startMs"], k["endMs"] = min(k["startMs"], t["startMs"]), max(k["endMs"], t["endMs"])
     measured = Measured(
         width=width, height=height, fps=fps, frames=len(band), band=band, episodes=episodes,
-        cuts=cut_frames, pops=pops, change=change, colour=profiles.mean_colour(src, box),
+        cuts=cut_frames, pops=pops, change=change, colour=colour,
         texts=texts,
         bpm=bpm, beats_ms=beats, soft=soft,
     )  # fmt: skip
@@ -389,9 +399,18 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     if mosaic is not None:
         grey = signatures.grey_proxy(src, width, height, cfg.overlay_text["proxy_width"])
         grid.apply_grid(
-            template, mosaic, grid.reveals(grid.tile_changes(grey, mosaic), cfg.grid), fps
+            template,
+            mosaic,
+            grid.reveals(grid.tile_changes(grey, mosaic), cfg.grid),
+            fps,
+            collage_probe=grey,
         )
     add_warm_flashes(template, episodes, measured.colour, fps, cfg.transitions)
+    film_burn.add_burn_layers(template, burns, fps)
+    if mosaic is None and any(b is None for b in band[:fps]):
+        side = panel_intro.PROXY_SIDE
+        intro = torch.tensor(profiles.luma_grid(src, profiles.Box(0, 0, width, height), side, side))
+        panel_intro.apply_panel_intro(template, intro, cut_frames, fps)
     expand_presets(template)  # presets → tracks (ADR 0003)
     apply_reference_layout(src, template)
     validate_project(template)

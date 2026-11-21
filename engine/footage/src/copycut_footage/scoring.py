@@ -216,6 +216,9 @@ def score_window(
     reference_weight = cfg.weight_similarity
     if similarity is not None:
         reference_weight += similarity * cfg.weight_subject
+        if needs is None and subject is None and interest is not None:
+            # With no usable descriptions, the reference supplies the subject evidence.
+            reference_weight += cfg.weight_interest
     terms = [
         (cfg.weight_motion, motion_score(signature.get("motion"), s, cfg)),
         (cfg.weight_quality, quality_score(s, cfg)),

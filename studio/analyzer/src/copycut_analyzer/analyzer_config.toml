@@ -104,6 +104,10 @@ warm_flash_dark_luma = 48   # outgoing shoulder measured below 40; Forest's hold
 warm_flash_chroma = 30      # Travel Cinematic burn peak V-U is 76; Forest's pause is near zero
 warm_flash_min_frames = 2   # a pulse must survive more than one frame
 warm_flash_luma_jump = 35   # brightness above the recovered shot, in 8-bit luma
+film_burn_window_ms = 200   # shoulder on each side of a saturated light leak within footage
+film_burn_peak = 185       # minimum picture-average peak luma
+film_burn_jump = 40        # minimum peak rise above both shoulders
+film_burn_warm_shift = 16  # warmth above both shoulders (V-U)
 
 [models]
 # Self-hosted open models (CLAUDE.md §3, §10). Fetched once by `make models`

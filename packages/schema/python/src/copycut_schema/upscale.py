@@ -19,8 +19,12 @@ def upscale_factor(doc: Doc, layer: Doc) -> float | None:
         return None
     crop = source.get("crop") or {"w": 1.0, "h": 1.0}
     frames = layer["geometry"]["keyframes"]
-    sx = max(k["w"] for k in frames) * doc["meta"]["width"] / (crop["w"] * asset["width"])
-    sy = max(k["h"] for k in frames) * doc["meta"]["height"] / (crop["h"] * asset["height"])
+    width = max(k["w"] for k in frames) * doc["meta"]["width"]
+    height = max(k["h"] for k in frames) * doc["meta"]["height"]
+    if abs(layer["geometry"].get("sourceTurn") or 0) == 90:
+        width, height = height, width
+    sx = width / (crop["w"] * asset["width"])
+    sy = height / (crop["h"] * asset["height"])
     contain = layer["geometry"].get("fit") == "contain"
     zoom = source.get("stabilize", {}).get("zoom", 1)
     return float((min(sx, sy) if contain else max(sx, sy)) * zoom)

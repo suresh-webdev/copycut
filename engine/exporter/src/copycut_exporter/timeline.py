@@ -44,6 +44,7 @@ def exports_as_clip(layer: dict[str, Any]) -> bool:
         and "cutout" not in layer
         and all(e["type"] in ("color_correct", "color_grade") for e in layer.get("effects", []))
         and still
+        and not layer["geometry"].get("sourceTurn")
         # ADR 0003 blocks animate or reshape the picture: the overlay carries them. An opacity
         # track alone (a fade or dip) is the overlay hole's opacity, so the clip still exports.
         and set(layer.get("tracks") or {}) <= {"opacity"}

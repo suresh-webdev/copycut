@@ -99,8 +99,11 @@ def stabilize(
     offsets = path - target
     base = crop or {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}
     sw, sh = source
-    widths = np.array([k["w"] * canvas[0] / sw for k in geometry["keyframes"]])
-    heights = np.array([k["h"] * canvas[1] / sh for k in geometry["keyframes"]])
+    widths = np.array([k["w"] * canvas[0] for k in geometry["keyframes"]])
+    heights = np.array([k["h"] * canvas[1] for k in geometry["keyframes"]])
+    if abs(geometry.get("sourceTurn") or 0) == 90:
+        widths, heights = heights, widths
+    widths, heights = widths / sw, heights / sh
     scales = np.maximum(widths / base["w"], heights / base["h"])
     # Cover extents can peak inside a geometry segment where it changes the limiting axis.
     ratios = widths / heights

@@ -355,6 +355,11 @@
             "$ref": "#/$defs/Keyframe"
           }
         },
+        "sourceTurn": {
+          "type": "integer",
+          "enum": [-90, 0, 90, 180],
+          "description": "Clockwise rotation of fitted video media in the layer, independent of any animated rotation."
+        },
         "fit": {
           "type": "string",
           "enum": [
@@ -1067,6 +1072,14 @@
         },
         "motionSmear": {
           "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "radialSmear": {
+          "type": "array",
+          "description": "Video-only radial zoom smear. Values from 0 (clear) to 1 (full zoom trail).",
           "items": {
             "$ref": "#/$defs/TrackKey"
           },

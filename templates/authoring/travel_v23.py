@@ -1,0 +1,92 @@
+"""V23 woodland trip, measured repeating motifs and overlapped dissolves."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from travel_v10 import ms, video
+
+from copycut_schema import validate_project
+
+SHOTS = (
+    (0, "departure", "wide", "vehicle", "warm", "opener"),
+    (17, "first_woods", "medium", "person", "muted", "people"),
+    (37, "food_stop", "detail", "food", "warm", "detail"),
+    (47, "driver", "medium", "person", "muted", "transition"),
+    (58, "road_departure", "wide", "vehicle", "cool", "transition"),
+    (71, "open_car", "medium", "person", "bright", "people"),
+    (81, "tunnel_of_trees", "wide", "scenery", "cool", "establishing"),
+    (89, "arrival_sign", "detail", "object", "cool", "detail"),
+    (98, "first_pool", "wide", "people", "cool", "action"),
+    (126, "first_lake", "wide", "scenery", "cool", "establishing"),
+    (150, "first_group", "medium", "people", "warm", "people"),
+    (179, "group_woods", "wide", "people", "warm", "action"),
+    (208, "lakeside_walk", "wide", "people", "cool", "people"),
+    (236, "path_detail", "detail", "people", "warm", "detail"),
+    (265, "hill_rest", "wide", "people", "cool", "establishing"),
+    (284, "lake_rest", "wide", "scenery", "cool", "establishing"),
+    (336, "forest_shadows", "wide", "scenery", "dark", "establishing"),
+    (367, "pool_action", "wide", "person", "cool", "action"),
+    (372, "pool_overhead", "wide", "people", "cool", "action"),
+    (405, "arms_out", "medium", "person", "muted", "action"),
+    (415, "mono_group", "wide", "people", "muted", "people"),
+    (427, "mono_tree", "wide", "scenery", "muted", "establishing"),
+    (436, "mono_walk", "wide", "people", "muted", "people"),
+    (445, "quiet_water", "wide", "person", "dark", "establishing"),
+    (472, "lake_reveal", "wide", "person", "cool", "establishing"),
+    (507, "friends_on_road", "medium", "people", "bright", "action"),
+    (534, "window_view", "medium", "person", "muted", "transition"),
+    (559, "group_return", "wide", "people", "warm", "people"),
+    (586, "sunny_woods", "wide", "scenery", "warm", "establishing"),
+    (612, "canopy", "wide", "person", "warm", "establishing"),
+    (635, "forest_friends", "wide", "people", "muted", "people"),
+    (675, "lake_bookend", "wide", "scenery", "warm", "closer"),
+    (696, "last_steps", "wide", "people", "warm", "people"),
+    (739, "departure_reprise", "wide", "vehicle", "warm", "closer"),
+)
+DISSOLVES = {179: 6, 534: 6, 559: 7, 696: 20, 739: 5}
+
+
+def template() -> dict[str, Any]:
+    layers = []
+    starts = [row[0] for row in SHOTS] + [755]
+    for i, (start, name, scale, subject, mood, role) in enumerate(SHOTS):
+        cut = starts[i + 1]
+        layer = video(name, start, cut + DISSOLVES.get(cut, 0), scale, subject, mood, role)
+        layer["zIndex"] = i
+        tracks = {}
+        fade = DISSOLVES.get(start)
+        if fade:
+            tracks["opacity"] = [{"tMs": 0, "v": 0}, {"tMs": ms(start + fade) - ms(start), "v": 1}]
+        if 415 <= start <= 436:
+            tracks["grayscale"] = [{"tMs": 0, "v": 1}]
+        if tracks:
+            layer["tracks"] = tracks
+        layers.append(layer)
+    return {
+        "schemaVersion": "1.1", "id": "travel_v23", "kind": "template",
+        "meta": {"title": "Woodland journey", "durationMs": ms(755), "fps": 30,
+                 "width": 1920, "height": 1080, "styleFamily": "woodland-journey"},
+        "background": {"type": "solid", "color": "#000000"},
+        "provenance": {"createdBy": "hand"},
+        "assets": [], "layers": layers,
+        "warnings": [
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "last_steps",
+             "message": "The alternating angled panels in the closing composite are approximate."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "departure_reprise",
+             "message": "The reference recalls the opener. The source still ranks independently."},
+        ],
+        "music": {"assetId": None, "beatsMs": [], "sections": [
+            {"name": "Arrival", "startMs": 0}, {"name": "Woodland and lake", "startMs": ms(126)},
+            {"name": "Activity", "startMs": ms(367)}, {"name": "Departure", "startMs": ms(675)},
+        ]},
+    }  # fmt: skip
+
+
+if __name__ == "__main__":
+    doc = template()
+    validate_project(doc)
+    output = Path(__file__).parents[1] / "travel_v23.json"
+    output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

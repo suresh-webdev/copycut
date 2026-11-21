@@ -413,6 +413,10 @@ def describe(
         ]
         for crops, _ in plans
     ]  # fmt: skip
+    for index, layer in enumerate(layers):
+        turn = layer["geometry"].get("sourceTurn") or 0
+        if turn:
+            images[index] = [torch.rot90(img, turn // 90, (0, 1)) for img in images[index]]
     embeddings = frame_embeddings(embedder, images, cfg)
     vectors: dict[str, list[float]] = {}
     confidence: dict[str, list[float]] = {"shotType": [], "subject": []}

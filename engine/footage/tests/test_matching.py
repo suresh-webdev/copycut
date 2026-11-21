@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -486,3 +487,11 @@ def test_strong_reference_match_outweighs_a_generic_subject_label() -> None:
     stage = score_window(signature, _stats(), CFG, similarity=1.0, subject=0.5)
     generic_group = score_window(signature, _stats(), CFG, similarity=0.5, subject=1.0)
     assert stage > generic_group
+
+
+def test_a_nonadjacent_slot_searches_past_reused_windows_on_its_shortlist() -> None:
+    used = Candidate(Window("a", 0, 1000), 0.95, _stats())
+    fresh = Candidate(Window("b", 0, 1000), 0.82, _stats())
+    first, later = SlotSpec("first", 1000, 0), SlotSpec("later", 1000, 3000)
+    options = {"first": [used], "later": [used, fresh]}
+    assert assign([first, later], options, replace(CFG, top_k=1))["later"] is fresh

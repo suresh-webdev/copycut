@@ -137,7 +137,11 @@ export function findUnsupported(project: Project): Unsupported[] {
       if (!src || !drawableMatte(src)) out.push({ layerId: layer.id, feature: "block:matte" });
     }
     if (layer.clip?.shape === "path") out.push({ layerId: layer.id, feature: "clip:path" });
-    if (layer.type !== "video_region") continue;
+    if (layer.type !== "video_region") {
+      if (layer.tracks?.radialSmear?.length) out.push({ layerId: layer.id, feature: "block:radialSmear" });
+      if (layer.type === "shape" && layer.geometry?.sourceTurn) out.push({ layerId: layer.id, feature: "block:sourceTurn" });
+      continue;
+    }
     for (const e of layer.effects ?? []) {
       if (!isSupportedEffect(e)) out.push({ layerId: layer.id, feature: `effect:${e.type}` });
     }

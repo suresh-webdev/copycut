@@ -48,8 +48,21 @@ describe("clip shapes", () => {
     expect(clipAt({ shape: "star" }, 0, 100, 100)).toBe("polygon(0 0, 0 0, 0 0)");
     expect(clipAt({ shape: "star", cx: 0.25 }, 0.5, 100, 100)).toMatch(/^polygon/);
     expect(clipAt({ shape: "tiles", cols: 2, rows: 2, order: [3, 0, 2, 1] }, 0, 100, 100)).toBe(
-      "path('M50.0 50.0h50.0v50.0h-50.0z')",
+      "path('M50.000 50.000H100.000V100.000H50.000z')",
     );
+  });
+});
+
+describe("radial smear", () => {
+  it("samples the animated strength and holds the same anchor as the video", () => {
+    const clip = layer({ tracks: {
+      radialSmear: [{ tMs: 0, v: 0.8, ease: "hold" }, { tMs: 100, v: 0 }],
+      anchorX: [{ tMs: 0, v: 0.25 }],
+    } });
+    expect(blockLook(clip, 50, 1, 100, 100, 100, 100).radialSmear).toEqual({
+      amount: 0.8, origin: "25% 50%",
+    });
+    expect(blockLook(clip, 100, 3, 100, 100, 100, 100).radialSmear).toBeUndefined();
   });
 });
 

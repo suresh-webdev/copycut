@@ -156,7 +156,7 @@ negative_prompts = ["a blank wall", "a blurry photo", "a car dashboard", "the fl
                     "a close-up of hands and camera gear"]
 visual_margin = 0.04    # cosine gap between the best positive and best negative for a full score
 caption_share = 0.20    # caption words back up visual scores for ordinary objects and views
-min_interest = 0.48     # reject low-interest footage before assigning any slot
+min_interest = 0.48     # apply a soft score penalty below this visual interest
 min_framing = 0.5       # at least half of available framing checks must pass
 obstruction_margin = 0.012 # weak signal: obstructed feature shot +0.013; some clean references also score high
 obstruction_penalty = 0.18 # reduce the score of likely obstructions on readable shots without rejecting them
@@ -179,6 +179,22 @@ avoid = ["car", "road", "dashboard", "windshield", "steering", "traffic", "highw
          "wall", "blurry", "blurred", "dark", "parking", "door", "elevator", "escalator", "toilet",
          "bathroom", "phone", "screen", "keyboard", "chair"]
 
+[editorial_bins]        # visual fallback when a clip has no usable captions
+place = ["a travel destination in a wide view with terrain architecture or a shoreline",
+         "a scenic landscape with sky hills trees and a distant horizon",
+         "a city street or an outdoor landmark with a clear view of the place"]
+people = ["a person is the main subject of this shot",
+          "a close view of a traveler posing or a group of friends looking at the camera"]
+action = ["people taking part in a physical activity such as hiking dancing or swimming",
+          "a person playing a sport outdoors"]
+detail = ["a close-up detail of food, flowers, an animal, or a work of art",
+          "fish swimming inside an aquarium viewed through glass"]
+transit = ["an elevator, ticket machine, train car, airport terminal, or vehicle dashboard",
+           "a close interior view from inside a vehicle"]
+texture = ["an unrecognizable close view of rippling water with no landmark",
+           "a shot of the ground or a wall with no main subject",
+           "a close underwater view looking into water without a visible horizon"]
+
 [pace.importance]       # how much each kind of slot counts in the global assignment. Slots are
 hold = 3.0              # also filled in this order (holds first, then beats, then flashes), so
 beat = 2.0              # 4-frame montage flashes cannot use up the best shots before the showcase
@@ -192,7 +208,7 @@ flash = 1.0             # slots choose (the look-alike penalty then kept them fr
 needs = 3.0             # the subject the edits need, kept out of areas under text (fit.py)
 role = 2.0              # opening / closing shots that suit their place in the Reel (fit.role_fit)
 subject = 1.5           # what the reference shot showed (person / people / scenery / object)
-similarity = 1.0        # looks like the reference frames (SigLIP): a tie-breaker
+similarity = 1.0        # looks like the reference frames (SigLIP)
 motion = 1.0
 quality = 1.0
 pace = 2.0              # the shot suits the slot's pace: calm + sharp for holds, energy for flashes

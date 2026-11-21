@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum, StrEnum
+from enum import Enum, IntEnum, StrEnum
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel, StringConstraints, constr
@@ -172,6 +172,17 @@ class Keyframe(BaseModel):
     ] = "linear"
 
 
+class SourceTurn(IntEnum):
+    """
+    Clockwise rotation of fitted video media in the layer, independent of any animated rotation.
+    """
+
+    integer__90 = -90
+    integer_0 = 0
+    integer_90 = 90
+    integer_180 = 180
+
+
 class Fit(StrEnum):
     cover = "cover"
     contain = "contain"
@@ -182,6 +193,12 @@ class Geometry(BaseModel):
         extra="forbid",
     )
     keyframes: Annotated[list[Keyframe], Field(min_length=1)]
+    sourceTurn: Annotated[
+        SourceTurn | None,
+        Field(
+            description="Clockwise rotation of fitted video media in the layer, independent of any animated rotation."
+        ),
+    ] = None
     fit: Fit | None = "cover"
 
 
@@ -484,6 +501,13 @@ class Tracks(BaseModel):
     opacity: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
     blur: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
     motionSmear: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    radialSmear: Annotated[
+        list[TrackKey] | None,
+        Field(
+            description="Video-only radial zoom smear. Values from 0 (clear) to 1 (full zoom trail).",
+            max_length=512,
+        ),
+    ] = None
     edgeStreak: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
     smearAngle: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
     brightness: Annotated[list[TrackKey] | None, Field(max_length=512)] = None

@@ -28,6 +28,7 @@ from typing import Any
 import torch
 
 from .build import ms
+from .grid_collage import add_cell_flashes, add_collages, collage_intervals, restore_column_opening
 
 TIMEOUT_S = 600
 
@@ -176,7 +177,14 @@ def reveals(changes: torch.Tensor, cfg: dict[str, Any]) -> list[Reveal]:
     return out
 
 
-def apply_grid(template: dict[str, Any], grid: Grid, found: list[Reveal], fps: int) -> None:
+def apply_grid(
+    template: dict[str, Any],
+    grid: Grid,
+    found: list[Reveal],
+    fps: int,
+    *,
+    collage_probe: torch.Tensor | None = None,
+) -> None:
     """Rewrite the template for the grid and its reveals (in place).
 
     In a mosaic the clips change tile by tile, so the cut detector (which needs most of the
@@ -188,11 +196,12 @@ def apply_grid(template: dict[str, Any], grid: Grid, found: list[Reveal], fps: i
     base = sorted((la for la in clips if la.get("zIndex", 0) == 0), key=lambda la: la["startMs"])
     if not base:
         return
-    windows = [(ms(r.start, fps), ms(r.end, fps), r) for r in found]
+    end_all = max(la["endMs"] for la in base)
+    windows = [(ms(r.start, fps), min(end_all, ms(r.end, fps)), r)
+               for r in found if ms(r.start, fps) < end_all]  # fmt: skip
     cuts = [la["startMs"] for la in base[1:]
             if not any(s <= la["startMs"] < e for s, e, _ in windows)]  # fmt: skip
     starts = sorted({base[0]["startMs"], *cuts, *(s for s, _, _ in windows)})
-    end_all = max(la["endMs"] for la in base)
     reveal_at = {s: (e, r) for s, e, r in windows}
     proto = base[0]
     rebuilt = []
@@ -200,17 +209,19 @@ def apply_grid(template: dict[str, Any], grid: Grid, found: list[Reveal], fps: i
         nxt = starts[n + 1] if n + 1 < len(starts) else end_all
         end = reveal_at[nxt][0] if nxt in reveal_at else nxt  # on under the next reveal
         la = copy.deepcopy(proto)
-        la["id"], la["startMs"], la["endMs"] = f"clip_{n + 1:03d}", start, end
-        la["slot"]["slotId"] = f"shot_{n + 1:03d}"
+        slot_id = f"grid_shot_{n + 1:03d}"
+        la["id"], la["startMs"], la["endMs"] = f"grid_clip_{n + 1:03d}", start, end
+        la["slot"]["slotId"] = slot_id
         la["slot"]["signature"]["minContinuousMs"] = end - start
         la["slot"]["signature"]["refFrames"] = [
-            f"emb:ref/shot_{n + 1:03d}_{k}" for k in ("start", "mid", "end")
+            f"emb:ref/{slot_id}_{k}" for k in ("start", "mid", "end")
         ]
         for key in ("presets", "tracks", "clip", "slices"):
             la.pop(key, None)
         la["effects"] = []
         if start in reveal_at:
             e, r = reveal_at[start]
+            e = min(e, end)
             la["clip"] = {"shape": "tiles", "cols": grid.cols, "rows": grid.rows, "order": r.order}
             if r.steps:
                 # The renderer shows floor(progress * tile count) + 1 cells.
@@ -218,6 +229,7 @@ def apply_grid(template: dict[str, Any], grid: Grid, found: list[Reveal], fps: i
                 keys = [
                     {"tMs": ms(frame, fps) - start, "v": (count - 0.5) / size, "ease": "hold"}
                     for frame, count in r.steps
+                    if ms(frame, fps) < e
                 ]
                 la["tracks"] = {"clipProgress": [*keys, {"tMs": e - start, "v": 1, "ease": "hold"}]}
             else:
@@ -246,3 +258,10 @@ def apply_grid(template: dict[str, Any], grid: Grid, found: list[Reveal], fps: i
     for la in rebuilt:
         for k in [*la["geometry"]["keyframes"], *(la.get("mask") or {}).get("keyframes", [])]:
             k["tMs"] = min(k["tMs"], la["endMs"] - la["startMs"])
+
+    if collage_probe is not None and (grid.cols, grid.rows) == (3, 3):
+        collages = collage_intervals(collage_probe, tile_changes(collage_probe, grid), fps)
+        if collages:
+            restore_column_opening(template, collage_probe, fps)
+            add_collages(template, collages, fps)
+            add_cell_flashes(template, collage_probe, collages, fps)

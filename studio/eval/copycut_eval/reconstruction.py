@@ -128,7 +128,8 @@ def build_recreation_project(
 # rebuild, and counted, so the score never claims to have checked them. `invert` is undone on
 # the plate instead (reference_plates.negative_undos) and stays checked.
 BAKED = frozenset({"x", "y", "scale", "rotate", "anchorX", "anchorY", "blur", "brightness",
-                   "contrast", "saturate", "hue", "sepia", "grayscale", "sliceAmount"})  # fmt: skip
+                   "contrast", "saturate", "hue", "sepia", "grayscale", "sliceAmount",
+                   "radialSmear"})  # fmt: skip
 
 
 def strip_baked_edits(project: dict[str, Any]) -> int:
@@ -140,6 +141,8 @@ def strip_baked_edits(project: dict[str, Any]) -> int:
     for la in project["layers"]:
         if la["type"] != "video_region":
             continue
+        if la["geometry"].pop("sourceTurn", None):
+            gone += 1  # the photographed plate is already oriented
         written: set[str] = set()  # properties some preset drives (the rest are hand tracks)
         uses = []
         for u in la.get("presets", []):

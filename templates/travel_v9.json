@@ -1,0 +1,1451 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v9",
+  "kind": "template",
+  "meta": {
+    "title": "City grid",
+    "durationMs": 10042,
+    "fps": 24,
+    "width": 1440,
+    "height": 1080,
+    "styleFamily": "collage-montage"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "train_opener",
+      "type": "video_region",
+      "startMs": 333,
+      "endMs": 2667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.0,
+            "w": 1.0,
+            "h": 1.0,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "train_opener",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "opener",
+          "minContinuousMs": 2334,
+          "refFrames": [
+            "emb:ref/train_opener_start",
+            "emb:ref/train_opener_mid",
+            "emb:ref/train_opener_end"
+          ]
+        }
+      },
+      "zIndex": 0,
+      "clip": {
+        "shape": "tiles",
+        "cols": 3,
+        "rows": 3,
+        "order": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          7,
+          2,
+          5,
+          8
+        ]
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.2777777777777778,
+            "ease": "hold"
+          },
+          {
+            "tMs": 334,
+            "v": 0.6111111111111112,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "street_crossing",
+      "type": "video_region",
+      "startMs": 3458,
+      "endMs": 5875,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.0,
+            "w": 1.0,
+            "h": 1.0,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "street_crossing",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 2417,
+          "refFrames": [
+            "emb:ref/street_crossing_start",
+            "emb:ref/street_crossing_mid",
+            "emb:ref/street_crossing_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "clip": {
+        "shape": "tiles",
+        "cols": 3,
+        "rows": 3,
+        "order": [
+          8,
+          7,
+          6,
+          3,
+          4,
+          5,
+          2,
+          1,
+          0
+        ]
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.05555555555555555,
+            "ease": "hold"
+          },
+          {
+            "tMs": 84,
+            "v": 0.16666666666666666,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.2777777777777778,
+            "ease": "hold"
+          },
+          {
+            "tMs": 250,
+            "v": 0.3888888888888889,
+            "ease": "hold"
+          },
+          {
+            "tMs": 334,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 417,
+            "v": 0.6111111111111112,
+            "ease": "hold"
+          },
+          {
+            "tMs": 500,
+            "v": 0.7222222222222222,
+            "ease": "hold"
+          },
+          {
+            "tMs": 584,
+            "v": 0.8333333333333334,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "kitchen",
+      "type": "video_region",
+      "startMs": 6250,
+      "endMs": 8917,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.0,
+            "w": 1.0,
+            "h": 1.0,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "kitchen",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "warm",
+          "role": "action",
+          "minContinuousMs": 2667,
+          "refFrames": [
+            "emb:ref/kitchen_start",
+            "emb:ref/kitchen_mid",
+            "emb:ref/kitchen_end"
+          ]
+        }
+      },
+      "zIndex": 7,
+      "clip": {
+        "shape": "tiles",
+        "cols": 3,
+        "rows": 3,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.2777777777777778,
+            "ease": "hold"
+          },
+          {
+            "tMs": 375,
+            "v": 0.6111111111111112,
+            "ease": "hold"
+          },
+          {
+            "tMs": 750,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "city_at_night",
+      "type": "video_region",
+      "startMs": 8250,
+      "endMs": 9958,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.0,
+            "w": 1.0,
+            "h": 1.0,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "city_at_night",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "closer",
+          "minContinuousMs": 1708,
+          "refFrames": [
+            "emb:ref/city_at_night_start",
+            "emb:ref/city_at_night_mid",
+            "emb:ref/city_at_night_end"
+          ]
+        }
+      },
+      "zIndex": 8,
+      "clip": {
+        "shape": "tiles",
+        "cols": 3,
+        "rows": 3,
+        "order": [
+          2,
+          1,
+          5,
+          0,
+          4,
+          8,
+          3,
+          7,
+          6
+        ]
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.05555555555555555,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 0.2777777777777778,
+            "ease": "hold"
+          },
+          {
+            "tMs": 292,
+            "v": 0.6111111111111112,
+            "ease": "hold"
+          },
+          {
+            "tMs": 458,
+            "v": 0.8333333333333334,
+            "ease": "hold"
+          },
+          {
+            "tMs": 625,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 1375,
+            "v": 0.49,
+            "ease": "hold"
+          },
+          {
+            "tMs": 1500,
+            "v": 0.1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "city_tile_1",
+      "type": "video_region",
+      "startMs": 2625,
+      "endMs": 4083,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "city_tile_1",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1458,
+          "refFrames": [
+            "emb:ref/city_tile_1_start",
+            "emb:ref/city_tile_1_mid",
+            "emb:ref/city_tile_1_end"
+          ]
+        }
+      },
+      "zIndex": 3
+    },
+    {
+      "id": "city_tile_2",
+      "type": "video_region",
+      "startMs": 2375,
+      "endMs": 4000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "city_tile_2",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1625,
+          "refFrames": [
+            "emb:ref/city_tile_2_start",
+            "emb:ref/city_tile_2_mid",
+            "emb:ref/city_tile_2_end"
+          ]
+        }
+      },
+      "zIndex": 3
+    },
+    {
+      "id": "city_tile_3",
+      "type": "video_region",
+      "startMs": 2625,
+      "endMs": 3917,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "city_tile_3",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1292,
+          "refFrames": [
+            "emb:ref/city_tile_3_start",
+            "emb:ref/city_tile_3_mid",
+            "emb:ref/city_tile_3_end"
+          ]
+        }
+      },
+      "zIndex": 3
+    },
+    {
+      "id": "city_tile_4",
+      "type": "video_region",
+      "startMs": 2375,
+      "endMs": 3667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "city_tile_4",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1292,
+          "refFrames": [
+            "emb:ref/city_tile_4_start",
+            "emb:ref/city_tile_4_mid",
+            "emb:ref/city_tile_4_end"
+          ]
+        }
+      },
+      "zIndex": 3
+    },
+    {
+      "id": "city_tile_5",
+      "type": "video_region",
+      "startMs": 1833,
+      "endMs": 3750,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "city_tile_5",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1917,
+          "refFrames": [
+            "emb:ref/city_tile_5_start",
+            "emb:ref/city_tile_5_mid",
+            "emb:ref/city_tile_5_end"
+          ]
+        }
+      },
+      "zIndex": 3
+    },
+    {
+      "id": "city_tile_6",
+      "type": "video_region",
+      "startMs": 2375,
+      "endMs": 3833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "city_tile_6",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1458,
+          "refFrames": [
+            "emb:ref/city_tile_6_start",
+            "emb:ref/city_tile_6_mid",
+            "emb:ref/city_tile_6_end"
+          ]
+        }
+      },
+      "zIndex": 3
+    },
+    {
+      "id": "city_tile_7",
+      "type": "video_region",
+      "startMs": 2625,
+      "endMs": 3583,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "city_tile_7",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 958,
+          "refFrames": [
+            "emb:ref/city_tile_7_start",
+            "emb:ref/city_tile_7_mid",
+            "emb:ref/city_tile_7_end"
+          ]
+        }
+      },
+      "zIndex": 3
+    },
+    {
+      "id": "city_tile_8",
+      "type": "video_region",
+      "startMs": 2375,
+      "endMs": 3500,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "city_tile_8",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1125,
+          "refFrames": [
+            "emb:ref/city_tile_8_start",
+            "emb:ref/city_tile_8_mid",
+            "emb:ref/city_tile_8_end"
+          ]
+        }
+      },
+      "zIndex": 3
+    },
+    {
+      "id": "city_tile_9",
+      "type": "video_region",
+      "startMs": 2625,
+      "endMs": 3417,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "city_tile_9",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 792,
+          "refFrames": [
+            "emb:ref/city_tile_9_start",
+            "emb:ref/city_tile_9_mid",
+            "emb:ref/city_tile_9_end"
+          ]
+        }
+      },
+      "zIndex": 3
+    },
+    {
+      "id": "market_tile_5",
+      "type": "video_region",
+      "startMs": 4833,
+      "endMs": 6583,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_tile_5",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1750,
+          "refFrames": [
+            "emb:ref/market_tile_5_start",
+            "emb:ref/market_tile_5_mid",
+            "emb:ref/market_tile_5_end"
+          ]
+        }
+      },
+      "zIndex": 6
+    },
+    {
+      "id": "market_tile_4",
+      "type": "video_region",
+      "startMs": 5208,
+      "endMs": 6583,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_tile_4",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1375,
+          "refFrames": [
+            "emb:ref/market_tile_4_start",
+            "emb:ref/market_tile_4_mid",
+            "emb:ref/market_tile_4_end"
+          ]
+        }
+      },
+      "zIndex": 6
+    },
+    {
+      "id": "market_tile_1",
+      "type": "video_region",
+      "startMs": 5292,
+      "endMs": 6208,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_tile_1",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 916,
+          "refFrames": [
+            "emb:ref/market_tile_1_start",
+            "emb:ref/market_tile_1_mid",
+            "emb:ref/market_tile_1_end"
+          ]
+        }
+      },
+      "zIndex": 6
+    },
+    {
+      "id": "market_tile_2",
+      "type": "video_region",
+      "startMs": 5375,
+      "endMs": 6208,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_tile_2",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 833,
+          "refFrames": [
+            "emb:ref/market_tile_2_start",
+            "emb:ref/market_tile_2_mid",
+            "emb:ref/market_tile_2_end"
+          ]
+        }
+      },
+      "zIndex": 6
+    },
+    {
+      "id": "market_tile_3",
+      "type": "video_region",
+      "startMs": 5458,
+      "endMs": 6208,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_tile_3",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 750,
+          "refFrames": [
+            "emb:ref/market_tile_3_start",
+            "emb:ref/market_tile_3_mid",
+            "emb:ref/market_tile_3_end"
+          ]
+        }
+      },
+      "zIndex": 6
+    },
+    {
+      "id": "market_tile_6",
+      "type": "video_region",
+      "startMs": 5542,
+      "endMs": 6583,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_tile_6",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1041,
+          "refFrames": [
+            "emb:ref/market_tile_6_start",
+            "emb:ref/market_tile_6_mid",
+            "emb:ref/market_tile_6_end"
+          ]
+        }
+      },
+      "zIndex": 6
+    },
+    {
+      "id": "market_tile_9",
+      "type": "video_region",
+      "startMs": 5625,
+      "endMs": 6958,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_tile_9",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1333,
+          "refFrames": [
+            "emb:ref/market_tile_9_start",
+            "emb:ref/market_tile_9_mid",
+            "emb:ref/market_tile_9_end"
+          ]
+        }
+      },
+      "zIndex": 6
+    },
+    {
+      "id": "market_tile_8",
+      "type": "video_region",
+      "startMs": 5708,
+      "endMs": 6958,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_tile_8",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1250,
+          "refFrames": [
+            "emb:ref/market_tile_8_start",
+            "emb:ref/market_tile_8_mid",
+            "emb:ref/market_tile_8_end"
+          ]
+        }
+      },
+      "zIndex": 6
+    },
+    {
+      "id": "market_tile_7",
+      "type": "video_region",
+      "startMs": 5792,
+      "endMs": 6958,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_tile_7",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 1166,
+          "refFrames": [
+            "emb:ref/market_tile_7_start",
+            "emb:ref/market_tile_7_mid",
+            "emb:ref/market_tile_7_end"
+          ]
+        }
+      },
+      "zIndex": 6
+    },
+    {
+      "id": "flash_98_0",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 4083,
+      "endMs": 4125,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_96_1",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 4000,
+      "endMs": 4042,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_94_2",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 3917,
+      "endMs": 3958,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_88_3",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 3667,
+      "endMs": 3708,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_90_4",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 3750,
+      "endMs": 3792,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_92_5",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 3833,
+      "endMs": 3875,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_86_6",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 3583,
+      "endMs": 3625,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_84_7",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 3500,
+      "endMs": 3542,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_82_8",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 3417,
+      "endMs": 3458,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_149_0",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 6208,
+      "endMs": 6250,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_149_1",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 6208,
+      "endMs": 6250,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_149_2",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 6208,
+      "endMs": 6250,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.0,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_158_3",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 6583,
+      "endMs": 6625,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_158_4",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 6583,
+      "endMs": 6625,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_158_5",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 6583,
+      "endMs": 6625,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_167_6",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 6958,
+      "endMs": 7000,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_167_7",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 6958,
+      "endMs": 7000,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "flash_167_8",
+      "type": "shape",
+      "zIndex": 10,
+      "startMs": 6958,
+      "endMs": 7000,
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.6666666666666666,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333
+          }
+        ]
+      },
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "startMs": 1083,
+      "endMs": 2042,
+      "zIndex": 5,
+      "text": "JAPAN",
+      "editable": true,
+      "position": {
+        "x": 0.5,
+        "y": 0.49
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.16,
+        "weight": 900,
+        "color": "#C60000",
+        "align": "center"
+      }
+    },
+    {
+      "id": "grid_lines",
+      "type": "shape",
+      "startMs": 333,
+      "endMs": 9958,
+      "zIndex": 9,
+      "fill": {
+        "kind": "grid",
+        "color": "#2B2824",
+        "cols": 3,
+        "rows": 3,
+        "width": 0.001
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "city_at_night",
+      "message": "Closing tile order and the light intensity of flashes are approximate."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "market_tile_5",
+      "message": "The central tile flickers through several photo cuts before it settles."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

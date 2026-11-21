@@ -194,3 +194,21 @@ def test_a_hazy_clip_at_the_stretch_cap_keeps_a_valid_offset() -> None:
 
     c = correct(_stats(black=0.38, white=0.62, mid=0.5), "flat", 0.45, CFG)
     assert c.scale == CFG.max_gain and -CFG.max_offset <= c.offset <= CFG.max_offset
+
+
+def test_template_look_applies_to_the_source_and_its_linked_cutout() -> None:
+    src = {"assetId": "a", "inMs": 0, "outMs": 1000}
+    authored = {"type": "color_grade", "params": {"look": "cinematic", "strength": 0.7}}
+    project = {
+        "layers": [
+            _region("hero", src, effects=[authored]),
+            _region("mask", src, cutout={"continues": "hero"}),
+        ]
+    }
+    rows = [{"slotId": "hero", "correction": {"gamma": 1.1}, "look": "night"}]
+    graded = apply_grade(project, rows, {}, preserve_look=True)
+    for layer in graded["layers"]:
+        assert layer["effects"] == [
+            {"type": "color_correct", "params": {"gamma": 1.1}},
+            authored,
+        ]

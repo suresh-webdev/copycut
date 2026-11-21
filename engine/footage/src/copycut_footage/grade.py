@@ -309,7 +309,11 @@ def _round(obj: Any) -> Any:
 
 
 def apply_grade(
-    project: dict[str, Any], rows: list[dict[str, Any]], looks: dict[str, dict[str, Any]]
+    project: dict[str, Any],
+    rows: list[dict[str, Any]],
+    looks: dict[str, dict[str, Any]],
+    *,
+    preserve_look: bool = False,
 ) -> dict[str, Any]:
     """Pure: a copy of `project` where each graded slot starts with its `color_correct`, then
     its look (`looks[look name]`, a `color_grade`), before any other effect.
@@ -322,6 +326,11 @@ def apply_grade(
     by_slot = {r["slotId"]: r["correction"] for r in rows if "correction" in r}
     by_look = {r["slotId"]: r["look"] for r in rows if "look" in r}
     doc: dict[str, Any] = json.loads(json.dumps(project))
+    authored = {
+        layer["slot"]["slotId"]: [e for e in layer.get("effects", []) if e["type"] == "color_grade"]
+        for layer in doc["layers"]
+        if preserve_look and layer["type"] == "video_region" and not layer.get("cutout")
+    }
     for layer in doc["layers"]:
         if layer["type"] != "video_region":
             continue
@@ -335,7 +344,9 @@ def apply_grade(
             first = [{"type": "color_correct", "params": by_slot[slot_id]}]
             name = by_look.get(slot_id)
             look = [json.loads(json.dumps(looks[name]))] if name in looks else []
-            effects = first + look + effects
+            effects = first + (authored.get(slot_id) or look) + effects
+        elif authored.get(slot_id):
+            effects = authored[slot_id] + effects
         layer["effects"] = effects
     return doc
 
@@ -387,7 +398,9 @@ def _grade_rows(
     return target, rows, looks
 
 
-def grade_from_profiles(project: dict[str, Any], profiles: dict[str, Profile]) -> dict[str, Any]:
+def grade_from_profiles(
+    project: dict[str, Any], profiles: dict[str, Profile], *, preserve_look: bool = False
+) -> dict[str, Any]:
     """Apply the same grading as the media grader when uploaded SDR profiles contain color."""
     cfg = GradeConfig.load()
     hdr = {asset["id"]: asset.get("hdr", "none") for asset in project["assets"]}
@@ -406,7 +419,7 @@ def grade_from_profiles(project: dict[str, Any], profiles: dict[str, Profile]) -
     if not measured:
         return project
     _, rows, looks = _grade_rows(measured, cfg)
-    return apply_grade(project, rows, looks)
+    return apply_grade(project, rows, looks, preserve_look=preserve_look)
 
 
 def grade_project(

@@ -20,9 +20,14 @@ export function tilesClip(cols: number, rows: number, order: number[], p: number
   const tw = w / cols;
   const th = h / rows;
   const rects = order.slice(0, shown).map((k) => {
-    const x = (k % cols) * tw;
-    const y = Math.floor(k / cols) * th;
-    return `M${x.toFixed(1)} ${y.toFixed(1)}h${tw.toFixed(1)}v${th.toFixed(1)}h${(-tw).toFixed(1)}z`;
+    const col = k % cols;
+    const row = Math.floor(k / cols);
+    const x = (col * tw).toFixed(3);
+    const y = (row * th).toFixed(3);
+    const right = ((col + 1) * tw).toFixed(3);
+    const bottom = ((row + 1) * th).toFixed(3);
+    // Adjacent cells must round the same shared boundary.
+    return `M${x} ${y}H${right}V${bottom}H${x}z`;
   });
   return `path('${rects.join(" ")}')`;
 }

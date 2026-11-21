@@ -31,7 +31,8 @@ NEUTRAL: dict[str, float] = {
     "x": 0.0, "y": 0.0, "scale": 1.0, "rotate": 0.0, "anchorX": 0.5, "anchorY": 0.5,
     "opacity": 1.0, "blur": 0.0, "brightness": 1.0, "contrast": 1.0, "saturate": 1.0,
     "hue": 0.0, "invert": 0.0, "sepia": 0.0, "grayscale": 0.0, "clipProgress": 1.0,
-    "sliceAmount": 0.0, "motionSmear": 0.0, "smearAngle": 0.0, "edgeStreak": 0.0,
+    "sliceAmount": 0.0, "motionSmear": 0.0, "radialSmear": 0.0,
+    "smearAngle": 0.0, "edgeStreak": 0.0,
 }  # fmt: skip
 
 # Allowed values per property (the schema keeps types; ranges are checked here).
@@ -40,7 +41,8 @@ RANGE: dict[str, tuple[float, float]] = {
     "anchorY": (0, 1), "opacity": (0, 1), "blur": (0, 200), "brightness": (0, 10),
     "contrast": (0, 10), "saturate": (0, 10), "hue": (-360, 360), "invert": (0, 1),
     "sepia": (0, 1), "grayscale": (0, 1), "clipProgress": (0, 1), "sliceAmount": (0, 1),
-    "motionSmear": (0, 300), "smearAngle": (-360, 360), "edgeStreak": (0, 160),
+    "motionSmear": (0, 300), "radialSmear": (0, 1),
+    "smearAngle": (-360, 360), "edgeStreak": (0, 160),
 }  # fmt: skip
 
 

@@ -280,13 +280,13 @@ def test_close_person_slot_prefers_subject_evidence_over_generic_interest(
 def test_continuation_does_not_cross_a_source_cut() -> None:
     geometry = {"keyframes": [{"x": 0, "y": 0, "w": 1, "h": 1, "tMs": 0}]}
     previous = {
-        "id": "first", "type": "video_region", "startMs": 0, "endMs": 400, "zIndex": 0,
+        "id": "first", "type": "video_region", "startMs": 0, "endMs": 400,
         "geometry": geometry, "slot": {"slotId": "first", "source": {
             "assetId": "video", "inMs": 1000, "outMs": 1400,
         }},
     }  # fmt: skip
     incoming = {
-        "id": "incoming", "type": "video_region", "startMs": 300, "endMs": 800, "zIndex": 0,
+        "id": "incoming", "type": "video_region", "startMs": 300, "endMs": 800,
         "geometry": geometry, "slot": {"slotId": "incoming", "source": None},
     }  # fmt: skip
     project = {

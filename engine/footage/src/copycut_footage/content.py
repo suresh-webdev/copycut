@@ -167,6 +167,7 @@ class PictureScore:
     interest: float
     wide_margin: float
     obstruction_margin: float
+    editorial_bin: str | None = None
 
 
 class PictureInterest:
@@ -180,6 +181,12 @@ class PictureInterest:
         self.tight = torch.stack([v for k, v in vectors.items() if k.startswith("tight_")])
         self.blocked = torch.stack([v for k, v in vectors.items() if k.startswith("blocked_")])
         self.clear = torch.stack([v for k, v in vectors.items() if k.startswith("clear_")])
+        groups: dict[str, list[torch.Tensor]] = {}
+        for key, vector in vectors.items():
+            if key.startswith("bin_"):
+                _, name, _ = key.split("_", 2)
+                groups.setdefault(name, []).append(vector)
+        self.bins = {name: torch.stack(values) for name, values in groups.items()}
         self.margin = margin
 
     def scores(self, frames: FrameEmbs) -> list[tuple[int, float]]:
@@ -194,7 +201,26 @@ class PictureInterest:
         wide = (images @ self.wide.T).amax(dim=1) - (images @ self.tight.T).amax(dim=1)
         blocked = (images @ self.blocked.T).amax(dim=1) - (images @ self.clear.T).amax(dim=1)
         scores = torch.stack((interest, wide, blocked), dim=1).tolist()
-        return [PictureScore(t, *row) for (t, _), row in zip(frames, scores, strict=True)]
+        labels = self._bins(images)
+        return [
+            PictureScore(t, interest_score, wide_margin, obstruction, label)
+            for (t, _), (interest_score, wide_margin, obstruction), label in zip(
+                frames, scores, labels, strict=True
+            )
+        ]
+
+    def _bins(self, images: torch.Tensor) -> list[str | None]:
+        if len(self.bins) < 2:
+            return [None] * len(images)
+        names = list(self.bins)
+        logits = torch.stack(
+            [(images @ values.T).amax(dim=1) for values in self.bins.values()], dim=1
+        )
+        best, indices = logits.topk(2, dim=1)
+        return [
+            names[int(i)] if g >= self.margin / 8 else None
+            for i, g in zip(indices[:, 0], best[:, 0] - best[:, 1], strict=True)
+        ]
 
 
 def write_interest_vectors(config: Path, out: Path) -> None:
@@ -209,5 +235,12 @@ def write_interest_vectors(config: Path, out: Path) -> None:
         for group in groups
         for i, prompt in enumerate(settings[section][f"{group}_prompts"])
     }
-    vectors = embedder.text(list(prompts)).numpy()
+    prompts.update(
+        {
+            f"bin_{name}_{i}": prompt
+            for name, values in settings.get("editorial_bins", {}).items()
+            for i, prompt in enumerate(values)
+        }
+    )
+    vectors = embedder.text(list(prompts.values())).numpy()
     savez_compressed(out, **dict(zip(prompts, vectors, strict=True)))

@@ -79,6 +79,10 @@ def _fresh(option: Candidate, neighbors: list[Candidate], cfg: MatchConfig) -> b
     return True
 
 
+def _unused_window(option: Candidate, earlier: list[Candidate]) -> bool:
+    return not any(_overlap_fraction(option.window, previous.window) > 0 for previous in earlier)
+
+
 def _panel_fit(
     option: Candidate, panels: list[tuple[Candidate, float | None]], cfg: MatchConfig
 ) -> float | None:
@@ -254,6 +258,21 @@ def assign(
                 if not choices:
                     grown.append((total, (*picks, None)))
                     continue
+            if earlier and not all(_unused_window(p, earlier) for p in choices):
+                # A shortlist can be crowded with slightly shifted versions of an earlier
+                # shot. Search deeper before allowing an actual source interval to repeat.
+                floor = max(p.score for p in choices) - cfg.penalty_repeat_overlap / 3
+                unused = [p for p in choices if p.score >= floor and _unused_window(p, earlier)]
+                if not unused:
+                    unused = shortlist(
+                        [
+                            p for p in candidates_here if p.score >= floor
+                            and _unused_window(p, earlier) and _fresh(p, neighbors, cfg)
+                            and _panel_fit(p, panels, cfg) is not None
+                        ],
+                        cfg.top_k, cfg.per_asset, cfg.shortlist_diversity,
+                    )  # fmt: skip
+                choices = unused or choices
             look_matrix = _look_matrix(choices) if known_looks else None
             pairs = None
             if look_matrix is not None:

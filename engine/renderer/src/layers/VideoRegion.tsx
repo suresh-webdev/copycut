@@ -135,6 +135,9 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
   let mediaStyle: React.CSSProperties = { width: "100%", height: "100%", objectFit: fit };
   const boxW = box.w * width;
   const boxH = box.h * height;
+  const turn = layer.geometry.sourceTurn ?? 0;
+  const quarterTurn = Math.abs(turn) === 90;
+  const [mediaW, mediaH] = quarterTurn ? [boxH, boxW] : [boxW, boxH];
   const blocks = blockLook(layer, tMs, frame, boxW, boxH, width, height); // ADR 0003
   const { edgeStreak } = blocks;
   const filter =
@@ -153,7 +156,7 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
     if (!asset.width || !asset.height) {
       throw new Error(`asset ${asset.id} needs width and height to apply a source crop`);
     }
-    const p = placeCropped(boxW, boxH, asset.width, asset.height,
+    const p = placeCropped(mediaW, mediaH, asset.width, asset.height,
       src.crop ?? { x: 0, y: 0, w: 1, h: 1 }, fit, stabilizationAt(src.stabilize, tMs));
     mediaStyle = { position: "absolute", maxWidth: "none", objectFit: "fill", ...p };
   }
@@ -174,6 +177,24 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
       />
     );
   const fill: React.CSSProperties = { position: "absolute", inset: 0 };
+  const oriented = turn ? (
+    <div style={{
+      position: "absolute", overflow: "hidden",
+      left: (boxW - mediaW) / 2, top: (boxH - mediaH) / 2, width: mediaW, height: mediaH,
+      transform: `rotate(${turn}deg)`,
+    }}>{media}</div>
+  ) : media;
+  const radial = blocks.radialSmear;
+  const picture = radial ? <>
+    {oriented}
+    {Array.from({ length: 7 }, (_, i) => (
+      <div key={i} style={{
+        ...fill, opacity: 1 / (i + 2),
+        transform: `scale(${1 + 0.32 * radial.amount * (i + 1) / 7})`,
+        transformOrigin: radial.origin,
+      }}>{oriented}</div>
+    ))}
+  </> : oriented;
   // Outer: box, mask and the opacity track. Inner: colour, block filters, clip shape, transform (CSS takes
   // one clip-path per element, so the mask and the transition's shape need one each).
   return (
@@ -191,10 +212,10 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
         {slices
           ? slices.map((sl, i) => (
               <div key={i} style={{ ...fill, clipPath: sliceClip(sl), transform: `translateX(${sl.dx.toFixed(1)}px)` }}>
-                {media}
+                {picture}
               </div>
             ))
-          : media}
+          : picture}
       </div>
     </div>
   );

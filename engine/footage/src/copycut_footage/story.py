@@ -19,34 +19,71 @@ def reference_cuts(
 ) -> dict[str, tuple[str, float | None]]:
     """Pair incoming/outgoing regions at a boundary, preferring the same screen area.
 
-    Simultaneous strips are different cuts. A clip that stays on screen is not outgoing.
+    Simultaneous strips are different cuts. A reveal can overlap its outgoing picture.
     """
     outgoing = defaultdict(list)
-    for layer in regions:
+    pictures = [layer for layer in regions if not layer.get("matte")]
+    for layer in pictures:
         outgoing[layer["endMs"]].append(layer)
     result = {}
-    for layer in regions:
+    for layer in pictures:
         start = layer["startMs"]
         old_layers = outgoing[start]
+        opacity = layer.get("tracks", {}).get("opacity") or []
+        reveals_picture = layer.get("clip") or (opacity and opacity[0]["v"] < 1)
+        if not old_layers and reveals_picture:
+            old_layers = [
+                other
+                for other in pictures
+                if other["startMs"] < start < other["endMs"] <= layer["endMs"]
+                and other.get("zIndex", 0) <= layer.get("zIndex", 0)
+            ]
         if not old_layers:
             continue
         box = layer["geometry"]["keyframes"][0]
 
         def overlap(
             other: dict[str, Any], box: dict[str, Any] = box, z: int = layer.get("zIndex", 0)
-        ) -> tuple[float, bool]:
+        ) -> tuple[float, bool, int]:
             old = other["geometry"]["keyframes"][-1]
             x = min(box["x"] + box["w"], old["x"] + old["w"]) - max(box["x"], old["x"])
             y = min(box["y"] + box["h"], old["y"] + old["h"]) - max(box["y"], old["y"])
-            return (max(0.0, x) * max(0.0, y), z == other.get("zIndex", 0))
+            return (max(0.0, x) * max(0.0, y), z == other.get("zIndex", 0), other["startMs"])
 
-        previous = max(old_layers, key=overlap)["slot"]["slotId"]
+        candidate = max(old_layers, key=overlap)
+        if overlap(candidate)[0] <= 1e-9:
+            continue
+        previous = candidate["slot"]["slotId"]
         current = layer["slot"]["slotId"]
         end = (refs or {}).get(f"{previous}_end")
         begin = (refs or {}).get(f"{current}_start")
         relation = float(end @ begin) if end is not None and begin is not None else None
         result[current] = previous, relation
     return result
+
+
+def section_views(
+    regions: list[dict[str, Any]], boundaries: list[int], refs: Vectors | None
+) -> dict[int, torch.Tensor]:
+    """Visual anchor for each section, using its wide shots of the place."""
+    if not refs or len(boundaries) < 2:
+        return {}
+    groups: dict[int, list[torch.Tensor]] = defaultdict(list)
+    for region in regions:
+        slot = region["slot"]
+        signature = slot.get("signature") or {}
+        if signature.get("subject") != "scenery" or signature.get("shotType") not in (
+            "wide",
+            "extreme_wide",
+        ):
+            continue
+        vector = refs.get(f"{slot['slotId']}_mid")
+        if vector is not None and not region.get("matte"):
+            groups[bisect_right(boundaries, region["startMs"])].append(vector)
+    return {
+        chapter: torch.nn.functional.normalize(torch.stack(vectors).mean(0), dim=0)
+        for chapter, vectors in groups.items()
+    }
 
 
 @dataclass(frozen=True, slots=True)

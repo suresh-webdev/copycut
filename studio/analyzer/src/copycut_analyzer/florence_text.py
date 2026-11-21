@@ -97,11 +97,12 @@ def model_dir(models: dict[str, Any]) -> Path:
 
 
 def _overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
-    """Intersection over the smaller box."""
+    """Intersection over union. A small reading inside a larger sign is a different line."""
     ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))
     iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
-    small = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
-    return ix * iy / small if small > 0 else 0.0
+    intersection = ix * iy
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - intersection
+    return intersection / union if union > 0 else 0.0
 
 
 def _similar(a: str, b: str) -> bool:
@@ -114,7 +115,6 @@ def link(samples: list[tuple[int, list[tuple[str, tuple[int, int, int, int]]]]],
     kept (a letter misread in one sample is often right in another)."""
     open_: list[Seen] = []
     done: list[Seen] = []
-    prev_frame = None
     for frame, lines in samples:
         still: list[Seen] = []
         for words, box in lines:
@@ -129,8 +129,6 @@ def link(samples: list[tuple[int, list[tuple[str, tuple[int, int, int, int]]]]],
                 still.append(Seen(words, box, frame, frame, 1))
         done.extend(open_)  # not read again in this sample: it has ended
         open_ = still
-        prev_frame = frame
-    del prev_frame
     done.extend(open_)
     sure = [s for s in done if _overlay_like(s, min_alnum_single, frame_height, big_text)]
     return sorted(sure, key=lambda s: (s.first, s.box[1]))
@@ -145,8 +143,10 @@ def _overlay_like(s: Seen, min_alnum: int, frame_height: int, big_text: float = 
         return False  # a box as tall as the frame: the model inventing text on a dark frame
     if len(alnum) < 2 or sum(ch.isascii() for ch in alnum) < 0.9 * len(alnum):
         return False
-    big = (s.box[3] - s.box[1]) >= big_text * frame_height
-    return s.count >= 2 or (big and len(alnum) >= min_alnum)
+    height = (s.box[3] - s.box[1]) / frame_height
+    return (s.count >= 2 and height >= big_text / 2) or (
+        height >= big_text and len(alnum) >= min_alnum
+    )
 
 
 def _frame(src: Path, frame: int, fps: int) -> torch.Tensor:

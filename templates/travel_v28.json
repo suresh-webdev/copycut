@@ -1,0 +1,1009 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v28",
+  "kind": "template",
+  "meta": {
+    "title": "Through my lens",
+    "durationMs": 12458,
+    "fps": 24,
+    "width": 1080,
+    "height": 1920,
+    "styleFamily": "inset-montage"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "first_square",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 542,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "first_square",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "opener",
+          "minContinuousMs": 542,
+          "refFrames": [
+            "emb:ref/first_square_start",
+            "emb:ref/first_square_mid",
+            "emb:ref/first_square_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "building_corner",
+      "type": "video_region",
+      "startMs": 542,
+      "endMs": 1125,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "building_corner",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 583,
+          "refFrames": [
+            "emb:ref/building_corner_start",
+            "emb:ref/building_corner_mid",
+            "emb:ref/building_corner_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "station",
+      "type": "video_region",
+      "startMs": 1125,
+      "endMs": 1667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "station",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "neutral",
+          "role": "establishing",
+          "minContinuousMs": 542,
+          "refFrames": [
+            "emb:ref/station_start",
+            "emb:ref/station_mid",
+            "emb:ref/station_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "towers",
+      "type": "video_region",
+      "startMs": 1667,
+      "endMs": 2208,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "towers",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 541,
+          "refFrames": [
+            "emb:ref/towers_start",
+            "emb:ref/towers_mid",
+            "emb:ref/towers_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "night_landmark",
+      "type": "video_region",
+      "startMs": 2208,
+      "endMs": 2750,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "night_landmark",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 542,
+          "refFrames": [
+            "emb:ref/night_landmark_start",
+            "emb:ref/night_landmark_mid",
+            "emb:ref/night_landmark_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "rush_1",
+      "type": "video_region",
+      "startMs": 2750,
+      "endMs": 2833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_1",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/rush_1_start",
+            "emb:ref/rush_1_mid",
+            "emb:ref/rush_1_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 83,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_2",
+      "type": "video_region",
+      "startMs": 2833,
+      "endMs": 2917,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_2",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 84,
+          "refFrames": [
+            "emb:ref/rush_2_start",
+            "emb:ref/rush_2_mid",
+            "emb:ref/rush_2_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 84,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_3",
+      "type": "video_region",
+      "startMs": 2917,
+      "endMs": 3000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_3",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/rush_3_start",
+            "emb:ref/rush_3_mid",
+            "emb:ref/rush_3_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 83,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_4",
+      "type": "video_region",
+      "startMs": 3000,
+      "endMs": 3083,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_4",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/rush_4_start",
+            "emb:ref/rush_4_mid",
+            "emb:ref/rush_4_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 83,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_5",
+      "type": "video_region",
+      "startMs": 3083,
+      "endMs": 3167,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_5",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 84,
+          "refFrames": [
+            "emb:ref/rush_5_start",
+            "emb:ref/rush_5_mid",
+            "emb:ref/rush_5_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 84,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_6",
+      "type": "video_region",
+      "startMs": 3167,
+      "endMs": 3250,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_6",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/rush_6_start",
+            "emb:ref/rush_6_mid",
+            "emb:ref/rush_6_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 83,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_7",
+      "type": "video_region",
+      "startMs": 3250,
+      "endMs": 3333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_7",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/rush_7_start",
+            "emb:ref/rush_7_mid",
+            "emb:ref/rush_7_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 83,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_8",
+      "type": "video_region",
+      "startMs": 3333,
+      "endMs": 3417,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_8",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 84,
+          "refFrames": [
+            "emb:ref/rush_8_start",
+            "emb:ref/rush_8_mid",
+            "emb:ref/rush_8_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 84,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_9",
+      "type": "video_region",
+      "startMs": 3417,
+      "endMs": 3500,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_9",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/rush_9_start",
+            "emb:ref/rush_9_mid",
+            "emb:ref/rush_9_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 83,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_10",
+      "type": "video_region",
+      "startMs": 3500,
+      "endMs": 3583,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_10",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/rush_10_start",
+            "emb:ref/rush_10_mid",
+            "emb:ref/rush_10_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 83,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_11",
+      "type": "video_region",
+      "startMs": 3583,
+      "endMs": 3667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_11",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 84,
+          "refFrames": [
+            "emb:ref/rush_11_start",
+            "emb:ref/rush_11_mid",
+            "emb:ref/rush_11_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 84,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "rush_12",
+      "type": "video_region",
+      "startMs": 3667,
+      "endMs": 3792,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rush_12",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 125,
+          "refFrames": [
+            "emb:ref/rush_12_start",
+            "emb:ref/rush_12_mid",
+            "emb:ref/rush_12_end"
+          ]
+        }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 125,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "eye",
+      "type": "video_region",
+      "startMs": 3792,
+      "endMs": 7667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "eye",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_close",
+          "subject": "person",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 3875,
+          "refFrames": [
+            "emb:ref/eye_start",
+            "emb:ref/eye_mid",
+            "emb:ref/eye_end"
+          ],
+          "notes": "A centered macro view of an eye opening, holding, then closing on the next cut."
+        }
+      }
+    },
+    {
+      "id": "skyline",
+      "type": "video_region",
+      "startMs": 7667,
+      "endMs": 12458,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "skyline",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "closer",
+          "minContinuousMs": 4791,
+          "refFrames": [
+            "emb:ref/skyline_start",
+            "emb:ref/skyline_mid",
+            "emb:ref/skyline_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "title_fill",
+      "type": "video_region",
+      "startMs": 7667,
+      "endMs": 12458,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.307,
+            "w": 1.0,
+            "h": 0.376,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "title_fill",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 4791,
+          "refFrames": [
+            "emb:ref/title_fill_start",
+            "emb:ref/title_fill_mid",
+            "emb:ref/title_fill_end"
+          ]
+        }
+      },
+      "zIndex": 7,
+      "matte": {
+        "layerId": "title"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "startMs": 7667,
+      "endMs": 12458,
+      "zIndex": 6,
+      "text": "THIS IS LONDON",
+      "editable": true,
+      "position": {
+        "x": 0.5,
+        "y": 0.48
+      },
+      "style": {
+        "sizeRel": 0.075,
+        "weight": 900,
+        "fontFamily": "Arial",
+        "color": "#FFFFFF",
+        "align": "center"
+      }
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "startMs": 7667,
+      "endMs": 12458,
+      "zIndex": 8,
+      "text": "Through My Lens",
+      "editable": true,
+      "position": {
+        "x": 0.5,
+        "y": 0.541
+      },
+      "style": {
+        "sizeRel": 0.04,
+        "weight": 400,
+        "fontFamily": "Georgia",
+        "italic": true,
+        "color": "#264086",
+        "align": "center"
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "rush_1",
+      "message": "The radial streaks use measured cuts and approximate strengths."
+    },
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "subtitle",
+      "message": "The handwritten subtitle typeface is approximate."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

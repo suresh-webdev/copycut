@@ -1,0 +1,849 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v29",
+  "kind": "template",
+  "meta": {
+    "title": "A glimpse of a place",
+    "durationMs": 7633,
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "styleFamily": "title-place-montage"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "hillside",
+      "type": "video_region",
+      "startMs": 2467,
+      "endMs": 2600,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "hillside",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "opener",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/hillside_start",
+            "emb:ref/hillside_mid",
+            "emb:ref/hillside_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "local_activity",
+      "type": "video_region",
+      "startMs": 2600,
+      "endMs": 2800,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "local_activity",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "people",
+          "colorMood": "muted",
+          "role": "people",
+          "minContinuousMs": 200,
+          "refFrames": [
+            "emb:ref/local_activity_start",
+            "emb:ref/local_activity_mid",
+            "emb:ref/local_activity_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "palm_valley",
+      "type": "video_region",
+      "startMs": 2800,
+      "endMs": 2933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "palm_valley",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/palm_valley_start",
+            "emb:ref/palm_valley_mid",
+            "emb:ref/palm_valley_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bird_detail",
+      "type": "video_region",
+      "startMs": 2933,
+      "endMs": 3133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "bird_detail",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "animal",
+          "colorMood": "muted",
+          "role": "detail",
+          "minContinuousMs": 200,
+          "refFrames": [
+            "emb:ref/bird_detail_start",
+            "emb:ref/bird_detail_mid",
+            "emb:ref/bird_detail_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "valley_path",
+      "type": "video_region",
+      "startMs": 3133,
+      "endMs": 3433,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "valley_path",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/valley_path_start",
+            "emb:ref/valley_path_mid",
+            "emb:ref/valley_path_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "palm_route",
+      "type": "video_region",
+      "startMs": 3767,
+      "endMs": 4100,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "palm_route",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 333,
+          "refFrames": [
+            "emb:ref/palm_route_start",
+            "emb:ref/palm_route_mid",
+            "emb:ref/palm_route_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "street_arrival",
+      "type": "video_region",
+      "startMs": 4100,
+      "endMs": 4400,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "street_arrival",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/street_arrival_start",
+            "emb:ref/street_arrival_mid",
+            "emb:ref/street_arrival_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "mountain_town",
+      "type": "video_region",
+      "startMs": 4400,
+      "endMs": 4567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "mountain_town",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/mountain_town_start",
+            "emb:ref/mountain_town_mid",
+            "emb:ref/mountain_town_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "hillside_return",
+      "type": "video_region",
+      "startMs": 4567,
+      "endMs": 5100,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "hillside_return",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 533,
+          "refFrames": [
+            "emb:ref/hillside_return_start",
+            "emb:ref/hillside_return_mid",
+            "emb:ref/hillside_return_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "street_detail",
+      "type": "video_region",
+      "startMs": 5100,
+      "endMs": 5233,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "street_detail",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "animal",
+          "colorMood": "muted",
+          "role": "detail",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/street_detail_start",
+            "emb:ref/street_detail_mid",
+            "emb:ref/street_detail_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "town_facade",
+      "type": "video_region",
+      "startMs": 5233,
+      "endMs": 5433,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "town_facade",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 200,
+          "refFrames": [
+            "emb:ref/town_facade_start",
+            "emb:ref/town_facade_mid",
+            "emb:ref/town_facade_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "town_overview",
+      "type": "video_region",
+      "startMs": 5433,
+      "endMs": 5600,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "town_overview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/town_overview_start",
+            "emb:ref/town_overview_mid",
+            "emb:ref/town_overview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "town_overhead",
+      "type": "video_region",
+      "startMs": 5600,
+      "endMs": 5767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "town_overhead",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/town_overhead_start",
+            "emb:ref/town_overhead_mid",
+            "emb:ref/town_overhead_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "boardwalk",
+      "type": "video_region",
+      "startMs": 5767,
+      "endMs": 6067,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "boardwalk",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/boardwalk_start",
+            "emb:ref/boardwalk_mid",
+            "emb:ref/boardwalk_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "birds_on_water",
+      "type": "video_region",
+      "startMs": 6067,
+      "endMs": 6400,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "birds_on_water",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "animal",
+          "colorMood": "muted",
+          "role": "action",
+          "minContinuousMs": 333,
+          "refFrames": [
+            "emb:ref/birds_on_water_start",
+            "emb:ref/birds_on_water_mid",
+            "emb:ref/birds_on_water_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "coastal_hills",
+      "type": "video_region",
+      "startMs": 6400,
+      "endMs": 6733,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "coastal_hills",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 333,
+          "refFrames": [
+            "emb:ref/coastal_hills_start",
+            "emb:ref/coastal_hills_mid",
+            "emb:ref/coastal_hills_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "coastal_shelter",
+      "type": "video_region",
+      "startMs": 6733,
+      "endMs": 7033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "coastal_shelter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "people",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/coastal_shelter_start",
+            "emb:ref/coastal_shelter_mid",
+            "emb:ref/coastal_shelter_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "coast_reveal",
+      "type": "video_region",
+      "startMs": 7033,
+      "endMs": 7200,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "coast_reveal",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/coast_reveal_start",
+            "emb:ref/coast_reveal_mid",
+            "emb:ref/coast_reveal_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "coast_ending",
+      "type": "video_region",
+      "startMs": 7200,
+      "endMs": 7633,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "coast_ending",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "closer",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/coast_ending_start",
+            "emb:ref/coast_ending_mid",
+            "emb:ref/coast_ending_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bird_strip",
+      "type": "video_region",
+      "startMs": 3433,
+      "endMs": 3767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "bird_strip",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "animal",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 334,
+          "refFrames": [
+            "emb:ref/bird_strip_start",
+            "emb:ref/bird_strip_mid",
+            "emb:ref/bird_strip_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "road_strip",
+      "type": "video_region",
+      "startMs": 3433,
+      "endMs": 3767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.3333333333333333,
+            "w": 1,
+            "h": 0.6666666666666666,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "road_strip",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 334,
+          "refFrames": [
+            "emb:ref/road_strip_start",
+            "emb:ref/road_strip_mid",
+            "emb:ref/road_strip_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "intro_article",
+      "type": "text",
+      "startMs": 133,
+      "endMs": 2467,
+      "zIndex": 5,
+      "text": "a",
+      "editable": true,
+      "position": {
+        "x": 0.445,
+        "y": 0.442
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.039,
+        "weight": 800,
+        "color": "#FAFAF7",
+        "align": "center"
+      }
+    },
+    {
+      "id": "intro_glimpse",
+      "type": "text",
+      "startMs": 700,
+      "endMs": 2467,
+      "zIndex": 5,
+      "text": "glimpse",
+      "editable": true,
+      "position": {
+        "x": 0.48,
+        "y": 0.478
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.066,
+        "weight": 800,
+        "color": "#FAFAF7",
+        "align": "center"
+      }
+    },
+    {
+      "id": "intro_of",
+      "type": "text",
+      "startMs": 1333,
+      "endMs": 2467,
+      "zIndex": 5,
+      "text": "of",
+      "editable": true,
+      "position": {
+        "x": 0.445,
+        "y": 0.514
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.055,
+        "weight": 800,
+        "color": "#FAFAF7",
+        "align": "center"
+      }
+    },
+    {
+      "id": "destination",
+      "type": "text",
+      "startMs": 2033,
+      "endMs": 2467,
+      "zIndex": 5,
+      "text": "Colombia",
+      "editable": true,
+      "position": {
+        "x": 0.5,
+        "y": 0.548
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.08,
+        "weight": 400,
+        "color": "#86A762",
+        "align": "center"
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "destination",
+      "message": "The green destination word uses an approximate typeface."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

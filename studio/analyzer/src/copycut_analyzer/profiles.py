@@ -34,7 +34,7 @@ class Box:
 
     @property
     def crop(self) -> str:
-        return f"crop={self.w}:{self.h}:{self.x}:{self.y}"
+        return f"crop={self.w}:{self.h}:{self.x}:{self.y}:exact=1"
 
 
 def _threshold(value: int) -> str:

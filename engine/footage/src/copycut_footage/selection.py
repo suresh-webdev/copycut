@@ -34,7 +34,7 @@ from .scoring import (
     window_stats,
 )
 from .soundtrack import Soundtrack, music_cue
-from .story import cluster_scenes, reference_cuts
+from .story import cluster_scenes, reference_cuts, section_views
 
 
 def slot_role(template: dict[str, Any], layer: dict[str, Any], cfg: MatchConfig) -> str | None:
@@ -48,6 +48,16 @@ def slot_role(template: dict[str, Any], layer: dict[str, Any], cfg: MatchConfig)
     if layer["endMs"] > template["meta"]["durationMs"] - cfg.closer_ms:
         return "closer"
     return None
+
+
+def _unturn_clear(box: dict[str, float], turn: int) -> dict[str, float]:
+    """Map a keep-clear area back into the fitted source before a clockwise turn."""
+    x, y, w, h = (box[k] for k in "xywh")
+    if turn == 90:
+        return dict(x=y, y=1 - x - w, w=h, h=w)
+    if turn == -90:
+        return dict(x=1 - y - h, y=x, w=h, h=w)
+    return dict(x=1 - x - w, y=1 - y - h, w=w, h=h)
 
 
 def _picture_sample(scores: list[PictureScore], time: int) -> PictureScore:
@@ -92,6 +102,7 @@ def build_candidates(
                 composed.update((first["id"], second["id"]))
     cuts = reference_cuts(regions, refs)
     sections = sorted(s["startMs"] for s in (template.get("music") or {}).get("sections", []))
+    section_refs = section_views(regions, sections, refs)
     tracks = {asset: CameraTrack(data, aspects[asset]) for asset, data in frames.items()
               if aspects and data and data[0].shake is not None}  # fmt: skip
     tracks = {asset: track for asset, track in tracks.items() if track.available}
@@ -120,6 +131,9 @@ def build_candidates(
         motion_kind = motion.get("type")
         tracks_motion = motion_kind in ("static", "pan", "tilt")
         needs = slot_needs(template, layer)
+        turn = layer["geometry"].get("sourceTurn") or 0
+        if turn and needs.get("keepClear"):
+            needs["keepClear"] = [_unturn_clear(area, turn) for area in needs["keepClear"]]
         lead = subject_lead_ms(layer, template["meta"].get("fps", 30), cfg.flash_ms)
         if lead and layer["id"] not in composed:
             subject = needs.setdefault("subject", {"kind": "any"})
@@ -136,8 +150,10 @@ def build_candidates(
             and layer["id"] not in composed
             and not lead
             and not close_person
-            and length >= cfg.hold_ms
-        )
+            and length >= (cfg.flash_ms if signature.get("role") == "closer"
+                           and signature.get("shotType") in ("wide", "extreme_wide")
+                           else cfg.hold_ms)
+        )  # fmt: skip
         wide_showcase = (
             showcase
             and role in ("opener", "closer")
@@ -146,12 +162,16 @@ def build_candidates(
         )
         box = max(layer["geometry"]["keyframes"], key=lambda k: k["w"] * k["h"])
         slot_aspect = box["w"] * width / max(box["h"] * height, 1e-6)
+        if abs(turn) == 90:
+            slot_aspect = 1 / slot_aspect
         pace = slot_pace(length, cfg)
         preferred = preferred_bins(
             signature.get("subject"), signature.get("shotType"), role, layer["id"] in composed, pace
         )
         cue = music_cue(music, soundtrack, layer["startMs"], layer["endMs"], pace, cfg)
         previous, relation = cuts.get(slot_id, (None, None))
+        chapter = bisect_right(sections, layer["startMs"])
+        chapter_ref = section_refs.get(chapter)
         ref = slot_refs(refs, slot_id) if refs is not None else None
         slots.append(
             SlotSpec(
@@ -159,7 +179,7 @@ def build_candidates(
                 length,
                 layer["startMs"],
                 cfg.importance[pace],
-                bisect_right(sections, layer["startMs"]),
+                chapter,
                 previous,
                 relation,
                 cue.cut_accent,
@@ -167,7 +187,12 @@ def build_candidates(
                 reference_look=ref[1] if ref else None,
             )
         )
-        if wide_showcase and picture_model is not None and ref is not None:
+        if (
+            wide_showcase
+            and not destination_closer
+            and picture_model is not None
+            and ref is not None
+        ):
             reference_picture = picture_model.frame_scores([(0, ref[1])])
             wide_showcase = (
                 not reference_picture
@@ -175,6 +200,7 @@ def build_candidates(
             )
         scored: list[Candidate] = []
         wide_passing: list[Candidate] = []
+        closer_views: list[tuple[float, Candidate]] = []
         close_passing: list[Candidate] = []
         for window in candidate_windows(shots, length, cfg.window_step_ms, cfg.handle_ms):
             asset = window.asset_id
@@ -216,6 +242,11 @@ def build_candidates(
                     cosine = fmean(
                         float(a @ b) for a, b in zip((start_look, look, end_look), ref, strict=True)
                     )
+                    if chapter_ref is not None:
+                        # Let detail/action shots keep their own motif. Wide shots should
+                        # also belong to the location established around them.
+                        share = 0.3 if signature.get("subject") == "scenery" else 0.12
+                        cosine = (1 - share) * cosine + share * float(look @ chapter_ref)
                     sim = min(1.0, max(0.0, (cosine - cfg.cos_low) / (cfg.cos_high - cfg.cos_low)))
             need = subj = fits_role = fits_size = interest = framing = crop = None
             seen: list[Description] = []
@@ -241,8 +272,13 @@ def build_candidates(
                     else (1 - cfg.caption_share) * visual + cfg.caption_share * interest
                 )
             supports_closeup = close_person and bool(subj) and bool(fits_size)
-            if interest is not None and interest < cfg.min_interest and not supports_closeup:
-                continue
+            if (
+                interest is not None
+                and interest < cfg.min_interest / 2
+                and (sim or 0) < 0.5
+                and not supports_closeup
+            ):
+                continue  # both the content and the slot reference reject this window
             stabilization = mismatch = None
             motion_error = 0.0
             if tracks_motion:
@@ -325,7 +361,13 @@ def build_candidates(
                 interest,
                 framing,
             )
+            # Low interest is weak evidence about subject matter, not a technical defect.
+            # Keep these alternatives available when several independent panels compete.
+            if interest is not None and not supports_closeup:
+                score = max(0.0, score - max(0.0, cfg.min_interest - interest) / 3)
             editorial_bin = window_bin(bins[asset][d.t_ms] for d in seen)
+            if editorial_bin is None and scored_frames:
+                editorial_bin = window_bin(row.editorial_bin for row in samples)
             if editorial_bin in preferred:
                 score = min(1.0, score + 0.08)
             elif editorial_bin in ("transit", "texture"):
@@ -334,8 +376,9 @@ def build_candidates(
                 score = max(0.0, score - cfg.obstruction_penalty)
             if layer["id"] in composed:
                 floor = cfg.good - 0.16 if editorial_bin in preferred else cfg.good
-                if score < floor:
-                    continue
+                if len(frames) == 1 and score < floor:
+                    continue  # sparse coverage cannot fill an independent panel by repeating
+                score = max(0.0, score - max(0.0, floor - score) / 2)
             scene = scenes.at(asset, middle) if scenes else None
             candidate = Candidate(
                 window,
@@ -374,6 +417,15 @@ def build_candidates(
                 and sample_wide >= cfg.wide_min_margin
             ):
                 wide_passing.append(candidate)
+                if destination_closer:
+                    closer_views.append((sample_wide, candidate))
+        if closer_views:
+            # These margins are model-relative. A barely positive view can still be a
+            # tank, a tight interior or a crowd. Prefer the pool's clearest wides.
+            strongest = max(margin for margin, _ in closer_views)
+            wide_passing = [
+                c for margin, c in closer_views if strongest - margin <= cfg.visual_margin / 4
+            ]
         usable = [c for c in scored if c.motion_mismatch is None]
         # If a held slot has suitable coverage, remove pure filler before the global search.
         # A sparse source pool can still use these shots for a fast transition.

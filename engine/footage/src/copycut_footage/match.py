@@ -237,7 +237,9 @@ def match_profiles(
             summary, missing=summary.missing - adapted, adapted=summary.adapted + adapted + flashes
         )
     leads = adapt_negative_flashes(project, descriptions, cfg.labels, cfg.flash_ms)
-    project = grade_from_profiles(project, {asset.id: profile for asset, profile in clips})
+    project = grade_from_profiles(
+        project, {asset.id: profile for asset, profile in clips}, preserve_look=True
+    )
     return project, replace(summary, cutouts_waiting=summary.cutouts_waiting + leads), descriptions
 
 
@@ -363,7 +365,9 @@ def match(
         )  # fmt: skip
         adapted = drop_unmade_cutouts(project, unmade)
         if made:
-            project = grade_from_profiles(project, {asset.id: profile for asset, profile in clips})
+            project = grade_from_profiles(
+                project, {asset.id: profile for asset, profile in clips}, preserve_look=True
+            )
         summary = replace(
             summary, cutouts_waiting=0, cutouts_made=made, adapted=summary.adapted + adapted
         )

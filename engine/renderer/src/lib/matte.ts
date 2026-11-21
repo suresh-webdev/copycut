@@ -19,7 +19,7 @@ export function exportsAsClip(layer: VideoRegionLayer): boolean {
   // alone (a fade or dip) is a hole whose opacity follows it, so the clip still exports.
   const tracksOtherThanOpacity = Object.keys(layer.tracks ?? {}).some((k) => k !== "opacity");
   const blocks = tracksOtherThanOpacity || [layer.clip, layer.slices, layer.matte, layer.blend].some((b) => b !== undefined);
-  return layer.slot.source != null && !layer.cutout && plain && still && !blocks;
+  return layer.slot.source != null && !layer.cutout && plain && still && !blocks && !layer.geometry.sourceTurn;
 }
 
 export interface Hole {

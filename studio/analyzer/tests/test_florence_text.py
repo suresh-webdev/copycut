@@ -33,3 +33,9 @@ def test_text_invented_on_a_dark_frame_is_dropped() -> None:
     tall = (100, 0, 300, 1280)
     samples = [(0, [("WWW.BLOGSPOT.COM", tall)]), (12, [("WWW.BLOGSPOT.COM", tall)])]
     assert ft.link(samples, 4, 1280, 0.08) == []
+
+
+def test_small_steady_vending_machine_labels_stay_in_the_footage() -> None:
+    button = (850, 470, 905, 493)
+    readings = [(0, [("COLD", button)]), (12, [("COLD", button)]), (24, [("COLD", button)])]
+    assert ft.link(readings, 4, 718, 0.08) == []

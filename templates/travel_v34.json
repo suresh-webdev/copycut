@@ -1,0 +1,456 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v34",
+  "kind": "template",
+  "meta": {
+    "title": "A route into the mist",
+    "durationMs": 11467,
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "styleFamily": "sideways-landscapes"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "ride_opener",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "ride_opener",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "opener",
+          "minContinuousMs": 1033,
+          "refFrames": [
+            "emb:ref/ride_opener_start",
+            "emb:ref/ride_opener_mid",
+            "emb:ref/ride_opener_end"
+          ]
+        }
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 200,
+            "v": 1
+          },
+          {
+            "tMs": 933,
+            "v": 1
+          },
+          {
+            "tMs": 1033,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "country_road",
+      "type": "video_region",
+      "startMs": 1767,
+      "endMs": 2600,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "country_road",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 833,
+          "refFrames": [
+            "emb:ref/country_road_start",
+            "emb:ref/country_road_mid",
+            "emb:ref/country_road_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "road_activity",
+      "type": "video_region",
+      "startMs": 3300,
+      "endMs": 4100,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "road_activity",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 800,
+          "refFrames": [
+            "emb:ref/road_activity_start",
+            "emb:ref/road_activity_mid",
+            "emb:ref/road_activity_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "motorcycle_hold",
+      "type": "video_region",
+      "startMs": 4833,
+      "endMs": 5633,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "motorcycle_hold",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "vehicle",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 800,
+          "refFrames": [
+            "emb:ref/motorcycle_hold_start",
+            "emb:ref/motorcycle_hold_mid",
+            "emb:ref/motorcycle_hold_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "wooded_approach",
+      "type": "video_region",
+      "startMs": 6333,
+      "endMs": 7000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "wooded_approach",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 667,
+          "refFrames": [
+            "emb:ref/wooded_approach_start",
+            "emb:ref/wooded_approach_mid",
+            "emb:ref/wooded_approach_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "green_ridge",
+      "type": "video_region",
+      "startMs": 7000,
+      "endMs": 7767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "green_ridge",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 767,
+          "refFrames": [
+            "emb:ref/green_ridge_start",
+            "emb:ref/green_ridge_mid",
+            "emb:ref/green_ridge_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "rain_valley",
+      "type": "video_region",
+      "startMs": 7767,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "rain_valley",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 766,
+          "refFrames": [
+            "emb:ref/rain_valley_start",
+            "emb:ref/rain_valley_mid",
+            "emb:ref/rain_valley_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "misty_lake",
+      "type": "video_region",
+      "startMs": 8533,
+      "endMs": 9267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "misty_lake",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 734,
+          "refFrames": [
+            "emb:ref/misty_lake_start",
+            "emb:ref/misty_lake_mid",
+            "emb:ref/misty_lake_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "trail_walker",
+      "type": "video_region",
+      "startMs": 9267,
+      "endMs": 10000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "trail_walker",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 733,
+          "refFrames": [
+            "emb:ref/trail_walker_start",
+            "emb:ref/trail_walker_mid",
+            "emb:ref/trail_walker_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "distant_waterfall",
+      "type": "video_region",
+      "startMs": 10000,
+      "endMs": 10767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "distant_waterfall",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 767,
+          "refFrames": [
+            "emb:ref/distant_waterfall_start",
+            "emb:ref/distant_waterfall_mid",
+            "emb:ref/distant_waterfall_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "waterfall_close",
+      "type": "video_region",
+      "startMs": 10767,
+      "endMs": 11467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "waterfall_close",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "closer",
+          "minContinuousMs": 700,
+          "refFrames": [
+            "emb:ref/waterfall_close_start",
+            "emb:ref/waterfall_close_mid",
+            "emb:ref/waterfall_close_end"
+          ]
+        }
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1
+          },
+          {
+            "tMs": 700,
+            "v": 0
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": [],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}
