@@ -27,7 +27,8 @@ class RenderActivity : Activity() {
         super.onCreate(savedInstanceState)
         val status = TextView(this).apply { text = "Rendering…" }
         setContentView(status)
-        val dir = File(getExternalFilesDir(null), "render")
+        val root = if (intent.getBooleanExtra("internalFixture", false)) filesDir else getExternalFilesDir(null)
+        val dir = File(root, "render")
         scope.launch {
             val started = System.currentTimeMillis()
             val message = try {

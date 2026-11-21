@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import itertools
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 from copycut_schema.presets import expand_presets
 
 from .cuts import Pop
 from .layout import Band, band_keyframes
-from .transitions import Soft
+from .transitions import Soft, warm_flash_end
 
 SIDE_TOLERANCE_PX = 2  # a band edge this close to the footage box is "fully open"
 SHORT_SIDE = 1080  # delivery size of the canvas short side (CLAUDE.md §6); ratio is the reference's
@@ -181,6 +182,14 @@ def _preset(layer: dict[str, Any], name: str, frm: int, to: int) -> None:
         layer.setdefault("presets", []).append({"name": name, "fromMs": start, "toMs": end})
 
 
+def is_preview_watermark(layer: dict[str, Any]) -> bool:
+    """Recognize the explicit CapCut mark in the preview's two branding corners."""
+    x, y = layer["position"]["x"], layer["position"]["y"]
+    branding_corner = (x >= 0.75 and y <= 0.08) or (x <= 0.25 and y >= 0.9)
+    words = layer["text"].casefold().split()
+    return branding_corner and any(word.strip(".,:;") == "capcut" for word in words)
+
+
 def start_beats(
     starts: list[int], bounds: list[int], beats: list[int], bpm: float | None, fps: int,
     cfg: dict[str, Any],
@@ -269,9 +278,10 @@ def build_template(
         layers.append(layer)
     _apply_soft(m, spans, layers)
     duration_ms = ms(m.frames, m.fps)
+    editorial_text = [layer for layer in m.texts if not is_preview_watermark(layer)]
     layers.extend(
         {**layer, "endMs": min(layer["endMs"], duration_ms)}
-        for layer in m.texts
+        for layer in editorial_text
         if layer["startMs"] < duration_ms
     )
 
@@ -290,7 +300,9 @@ def build_template(
             "transitions (wipes, zooms) are reported as cuts. Review before publishing.",
         }
     ]
-    for layer in m.texts:
+    for layer in editorial_text:
+        if layer["startMs"] >= duration_ms:
+            continue
         warnings.append(
             {
                 "code": "FONT_APPROXIMATED",
@@ -322,3 +334,35 @@ def build_template(
     }
     expand_presets(template)  # presets → tracks (ADR 0003)
     return template
+
+
+def add_warm_flashes(
+    template: dict[str, Any],
+    episodes: list[tuple[int, int]],
+    colour: list[tuple[int, int, int]],
+    fps: int,
+    settings: dict[str, Any],
+) -> None:
+    """Draw measured warm flashes that bridge gaps between footage episodes."""
+    for (_, start), (resume, _) in pairwise(episodes):
+        flash_end = warm_flash_end(colour, start, resume, fps, settings)
+        if flash_end is None:
+            continue
+        start_ms, resume_ms, end_ms = (ms(frame, fps) for frame in (start, resume, flash_end))
+        layer_id = f"warm_flash_{start}"
+        template["layers"].append({
+            "id": layer_id, "type": "shape", "zIndex": 5, "startMs": start_ms, "endMs": end_ms,
+            "fill": {"kind": "gradient", "colors": ["#401519", "#F66B25", "#FFF1B0"], "angle": 25},
+            "tracks": {"opacity": [
+                {"tMs": 0, "v": 1, "ease": "hold"},
+                {"tMs": resume_ms - start_ms, "v": 1, "ease": "linear"},
+                {"tMs": end_ms - start_ms, "v": 0, "ease": "linear"},
+            ]},
+        })  # fmt: skip
+        template["warnings"].append(
+            {
+                "code": "UNSUPPORTED_EFFECT",
+                "layerId": layer_id,
+                "message": "A warm flash was approximated with a gradient and an opacity fade.",
+            }
+        )

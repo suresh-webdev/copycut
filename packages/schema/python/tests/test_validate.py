@@ -344,3 +344,22 @@ def test_1_0_transitions_and_effects_are_gone(template: dict[str, Any]) -> None:
     title = next(la for la in template["layers"] if la["type"] == "text")
     title["style"]["italic"] = True  # italic stays a text style
     assert check_project(template) == []
+
+
+def test_stabilization_keys_stay_in_the_continuous_slot_interval(template: dict[str, Any]) -> None:
+    from copycut_schema.stabilization import offset_at, trim_stabilization
+
+    track = {
+        "zoom": 1.15,
+        "keyframes": [{"tMs": 0, "dx": 0.0, "dy": 0.0}, {"tMs": 500, "dx": 0.10, "dy": -0.10}],
+    }
+    trimmed = trim_stabilization(track, 100, 400)
+    assert [k["tMs"] for k in trimmed["keyframes"]] == [0, 300]
+    assert offset_at(trimmed["keyframes"], 150) == pytest.approx(offset_at(track["keyframes"], 250))
+    project = _fill(template)
+    project["assets"][0].update(width=1920, height=1080)
+    layer = _first_region(project)
+    layer["slot"]["source"]["stabilize"] = track
+    assert check_project(project) == []
+    track["keyframes"][1]["tMs"] = layer["endMs"] + 1
+    assert "KEYFRAME_ORDER" in _codes(project)

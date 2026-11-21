@@ -16,9 +16,14 @@ import re
 from bisect import bisect_left
 from dataclasses import dataclass
 from statistics import fmean, median
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
 
 from .describe import Box, Description
+
+if TYPE_CHECKING:
+    from .camera import Stabilization
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +78,79 @@ def to_slot(b: Box, slot_aspect: float, footage_aspect: float) -> Box:
     s = footage_aspect / slot_aspect  # taller footage: top and bottom cropped
     lo = (1 - s) / 2
     return Box(b.label, b.x0, (b.y0 - lo) / s, b.x1, (b.y1 - lo) / s)
+
+
+def framing_fit(
+    shot_type: str | None, descs: list[Description], lab: Labels, edge: float, face_max: float,
+    slot_aspect: float, footage_aspect: float, crop: dict[str, float] | None,
+    stabilization: Stabilization | None, in_ms: int,
+) -> float | None:  # fmt: skip
+    """Check the main person and any large face against the actual visible crop."""
+    tight = shot_type in ("close", "extreme_close", "detail")
+    base = crop or {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}
+    ratio = slot_aspect / footage_aspect
+    zoom = stabilization.zoom if stabilization is not None else 1.0
+    w, h = min(base["w"], base["h"] * ratio) / zoom, min(base["h"], base["w"] / ratio) / zoom
+    marks = []
+    for d in descs:
+        x = base["x"] + (base["w"] - w) / 2
+        y = base["y"] + (base["h"] - h) / 2
+        if stabilization is not None:
+            x += float(np.interp(d.t_ms - in_ms, stabilization.times, stabilization.offsets[:, 0]))
+            y += float(np.interp(d.t_ms - in_ms, stabilization.times, stabilization.offsets[:, 1]))
+        people = _people(d, lab, lab.min_area)
+        faces = [b for b in d.boxes if b.label.lower() in ("face", "human face", "head")]
+        if people:
+            main = max(people, key=_area)
+            visible = _covered(main, {"x": x, "y": y, "w": w, "h": h})
+            # Detector boxes are clipped to the source frame. A large torso cut at the top
+            # has already lost the head if there is no visible face in that person's box.
+            if (
+                main.y0 <= edge
+                and _area(main) * visible >= 0.12 * w * h
+                and not any(
+                    _covered(
+                        face,
+                        {
+                            "x": main.x0,
+                            "y": main.y0,
+                            "w": main.x1 - main.x0,
+                            "h": main.y1 - main.y0,
+                        },
+                    )
+                    > 0.5
+                    for face in faces
+                )
+            ):
+                return 0.0
+        if people and not tight:
+            b = max(people, key=_area)
+            marks.append(
+                float(
+                    b.x0 >= x - edge
+                    and b.y0 >= y - edge
+                    and b.x1 <= x + w + edge
+                    and b.y1 <= y + h + edge
+                )
+            )
+        for face in faces:
+            area = max(0.0, min(face.x1, x + w) - max(face.x0, x)) * max(
+                0.0, min(face.y1, y + h) - max(face.y0, y)
+            )
+            if area <= 0:
+                continue
+            # A partly visible foreground face is distracting even in a close shot.
+            if area >= lab.min_area * w * h and (
+                face.y0 <= edge
+                or face.x0 < x - edge
+                or face.y0 < y - edge
+                or face.x1 > x + w + edge
+                or face.y1 > y + h + edge
+            ):
+                return 0.0
+            if not tight:
+                marks.append(float(area <= face_max * w * h))
+    return fmean(marks) if marks else None
 
 
 def _covered(b: Box, area: dict[str, float]) -> float:
@@ -211,15 +289,19 @@ def size_fit(
     lab: Labels,
     medium_from: float,
     close_from: float,
+    *,
+    subject: str | None = None,
 ) -> float | None:
     """1 when the window is as wide / close as the reference shot, 0.5 one size off, 0 two.
     The size is the median, over the window's descriptions, of the biggest person's share of
-    the frame. None without a shotType or without people (a scenery shot's size is not read
-    from object boxes: a mountain box can fill the frame)."""
+    the frame. A described window with no people cannot satisfy a tight person shot.
+    Scenery size cannot be inferred from object boxes."""
     want = SIZE_LEVEL.get(shot_type or "")
     sizes = [max(_area(b) for b in ppl) for d in seen if (ppl := _people(d, lab, lab.min_area))]
-    if want is None or not sizes:
+    if want is None or not seen:
         return None
+    if not sizes:
+        return 0.0 if want == 2 and subject in ("person", "people") else None
     area = median(sizes)
     have = 0 if area < medium_from else 1 if area < close_from else 2
     return 1.0 - 0.5 * abs(want - have)

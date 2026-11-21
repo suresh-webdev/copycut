@@ -23,6 +23,9 @@ from typing import Any
 
 import torch
 
+from copycut_schema.presets import expand_layer
+from copycut_schema.stabilization import trim_stabilization
+
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of
 
@@ -270,9 +273,159 @@ def fill_cutouts(
             "width": clip["width"], "height": clip["height"], "fps": fps, "uri": uri,
             "alpha": True, "derivedFrom": {"assetId": job.asset_id, "offsetMs": job.in_ms},
         })  # fmt: skip
-        layers[job.layer_id]["slot"]["source"] = {
+        layer = layers[job.layer_id]
+        layer["slot"]["source"] = {
             "assetId": alpha_id,
             "inMs": 0,
             "outMs": job.out_ms - job.in_ms,
         }
+        anchor = next(
+            (
+                la
+                for la in layers.values()
+                if la.get("slot", {}).get("slotId") == layer["cutout"].get("continues")
+            ),
+            None,
+        )
+        anchor_source = anchor["slot"]["source"] if anchor else None
+        if (
+            anchor is not None
+            and anchor_source
+            and "crop" in anchor_source
+            and layer["geometry"].get("fit", "cover") == anchor["geometry"].get("fit", "cover")
+        ):
+            layer["slot"]["source"]["crop"] = anchor_source["crop"]
+        if (
+            anchor_source
+            and anchor_source.get("stabilize")
+            and layer["geometry"].get("fit", "cover") == "cover"
+        ):
+            start = job.in_ms - anchor_source["inMs"]
+            end = job.out_ms - anchor_source["inMs"]
+            layer["slot"]["source"]["stabilize"] = trim_stabilization(
+                anchor_source["stabilize"], start, end
+            )
     return len(jobs) - sum(1 for j in jobs if j.layer_id in unmade), unmade
+
+
+def subject_lead_ms(layer: dict[str, Any], fps: float, flash_ms: int) -> int:
+    """Duration available to reveal the incoming subject before a full-frame cut."""
+    rect = layer["geometry"]["keyframes"][0]
+    if (rect["x"], rect["y"], rect["w"], rect["h"]) != (0, 0, 1, 1):
+        return 0
+    for use in layer.get("presets", []):
+        duration = use["toMs"]
+        if (
+            use["name"] == "negative"
+            and use["fromMs"] == 0
+            and duration <= min(flash_ms, layer["startMs"])
+            and round(duration * fps / 1000) >= 3
+        ):
+            return int(duration)
+    return 0
+
+
+def adapt_negative_flashes(
+    project: dict[str, Any],
+    descriptions: dict[str, list[Description]],
+    labels: Labels,
+    flash_ms: int,
+) -> int:
+    """Replace short inversion cues on matched footage with a subject lead-in or a clean cut."""
+    regions = [la for la in project["layers"] if la["type"] == "video_region"]
+    ids = {la["id"] for la in project["layers"]} | {la["slot"]["slotId"] for la in regions}
+    made = 0
+    for la in regions:
+        if "cutout" in la:
+            continue
+        uses = la.get("presets", [])
+        flashes = [
+            u for u in uses if u["name"] == "negative" and u["toMs"] - u["fromMs"] <= flash_ms
+        ]
+        if not flashes:
+            continue
+        duration = subject_lead_ms(la, project["meta"]["fps"], flash_ms)
+        remaining = [u for u in uses if u not in flashes]
+        la.get("tracks", {}).pop("invert", None)
+        if remaining:
+            la["presets"] = remaining
+            expand_layer(project, la)
+        else:
+            la.pop("presets")
+        if not la.get("tracks"):
+            la.pop("tracks", None)
+
+        end = la["startMs"]
+        start = end - duration
+        source = la["slot"].get("source")
+        if not source or not duration:
+            continue
+        key = la["geometry"]["keyframes"][0]
+        under = [r for r in regions if r["startMs"] < end and r["endMs"] > start]
+        if len(under) != 1 or under[0]["startMs"] > start or under[0]["endMs"] != end:
+            continue
+        if not under[0]["slot"].get("source") or source["inMs"] < duration:
+            continue
+        if any(r.get("cutout", {}).get("continues") == la["slot"]["slotId"] for r in regions):
+            continue
+        seen = in_window(
+            descriptions.get(source["assetId"], []), source["inMs"] - duration, source["inMs"]
+        )
+        kind = next(
+            (
+                kind
+                for kind in ("person", "object")
+                if any(subjects_of(d, kind, labels, labels.separable_area) for d in seen)
+            ),
+            None,
+        )
+        if kind is None:
+            continue
+        name = f"lead_{la['id']}"
+        if name in ids or len(name + "_alpha") > 64:
+            continue
+        # A sharp subject carried across the cut must land at the same scale and focus.
+        zoom = [u for u in remaining if u["name"] == "zoom_blur_in" and u["fromMs"] == 0]
+        if zoom:
+            la["presets"] = [u for u in remaining if u not in zoom]
+            for prop in ("scale", "blur"):
+                la.get("tracks", {}).pop(prop, None)
+            expand_layer(project, la)
+            if not la["presets"]:
+                la.pop("presets")
+            if not la.get("tracks"):
+                la.pop("tracks", None)
+        ids.add(name)
+        rect = {k: key[k] for k in ("x", "y", "w", "h")}
+        project["layers"].append(
+            {
+                "id": name,
+                "type": "video_region",
+                "startMs": start,
+                "endMs": end,
+                "zIndex": under[0].get("zIndex", 0) + 1,
+                "geometry": {
+                    "fit": "cover",
+                    "keyframes": [
+                        {"tMs": 0, **rect, "opacity": 0, "ease": "linear"},
+                        {"tMs": duration, **rect, "opacity": 1, "ease": "linear"},
+                    ],
+                },
+                "slot": {
+                    "slotId": name,
+                    "signature": {
+                        "minContinuousMs": duration,
+                        "refFrames": la["slot"].get("signature", {}).get("refFrames", []),
+                    },
+                    "source": None,
+                },
+                "cutout": {"subject": kind, "continues": la["slot"]["slotId"]},
+                "effects": [
+                    e
+                    for e in la.get("effects", [])
+                    if e["type"] in ("color_correct", "color_grade")
+                ],
+            }
+        )
+        made += 1
+    return made

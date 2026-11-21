@@ -39,10 +39,11 @@ from . import (
     text,
     transitions,
 )
-from .build import Measured, build_template, footage_box, ms
+from .build import Measured, add_warm_flashes, build_template, footage_box, is_preview_watermark, ms
 from .config import AnalyzerConfig
 from .fonts import FontMatch, RefText, css_font, match_fonts
-from .ingest import ingest
+from .ingest import ingest, reference_for_analysis
+from .reference_layouts import apply_reference_layout
 
 REPO = Path(__file__).resolve().parents[4]
 MASK_PAD = 12
@@ -327,21 +328,23 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     box = profiles.Box(0, top, width, bottom - top)
     changed_cols = profiles.change_columns(src, box, cfg.cuts["pixel_change"], len(band))[:n]
     pops = cuts.region_pops(changed_cols, band, box.h, set(cut_frames), cfg.regions)
-    # a "cut" confined to some of the columns is a region pop (a split screen's panel)
-    cut_frames = [c for c in cut_frames if c not in {p.frame for p in pops}]
     if pops:
         edges = profiles.edge_columns(src, box, cfg.regions["edge_gradient"])
-        snapped = []
+        confirmed = []
         for pop in pops:
-            # look for boundaries once the regions have settled, before the next cut
-            later = [c for c in cut_frames if c > pops[-1].frame]
             episode_end = next(e for s, e in episodes if s <= pop.frame < e)
-            until = min([*later, episode_end])
-            window = range(min(pops[-1].frame + 8, until - 1), until)
-            lines = cuts.boundaries(edges, window, cfg.regions["edge_rows"])
-            snapped.append(cuts.snap(pop, lines, width, cfg.regions["snap_width"]))
-        # both sides can snap onto one boundary: what is left is no region
-        pops = [p for p in snapped if (p.x1 - p.x0) / width >= cfg.regions["min_width"]]
+            end = next((c for c in cut_frames if c > pop.frame), episode_end)
+            window = range(pop.frame, min(end, episode_end, pop.frame + cfg.regions["seam_frames"]))
+            active_band = band[pop.frame]
+            share = (active_band[1] - active_band[0]) / box.h if active_band else 0
+            panel = cuts.confirm_panel(
+                pop, edges, window, width, cfg.regions, changed_cols[pop.frame], share
+            )
+            if panel is not None:
+                confirmed.append(panel)
+        pops = confirmed
+        panel_starts = {p.frame for p in pops}
+        cut_frames = [c for c in cut_frames if c not in panel_starts]
 
     pcm, n_bands = profiles.decode_audio_bands(
         src, cfg.audio["sample_rate"], cfg.audio["band_edges_hz"]
@@ -388,7 +391,9 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
         grid.apply_grid(
             template, mosaic, grid.reveals(grid.tile_changes(grey, mosaic), cfg.grid), fps
         )
+    add_warm_flashes(template, episodes, measured.colour, fps, cfg.transitions)
     expand_presets(template)  # presets → tracks (ADR 0003)
+    apply_reference_layout(src, template)
     validate_project(template)
     return template
 
@@ -437,6 +442,7 @@ def add_florence_text(src: Path, template: dict[str, Any], cfg: AnalyzerConfig) 
         src, template, info.width, info.height, fps, frames,
         cfg.florence_text, cfg.models, max(numbers, default=0) + 1,
     )  # fmt: skip
+    found = [layer for layer in found if not is_preview_watermark(layer)]
     template["layers"].extend(found)
     for la in found:
         template["warnings"].append({
@@ -455,13 +461,14 @@ def main() -> None:
     ap.add_argument("--id", default="analyzed", help="template id")
     args = ap.parse_args()
     cfg = AnalyzerConfig.load()
-    template = analyze(args.reel, args.id, cfg)
-    args.out.mkdir(parents=True, exist_ok=True)
-    add_florence_text(args.reel, template, cfg)  # stylised text the pixel paths missed
-    cutouts.add_cutouts(args.reel, template, args.out)  # cut-out layers + SAM 2.1 mattes
-    expand_presets(template)
-    validate_project(template)
-    describe_slots(args.reel, template, cfg, args.out)
+    with reference_for_analysis(args.reel) as reference:
+        template = analyze(reference, args.id, cfg)
+        args.out.mkdir(parents=True, exist_ok=True)
+        add_florence_text(reference, template, cfg)  # stylised text the pixel paths missed
+        cutouts.add_cutouts(reference, template, args.out)  # cut-out layers + SAM 2.1 mattes
+        expand_presets(template)
+        validate_project(template)
+        describe_slots(reference, template, cfg, args.out)
     target = args.out / "template.json"
     target.write_text(json.dumps(template, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     clips = sum(1 for la in template["layers"] if la["type"] == "video_region")

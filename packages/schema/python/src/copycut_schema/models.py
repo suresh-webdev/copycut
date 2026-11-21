@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from enum import Enum, StrEnum
 from typing import Annotated, Any, Literal
+
 from pydantic import BaseModel, ConfigDict, Field, RootModel, StringConstraints, constr
 from typing_extensions import TypeAliasType
 
@@ -279,23 +280,13 @@ class Crop(BaseModel):
     h: Annotated[float, Field(gt=0.0, le=1.0)]
 
 
-class SlotSource(BaseModel):
-    """
-    Continuity rule (§2.3): exactly ONE asset and ONE continuous interval.
-    """
-
+class StabilizeKeyframe(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    assetId: Id
-    inMs: TimeMs
-    outMs: TimeMs
-    crop: Annotated[
-        Crop | None,
-        Field(
-            description="Optional source-space crop (relative units) to keep the subject inside the region."
-        ),
-    ] = None
+    tMs: TimeMs
+    dx: Annotated[float, Field(ge=-1.0, le=1.0)]
+    dy: Annotated[float, Field(ge=-1.0, le=1.0)]
 
 
 class Type2(StrEnum):
@@ -492,6 +483,9 @@ class Tracks(BaseModel):
     anchorY: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
     opacity: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
     blur: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    motionSmear: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    edgeStreak: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
+    smearAngle: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
     brightness: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
     contrast: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
     saturate: Annotated[list[TrackKey] | None, Field(max_length=512)] = None
@@ -523,6 +517,10 @@ class Dir1(StrEnum):
     up = "up"
     down = "down"
     center = "center"
+    top_left = "topLeft"
+    top_right = "topRight"
+    bottom_left = "bottomLeft"
+    bottom_right = "bottomRight"
 
 
 class Point(RootModel[list[float]]):
@@ -958,6 +956,43 @@ class SlotSignature(BaseModel):
         ),
     ] = None
     needs: SlotNeeds | None = None
+
+
+class Stabilize(BaseModel):
+    """
+    Optional cover-fit stabilization. A constant extra zoom and linearly interpolated offsets to the crop centre, in source fractions. Times are relative to the layer start.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    zoom: Annotated[float, Field(ge=1.0, le=1.25)]
+    keyframes: Annotated[list[StabilizeKeyframe], Field(min_length=1)]
+
+
+class SlotSource(BaseModel):
+    """
+    Continuity rule (§2.3): exactly ONE asset and ONE continuous interval.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    assetId: Id
+    inMs: TimeMs
+    outMs: TimeMs
+    stabilize: Annotated[
+        Stabilize | None,
+        Field(
+            description="Optional cover-fit stabilization. A constant extra zoom and linearly interpolated offsets to the crop centre, in source fractions. Times are relative to the layer start."
+        ),
+    ] = None
+    crop: Annotated[
+        Crop | None,
+        Field(
+            description="Optional source-space crop (relative units) to keep the subject inside the region."
+        ),
+    ] = None
 
 
 class Slot(BaseModel):

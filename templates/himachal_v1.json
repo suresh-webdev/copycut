@@ -5087,7 +5087,7 @@
       "text": "HIMACHAL",
       "editable": true,
       "position": {
-        "x": 0.484,
+        "x": 0.5,
         "y": 0.5211
       },
       "style": {
@@ -5095,7 +5095,7 @@
         "weight": 400,
         "sizeRel": 0.05,
         "color": "#FFFFFF",
-        "letterSpacing": 0.386,
+        "letterSpacing": 0.17,
         "align": "center"
       },
       "animation": {

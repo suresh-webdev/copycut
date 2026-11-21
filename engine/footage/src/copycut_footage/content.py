@@ -16,12 +16,15 @@ from __future__ import annotations
 import math
 import os
 import struct
+import tomllib
 import zipfile
 from bisect import bisect_left
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import torch
+from numpy import savez_compressed
 
 POSITIONS = ("start", "mid", "end")
 Vectors = dict[str, torch.Tensor]  # "<slotId>_<pos>" → unit vector
@@ -91,6 +94,13 @@ class Siglip:
             out.append(_unit(feats.pooler_output.float().cpu()))
         return torch.cat(out) if out else torch.zeros(0, 1)
 
+    @torch.no_grad()
+    def text(self, prompts: Sequence[str]) -> torch.Tensor:
+        inputs = self.processor(text=list(prompts), padding="max_length", return_tensors="pt")
+        result = self.model.get_text_features(**{k: v.to(self.device) for k, v in inputs.items()})
+        features = result if isinstance(result, torch.Tensor) else result.pooler_output
+        return _unit(features.float().cpu())
+
 
 def model_dir(models_dir: str) -> Path:
     return Path(os.environ.get("COPYCUT_MODELS_DIR") or models_dir).expanduser() / "siglip2"
@@ -129,8 +139,7 @@ def embed_frames(
 
 
 def nearest(embs: FrameEmbs, t_ms: int) -> torch.Tensor:
-    times = [t for t, _ in embs]
-    i = min(bisect_left(times, t_ms), len(embs) - 1)
+    i = min(bisect_left(embs, t_ms, key=lambda entry: entry[0]), len(embs) - 1)
     j = max(i - 1, 0)
     return embs[i][1] if abs(embs[i][0] - t_ms) <= abs(embs[j][0] - t_ms) else embs[j][1]
 
@@ -150,3 +159,55 @@ def similarity(
 def slot_refs(vectors: Vectors, slot_id: str) -> list[torch.Tensor] | None:
     keys = [f"{slot_id}_{p}" for p in POSITIONS]
     return [vectors[k] for k in keys] if all(k in vectors for k in keys) else None
+
+
+@dataclass(frozen=True, slots=True)
+class PictureScore:
+    time_ms: int
+    interest: float
+    wide_margin: float
+    obstruction_margin: float
+
+
+class PictureInterest:
+    """Frozen SigLIP text vectors, generated offline from the prompts in match_config.toml."""
+
+    def __init__(self, path: Path, margin: float) -> None:
+        vectors = read_npz(path)
+        self.positive = torch.stack([v for k, v in vectors.items() if k.startswith("positive_")])
+        self.negative = torch.stack([v for k, v in vectors.items() if k.startswith("negative_")])
+        self.wide = torch.stack([v for k, v in vectors.items() if k.startswith("wide_")])
+        self.tight = torch.stack([v for k, v in vectors.items() if k.startswith("tight_")])
+        self.blocked = torch.stack([v for k, v in vectors.items() if k.startswith("blocked_")])
+        self.clear = torch.stack([v for k, v in vectors.items() if k.startswith("clear_")])
+        self.margin = margin
+
+    def scores(self, frames: FrameEmbs) -> list[tuple[int, float]]:
+        return [(row.time_ms, row.interest) for row in self.frame_scores(frames)]
+
+    def frame_scores(self, frames: FrameEmbs) -> list[PictureScore]:
+        if not frames or frames[0][1].numel() != self.positive.shape[1]:
+            return []
+        images = torch.stack([v for _, v in frames])
+        delta = (images @ self.positive.T).amax(dim=1) - (images @ self.negative.T).amax(dim=1)
+        interest = (0.5 + delta / (2 * self.margin)).clamp(0, 1)
+        wide = (images @ self.wide.T).amax(dim=1) - (images @ self.tight.T).amax(dim=1)
+        blocked = (images @ self.blocked.T).amax(dim=1) - (images @ self.clear.T).amax(dim=1)
+        scores = torch.stack((interest, wide, blocked), dim=1).tolist()
+        return [PictureScore(t, *row) for (t, _), row in zip(frames, scores, strict=True)]
+
+
+def write_interest_vectors(config: Path, out: Path) -> None:
+    settings = tomllib.loads(config.read_text("utf-8"))
+    embedder = Siglip(model_dir(settings["content"]["models_dir"]))
+    prompts = {
+        f"{group}_{i}": prompt
+        for section, groups in (
+            ("interest", ("positive", "negative", "blocked", "clear")),
+            ("roles", ("wide", "tight")),
+        )
+        for group in groups
+        for i, prompt in enumerate(settings[section][f"{group}_prompts"])
+    }
+    vectors = embedder.text(list(prompts)).numpy()
+    savez_compressed(out, **dict(zip(prompts, vectors, strict=True)))

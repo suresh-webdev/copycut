@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Keyframe, Project, VideoRegionLayer } from "../../../../packages/schema/ts/project";
 import himachal from "../../../../templates/himachal_v1.json";
-import { blockLook } from "./blocks";
-import { boxAt, clipInset, placeCropped } from "./geometry";
+import { blockLook, clipAt } from "./blocks";
+import { boxAt, clipInset, placeCropped, stabilizationAt } from "./geometry";
 import { exportsAsClip, holesAt } from "./matte";
 import { scrambleText } from "./scramble";
 import {
@@ -42,6 +42,16 @@ describe("boxAt", () => {
   it("hold keeps value until next keyframe", () => {
     expect(boxAt(kfs, 1999).x).toBe(1);
   });
+});
+
+it("shifts the cover window with layer-time interpolation and keeps it inside the video", () => {
+  const track = { zoom: 1.2, keyframes: [{ tMs: 0, dx: 0, dy: 0 }, { tMs: 200, dx: 0.1, dy: 0.4 }] };
+  const shift = stabilizationAt(track, 100);
+  expect(shift?.dx).toBeCloseTo(0.05);
+  const p = placeCropped(1080, 1920, 3840, 2160, { x: 0, y: 0, w: 1, h: 1 }, "cover", shift);
+  expect(-p.left / p.width).toBeCloseTo(0.418164, 5);
+  expect(-p.top / p.height).toBeCloseTo(1 / 6);
+  expect(p.top + p.height).toBeCloseTo(1920);
 });
 
 describe("unsupported features", () => {
@@ -311,5 +321,30 @@ describe("color_grade auto look (footage grader)", () => {
     expect(findUnsupported(p)).toEqual([]);
     region.effects = [grade({ ...params, saturation: 9 })];
     expect(undeclaredUnsupported(p)).toEqual([{ layerId: region.id, feature: "effect:color_grade" }]);
+  });
+});
+
+describe("corner wipes", () => {
+  it.each([
+    ["topLeft", "0.000% 0.000%, 50.000% 0.000%, 0.000% 50.000%"],
+    ["topRight", "100.000% 0.000%, 50.000% 0.000%, 100.000% 50.000%"],
+    ["bottomLeft", "0.000% 100.000%, 50.000% 100.000%, 0.000% 50.000%"],
+    ["bottomRight", "100.000% 100.000%, 50.000% 100.000%, 100.000% 50.000%"],
+  ] as const)("opens smoothly from %s", (dir, points) => {
+    expect(clipAt({shape: "rect", dir}, 0.25, 1440, 1080)).toBe(`polygon(${points})`);
+    expect(clipAt({shape: "rect", dir}, 1, 1440, 1080)).toBeUndefined();
+  });
+});
+
+describe("directional motion smear", () => {
+  it("uses the angle and scales the smear to the output resolution", () => {
+    const layer = {
+      id: "whip",
+      tracks: { motionSmear: [{ tMs: 0, v: 200 }], smearAngle: [{ tMs: 0, v: -30 }] },
+    };
+    const look = blockLook(layer, 0, 0, 720, 540, 720, 540);
+    expect(look.smear?.dx).toBeCloseTo(86.6, 1);
+    expect(look.smear?.dy).toBeCloseTo(-50, 1);
+    expect(blockLook({ id: "clean" }, 0, 0, 720, 540, 720, 540).smear).toBeUndefined();
   });
 });

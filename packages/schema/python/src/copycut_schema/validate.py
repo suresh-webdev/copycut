@@ -330,6 +330,21 @@ def _check_region(
         issues.append(Issue("ASSET_KIND", f"{sp}/assetId", "slot source must be video or image"))
     if asset["kind"] == "video" and "durationMs" in asset and out_ms > asset["durationMs"]:
         issues.append(Issue("CONTINUITY", sp, "interval extends past end of asset"))
+    if track := src.get("stabilize"):
+        times = [k["tMs"] for k in track["keyframes"]]
+        if (
+            times[0] != 0
+            or times[-1] > min(layer_len, src_len)
+            or any(b <= a for a, b in pairwise(times))
+        ):
+            issues.append(Issue("KEYFRAME_ORDER", f"{sp}/stabilize", "invalid stabilization times"))
+        if (
+            asset["kind"] != "video"
+            or not asset.get("width")
+            or not asset.get("height")
+            or layer["geometry"].get("fit", "cover") != "cover"
+        ):
+            issues.append(Issue("STABILIZATION", sp, "stabilization needs sized cover-fit video"))
     return issues
 
 

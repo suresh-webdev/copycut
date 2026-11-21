@@ -8,7 +8,7 @@ import { hash01, shapeClip, tilesClip } from "./shapes";
 export const NEUTRAL: Record<keyof Tracks, number> = {
   x: 0, y: 0, scale: 1, rotate: 0, anchorX: 0.5, anchorY: 0.5, opacity: 1, blur: 0,
   brightness: 1, contrast: 1, saturate: 1, hue: 0, invert: 0, sepia: 0, grayscale: 0,
-  clipProgress: 1, sliceAmount: 0,
+  clipProgress: 1, sliceAmount: 0, motionSmear: 0, smearAngle: 0, edgeStreak: 0,
 };
 
 /** A track's value at `tMs` (layer time); the neutral value when there is no track. Before the
@@ -26,11 +26,13 @@ export function trackValue(keys: TrackKey[] | undefined, tMs: number, neutral: n
 }
 
 export interface BlockLook {
+  edgeStreak?: number;
   opacity: number;
   transform?: string;
   transformOrigin?: string;
   filter?: string;
   clipPath?: string;
+  smear?: { dx: number; dy: number };
   slices?: { top: number; bottom: number; dx: number }[];
 }
 
@@ -42,6 +44,19 @@ interface Blocked {
 }
 
 const HIDDEN = "polygon(0 0, 0 0, 0 0)";
+
+/** Intersect the moving diagonal with the frame, then mirror it for the starting corner. */
+function diagonalClip(p: number, dir: "topLeft" | "topRight" | "bottomLeft" | "bottomRight"): string {
+  const reach = 2 * p;
+  const points: [number, number][] = reach <= 1
+    ? [[0, 0], [reach, 0], [0, reach]]
+    : [[0, 0], [1, 0], [1, reach - 1], [reach - 1, 1], [0, 1]];
+  const flipX = dir.endsWith("Right");
+  const flipY = dir.startsWith("bottom");
+  const coords = points.map(([x, y]) =>
+    `${((flipX ? 1 - x : x) * 100).toFixed(3)}% ${((flipY ? 1 - y : y) * 100).toFixed(3)}%`);
+  return `polygon(${coords.join(", ")})`;
+}
 
 /** CSS clip-path of `clip` opened to `p` (0 hidden, 1 fully shown) over a w x h box. */
 export function clipAt(clip: Clip, p: number, w: number, h: number): string | undefined {
@@ -57,15 +72,21 @@ export function clipAt(clip: Clip, p: number, w: number, h: number): string | un
   const gone = ((1 - p) * 100).toFixed(3);
   const half = ((1 - p) * 50).toFixed(3);
   switch (clip.shape) {
-    case "rect":
-      switch (clip.dir ?? "center") {
+    case "rect": {
+      const dir = clip.dir ?? "center";
+      switch (dir) {
         case "left": return `inset(0 ${gone}% 0 0)`; // opens from the left edge
         case "right": return `inset(0 0 0 ${gone}%)`;
         case "up": return `inset(${gone}% 0 0 0)`; // opens upward from the bottom
         case "down": return `inset(0 0 ${gone}% 0)`;
+        case "topLeft":
+        case "topRight":
+        case "bottomLeft":
+        case "bottomRight": return diagonalClip(p, dir);
         case "center": return `inset(${half}% ${half}%)`;
       }
       return undefined;
+    }
     case "roundRect":
       return `inset(${half}% ${half}% round ${((clip.radius ?? 0.1) * Math.min(w, h)).toFixed(1)}px)`;
     case "ellipse":
@@ -105,6 +126,13 @@ export function blockLook(layer: Blocked, tMs: number, frame: number, w: number,
     look.transformOrigin = `${(v("anchorX") * 100).toFixed(3)}% ${(v("anchorY") * 100).toFixed(3)}%`;
   }
   const filters: string[] = [];
+  const edgeStreak = v("edgeStreak");
+  if (edgeStreak > 0) look.edgeStreak = edgeStreak * outH / 1080;
+  const length = v("motionSmear") * outH / 1080;
+  if (length > 0) {
+    const angle = v("smearAngle") * Math.PI / 180;
+    look.smear = { dx: length * Math.cos(angle), dy: length * Math.sin(angle) };
+  }
   const blur = v("blur");
   if (blur > 0) filters.push(`blur(${((blur * outH) / 1080).toFixed(2)}px)`);
   for (const [k, css] of [["brightness", "brightness"], ["contrast", "contrast"], ["saturate", "saturate"]] as const) {

@@ -29,6 +29,31 @@ class Soft:
     ratio: float  # model residual / hard-cut residual (smaller = clearer)
 
 
+def warm_flash_end(
+    colours: list[tuple[int, int, int]], start: int, resume: int, fps: int, cfg: dict[str, Any]
+) -> int | None:
+    """Find a short warm brightness pulse near a dark gap that returns to normal footage."""
+    limit = round(cfg["warm_flash_max_ms"] * fps / 1000)
+    stop = min(start + limit, len(colours) - 1)
+    if start == 0 or not start < resume < stop:
+        return None
+    if colours[start - 1][0] > cfg["warm_flash_dark_luma"]:
+        return None
+
+    def warm(frame: int) -> bool:
+        _, u, v = colours[frame]
+        return v - u >= int(cfg["warm_flash_chroma"])
+
+    hits = [frame for frame in range(start, stop) if warm(frame)]
+    if len(hits) < cfg["warm_flash_min_frames"]:
+        return None
+    end = hits[-1] + 1
+    if end <= resume or end + 1 > stop or warm(end + 1):
+        return None
+    peak = max(colours[frame][0] for frame in hits)
+    return end if peak - colours[end + 1][0] >= cfg["warm_flash_luma_jump"] else None
+
+
 def _gram(frames: list[list[float]]) -> list[list[float]]:
     n = len(frames)
     g = [[0.0] * n for _ in range(n)]

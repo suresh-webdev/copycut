@@ -15,8 +15,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -24,10 +26,9 @@ from typing import Any
 from copycut_media import MediaLimits, MediaRejected, probe
 from copycut_schema import validate_project
 from copycut_schema.migrate import migrate
-from copycut_schema.needs import slot_needs
 
 from .assign import Candidate, SlotSpec, assign
-from .candidates import Shot, candidate_windows
+from .candidates import Shot
 from .colour import colour_sums
 from .config import MatchConfig
 from .content import (
@@ -38,34 +39,30 @@ from .content import (
     embed_size,
     frames_from_raw,
     model_dir,
-    nearest,
     read_npz,
-    slot_refs,
 )
-from .content import similarity as content_similarity
-from .cutout import Sam2Box, fill_cutouts
+from .cutout import Sam2Box, adapt_negative_flashes, fill_cutouts
 from .describe import Description, Florence
 from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
-from .fill import FootageAsset, MatchSummary, fill_project
-from .fit import in_window, needs_fit, role_fit, sideways, size_fit, subject_crop, subject_fit
-from .grade import GradeConfig
-from .profile import VERSION as PROFILE_VERSION
-from .profile import Profile, digest, get_or_build, prune
-from .scoring import (
-    beat_fit,
-    energy,
-    energy_scale,
-    pace_fit,
-    passes_gate,
-    quality_parts,
-    score_window,
-    slot_pace,
-    window_stats,
+from .fill import (
+    FootageAsset,
+    MatchSummary,
+    continue_adjacent_shots,
+    fill_project,
+    preroll_warm_flashes,
 )
+from .fit import sideways
+from .grade import GradeConfig, grade_from_profiles
+from .profile import VERSION as PROFILE_VERSION
+from .profile import Profile, digest, get_or_build, load, prune
+from .selection import build_candidates as build_candidates
+from .selection import slot_role as slot_role
+from .soundtrack import Soundtrack, align_plain_cuts, read_soundtrack
 
 REPO = Path(__file__).resolve().parents[4]
 VIDEO_SUFFIXES = {".mp4", ".mov", ".m4v", ".mkv", ".webm"}
+_GOPRO = re.compile(r"^G[HXPL](\d{2})(\d{4})$", re.IGNORECASE)
 
 
 def _link_or_copy(source: Path, destination: Path) -> None:
@@ -75,119 +72,6 @@ def _link_or_copy(source: Path, destination: Path) -> None:
         os.link(source, destination)
     except OSError:
         shutil.copyfile(source, destination)
-
-
-def slot_role(template: dict[str, Any], layer: dict[str, Any], cfg: MatchConfig) -> str | None:
-    """The slot's own `signature.role`, else "opener" for slots starting in the first
-    `[roles] opener_ms` and "closer" for slots ending in the last `closer_ms`."""
-    own = layer["slot"].get("signature", {}).get("role")
-    if own is not None:
-        return str(own)
-    if layer["startMs"] < cfg.opener_ms:
-        return "opener"
-    if layer["endMs"] > template["meta"]["durationMs"] - cfg.closer_ms:
-        return "closer"
-    return None
-
-
-def build_candidates(
-    template: dict[str, Any],
-    shots: list[Shot],
-    frames: dict[str, list[FrameFeat]],
-    cfg: MatchConfig,
-    embeddings: dict[str, FrameEmbs] | None = None,
-    refs: Vectors | None = None,
-    descriptions: dict[str, list[Description]] | None = None,
-    aspects: dict[str, float] | None = None,
-) -> tuple[list[SlotSpec], dict[str, list[Candidate]]]:
-    """Every scored window for every normal slot (cut-out layers are not matched here). With
-    reference vectors and footage embeddings, windows are also scored on how they look; with
-    descriptions (and each clip's aspect ratio), on what the slot needs (ADR 0004)."""
-    regions = [
-        la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la
-    ]
-    regions.sort(key=lambda la: la["startMs"])
-    width, height = template["meta"]["width"], template["meta"]["height"]
-    slots: list[SlotSpec] = []
-    out: dict[str, list[Candidate]] = {}
-    scale = energy_scale(frames)  # calm vs busy, judged against this footage
-    beats = [int(b) for b in (template.get("music") or {}).get("beatsMs") or []]
-    for layer in regions:
-        slot_id = layer["slot"]["slotId"]
-        length = layer["endMs"] - layer["startMs"]
-        signature = layer["slot"].get("signature", {})
-        needs = slot_needs(template, layer)
-        role = slot_role(template, layer, cfg)
-        box = layer["geometry"]["keyframes"][0]
-        slot_aspect = box["w"] * width / max(box["h"] * height, 1e-6)
-        pace = slot_pace(length, cfg)
-        slots.append(SlotSpec(slot_id, length, layer["startMs"], cfg.importance[pace]))
-        ref = slot_refs(refs, slot_id) if refs is not None else None
-        scored: list[Candidate] = []
-        for window in candidate_windows(shots, length, cfg.window_step_ms, cfg.handle_ms):
-            stats = window_stats(frames[window.asset_id], window.in_ms, window.out_ms)
-            if stats is None or not passes_gate(stats, cfg):
-                continue  # the gate: blurred, badly exposed or shaky footage is never used
-            sim = look = None
-            if embeddings is not None:
-                embs = embeddings[window.asset_id]
-                look = nearest(embs, (window.in_ms + window.out_ms) // 2)  # for variety
-                if ref is not None:
-                    lo, hi = cfg.cos_low, cfg.cos_high
-                    sim = content_similarity(embs, window.in_ms, window.out_ms, ref, lo, hi)
-            need = subj = fits_role = fits_size = None
-            if descriptions is not None and aspects is not None:
-                seen = in_window(descriptions.get(window.asset_id, []), window.in_ms, window.out_ms)
-                need = needs_fit(needs, seen, slot_aspect, aspects[window.asset_id], cfg.labels)
-                subj = subject_fit(signature.get("subject"), seen, cfg.labels)
-                fits_role = role_fit(role, seen, cfg.role_words)
-                fits_size = size_fit(
-                    signature.get("shotType"), seen, cfg.labels, cfg.size_medium_from,
-                    cfg.size_close_from,
-                )  # fmt: skip
-            sharp, _, steady = quality_parts(stats, cfg)
-            fits_pace = pace_fit(pace, energy(scale, stats.motion), sharp, steady)
-            on_beat = None
-            if pace == "beat":
-                on_beat = beat_fit(
-                    frames[window.asset_id], window.in_ms, window.out_ms, layer["startMs"], beats,
-                    cfg,
-                )  # fmt: skip
-            score = score_window(
-                signature, stats, cfg, sim, need, subj, fits_role, fits_pace, on_beat, fits_size
-            )
-            scored.append(Candidate(window, score, stats, need, look))
-        out[slot_id] = scored
-    return slots, out
-
-
-def _crops(
-    template: dict[str, Any],
-    picks: dict[str, Candidate | None],
-    descriptions: dict[str, list[Description]],
-    aspects: dict[str, float],
-    cfg: MatchConfig,
-) -> dict[str, dict[str, float]]:
-    """Each picked slot reframed onto its subject (the kind its edits need, else any)."""
-    width, height = template["meta"]["width"], template["meta"]["height"]
-    out: dict[str, dict[str, float]] = {}
-    for layer in template["layers"]:
-        if layer["type"] != "video_region" or "cutout" in layer:
-            continue
-        pick = picks.get(layer["slot"]["slotId"])
-        if pick is None:
-            continue
-        box = layer["geometry"]["keyframes"][0]
-        slot_aspect = box["w"] * width / max(box["h"] * height, 1e-6)
-        kind = slot_needs(template, layer).get("subject", {}).get("kind", "any")
-        w = pick.window
-        seen = in_window(descriptions.get(w.asset_id, []), w.in_ms, w.out_ms)
-        crop = subject_crop(
-            seen, kind, slot_aspect, aspects[w.asset_id], cfg.labels, cfg.crop_min_shift
-        )
-        if crop is not None:
-            out[layer["slot"]["slotId"]] = crop
-    return out
 
 
 def build_profile(
@@ -205,16 +89,43 @@ def build_profile(
     with_embs, with_desc = models.siglip_ok, models.florence_ok
     params = {
         "version": PROFILE_VERSION, "fps": cfg.fps, "proxy_width": cfg.proxy_width,
+        "camera": [cfg.camera_smooth_ms, cfg.scene_threshold],
         "colour": [models.grade.sample_fps, *small],
         "embed": [cfg.embed_fps, *size, cfg.tile_max_aspect, cfg.max_tiles] if with_embs else None,
         "describe": [cfg.describe_fps, *big, cfg.describe_beams] if with_desc else None,
     }  # fmt: skip
+    key = digest(path)
 
     def build() -> Profile:
+        # The version-4 content features came from identical sampling and weights. Rebuild the
+        # proxy analysis once while preserving those features when their parameters still match.
+        previous_params = {k: v for k, v in params.items() if k != "camera"}
+        previous_params.update(version=PROFILE_VERSION - 1, fps=5)
+        previous = load(store, key, previous_params)
+        if previous is not None:
+            got = decode(
+                path,
+                cfg.fps,
+                cfg.proxy_width,
+                None,
+                cfg.hwaccel,
+                camera_smooth_ms=cfg.camera_smooth_ms,
+                scene_threshold=cfg.scene_threshold,
+            )
+            return replace(previous, frames=got.frames, scenes=got.scenes)
         embed = (cfg.embed_fps, *size) if with_embs else None
         describe = [(cfg.describe_fps, *big)] if with_desc else []
         colour_in = (models.grade.sample_fps, *small)
-        got = decode(path, cfg.fps, cfg.proxy_width, embed, cfg.hwaccel, [colour_in, *describe])
+        got = decode(
+            path,
+            cfg.fps,
+            cfg.proxy_width,
+            embed,
+            cfg.hwaccel,
+            [colour_in, *describe],
+            camera_smooth_ms=cfg.camera_smooth_ms,
+            scene_threshold=cfg.scene_threshold,
+        )
         embs = None
         if with_embs:
             pics = frames_from_raw(got.rgb, *size, cfg.embed_fps)
@@ -228,7 +139,7 @@ def build_profile(
         colour = [(t, colour_sums(img, models.grade)) for t, img in tiny]
         return Profile(got.frames, got.scenes, embs, descs, colour)
 
-    return get_or_build(store, digest(path), params, build)
+    return get_or_build(store, key, params, build)
 
 
 class Models:
@@ -281,9 +192,13 @@ def drop_unmade_cutouts(project: dict[str, Any], unmade: dict[str, str]) -> int:
             "message": f"A cut-out was left out here: {_WHY[why]}.",
         })  # fmt: skip
     project["layers"] = [la for la in project["layers"] if la["id"] not in unmade]
+    resolved = set(unmade) | {
+        la["id"] for la in project["layers"]
+        if la.get("cutout") and la["slot"].get("source") is not None
+    }  # fmt: skip
     project["warnings"] = [
         w for w in project["warnings"]
-        if not (w["code"] == "FOOTAGE_MISSING" and w.get("layerId") in unmade)
+        if not (w["code"] == "FOOTAGE_MISSING" and w.get("layerId") in resolved)
     ]  # fmt: skip
     return len(unmade)
 
@@ -293,10 +208,48 @@ def match_profiles(
     clips: list[tuple[FootageAsset, Profile]],
     cfg: MatchConfig,
     refs: Vectors | None = None,
+    soundtrack: Soundtrack | None = None,
 ) -> tuple[dict[str, Any], MatchSummary, dict[str, list[Description]]]:
     """Fill the template from the clips' stored profiles alone — no media is read (ADR 0005:
     the phone keeps the videos and sends only each clip's facts and profile). Returns the
     project, its summary and the descriptions by asset (for cut-outs, which need the media)."""
+    if soundtrack is not None:
+        template = align_plain_cuts(template)
+    slots, candidates, assets, descriptions = profile_candidates(
+        template, clips, cfg, refs, soundtrack
+    )
+    picks = assign(slots, candidates, cfg)
+    project, summary = fill_project(template, assets, picks, cfg)
+    if summary.missing or any(
+        layer["type"] == "shape" and layer["id"].startswith("warm_flash_")
+        for layer in project["layers"]
+    ):
+        shots = [
+            shot
+            for asset, profile in clips
+            for shot in split_shots(
+                asset.id, profile.scenes, asset.duration_ms, cfg.scene_threshold, cfg.min_shot_ms
+            )
+        ]
+        adapted = continue_adjacent_shots(project, shots)
+        flashes = preroll_warm_flashes(project, shots)
+        summary = replace(
+            summary, missing=summary.missing - adapted, adapted=summary.adapted + adapted + flashes
+        )
+    leads = adapt_negative_flashes(project, descriptions, cfg.labels, cfg.flash_ms)
+    project = grade_from_profiles(project, {asset.id: profile for asset, profile in clips})
+    return project, replace(summary, cutouts_waiting=summary.cutouts_waiting + leads), descriptions
+
+
+def profile_candidates(
+    template: dict[str, Any],
+    clips: list[tuple[FootageAsset, Profile]],
+    cfg: MatchConfig,
+    refs: Vectors | None = None,
+    soundtrack: Soundtrack | None = None,
+) -> tuple[
+    list[SlotSpec], dict[str, list[Candidate]], list[FootageAsset], dict[str, list[Description]]
+]:
     shots: list[Shot] = []
     frames: dict[str, list[FrameFeat]] = {}
     embeddings: dict[str, FrameEmbs] = {}
@@ -316,24 +269,33 @@ def match_profiles(
         shots += split_shots(
             asset.id, prof.scenes, asset.duration_ms, cfg.scene_threshold, cfg.min_shot_ms
         )
-        if prof.embeddings is not None:
+        if prof.embeddings:
             embeddings[asset.id] = prof.embeddings
         if prof.descriptions is not None:
             descriptions[asset.id] = prof.descriptions
         aspects[asset.id] = asset.width / asset.height
     if not clips:
         raise ValueError("no clips to match")
-    embedded = len(embeddings) == len(clips)  # looks: variety, and similarity when refs exist
-    described = len(descriptions) == len(clips)
+    dims = Counter(v[0][1].numel() for v in embeddings.values())
+    reference_dim = next(iter(refs.values())).numel() if refs else None
+    if dims:
+        dim = reference_dim or dims.most_common(1)[0][0]
+        embeddings = {key: data for key, data in embeddings.items() if data[0][1].numel() == dim}
+    capture = {
+        asset.id: i
+        for i, asset in enumerate(
+            sorted(
+                (asset for asset, _ in clips),
+                key=lambda a: (a.capture_order is None, a.capture_order or 0),
+            )
+        )
+    }
+    sizes = {a.id: (a.width, a.height) for a, _ in clips}
     slots, candidates = build_candidates(
-        template, shots, frames, cfg, embeddings if embedded else None, refs,
-        descriptions if described else None, aspects,
+        template, shots, frames, cfg, embeddings, refs, descriptions, aspects, sizes, capture,
+        soundtrack,
     )  # fmt: skip
-    picks = assign(slots, candidates, cfg)
-    crops = _crops(template, picks, descriptions, aspects, cfg) if described else None
-    assets = [asset for asset, _ in clips]
-    project, summary = fill_project(template, assets, picks, cfg, crops=crops)
-    return project, summary, descriptions if described else {}
+    return slots, candidates, [asset for asset, _ in clips], descriptions
 
 
 def match(
@@ -343,6 +305,7 @@ def match(
     cfg: MatchConfig,
     store: Path,
     refs: Vectors | None = None,
+    soundtrack: Soundtrack | None = None,
 ) -> tuple[dict[str, Any], MatchSummary]:
     """The local command's path: probe and profile each file, match, then make the cut-outs."""
     limits = MediaLimits.load()
@@ -352,6 +315,12 @@ def match(
         print(f"profiles: {pruned} past retention deleted")
     models = Models(cfg)
     clips: list[tuple[FootageAsset, Profile]] = []
+
+    def order_key(path: Path) -> str:
+        match = _GOPRO.fullmatch(path.stem)
+        return f"gopro{match[2]}{match[1]}" if match else path.stem.lower()
+
+    ranks = {path: i for i, path in enumerate(sorted(footage, key=order_key))}
     for index, path in enumerate(footage, start=1):
         asset_id = f"clip_{index:02d}"
         try:
@@ -371,14 +340,21 @@ def match(
             (public / uri).unlink(missing_ok=True)
             continue
         asset = FootageAsset(
-            asset_id, info.duration_ms, info.width, info.height, info.fps or 30.0, uri, info.hdr
+            asset_id,
+            info.duration_ms,
+            info.width,
+            info.height,
+            info.fps or 30.0,
+            uri,
+            info.hdr,
+            ranks[path],
         )
         clips.append((asset, prof))
         how = "profile reused" if reused else "analysed"
         print(f"{asset_id}: {info.duration_ms / 1000:.1f} s, {how}")
     if not clips:
         raise SystemExit("no usable video files found")
-    project, summary, descriptions = match_profiles(template, clips, cfg, refs)
+    project, summary, descriptions = match_profiles(template, clips, cfg, refs, soundtrack)
     sam_dir = Path(os.environ.get("COPYCUT_MODELS_DIR") or cfg.models_dir).expanduser() / "sam2"
     if descriptions and (sam_dir / "model.safetensors").is_file():
         made, unmade = fill_cutouts(
@@ -386,6 +362,8 @@ def match(
             cfg.matte,
         )  # fmt: skip
         adapted = drop_unmade_cutouts(project, unmade)
+        if made:
+            project = grade_from_profiles(project, {asset.id: profile for asset, profile in clips})
         summary = replace(
             summary, cutouts_waiting=0, cutouts_made=made, adapted=summary.adapted + adapted
         )
@@ -402,6 +380,7 @@ def main() -> None:
         "must be yours to use",
     )  # fmt: skip
     ap.add_argument("--out", type=Path, default=REPO / "build/match")
+    ap.add_argument("--config", type=Path, help="matcher configuration TOML for this run")
     ap.add_argument(
         "--embeddings", type=Path, default=None,
         help="the template's reference embeddings (make embeddings); default "
@@ -420,14 +399,19 @@ def main() -> None:
     emb_path = args.embeddings or REPO / "build/embeddings" / f"{args.template.stem}.npz"
     refs = read_npz(emb_path) if emb_path.is_file() else None
     print("content matching: " + ("on" if refs is not None else "off (no reference embeddings)"))
-    project, summary = match(template, files, public, MatchConfig.load(), args.profiles, refs)
-    if args.music is not None:
-        info = probe(args.music, MediaLimits.load())
+    cfg = MatchConfig.load(args.config)
+    info = probe(args.music, MediaLimits.load()) if args.music is not None else None
+    soundtrack = None
+    if info is not None and args.music is not None:
+        if info.audio_codec is None:
+            raise SystemExit("--music: that file has no audio track")
+        offset = (template.get("music") or {}).get("offsetMs", 0)
+        soundtrack = read_soundtrack(args.music, offset, template["meta"]["durationMs"], cfg)
+    project, summary = match(template, files, public, cfg, args.profiles, refs, soundtrack)
+    if info is not None and args.music is not None:
         uri = f"music{args.music.suffix.lower()}"
         if info.kind == "video":
             # the reference Reel itself: keep only its soundtrack, untouched when it is AAC
-            if info.audio_codec is None:
-                raise SystemExit("--music: that video has no audio track")
             uri = "music.m4a"
             reencode = ["-c:a", "aac", "-b:a", "320k"]
             codec = ["-c:a", "copy"] if info.audio_codec == "aac" else reencode
@@ -450,6 +434,11 @@ def main() -> None:
         f"{summary.adapted} edits adapted to the footage"
     )
     print(f"project: {args.out / 'project.json'}")
+    if summary.missing:
+        message = "Insufficient suitable footage. Please upload more videos."
+        if args.render:
+            raise SystemExit(message)
+        print(message)
     if args.render:
         video = args.out / "matched.mp4"
         render = [

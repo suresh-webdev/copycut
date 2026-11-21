@@ -71,7 +71,14 @@ class FrameRenderer {
                 GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
                 for (clip in onScreen) { // tracks run bottom to top
                     val lut = luts.getOrPut(clip) { Colour(clip.effects).takeIf { it.active }?.let(::lutTexture) ?: 0 }
-                    compositor.draw(clip, decoders.getValue(clip), lut, maskInBox(clip, f, plan.fps))
+                    val time = (f - clip.startFrame) * 1000.0 / plan.fps
+                    val window = stabilizedWindow(clip.window, clip.stabilization, time)
+                    compositor.draw(clip, decoders.getValue(clip), lut, maskInBox(clip, f, plan.fps), window, opacityAt(clip.opacity, time))
+                }
+                for (flash in plan.warmFlashes) {
+                    if (f >= flash.startFrame && f < flash.endFrame) {
+                        compositor.drawFlash(flash, flash.opacityAt(f, plan.fps), plan.width, plan.height)
+                    }
                 }
                 gl.present(frameUs(f, plan.fps))
                 writer.drain(endOfStream = false)
@@ -233,13 +240,42 @@ class FrameRenderer {
         private val uLutN = u("uLutN")
         private val uSrc = u("uSrc")
         private val uLut = u("uLut")
+        private val uOpacity = u("uOpacity")
+        private val flashProgram by lazy { link(VERTEX, FLASH_FRAGMENT) }
 
-        fun draw(clip: Clip, source: ClipDecoder, lut: Int, mask: Rect) {
+        fun drawFlash(flash: WarmFlash, opacity: Float, width: Int, height: Int) {
+            if (opacity <= 0f) return
+            val program = flashProgram
+            fun location(name: String) = GLES20.glGetUniformLocation(program, name)
+            GLES20.glUseProgram(program)
+            GLES20.glUniform4f(location("uBox"), -1f, 1f, 1f, -1f)
+            val radians = Math.toRadians(flash.angle)
+            val dx = kotlin.math.sin(radians) * width
+            val dy = -kotlin.math.cos(radians) * height
+            val length = kotlin.math.abs(dx) + kotlin.math.abs(dy)
+            GLES20.glUniform2f(location("uDirection"), (dx / length).toFloat(), (dy / length).toFloat())
+            GLES20.glUniform1f(location("uOpacity"), opacity)
+            for ((i, color) in flash.colors.withIndex()) {
+                GLES20.glUniform3f(location("uColor$i"), (color shr 16 and 255) / 255f,
+                    (color shr 8 and 255) / 255f, (color and 255) / 255f)
+            }
+            val position = GLES20.glGetAttribLocation(program, "aPos")
+            GLES20.glEnableVertexAttribArray(position)
+            GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, quad)
+            GLES20.glEnable(GLES20.GL_BLEND)
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GLES20.glDisable(GLES20.GL_BLEND)
+            check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "GL flash draw failed" }
+        }
+
+        fun draw(clip: Clip, source: ClipDecoder, lut: Int, mask: Rect, window: Rect, opacity: Float) {
+            if (opacity <= 0f) return
             GLES20.glUseProgram(program)
             val b = clip.box
             GLES20.glUniform4f(uBox, (2 * b.x - 1).toFloat(), (1 - 2 * b.y).toFloat(), (2 * (b.x + b.w) - 1).toFloat(), (1 - 2 * (b.y + b.h)).toFloat())
             GLES20.glUniformMatrix4fv(uTex, 1, false, source.matrix, 0)
-            val w = clip.window
+            val w = window
             GLES20.glUniform4f(uWindow, w.x.toFloat(), w.y.toFloat(), w.w.toFloat(), w.h.toFloat())
             GLES20.glUniform4f(uMask, mask.x.toFloat(), mask.y.toFloat(), (mask.x + mask.w).toFloat(), (mask.y + mask.h).toFloat())
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
@@ -250,9 +286,15 @@ class FrameRenderer {
             GLES20.glUniform1i(uLut, 1)
             GLES20.glUniform1f(uLutOn, if (lut != 0) 1f else 0f)
             GLES20.glUniform1f(uLutN, LUT_POINTS.toFloat())
+            GLES20.glUniform1f(uOpacity, opacity)
             GLES20.glEnableVertexAttribArray(aPos)
             GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad)
+            if (opacity < 1f) {
+                GLES20.glEnable(GLES20.GL_BLEND)
+                GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            }
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            if (opacity < 1f) GLES20.glDisable(GLES20.GL_BLEND)
             check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "GL draw failed" }
         }
 
@@ -266,6 +308,22 @@ class FrameRenderer {
                   gl_Position = vec4(mix(uBox.x, uBox.z, aPos.x), mix(uBox.y, uBox.w, aPos.y), 0.0, 1.0);
                 }"""
 
+            const val FLASH_FRAGMENT = """#version 300 es
+                precision highp float;
+                uniform vec2 uDirection;
+                uniform float uOpacity;
+                uniform vec3 uColor0;
+                uniform vec3 uColor1;
+                uniform vec3 uColor2;
+                in vec2 vBox;
+                out vec4 outColor;
+                void main() {
+                  float t = clamp(dot(vBox - vec2(0.5), uDirection) + 0.5, 0.0, 1.0);
+                  vec3 c = t < 0.5 ? mix(uColor0, uColor1, 2.0 * t) :
+                    mix(uColor1, uColor2, 2.0 * t - 1.0);
+                  outColor = vec4(c, uOpacity);
+                }"""
+
             // The source window is source-relative with y down; SurfaceTexture coordinates have y up.
             const val FRAGMENT = """#version 300 es
                 #extension GL_OES_EGL_image_external_essl3 : require
@@ -277,6 +335,7 @@ class FrameRenderer {
                 uniform vec4 uMask;   // x0, y0, x1, y1 in box units
                 uniform float uLutOn;
                 uniform float uLutN;
+                uniform float uOpacity;
                 in vec2 vBox;
                 out vec4 outColor;
                 void main() {
@@ -284,7 +343,7 @@ class FrameRenderer {
                   vec2 s = uWindow.xy + vBox * uWindow.zw;
                   vec3 c = texture(uSrc, (uTex * vec4(s.x, 1.0 - s.y, 0.0, 1.0)).xy).rgb;
                   if (uLutOn > 0.5) c = texture(uLut, c * ((uLutN - 1.0) / uLutN) + 0.5 / uLutN).rgb;
-                  outColor = vec4(c, 1.0);
+                  outColor = vec4(c, uOpacity);
                 }"""
 
             fun link(vertex: String, fragment: String): Int {

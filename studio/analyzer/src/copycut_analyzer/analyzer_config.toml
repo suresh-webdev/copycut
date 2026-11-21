@@ -26,8 +26,9 @@ outside_quiet = 0.08        # ... while the rest of the band stays below this
 min_width = 0.04            # as a share of the frame width
 max_width = 0.9
 edge_gradient = 20          # horizontal gradient that counts as an edge pixel
+seam_frames = 8             # confirm a split at its own onset, before the next cut
 edge_rows = 0.5             # a column is a region boundary if this share of rows has an edge there
-snap_width = 0.08           # snap a region side to a boundary within this share of the width
+snap_width = 0.008           # snap a region side to a boundary within this share of the width
 spike_rise = 3.0            # moving neighbours: a new region's columns change this many times more than on the frame before
 spike_gap = 0.02            # ... bridging cold gaps up to this share of the width (a panel's still corner)
 
@@ -98,6 +99,11 @@ alpha_min = 0.05            # fade weights must lie strictly inside (0, 1) ...
 alpha_max = 0.95
 max_residual_ratio = 0.25   # ... and the fade/dip model must leave at most this share of the hard-cut residual
 dip_dark_gain = 0.35        # a dip must darken its darkest frame to at most this share of A or B
+warm_flash_max_ms = 450     # Travel Cinematic: warm rise and return within 400 ms
+warm_flash_dark_luma = 48   # outgoing shoulder measured below 40; Forest's hold is around 18
+warm_flash_chroma = 30      # Travel Cinematic burn peak V-U is 76; Forest's pause is near zero
+warm_flash_min_frames = 2   # a pulse must survive more than one frame
+warm_flash_luma_jump = 35   # brightness above the recovered shot, in 8-bit luma
 
 [models]
 # Self-hosted open models (CLAUDE.md §3, §10). Fetched once by `make models`

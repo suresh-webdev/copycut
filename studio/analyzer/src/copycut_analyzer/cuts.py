@@ -185,3 +185,29 @@ def snap(pop: Pop, lines: list[int], width: int, snap_width: float) -> Pop:
         return best if abs(best - x) <= reach else x
 
     return Pop(pop.frame, nearest(pop.x0), nearest(pop.x1))
+
+
+def confirm_panel(
+    pop: Pop,
+    edges: list[bytes],
+    window: range,
+    width: int,
+    cfg: dict[str, Any],
+    changed: bytes | None = None,
+    band_share: float = 1.0,
+) -> Pop | None:
+    """Confirm a strip from its persistent seam or the held picture around its onset."""
+    lines = boundaries(edges, window, cfg["edge_rows"])
+    aligned = snap(pop, lines, width, cfg["snap_width"])
+    fraction = (aligned.x1 - aligned.x0) / width
+    if not cfg["min_width"] <= fraction <= cfg["max_width"]:
+        return None
+    # A strip revealed over a held picture can have a low-contrast boundary.
+    # In that case the still pixels outside it supply independent evidence.
+    if changed and band_share > 0:
+        level = [min(1.0, value / (255 * band_share)) for value in changed]
+        if _still_neighbours(level, cfg) == (pop.x0, pop.x1):
+            return aligned
+    if not all(x in (0, width) or x in lines for x in (aligned.x0, aligned.x1)):
+        return None
+    return aligned

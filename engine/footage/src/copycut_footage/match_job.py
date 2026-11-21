@@ -19,13 +19,16 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from copycut_media import MediaLimits, probe
 from copycut_schema import validate_project
 from copycut_schema.migrate import migrate
 
 from .config import MatchConfig
+from .content import read_npz
 from .fill import FootageAsset
 from .match import match_profiles
 from .profile import Profile, load
+from .soundtrack import read_soundtrack
 
 MAX_CLIPS = 200
 MAX_UNPACKED = 512 * 1024 * 1024  # bytes: a profile is KB-MB; anything near this is not one
@@ -60,14 +63,19 @@ def clips_from(manifest: dict[str, Any], profiles: Path) -> list[tuple[FootageAs
         key = str(c["key"])
         if not _KEY.match(key):
             raise ValueError("bad clip key")
-        prof = load(profiles, key, None)
+        prof = load(profiles, key, None, allow_previous=True)
         if prof is None:
             raise ValueError("a clip's profile is missing or unreadable")
         w, h, dur = int(c["width"]), int(c["height"]), int(c["durationMs"])
         if w <= 0 or h <= 0 or dur <= 0:
             raise ValueError("bad clip facts")
         hdr = str(c.get("hdr", "none"))
-        asset = FootageAsset(f"clip_{n:02d}", dur, w, h, float(c.get("fps") or 30.0), key, hdr)
+        order = c.get("captureOrder")
+        if order is not None and (type(order) is not int or not 0 <= order < len(entries)):
+            raise ValueError("bad capture order")
+        asset = FootageAsset(
+            f"clip_{n:02d}", dur, w, h, float(c.get("fps") or 30.0), key, hdr, order
+        )
         out.append((asset, prof))
     return out
 
@@ -77,6 +85,10 @@ def main() -> None:
     ap.add_argument("--template", type=Path, required=True)
     ap.add_argument("--bundle", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument(
+        "--embeddings", type=Path, help="reference vectors; defaults to a template sidecar"
+    )
+    ap.add_argument("--music", type=Path, help="approved soundtrack, defaults to a .m4a sidecar")
     args = ap.parse_args()
     template = migrate(json.loads(args.template.read_text("utf-8")))
     with tempfile.TemporaryDirectory(prefix="copycut-match-") as tmp:
@@ -85,10 +97,26 @@ def main() -> None:
             clips = clips_from(unpack(args.bundle, work), work)
         except (ValueError, KeyError, TypeError, zipfile.BadZipFile) as e:
             raise SystemExit(f"rejected: {e}") from None
-        project, summary, _ = match_profiles(template, clips, MatchConfig.load())
+        sidecar = args.embeddings or args.template.with_suffix(".npz")
+        if args.embeddings is None and not sidecar.is_file():
+            sidecar = args.template.parent.parent / "build/embeddings" / sidecar.name
+        refs = read_npz(sidecar) if sidecar.is_file() else None
+        cfg = MatchConfig.load()
+        audio = args.music or args.template.with_suffix(".m4a")
+        soundtrack = None
+        if args.music is not None or audio.is_file():
+            info = probe(audio, MediaLimits.load())
+            if info.audio_codec is None:
+                raise SystemExit("template soundtrack has no audio track")
+            offset = (template.get("music") or {}).get("offsetMs", 0)
+            soundtrack = read_soundtrack(audio, offset, template["meta"]["durationMs"], cfg)
+        project, summary, _ = match_profiles(template, clips, cfg, refs, soundtrack)
     validate_project(project)
     args.out.write_text(json.dumps(project), encoding="utf-8")
     print(f"slots: {summary.good} good, {summary.usable} usable, {summary.missing} empty")
+
+    if summary.missing:
+        print("Insufficient suitable footage. Please upload more videos.")
 
 
 if __name__ == "__main__":

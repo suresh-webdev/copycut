@@ -2,6 +2,8 @@ import type React from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import type { Clip, Slices, Tracks } from "../../../../packages/schema/ts/project";
 import { blockLook } from "../lib/blocks";
+import { MotionSmear, smearFilterId } from "./MotionSmear";
+import { EdgeStreak, edgeStreakFilterId } from "./EdgeStreak";
 import { maskStyle } from "../lib/mattes";
 
 interface Props {
@@ -20,12 +22,14 @@ export const Blocks: React.FC<Props> = ({ layer, box, mask, children }) => {
   return (
     <div
       style={{
-        position: "absolute", ...box, opacity: look.opacity, filter: look.filter,
+        position: "absolute", ...box, opacity: look.opacity, filter: [look.edgeStreak ? `url(#${edgeStreakFilterId(layer.id)})` : "", look.smear ? `url(#${smearFilterId(layer.id)})` : "", look.filter].filter(Boolean).join(" ") || undefined,
         transform: look.transform, transformOrigin: look.transformOrigin, clipPath: look.clipPath,
         mixBlendMode: blendMode(layer.blend),
         ...(mask ? maskStyle(mask, box, width, height) : {}),
       }}
     >
+      {look.edgeStreak ? <EdgeStreak id={layer.id} amount={look.edgeStreak} width={box.width} /> : null}
+      {look.smear ? <MotionSmear id={layer.id} {...look.smear} /> : null}
       {look.slices
         ? look.slices.map((sl, i) => (
             <div key={i} style={{ ...fill, overflow: "hidden", clipPath: sliceClip(sl), transform: `translateX(${sl.dx.toFixed(1)}px)` }}>

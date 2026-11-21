@@ -98,3 +98,37 @@ hand-made keys (different Reels of the same family) are needed before trusting t
 - Reconstruction with the SAM matte: per range 0.9783 / 0.9799 / 0.9836 / 0.9639 vs the
   difference key's 0.9861 / 0.9844 / 0.9937 / 0.9729. The mean is within 0.01; the hikers
   range alone is 0.0101 below.
+
+## Footage matching
+
+The first comparison uses the 30 trip clips and the Himachal template. The previous graded
+Reel is the baseline. Each edit has 76 ordinary footage slots.
+
+| Camera calibration class | Windows | Median shake (% of width/s) | Median path span (% of width) |
+|---|---:|---:|---:|
+| Steady | 15 | 0.92 | 1.20 |
+| Smooth travel or pan | 7 | 0.71 | 13.85 |
+| Shaky | 18 | 6.58 | 12.82 |
+
+Four frames per 1.8 s window were inspected. The static gate combines a 2% width path box and
+2% width/s shake limit. Eleven steady windows and two smooth travel windows passed. All 18
+visibly shaky windows exceeded at least one limit. Paths up to 5% width/s shake can qualify for
+translation correction when the crop fits. The first render showed residual movement on shots
+that needed larger corrections, which motivated the cap.
+
+| Matching metric | Previous Reel | Matching v2 |
+|---|---:|---:|
+| Mean cut relation error across 69 cuts | 0.145 | 0.081 |
+| Scene changes across 58 adjacent flashes | 42 | 12 |
+| Scene counts in sections with footage | 5 / 8 / 7 | 3 / 3 / 3 |
+| Mean picture interest (0–1) | 0.344 | 0.402 |
+| Mean activity error against the soundtrack, lower is better | 0.207 | 0.153 |
+| Action-to-accent fit across 17 eligible shots, higher is better | 0.478 | 0.895 |
+| Mean movement jump away from accents, lower is better | 0.050 | 0.037 |
+| Static source paths above shake limit, including crop correction | 55 / 69 | 0 / 69 |
+| Measurable rendered shots above the shake limit | 11 / 59 | 9 / 61 |
+
+The zero-shake target remains open. Eight of 38 measurable stabilized shots still exceeded the
+limit in the final render. The [footage benchmark](footage/README.md) also has 30 blind cut
+comparisons with audio. Its owner-rated flow target is 21 of 30. The top-3 hit rate needs human
+picks from three to five footage sets.

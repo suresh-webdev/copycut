@@ -6,6 +6,7 @@ from typing import Any
 
 from .operations import Doc, Op, OperationError, _fit_source_to_slot, _keyframes, _need
 from .presets import preset_tracks
+from .stabilization import retime_stabilization
 
 
 def _split(layer: Doc, edge: str) -> OperationError:
@@ -156,6 +157,7 @@ def use_template_section(doc: Doc, op: Op) -> None:
     beats = music.get("beatsMs", [])
     new_index = {i: n for n, i in enumerate(i for i, b in enumerate(beats) if start <= b < end)}
     for la in kept:
+        old_start, old_end = la["startMs"], la["endMs"]
         if la["startMs"] < start:
             _trim_blocks_head(doc, la, start - la["startMs"])
             _trim_head(la, start)
@@ -163,6 +165,10 @@ def use_template_section(doc: Doc, op: Op) -> None:
             _trim_blocks_tail(doc, la, end - la["startMs"])
             _trim_tail(la, end)
         if la["type"] == "video_region":
+            if source := la["slot"]["source"]:
+                retime_stabilization(
+                    source, la["startMs"] - old_start, la["endMs"] - old_start, old_end - old_start
+                )
             _fit_source_to_slot(la)
         la["startMs"] -= start
         la["endMs"] -= start

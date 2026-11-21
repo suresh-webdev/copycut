@@ -21,6 +21,8 @@ strength = 0.6          # 0 keeps the clip's own points, 1 lands exactly on the 
 night_strength = 0.25   # night keeps its deep blacks and is never brightened at the top
 max_gain = 1.5          # contrast stretch cap: stronger stretches show noise and banding
 min_gain = 0.85
+max_offset = 0.5        # black lift / drop cap (the schema's color_correct offset range): a hazy
+                        # clip (black 0.38) at the stretch cap needed -0.54 and failed validation
 min_span = 0.15         # narrower luma span: one uniform surface (sky, wall), not flat light; no stretch
 
 [exposure]              # midtones (gamma) moved toward the reel's typical brightness

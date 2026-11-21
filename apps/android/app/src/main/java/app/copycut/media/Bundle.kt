@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.provider.MediaStore
+import android.provider.OpenableColumns
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -18,6 +20,8 @@ data class ClipFacts(
     val height: Int,
     val fps: Double,
     val hdr: String, // "none" | "hlg" | "pq"
+    val takenAt: Long? = null, // only a relative rank leaves the phone
+    val goProOrder: Int? = null,
 )
 
 /**
@@ -25,11 +29,16 @@ data class ClipFacts(
  * This is all that leaves the phone to match a template; the videos stay here.
  */
 fun buildBundle(clips: List<ClipFacts>, profiles: File, out: File) {
+    val indices = clips.indices.sortedWith(compareBy(
+        { clips[it].takenAt == null }, { clips[it].takenAt }, { clips[it].goProOrder == null },
+        { clips[it].goProOrder }, { it },
+    )).withIndex().associate { (rank, index) -> index to rank }
     val manifest = JSONObject().put(
         "clips",
-        JSONArray(clips.map {
+        JSONArray(clips.mapIndexed { i, it ->
             JSONObject().put("key", it.key).put("durationMs", it.durationMs).put("width", it.width)
                 .put("height", it.height).put("fps", it.fps).put("hdr", it.hdr)
+                .put("captureOrder", indices.getValue(i))
         }),
     )
     ZipOutputStream(out.outputStream()).use { z ->
@@ -67,7 +76,19 @@ fun clipFacts(context: Context, uri: Uri, key: String): ClipFacts {
             else -> "none"
         }
         require(w > 0 && h > 0 && dur > 0) { "not a readable video" }
-        return if (rot % 180 != 0) ClipFacts(key, dur, h, w, fps, hdr) else ClipFacts(key, dur, w, h, fps, hdr)
+        val resolver = context.contentResolver
+        fun field(name: String): String? = runCatching {
+            resolver.query(uri, arrayOf(name), null, null, null)?.use {
+                if (it.moveToFirst() && it.columnCount > 0) it.getString(0) else null
+            }
+        }.getOrNull()
+        val date = field(MediaStore.Video.VideoColumns.DATE_TAKEN)?.toLongOrNull()?.takeIf { it > 0 }
+        val gopro = field(OpenableColumns.DISPLAY_NAME)?.let {
+            val parts = Regex("(?i)G[HXPL](\\d{2})(\\d{4})\\.").find(it)?.groupValues
+            parts?.let { m -> m[2].toInt() * 100 + m[1].toInt() }
+        }
+        val (width, height) = if (rot % 180 != 0) h to w else w to h
+        return ClipFacts(key, dur, width, height, fps, hdr, date, gopro)
     } finally {
         r.release()
     }

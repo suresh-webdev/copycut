@@ -20,6 +20,7 @@ from typing import Any
 
 from .preset_ops import apply_preset, fit_presets, remove_preset, set_presets
 from .presets import PresetError, expand_presets
+from .stabilization import retime_stabilization
 from .upscale import refresh_upscale_warnings
 from .validate import AUTO_LOOKS, ProjectValidationError, check_project
 
@@ -110,6 +111,8 @@ def _relink_cutouts(doc: Doc, layer: Doc) -> None:
             moment = source["inMs"] + cut["startMs"] - layer["startMs"]
             in_ms: int = moment - parent.get("offsetMs", 0)
             if in_ms >= 0 and in_ms + length <= cut_asset.get("durationMs", in_ms + length):
+                if cut_src["inMs"] != in_ms:
+                    cut_src.pop("stabilize", None)
                 cut_src["inMs"] = in_ms
                 cut_src["outMs"] = in_ms + length
                 continue
@@ -164,6 +167,7 @@ def _set_crop(doc: Doc, op: Op) -> None:
     crop = op["crop"]
     if crop is None:
         source.pop("crop", None)
+        source.pop("stabilize", None)
         return
     if not isinstance(crop, dict):
         raise OperationError("BAD_OPERATION", "'crop' must be an object or null")
@@ -174,6 +178,7 @@ def _set_crop(doc: Doc, op: Op) -> None:
     if x + w > 1.0001 or y + h > 1.0001:
         raise OperationError("OUT_OF_RANGE", "crop must stay inside the footage frame")
     source["crop"] = {"x": x, "y": y, "w": w, "h": h}
+    source.pop("stabilize", None)
 
 
 def _swap_source(doc: Doc, op: Op) -> None:
@@ -211,6 +216,8 @@ def _slide_interval(doc: Doc, op: Op) -> None:
             raise OperationError("OUT_OF_RANGE", "interval would start before the clip begins")
         source["inMs"] += delta
         source["outMs"] += delta
+        if delta:
+            source.pop("stabilize", None)
 
 
 def _set_transition(doc: Doc, op: Op) -> None:
@@ -293,8 +300,10 @@ def _snap_to_beat(doc: Doc, op: Op) -> None:
         if nxt_src["inMs"] + delta < 0:
             raise OperationError("OUT_OF_RANGE", "the next clip would start before its footage")
         nxt_src["inMs"] += delta
-    for la, old_len in zip((layer, nxt), old_lengths, strict=True):
+    for la, old_len, head in zip((layer, nxt), old_lengths, (0, delta), strict=True):
         _retime_keyframes(la, old_len)
+        if source := la["slot"]["source"]:
+            retime_stabilization(source, head, head + la["endMs"] - la["startMs"], old_len)
         _fit_source_to_slot(la)
     if "endBeat" in layer:
         layer["endBeat"] = beats.index(beat)
@@ -319,6 +328,7 @@ def _reorder_slots(doc: Doc, op: Op) -> None:
     assets = {a["id"]: a for a in doc.get("assets", [])}
     for slot, source, origin in zip(slots, sources, layers, strict=True):
         if source is not None:
+            source.pop("stabilize", None)  # its crop margin was calculated for the old region
             source["outMs"] = source["inMs"] + slot["endMs"] - slot["startMs"]
             duration = assets.get(source["assetId"], {}).get("durationMs")
             if duration is not None and source["outMs"] > duration:

@@ -22,7 +22,8 @@ def upscale_factor(doc: Doc, layer: Doc) -> float | None:
     sx = max(k["w"] for k in frames) * doc["meta"]["width"] / (crop["w"] * asset["width"])
     sy = max(k["h"] for k in frames) * doc["meta"]["height"] / (crop["h"] * asset["height"])
     contain = layer["geometry"].get("fit") == "contain"
-    return float(min(sx, sy) if contain else max(sx, sy))
+    zoom = source.get("stabilize", {}).get("zoom", 1)
+    return float((min(sx, sy) if contain else max(sx, sy)) * zoom)
 
 
 def refresh_upscale_warnings(doc: Doc) -> None:

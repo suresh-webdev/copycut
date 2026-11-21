@@ -95,19 +95,45 @@ export function placeCropped(
   srcH: number,
   crop: CropRect,
   fit: "cover" | "contain",
+  shift?: { dx: number; dy: number; zoom: number },
 ): MediaPlacement {
   const sx = boxW / (crop.w * srcW);
   const sy = boxH / (crop.h * srcH);
-  const s = fit === "cover" ? Math.max(sx, sy) : Math.min(sx, sy);
+  const s = (fit === "cover" ? Math.max(sx, sy) : Math.min(sx, sy)) * (shift?.zoom ?? 1);
+  let cx = crop.x + crop.w / 2;
+  let cy = crop.y + crop.h / 2;
+  if (shift) {
+    const halfW = boxW / (2 * srcW * s);
+    const halfH = boxH / (2 * srcH * s);
+    cx = Math.max(halfW, Math.min(1 - halfW, cx + shift.dx));
+    cy = Math.max(halfH, Math.min(1 - halfH, cy + shift.dy));
+  }
   const placement: MediaPlacement = {
     width: srcW * s,
     height: srcH * s,
-    left: boxW / 2 - (crop.x + crop.w / 2) * srcW * s,
-    top: boxH / 2 - (crop.y + crop.h / 2) * srcH * s,
+    left: boxW / 2 - cx * srcW * s,
+    top: boxH / 2 - cy * srcH * s,
   };
   if (fit === "contain") {
     const pct = (v: number): string => `${(v * 100).toFixed(4)}%`;
     placement.clipPath = `inset(${pct(crop.y)} ${pct(1 - crop.x - crop.w)} ${pct(1 - crop.y - crop.h)} ${pct(crop.x)})`;
   }
   return placement;
+}
+
+export function stabilizationAt(
+  track: { zoom: number; keyframes: { tMs: number; dx: number; dy: number }[] } | undefined,
+  tMs: number,
+): { dx: number; dy: number; zoom: number } | undefined {
+  if (!track?.keyframes.length) return undefined;
+  const keys = track.keyframes;
+  const next = keys.findIndex((k) => k.tMs > tMs);
+  if (next <= 0) {
+    const { dx, dy } = next === 0 ? keys[0]! : keys[keys.length - 1]!;
+    return { dx, dy, zoom: track.zoom };
+  }
+  const a = keys[next - 1]!;
+  const b = keys[next]!;
+  const u = (tMs - a.tMs) / (b.tMs - a.tMs);
+  return { dx: a.dx + (b.dx - a.dx) * u, dy: a.dy + (b.dy - a.dy) * u, zoom: track.zoom };
 }

@@ -24,8 +24,18 @@ class MatchConfig:
     still_max: float
     slow_max: float
     medium_max: float
+    camera_smooth_ms: int
+    pan_smooth_ms: int
+    static_span: float
+    static_max_correction: float
+    shake_max: float
+    correctable_shake_max: float
+    pan_min_speed: float
+    pan_direction_share: float
+    pan_coherence: float
     blur_good: float
     blur_bad: float
+    context_ms: int
     under_exposed: float
     over_exposed: float
     models_dir: str
@@ -48,6 +58,8 @@ class MatchConfig:
     weight_role: float
     opener_ms: int
     closer_ms: int
+    wide_min_margin: float
+    reference_wide_min_margin: float
     role_words: RoleWords
     weight_subject: float
     weight_similarity: float
@@ -56,6 +68,10 @@ class MatchConfig:
     weight_pace: float
     weight_beat: float
     weight_size: float
+    weight_interest: float
+    weight_framing: float
+    interest_words: RoleWords
+    repeat_margin_ms: int
     size_medium_from: float
     size_close_from: float
     hold_ms: int
@@ -63,6 +79,11 @@ class MatchConfig:
     peak_near_ms: int
     peak_far_ms: int
     peak_prominence: float
+    audio_hop_ms: int
+    audio_accent_quantile: float
+    audio_activity_share: float
+    audio_cadence: dict[str, float]
+    penalty_motion_cut: float
     importance: dict[str, float]
     beam_width: int
     top_k: int
@@ -74,6 +95,23 @@ class MatchConfig:
     penalty_similar_look: float
     look_from: float
     look_full: float
+    penalty_relation: float
+    scene_similarity: float
+    scene_capture_gap: int
+    scene_chunk_ms: int
+    scene_run_length: int
+    scene_limit: int
+    penalty_scene_change: float
+    penalty_scene_limit: float
+    penalty_scene_reverse: float
+    subject_edge: float
+    face_max_share: float
+    visual_margin: float
+    caption_share: float
+    min_interest: float
+    min_framing: float
+    obstruction_margin: float
+    obstruction_penalty: float
     good: float
     min_quality: float
     needs_met: float
@@ -102,8 +140,18 @@ class MatchConfig:
             still_max=float(c["motion"]["still_max"]),
             slow_max=float(c["motion"]["slow_max"]),
             medium_max=float(c["motion"]["medium_max"]),
+            camera_smooth_ms=int(c["camera"]["shake_smooth_ms"]),
+            pan_smooth_ms=int(c["camera"]["pan_smooth_ms"]),
+            static_span=float(c["camera"]["static_span"]),
+            static_max_correction=float(c["camera"]["static_max_correction"]),
+            shake_max=float(c["camera"]["shake_max"]),
+            correctable_shake_max=float(c["camera"]["correctable_shake_max"]),
+            pan_min_speed=float(c["camera"]["pan_min_speed"]),
+            pan_direction_share=float(c["camera"]["pan_direction_share"]),
+            pan_coherence=float(c["camera"]["pan_coherence"]),
             blur_good=float(c["quality"]["blur_good"]),
             blur_bad=float(c["quality"]["blur_bad"]),
+            context_ms=int(c["quality"]["context_ms"]),
             under_exposed=float(c["quality"]["under_exposed"]),
             over_exposed=float(c["quality"]["over_exposed"]),
             models_dir=str(c["content"]["models_dir"]),
@@ -138,6 +186,8 @@ class MatchConfig:
             weight_role=float(weights["role"]) / total,
             opener_ms=int(c["roles"]["opener_ms"]),
             closer_ms=int(c["roles"]["closer_ms"]),
+            wide_min_margin=float(c["roles"]["wide_min_margin"]),
+            reference_wide_min_margin=float(c["roles"]["reference_wide_min_margin"]),
             role_words=RoleWords(
                 prefer={r: frozenset(c["roles"][f"{r}_prefer"]) for r in ("opener", "closer")},
                 avoid={r: frozenset(c["roles"][f"{r}_avoid"]) for r in ("opener", "closer")},
@@ -149,6 +199,13 @@ class MatchConfig:
             weight_pace=float(weights["pace"]) / total,
             weight_beat=float(weights["beat"]) / total,
             weight_size=float(weights["shot_size"]) / total,
+            weight_interest=float(weights["interest"]) / total,
+            weight_framing=float(weights["framing"]) / total,
+            interest_words=RoleWords(
+                prefer={"any": frozenset(c["interest"]["prefer"])},
+                avoid={"any": frozenset(c["interest"]["avoid"])},
+            ),
+            repeat_margin_ms=int(c["assign"]["repeat_margin_ms"]),
             size_medium_from=float(c["shot_size"]["medium_from"]),
             size_close_from=float(c["shot_size"]["close_from"]),
             hold_ms=int(c["pace"]["hold_ms"]),
@@ -156,6 +213,11 @@ class MatchConfig:
             peak_near_ms=int(c["pace"]["peak_near_ms"]),
             peak_far_ms=int(c["pace"]["peak_far_ms"]),
             peak_prominence=float(c["pace"]["peak_prominence"]),
+            audio_hop_ms=int(c["music_match"]["hop_ms"]),
+            audio_accent_quantile=float(c["music_match"]["accent_quantile"]),
+            audio_activity_share=float(c["music_match"]["activity_share"]),
+            audio_cadence={k: float(v) for k, v in c["music_match"]["cadence"].items()},
+            penalty_motion_cut=float(c["music_match"]["penalty_motion_cut"]),
             importance={k: float(c["pace"]["importance"][k]) for k in ("hold", "beat", "flash")},
             beam_width=int(c["assign"]["beam_width"]),
             top_k=int(c["assign"]["top_k"]),
@@ -167,6 +229,23 @@ class MatchConfig:
             penalty_similar_look=float(c["assign"]["penalty_similar_look"]),
             look_from=float(c["assign"]["look_from"]),
             look_full=float(c["assign"]["look_full"]),
+            penalty_relation=float(c["assign"]["penalty_relation"]),
+            scene_similarity=float(c["scenes"]["similarity"]),
+            scene_capture_gap=int(c["scenes"]["capture_gap"]),
+            scene_chunk_ms=int(c["scenes"]["chunk_ms"]),
+            scene_run_length=int(c["scenes"]["run_length"]),
+            scene_limit=int(c["scenes"]["section_limit"]),
+            penalty_scene_change=float(c["scenes"]["penalty_change"]),
+            penalty_scene_limit=float(c["scenes"]["penalty_limit"]),
+            penalty_scene_reverse=float(c["scenes"]["penalty_reverse"]),
+            subject_edge=float(c["interest"]["subject_edge"]),
+            face_max_share=float(c["interest"]["face_max_share"]),
+            visual_margin=float(c["interest"]["visual_margin"]),
+            caption_share=float(c["interest"]["caption_share"]),
+            min_interest=float(c["interest"]["min_interest"]),
+            min_framing=float(c["interest"]["min_framing"]),
+            obstruction_margin=float(c["interest"]["obstruction_margin"]),
+            obstruction_penalty=float(c["interest"]["obstruction_penalty"]),
             good=float(c["outcome"]["good"]),
             min_quality=float(c["outcome"]["min_quality"]),
             needs_met=float(c["outcome"]["needs_met"]),

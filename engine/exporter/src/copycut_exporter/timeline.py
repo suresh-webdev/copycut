@@ -15,10 +15,13 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
 import opentimelineio as otio
+
+from copycut_schema.stabilization import offset_at
 
 from .timecode import exact_rate, ms_to_frame
 
@@ -64,7 +67,7 @@ class Framing:
 
 
 def framing(
-    layer: dict[str, Any], asset: dict[str, Any], width: int, height: int
+    layer: dict[str, Any], asset: dict[str, Any], width: int, height: int, t_ms: int = 0
 ) -> Framing | None:
     """Reproduce the renderer's placement (`VideoRegion.tsx` + `placeCropped`): the source (or
     its `crop` sub-rectangle) fitted to the region box, clipped to the box. None when the asset
@@ -74,12 +77,20 @@ def framing(
         return None
     k0 = layer["geometry"]["keyframes"][0]
     bx, by, bw, bh = k0["x"] * width, k0["y"] * height, k0["w"] * width, k0["h"] * height
-    crop = layer["slot"]["source"].get("crop") or {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}
+    source = layer["slot"]["source"]
+    crop = source.get("crop") or {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}
     cover = layer["geometry"].get("fit", "cover") == "cover"
     sx, sy = bw / (crop["w"] * sw), bh / (crop["h"] * sh)
     s = max(sx, sy) if cover else min(sx, sy)
-    left = bx + bw / 2 - (crop["x"] + crop["w"] / 2) * sw * s
-    top = by + bh / 2 - (crop["y"] + crop["h"] / 2) * sh * s
+    cx, cy = crop["x"] + crop["w"] / 2, crop["y"] + crop["h"] / 2
+    if track := source.get("stabilize"):
+        s *= track["zoom"]
+        dx, dy = offset_at(track["keyframes"], t_ms)
+        half_w, half_h = bw / (2 * sw * s), bh / (2 * sh * s)
+        cx = max(half_w, min(1 - half_w, cx + dx))
+        cy = max(half_h, min(1 - half_h, cy + dy))
+    left = bx + bw / 2 - cx * sw * s
+    top = by + bh / 2 - cy * sh * s
     right, bottom = left + sw * s, top + sh * s
     # What stays visible: the box, and for contain-fit also only the crop region.
     vis_l, vis_t, vis_r, vis_b = (
@@ -156,6 +167,22 @@ def _video_track(
         placed = framing(layer, asset, int(meta["width"]), int(meta["height"]))
         if placed is not None:
             clip.metadata["copycut"]["framing"] = asdict(placed)
+            if stabil := source.get("stabilize"):
+                frames = {min(length - 1, ms_to_frame(k["tMs"], fps)) for k in stabil["keyframes"]}
+                keyframes = []
+                for frame in sorted(frames):
+                    positioned = framing(
+                        layer,
+                        asset,
+                        int(meta["width"]),
+                        int(meta["height"]),
+                        round(frame * 1000 / fps),
+                    )
+                    if positioned is not None:
+                        keyframes.append({"frame": frame, **asdict(positioned)})
+                clip.metadata["copycut"]["framingKeys"] = keyframes
+                clip.metadata["copycut"]["sourceSize"] = [asset["width"], asset["height"]]
+                clip.metadata["copycut"]["rate"] = fps
         track.append(clip)
         cursor = start + length
     return track
@@ -225,25 +252,37 @@ def _fix_fcpxml(path: Path, timeline: otio.schema.Timeline, width: int, height: 
             fmt.attrib.pop("name", None)
     # The adapter drops transforms; add each clip's framing. Intrinsic adjustments come first in
     # a <clip>, in DTD order: crop, conform, transform.
-    placed = {
-        c.name: c.metadata["copycut"]["framing"]
-        for c in timeline.find_clips()
-        if "framing" in c.metadata.get("copycut", {})
-    }
+    placed = _framed_clips(timeline)
     for clip in tree.getroot().iter("clip"):
-        f = placed.get(clip.get("name", ""))
-        if f is None:
+        data = placed.get(clip.get("name", ""))
+        if data is None:
             continue
+        f = data["framing"]
         crop = ET.Element("adjust-crop", mode="trim")
-        ET.SubElement(
-            crop, "trim-rect", {k: _num(f[k]) for k in ("left", "top", "right", "bottom")}
-        )
+        sides = ("left", "top", "right", "bottom")
+        trim = ET.SubElement(crop, "trim-rect", {k: _num(max(0, f[k])) for k in sides})
         conform = ET.Element("adjust-conform", type="fit")
         transform = ET.Element(
             "adjust-transform",
             position=f"{_num(f['x'])} {_num(f['y'])}",
             scale=f"{_num(f['scale'])} {_num(f['scale'])}",
         )
+        if keys := data.get("framingKeys"):
+            start = Fraction(clip.get("start", "0s").removesuffix("s"))
+            rate = exact_rate(data["rate"])
+            for parent, name in [(transform, "position"), *((trim, side) for side in sides)]:
+                parameter = ET.SubElement(parent, "param", name=name)
+                animation = ET.SubElement(parameter, "keyframeAnimation")
+                for key in keys:
+                    value = (
+                        f"{_num(key['x'])} {_num(key['y'])}"
+                        if name == "position"
+                        else _num(max(0, key[name]))
+                    )
+                    time = start + Fraction(key["frame"]) / rate
+                    ET.SubElement(
+                        animation, "keyframe", time=f"{time}s", value=value, interp="linear"
+                    )
         for i, element in enumerate((crop, conform, transform)):
             clip.insert(i, element)
     ET.indent(tree)
@@ -251,7 +290,15 @@ def _fix_fcpxml(path: Path, timeline: otio.schema.Timeline, width: int, height: 
     path.write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n{body}\n', "utf-8")
 
 
-def _fix_fcp7(path: Path, width: int, height: int) -> None:
+def _framed_clips(timeline: otio.schema.Timeline) -> dict[str, Any]:
+    return {
+        clip.name: data
+        for clip in timeline.find_clips()
+        if (data := clip.metadata.get("copycut", {})) and "framing" in data
+    }
+
+
+def _fix_fcp7(path: Path, timeline: otio.schema.Timeline, width: int, height: int) -> None:
     # The adapter leaves the sequence format empty (a Resolve workaround); without a size the
     # sequence takes the editor's default (landscape) resolution.
     tree = ET.parse(path)  # noqa: S314 — our own output
@@ -266,6 +313,45 @@ def _fix_fcp7(path: Path, width: int, height: int) -> None:
             ("fielddominance", "none"),
         ):
             ET.SubElement(chars, tag).text = value
+    placed = _framed_clips(timeline)
+    for clip in tree.getroot().iterfind(".//sequence/media/video/track/clipitem"):
+        data = placed.get(clip.findtext("name", ""), {})
+        if not (keys := data.get("framingKeys")):
+            continue
+        sw, sh = data["sourceSize"]
+        fit = min(width / sw, height / sh)
+        start = int(clip.findtext("in", "0"))
+        for effect_id, name, category, parameters in (
+            ("basic", "Basic Motion", "motion", ("scale", "center")),
+            ("crop", "Crop", "motion", ("left", "right", "top", "bottom")),
+        ):
+            effect = ET.SubElement(ET.SubElement(clip, "filter"), "effect")
+            for tag, value in (
+                ("name", name),
+                ("effectid", effect_id),
+                ("effectcategory", category),
+                ("effecttype", "motion"),
+                ("mediatype", "video"),
+            ):
+                ET.SubElement(effect, tag).text = value
+            for name in parameters:
+                parameter = ET.SubElement(effect, "parameter")
+                ET.SubElement(parameter, "parameterid").text = name
+                ET.SubElement(parameter, "name").text = name.title()
+                for frame in keys:
+                    key = ET.SubElement(parameter, "keyframe")
+                    ET.SubElement(key, "when").text = str(start + frame["frame"])
+                    value_node = ET.SubElement(key, "value")
+                    if name == "center":
+                        ET.SubElement(value_node, "horiz").text = _num(
+                            frame["x"] * height / width / 100
+                        )
+                        ET.SubElement(value_node, "vert").text = _num(-frame["y"] / 100)
+                    elif name == "scale":
+                        value_node.text = _num(frame["scale"] * fit * 100)
+                    else:
+                        scale = sh if name in ("top", "bottom") else sw
+                        value_node.text = _num(max(0, frame[name]) * height / (fit * scale))
     ET.indent(tree)
     body = ET.tostring(tree.getroot(), encoding="unicode")
     path.write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n{body}\n', "utf-8")
@@ -288,6 +374,6 @@ def write_timelines(
     otio.adapters.write_to_file(timeline, str(fcpxml), adapter_name="fcpx_xml")
     _fix_fcpxml(fcpxml, timeline, width, height)
     otio.adapters.write_to_file(timeline, str(fcp7), adapter_name="fcp_xml")
-    _fix_fcp7(fcp7, width, height)
+    _fix_fcp7(fcp7, timeline, width, height)
     otio.adapters.write_to_file(timeline, str(native), adapter_name="otio_json")
     return [fcpxml, fcp7, native]

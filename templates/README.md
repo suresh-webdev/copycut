@@ -12,3 +12,5 @@ Rules:
 - Must render with zero undeclared unsupported features (enforced by the renderer).
 - Only publish once the renderer reproduces it at full quality (CLAUDE.md §2.5).
 - Preview: `make still FIXTURE=himachal` renders a frame with empty-slot placeholders.
+
+`videos/v1.mp4` is a reference for foreground continuity and moving strips. The Japan editing set keeps it reference-only because the treatment depends on prepared takes with a trackable subject and compatible framing.

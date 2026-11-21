@@ -31,6 +31,23 @@ class BundleTest {
             assertEquals(12_000L, clip.getLong("durationMs"))
             assertEquals(1080 to 1920, clip.getInt("width") to clip.getInt("height"))
             assertEquals("hlg", clip.getString("hdr"))
+            assertEquals(0, clip.getInt("captureOrder"))
+        }
+    }
+
+    @Test
+    fun captureDatesOnlyLeaveThePhoneAsRelativeRanks() {
+        val dir = Files.createTempDirectory("capture-order").toFile()
+        val out = File(dir, "match.zip")
+        val newer = ClipFacts("a".repeat(64), 1000, 1080, 1920, 30.0, "none", takenAt = 2000)
+        val older = newer.copy(key = "b".repeat(64), takenAt = 1000)
+        buildBundle(listOf(newer, older), File(dir, "profiles"), out)
+        ZipFile(out).use { z ->
+            val clips = JSONObject(z.getInputStream(z.getEntry("manifest.json")).reader().readText())
+                .getJSONArray("clips")
+            assertEquals(1, clips.getJSONObject(0).getInt("captureOrder"))
+            assertEquals(0, clips.getJSONObject(1).getInt("captureOrder"))
+            assertTrue(!clips.getJSONObject(0).has("takenAt"))
         }
     }
 }

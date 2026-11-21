@@ -141,7 +141,14 @@ def test_a_person_is_not_cut_out_over_a_shot_that_already_has_one(
 def test_cut_outs_not_made_leave_the_project_and_say_why(project: dict[str, Any]) -> None:
     from copycut_footage.match import drop_unmade_cutouts
 
-    project["warnings"].append({"code": "FOOTAGE_MISSING", "layerId": "hero_cut", "message": "x"})
+    cutout = next(la for la in project["layers"] if la.get("cutout") and la["id"] not in {
+        "hero_cut", "fg_cut"
+    })  # fmt: skip
+    cutout["slot"]["source"] = {"assetId": "alpha", "inMs": 0, "outMs": 100}
+    project["warnings"].extend(
+        {"code": "FOOTAGE_MISSING", "layerId": layer_id, "message": "x"}
+        for layer_id in ("hero_cut", cutout["id"])
+    )
     n = drop_unmade_cutouts(project, {"hero_cut": "bad_matte", "fg_cut": "no_slot"})
     ids = {la["id"] for la in project["layers"]}
     assert n == 2 and "hero_cut" not in ids and "fg_cut" not in ids and "hero" in ids
@@ -149,3 +156,40 @@ def test_cut_outs_not_made_leave_the_project_and_say_why(project: dict[str, Any]
     assert {w["layerId"] for w in notes} == {"hero", "fg_cut"}
     assert any("separated cleanly" in w["message"] for w in notes)
     assert not any(w["code"] == "FOOTAGE_MISSING" for w in project["warnings"])
+
+
+@pytest.mark.parametrize("subject", [PERSON, Box("basket", 0.3, 0.2, 0.7, 0.8), None])
+def test_brief_negative_uses_incoming_subject_or_clean_cut(subject: Box | None) -> None:
+    from copycut_footage.cutout import adapt_negative_flashes
+
+    def layer(name: str, start: int) -> dict[str, Any]:
+        return {
+            "id": name,
+            "type": "video_region",
+            "startMs": start,
+            "endMs": start + 1000,
+            "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]},
+            "slot": {"slotId": name, "source": {"assetId": name, "inMs": 2000, "outMs": 3000}},
+        }
+
+    incoming = layer("second", 1000)
+    incoming["presets"] = [{"name": "negative", "fromMs": 0, "toMs": 167}]
+    incoming["tracks"] = {"invert": [{"tMs": 0, "v": 1}]}
+    project = {
+        "meta": {"fps": 30},
+        "layers": [layer("first", 0), incoming],
+        "assets": [{"id": name, "durationMs": 6000} for name in ("first", "second")],
+    }
+    if subject is not None:
+        incoming["presets"].append({"name": "zoom_blur_in", "fromMs": 0, "toMs": 167})
+    desc = {"second": [Description(1950, "", [subject])]} if subject is not None else {}
+    assert adapt_negative_flashes(project, desc, LAB, 400) == int(subject is not None)
+    assert "presets" not in incoming and "tracks" not in incoming
+    jobs, unmade = plan(project, desc, LAB)
+    assert not unmade
+    if subject is not None:
+        assert len(jobs) == 1 and jobs[0].box == subject
+        assert (jobs[0].in_ms, jobs[0].out_ms) == (1833, 2000)
+    else:
+        assert not jobs
+    assert adapt_negative_flashes(project, desc, LAB, 400) == 0

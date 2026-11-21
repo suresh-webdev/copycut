@@ -34,6 +34,11 @@ class Library(private val dir: File) {
     private val file = File(dir, "library.json")
     val profiles = File(dir, "profiles")
 
+    fun needsCameraProfile(key: String?): Boolean = runCatching {
+        val doc = JSONObject(File(profiles, "$key/profile.json").readText())
+        doc.getJSONObject("params").getInt("version") < 5
+    }.getOrDefault(true)
+
     fun load(): List<Entry> {
         if (!file.isFile) return emptyList()
         val arr = runCatching { JSONArray(file.readText()) }.getOrElse { return emptyList() }

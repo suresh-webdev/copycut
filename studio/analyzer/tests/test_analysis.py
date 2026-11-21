@@ -11,7 +11,14 @@ from typing import Any
 import pytest
 
 from copycut_analyzer import audio, cuts, layout, text
-from copycut_analyzer.build import Measured, _preset, build_template, canvas_size, ms
+from copycut_analyzer.build import (
+    Measured,
+    _preset,
+    build_template,
+    canvas_size,
+    is_preview_watermark,
+    ms,
+)
 from copycut_analyzer.config import AnalyzerConfig
 from copycut_analyzer.cuts import Pop
 from copycut_analyzer.run import analyze
@@ -350,6 +357,19 @@ def test_a_letter_of_a_text_being_drawn_is_not_a_text_of_its_own() -> None:
     assert not _part_of(elsewhere, title, 720, 1280)
 
 
+def test_panel_needs_a_stationary_edge_during_its_own_shot() -> None:
+    edge = bytes(255 if x == 49 else 0 for x in range(100))
+    blank = bytes(100)
+    frames = [blank] * 8 + [edge] * 8
+    pop = Pop(0, 0, 50)
+    assert cuts.confirm_panel(pop, frames, range(8), 100, CFG.regions) is None
+    assert cuts.confirm_panel(Pop(8, 0, 50), frames, range(8, 16), 100, CFG.regions) == Pop(
+        8, 0, 50
+    )
+    held = bytes([255] * 50 + [0] * 50)
+    assert cuts.confirm_panel(pop, frames, range(8), 100, CFG.regions, held) == pop
+
+
 def test_detected_fades_fit_short_shots_without_overlapping() -> None:
     layer: dict[str, Any] = {"startMs": 100, "endMs": 200}
     _preset(layer, "fade_in", 0, 60)
@@ -359,3 +379,13 @@ def test_detected_fades_fit_short_shots_without_overlapping() -> None:
         {"name": "fade_in", "fromMs": 0, "toMs": 60},
         {"name": "fade_out", "fromMs": 60, "toMs": 100},
     ]
+
+
+def test_explicit_preview_branding_is_filtered_only_in_branding_corners() -> None:
+    top = {"x": 0.85, "y": 0.03}
+    bottom = {"x": 0.17, "y": 0.976}
+    center = {"x": 0.5, "y": 0.5}
+    assert is_preview_watermark({"text": "X CapCut", "position": top})
+    assert is_preview_watermark({"text": "CapCut ID:2907326024", "position": bottom})
+    assert not is_preview_watermark({"text": "CapCut", "position": center})
+    assert not is_preview_watermark({"text": "TRAVEL", "position": top})

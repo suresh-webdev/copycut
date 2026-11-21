@@ -41,7 +41,7 @@ from .look import (
     match_to_hero,
     pick_hero,
 )
-from .profile import digest, load
+from .profile import Profile, digest, load
 
 REPO = Path(__file__).resolve().parents[4]
 FFMPEG_TIMEOUT_S = 120
@@ -64,6 +64,7 @@ class GradeConfig:
     night_levels_strength: float
     max_gain: float
     min_gain: float
+    max_offset: float
     min_span: float
     exposure_strength: float
     min_mid: float
@@ -107,6 +108,7 @@ class GradeConfig:
             night_levels_strength=float(lv["night_strength"]),
             max_gain=float(lv["max_gain"]),
             min_gain=float(lv["min_gain"]),
+            max_offset=float(lv["max_offset"]),
             min_span=float(lv["min_span"]),
             exposure_strength=float(ex["strength"]),
             min_mid=float(ex["min_mid"]),
@@ -230,7 +232,8 @@ def correct(s: ClipStats, light: Light, target_mid: float, cfg: GradeConfig) -> 
         scale, offset = 1.0, 0.0
     else:
         scale = _clamp((new_white - new_black) / span, cfg.min_gain, cfg.max_gain)
-        offset = new_black - scale * s.black
+        # a capped stretch can't reach the target black; keep it lighter rather than overshoot
+        offset = _clamp(new_black - scale * s.black, -cfg.max_offset, cfg.max_offset)
 
     mid = _clamp(s.mid * scale + offset, 1e-3, 1 - 1e-3)
     goal = mid + cfg.exposure_strength * (target_mid - mid)
@@ -315,6 +318,7 @@ def apply_grade(
     matted subject never looks different from the footage it was cut from. Older corrections
     and looks are replaced.
     """
+    measured_slots = {row["slotId"] for row in rows}
     by_slot = {r["slotId"]: r["correction"] for r in rows if "correction" in r}
     by_look = {r["slotId"]: r["look"] for r in rows if "look" in r}
     doc: dict[str, Any] = json.loads(json.dumps(project))
@@ -322,6 +326,9 @@ def apply_grade(
         if layer["type"] != "video_region":
             continue
         slot_id = layer.get("cutout", {}).get("continues") or layer["slot"]["slotId"]
+        if slot_id not in measured_slots:
+            layer.setdefault("effects", [])
+            continue
         drop = ("color_correct", "color_grade")
         effects = [e for e in layer.get("effects", []) if e["type"] not in drop]
         if slot_id in by_slot and layer["slot"].get("source") is not None:
@@ -345,39 +352,9 @@ def _profile_stats(
     return stats_from_sums(rows, cfg)
 
 
-def grade_project(
-    project: dict[str, Any],
-    media: Path,
-    out: Path,
-    stills: int,
-    cfg: GradeConfig,
-    profiles: Path | None = None,
-) -> list[dict[str, Any]]:
-    assets = {a["id"]: a for a in project["assets"]}
-    picks: list[tuple[str, dict[str, Any]]] = []
-    for layer in project["layers"]:
-        source = layer.get("slot", {}).get("source") if layer["type"] == "video_region" else None
-        if source is not None:
-            picks.append((layer["slot"]["slotId"], source))
-
-    measured: list[tuple[str, dict[str, Any], ClipStats | None, Light | None]] = []
-    colour: dict[str, list[tuple[int, list[float]]] | None] = {}
-    for slot_id, src in picks:
-        asset = assets[src["assetId"]]
-        if asset.get("hdr", "none") != "none":
-            measured.append((slot_id, src, None, None))  # tone-map to SDR first (renderer)
-            continue
-        path = media / asset["uri"]
-        if profiles is not None and asset["id"] not in colour:
-            prof = load(profiles, digest(path), None)  # once per clip
-            colour[asset["id"]] = prof.colour if prof is not None and prof.colour else None
-        stored = colour.get(asset["id"])
-        if stored:
-            stats = _profile_stats(stored, src["inMs"], src["outMs"], cfg)
-        else:  # no stored profile: read the interval itself
-            stats = measure(read_pixels(path, src["inMs"], src["outMs"], cfg), cfg)
-        measured.append((slot_id, src, stats, classify(stats, cfg)))
-
+def _grade_rows(
+    measured: Sequence[tuple[str, dict[str, Any], ClipStats | None, Light | None]], cfg: GradeConfig
+) -> tuple[float, list[dict[str, Any]], dict[str, dict[str, Any]]]:
     target = reel_mid([(s, li) for _, _, s, li in measured if s and li], cfg)
     graded = [(s, li) for _, _, s, li in measured if s is not None and li is not None]
     look_cfg = LookConfig.load()
@@ -407,6 +384,65 @@ def grade_project(
             }
         rows.append(_round(row))
 
+    return target, rows, looks
+
+
+def grade_from_profiles(project: dict[str, Any], profiles: dict[str, Profile]) -> dict[str, Any]:
+    """Apply the same grading as the media grader when uploaded SDR profiles contain color."""
+    cfg = GradeConfig.load()
+    hdr = {asset["id"]: asset.get("hdr", "none") for asset in project["assets"]}
+    measured = []
+    for layer in project["layers"]:
+        if layer["type"] != "video_region" or layer.get("cutout"):
+            continue
+        src = layer["slot"].get("source")
+        if src is None or hdr.get(src["assetId"]) != "none":
+            continue
+        profile = profiles.get(src["assetId"])
+        if profile is None or not profile.colour:
+            continue
+        stats = _profile_stats(profile.colour, src["inMs"], src["outMs"], cfg)
+        measured.append((layer["slot"]["slotId"], src, stats, classify(stats, cfg)))
+    if not measured:
+        return project
+    _, rows, looks = _grade_rows(measured, cfg)
+    return apply_grade(project, rows, looks)
+
+
+def grade_project(
+    project: dict[str, Any],
+    media: Path,
+    out: Path,
+    stills: int,
+    cfg: GradeConfig,
+    profiles: Path | None = None,
+) -> list[dict[str, Any]]:
+    assets = {a["id"]: a for a in project["assets"]}
+    picks: list[tuple[str, dict[str, Any]]] = []
+    for layer in project["layers"]:
+        source = layer.get("slot", {}).get("source") if layer["type"] == "video_region" else None
+        if source is not None:
+            picks.append((layer["slot"]["slotId"], source))
+
+    measured: list[tuple[str, dict[str, Any], ClipStats | None, Light | None]] = []
+    colour: dict[str, list[tuple[int, list[float]]] | None] = {}
+    for slot_id, src in picks:
+        asset = assets[src["assetId"]]
+        if asset.get("hdr", "none") != "none":
+            measured.append((slot_id, src, None, None))  # tone-map to SDR first (renderer)
+            continue
+        path = media / asset["uri"]
+        if profiles is not None and asset["id"] not in colour:
+            prof = load(profiles, digest(path), None, allow_previous=True)  # once per clip
+            colour[asset["id"]] = prof.colour if prof is not None and prof.colour else None
+        stored = colour.get(asset["id"])
+        if stored:
+            stats = _profile_stats(stored, src["inMs"], src["outMs"], cfg)
+        else:  # no stored profile: read the interval itself
+            stats = measure(read_pixels(path, src["inMs"], src["outMs"], cfg), cfg)
+        measured.append((slot_id, src, stats, classify(stats, cfg)))
+
+    target, rows, looks = _grade_rows(measured, cfg)
     graded_doc = apply_grade(project, rows, looks)
     validate_project(graded_doc)
     out.mkdir(parents=True, exist_ok=True)

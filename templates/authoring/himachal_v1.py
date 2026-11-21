@@ -421,9 +421,7 @@ def build() -> dict[str, Any]:
     # render matched the reference ink boxes (cap heights 46 px and 13 px at 1280 tall).
     scramble_ms = ms(SCRAMBLE_END) - ms(TEXT_START)
     layers += [
-        text_layer(
-            "title_main", "HIMACHAL", (348.5, 667), 0.05, 400, 0.386, "scramble", scramble_ms
-        ),
+        text_layer("title_main", "HIMACHAL", (360, 667), 0.05, 400, 0.17, "scramble", scramble_ms),
         text_layer("tag_left", "MOVING", (145, 620.5), 0.014, 400, 0.03, "none", 0),
         text_layer("tag_centre", "POSTCARDS", (360, 620.5), 0.014, 400, 0.02, "none", 0),
         text_layer("tag_right", "FROM", (567.5, 620.5), 0.014, 400, 0.03, "none", 0),

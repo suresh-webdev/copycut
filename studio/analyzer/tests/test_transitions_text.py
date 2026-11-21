@@ -128,3 +128,15 @@ def test_position_is_the_layout_box_centre_of_the_matched_font() -> None:
         "y": round((623 + 0.01 * size_px) / 1280, 4),
     }
     assert _anchor(group, None, 720, 1280) == {"x": round(200 / 720, 4), "y": round(623 / 1280, 4)}
+
+
+def test_warm_flash_requires_a_transient_warm_peak() -> None:
+    dark = (22, 128, 128)
+    neutral = (82, 124, 124)
+    flash = [(61, 114, 147), (133, 91, 167), (212, 93, 136)]
+    colours = [dark] * 4 + flash + [neutral] * 10
+    assert transitions.warm_flash_end(colours, 4, 6, 30, CFG.transitions) == 7
+    unlit = [dark] * 6 + [neutral] * 11
+    sustained = [dark] * 4 + [flash[-1]] * 13
+    assert transitions.warm_flash_end(unlit, 4, 6, 30, CFG.transitions) is None
+    assert transitions.warm_flash_end(sustained, 4, 6, 30, CFG.transitions) is None

@@ -1,9 +1,8 @@
 # Footage matcher config (CLAUDE.md §9: never hard-code thresholds or weights).
-# BASELINE values: they have not been tuned against an eval yet (studio/eval/THRESHOLDS.md has no
-# footage-matching baseline). Treat scores as a ranking aid, not as a quality guarantee.
+# Camera and assignment settings were measured on the Himachal trip set (studio/eval/footage).
 
 [sampling]
-fps = 5                 # frames per second analysed (on a small proxy, never for rendering)
+fps = 10                # camera-path samples per second on the analysis proxy
 proxy_width = 320       # analysis width in px
 window_step_ms = 200    # candidate window stride inside a shot
 handle_ms = 100         # keep windows this far from shot edges
@@ -18,14 +17,27 @@ retention_days = 60     # derived user data: deleted once unused this long, or b
 [shots]
 scene_threshold = 12.0  # ffmpeg scdet score (0-100) above which a frame starts a new shot
 
-[motion]                # mean frame-to-frame luma change (0-255) on the proxy
+[motion]                # fallback for profiles captured before camera tracking
 still_max = 1.5         # at or below: reads as a locked-off shot
 slow_max = 4.0
 medium_max = 9.0
 
+[camera]
+shake_smooth_ms = 500   # high-pass the path against a centred half-second average
+pan_smooth_ms = 1000    # preserve deliberate pans with a one-second low-pass
+static_span = 0.02      # frame-width box: fixed trip views typically occupied ~0.4–1.5%
+static_max_correction = 0.12 # reserve larger perspective changes for moving slots
+shake_max = 2.0         # fixed trip views ~0.1–1.6 RMS in % width/s; see footage eval
+correctable_shake_max = 5.0 # first render: busy handheld shots with stronger corrections still wobbled
+pan_min_speed = 2.0     # initial net speed, % of source width per second
+pan_direction_share = 0.7 # requested axis must account for most of the pan
+pan_coherence = 0.65    # net movement vs full travel; avoid turns and reversals in a pan
+
 [quality]
 blur_good = 3.0         # ffmpeg blurdetect value at or below which footage is sharp
 blur_bad = 9.0          # ... at or above which it is unusable
+context_ms = 2000       # older profiles judge short windows within 2 s of footage
+                        # (legacy montage picks' motion spread 9–19, held shots 0.6–4)
 under_exposed = 30.0
 over_exposed = 225.0
 
@@ -45,7 +57,7 @@ num_beams = 1           # greedy decoding: several times faster than beam search
 
 [describe.labels]       # which of the model's box labels mean what (fit.py); lower case
 person = ["person", "man", "woman", "boy", "girl", "child", "baby", "human body"]
-# never used: body parts and faces (no face data, root CLAUDE.md §10), clothing (part of a person)
+# ignored as subjects: body parts, faces and clothes. Generic face boxes inform framing only.
 ignored = ["human face", "human head", "human hair", "human eye", "human nose", "human mouth",
            "human ear", "human hand", "human arm", "human leg", "human foot", "clothing",
            "footwear", "hat", "sunglasses", "glasses"]
@@ -75,6 +87,19 @@ min_shift = 0.03        # share of the frame the crop must move from the centre 
 [roles]                 # opening and closing shots (fit.role_fit); a template's own signature.role wins
 opener_ms = 1500        # slots starting in the first this-many ms are the opening ...
 closer_ms = 2000        # ... and slots ending in the last this-many ms the closing
+wide_min_margin = 0.0   # require wide views to beat tight/interior prompts when such picks exist
+reference_wide_min_margin = -0.02 # retain styled wide references with mixed evidence (Himachal hero -0.013)
+# Trip footage: the airport opener scored -0.046; clean coastline and water views scored +0.017–0.035.
+wide_prompts = ["a wide establishing shot of a travel destination with a distant view",
+                "a wide scenic vista of coastline hills water and sky",
+                "a person seen small against a beautiful sweeping outdoor landscape",
+                "a clean wide landscape with a clear horizon"]
+tight_prompts = ["a close-up portrait selfie", "a crowded airport terminal interior",
+                 "a close-up shot of a person in a crowd", "a busy shopping mall interior",
+                 "a person right in front of the camera fills the frame",
+                 "a busy chaotic snapshot of a journey with no clear view",
+                 "an underwater view of a swimmer or coral reef seen from below the surface",
+                 "an underwater photograph of a person snorkeling or swimming"]
 # caption words (Florence-2 captions, lower case); the closing must feel like an ending
 opener_prefer = ["view", "landscape", "mountain", "mountains", "sea", "ocean", "beach", "coast",
                  "city", "skyline", "sky", "lake", "valley", "island", "aerial", "sunrise"]
@@ -93,12 +118,21 @@ hold_ms = 1500          # a slot this long or longer is a HOLD: a showcase shot 
                         # a held shot shows every shake) ...
 flash_ms = 400          # ... shorter than this a FLASH: montage energy (movement reads in 4 frames);
                         # in between a BEAT shot, where an action peak should land on a beat
-# A window's energy is its motion ranked among all analysed frames of THIS footage (0 calmest,
-# 1 busiest): calm and busy are judged against what the user filmed. The [motion] thresholds do
-# not fit real footage: trip 1.5 s windows' motion deciles run 10.7-39, while "medium" ends at 9.
+# Energy ranks the residual subject movement against all analysed frames from this footage.
 peak_near_ms = 100      # an action peak this close to a beat inside the slot is ON the beat ...
-peak_far_ms = 300       # ... this far or more, off it (motion is sampled every 200 ms: [sampling] fps)
+peak_far_ms = 300       # ... this far or more, off it
 peak_prominence = 4.0   # peak motion this far above the window's mean: a clear action moment
+
+[music_match]
+hop_ms = 40                  # enough time resolution for the accents inside short shots
+accent_quantile = 0.80       # keep prominent transients from the sampled soundtrack
+activity_share = 0.65        # blend loudness rank with the reference cut cadence
+penalty_motion_cut = 0.18    # keep adjacent shot activity connected between accents
+
+[music_match.cadence]
+hold = 0.20
+beat = 0.50
+flash = 0.80
 
 [shot_size]             # story (Murch's rule of six: story before rhythm): the shot is as wide or
                         # close as the reference's `shotType` (establish wide, then medium and close).
@@ -106,6 +140,44 @@ peak_prominence = 4.0   # peak motion this far above the window's mean: a clear 
                         # filling the frame is not a close-up, so shots without people are not judged.
 medium_from = 0.12      # trip footage: largest-person area deciles 0.09-0.67; full body below this,
 close_from = 0.45       # waist-up up to this, a close shot from here
+
+[interest]              # does the shot show something worth seeing? From the stored captions
+                        # (fit.interest_fit): a trip Reel used a car on a road 6 times, a ticket
+                        # machine, a vending machine, a sign and a laptop on a couch
+subject_edge = 0.015     # tolerance for a person box extending past the visible window
+face_max_share = 0.60    # plan's maximum face area in a non-close shot
+positive_prompts = ["a beautiful travel scene", "friends having fun outdoors", "a scenic landscape",
+                    "delicious food", "a clear view of a landmark", "a cinematic sunset with a clear horizon",
+                    "a wide view of a tropical beach or coastline", "a vivid underwater scene with wildlife"]
+negative_prompts = ["a blank wall", "a blurry photo", "a car dashboard", "the floor",
+                    "a close-up of a face cut off by the frame", "a finger covering the camera",
+                    "a blurry view of a person's back blocking the view", "a phone screen on a table",
+                    "an indoor waiting area or a ticket machine", "a view through a moving car windshield",
+                    "a close-up of hands and camera gear"]
+visual_margin = 0.04    # cosine gap between the best positive and best negative for a full score
+caption_share = 0.20    # caption words back up visual scores for ordinary objects and views
+min_interest = 0.48     # reject low-interest footage before assigning any slot
+min_framing = 0.5       # at least half of available framing checks must pass
+obstruction_margin = 0.012 # weak signal: obstructed feature shot +0.013; some clean references also score high
+obstruction_penalty = 0.18 # reduce the score of likely obstructions on readable shots without rejecting them
+blocked_prompts = ["a reddish blurry finger obscuring the top edge of the camera",
+                   "a photograph with a finger covering the top of the lens",
+                   "part of a hand accidentally blocks the camera lens from the edge",
+                   "a large blurry finger blocks the upper corner of a scenic video",
+                   "a thumb accidentally obscures a corner of the image"]
+clear_prompts = ["a clear unobstructed view of a travel destination",
+                 "a clean photograph with nothing covering the lens", "a normal photograph of people outdoors",
+                 "a clean outdoor view with a clear foreground and background",
+                 "an intentional close-up of hands or an object in focus"]
+prefer = ["beach", "ocean", "sea", "mountain", "mountains", "waterfall", "lake", "river", "sunset",
+          "sunrise", "sky", "clouds", "forest", "jungle", "island", "boat", "waves", "view",
+          "landscape", "cave", "temple", "food", "dinner", "lunch", "breakfast", "friends",
+          "group", "smiling", "laughing", "dancing", "swimming", "snorkeling", "diving", "fish",
+          "seal", "turtle", "bird", "animal", "market", "festival", "fireworks", "lights", "city"]
+avoid = ["car", "road", "dashboard", "windshield", "steering", "traffic", "highway", "sign",
+         "machine", "vending", "ticket", "laptop", "computer", "couch", "ceiling", "floor",
+         "wall", "blurry", "blurred", "dark", "parking", "door", "elevator", "escalator", "toilet",
+         "bathroom", "phone", "screen", "keyboard", "chair"]
 
 [pace.importance]       # how much each kind of slot counts in the global assignment. Slots are
 hold = 3.0              # also filled in this order (holds first, then beats, then flashes), so
@@ -124,6 +196,8 @@ similarity = 1.0        # looks like the reference frames (SigLIP): a tie-breake
 motion = 1.0
 quality = 1.0
 pace = 2.0              # the shot suits the slot's pace: calm + sharp for holds, energy for flashes
+interest = 4.0          # first trip render: strong visual content should outweigh a marginal style fit
+framing = 2.0           # keep the main person whole in shots that have room for them
 shot_size = 1.0         # as wide / close as the reference shot (fit.size_fit, people shots only)
 beat = 1.5              # beat shots: the window's action peak lands on a beat inside the slot
 
@@ -136,18 +210,29 @@ shortlist_diversity = 0.5        # ... each next one loses this x its look simil
                                  # footage: near-identical shot pairs 64 -> 1, 0 slots empty
                                  # (0 / 8 gave 64; 1.0 / 16 traded more fit for little gain)
 penalty_repeat_overlap = 0.6     # per slot, scaled by how much of it reuses footage
+repeat_margin_ms = 2000          # ... a window this close to an earlier pick in the same clip is the
+                                 # same moment again (mont_42 / mont_43 showed one boat twice)
 penalty_color_jump = 0.15        # per consecutive pair, scaled by how different they look
+penalty_relation = 0.8           # penalty for the cosine gap from the reference cut
 penalty_asset_share = 0.5        # per slot, scaled by the share of earlier picks from the same
                                  # file: spreads the Reel over the footage instead of one clip
 penalty_similar_look = 0.6       # per slot, scaled by how much it looks like a shot already used:
 look_from = 0.85                 # SigLIP cosine where "a similar place" starts (trip footage:
 look_full = 0.95                 # different clips median 0.74, 99% < 0.88; same clip reused 0.95)
 
+[scenes]
+similarity = 0.82        # cross-clip similarity: match angles in the same place, trip median 0.74
+capture_gap = 5          # compare nearby clips first, in capture order
+chunk_ms = 8000          # long takes can move between scenes
+run_length = 7           # aim for 6–10 consecutive montage flashes in the same place
+section_limit = 3        # prefer up to three scenes before penalizing additional scenes
+penalty_change = 0.26    # leave a run early only when the alternatives are better
+penalty_limit = 0.45     # discourage drawing from an additional scene in the same section
+penalty_reverse = 0.15   # prefer moving forward in capture order when changing scenes
+
 [outcome]               # per-slot outcome (§5.2 step 7)
 needs_met = 0.5         # a pick's needs score (fit.needs_fit) below this: the edit that needed
                         # it adapts (fill.py, EDIT_ADAPTED), e.g. no clear person to cut out
 good = 0.70
-min_quality = 0.2       # gate (ADR 0004): a window whose sharpness, exposure OR steadiness
-                        # (scoring.quality_parts, each 0-1) is below this is never a candidate:
-                        # 0.2 = blur under ~7.8 of [quality] 3..9. A slot is left empty only when
-                        # no window passes; a weak content fit is used and noted
+min_quality = 0.2       # basic quality gate, equivalent to blur under ~7.8. Static/pan slots
+                        # use the camera path gate and carry a filming note on motion fallback.

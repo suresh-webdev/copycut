@@ -7,6 +7,34 @@ import org.junit.Test
 
 class RenderPlanTest {
     @Test
+    fun generatedWarmFlashKeepsFrameTimingAndOpacity() {
+        val project = JSONObject(
+            """{"meta":{"width":360,"height":640,"fps":30,"durationMs":1000},
+              "assets":[],"background":{"color":"#000000"},"layers":[
+                {"id":"warm_flash_3","type":"shape","startMs":100,"endMs":500,
+                 "fill":{"kind":"gradient","colors":["#401519","#F66B25","#FFF1B0"],"angle":25},
+                 "tracks":{"opacity":[{"tMs":0,"v":0.35,"ease":"linear"},
+                   {"tMs":200,"v":0.85,"ease":"linear"},{"tMs":400,"v":0}]}}
+              ]}""",
+        )
+        val plan = planFor(project)
+        val flash = plan.warmFlashes.single()
+        assertTrue(plan.notDrawn.isEmpty())
+        assertEquals(3L, flash.startFrame)
+        assertEquals(15L, flash.endFrame)
+        assertEquals(0.60f, flash.opacityAt(6, plan.fps), 1e-5f)
+        assertEquals(0.85f, flash.opacityAt(9, plan.fps), 1e-5f)
+    }
+
+    @Test
+    fun clipOpacityUsesTheEasingOnTheOutgoingKey() {
+        val fade = listOf(OpacityKey(0, 0f, "easeIn"), OpacityKey(200, 1f, "linear"))
+        assertEquals(0.125f, opacityAt(fade, 100.0), 1e-5f)
+        assertEquals(1f, opacityAt(fade, 250.0), 1e-5f)
+        assertEquals(1f, opacityAt(emptyList(), 0.0), 1e-5f)
+    }
+
+    @Test
     fun msToFrameMatchesTheWebRenderer() { // engine/renderer lib.test.ts cases (integer fps)
         listOf(Triple(625L, 30, 19L), Triple(22000L, 30, 660L), Triple(0L, 30, 0L), Triple(500L, 25, 13L), Triple(133L, 30, 4L))
             .forEach { (ms, fps, frame) -> assertEquals(frame, msToFrame(ms, fps)) }
@@ -21,6 +49,16 @@ class RenderPlanTest {
         // the crop's centre is what the box shows
         val c = coverWindow(1080.0, 1920.0, 3840, 2160, Rect(0.0, 0.0, 0.3164, 1.0))
         assertEquals(0.0, c.x, 1e-3)
+    }
+
+    @Test
+    fun stabilizationTracksTheSameSourceWindowAsTheWebRenderer() {
+        val w = coverWindow(1080.0, 1920.0, 3840, 2160, Rect(0.0, 0.0, 1.0, 1.0))
+        val track = Stabilization(1.2, listOf(StabilizeKey(0, 0.0, 0.0), StabilizeKey(200, 0.1, 0.4)))
+        val at = stabilizedWindow(w, track, 100.0)
+        assertEquals(0.418164, at.x, 1e-5)
+        assertEquals(1.0 / 6, at.y, 1e-9)
+        assertEquals(1.0, at.y + at.h, 1e-9)
     }
 
     @Test

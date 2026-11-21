@@ -376,3 +376,32 @@ def test_a_clip_with_blocks_is_baked_into_the_overlay(project: dict[str, Any]) -
     assert exports_as_clip(hero)  # the overlay hole follows the opacity track
     hero["tracks"]["scale"] = [{"tMs": 0, "v": 1.1}, {"tMs": 500, "v": 1}]  # ADR 0003
     assert not exports_as_clip(hero)
+
+
+def test_stabilization_exports_animated_motion_and_crop(
+    project: dict[str, Any], tmp_path: Path
+) -> None:
+    layer = next(la for la in project["layers"] if exports_as_clip(la))
+    source = layer["slot"]["source"]
+    source["stabilize"] = {
+        "zoom": 1.2,
+        "keyframes": [
+            {"tMs": 0, "dx": 0, "dy": 0},
+            {"tMs": 200, "dx": 0.05, "dy": 0.02},
+        ],
+    }
+    project["schemaVersion"] = "1.1"
+    timeline = build_timeline(project)
+    clip = next(c for c in _clips(timeline) if c.name == layer["slot"]["slotId"])
+    frames = clip.metadata["copycut"]["framingKeys"]
+    assert [f["frame"] for f in frames] == [0, 6]
+    assert frames[0]["x"] != frames[1]["x"]
+    assert frames[0]["left"] != frames[1]["left"]
+    fcpx, fcp7, _ = write_timelines(timeline, tmp_path, 1080, 1920)
+    tree = ET.parse(fcpx)  # noqa: S314 — local fixture output
+    elem = tree.find(f".//clip[@name='{clip.name}']")
+    assert elem is not None
+    assert len(elem.findall("adjust-transform/param/keyframeAnimation/keyframe")) == 2
+    assert len(elem.findall("adjust-crop/trim-rect/param/keyframeAnimation/keyframe")) == 8
+    legacy = ET.parse(fcp7)  # noqa: S314 — local fixture output
+    assert len(legacy.findall(".//filter/effect/parameter/keyframe")) == 12

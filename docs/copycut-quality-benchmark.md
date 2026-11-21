@@ -1,0 +1,51 @@
+# Copycut quality benchmark and implementation plan
+
+The product outcome is an export a beginner would post as-is. The replacement reel should deliver the reference's kind of experience with the user's own footage. Measure three things independently: technical integrity, faithful transfer of the edit, and how well the new reel works as a whole.
+
+## Tools and where to use them
+
+| Tool | Use in Copycut | Adoption |
+|---|---|---|
+| FFmpeg and ffprobe | Inspect the finished file for decode errors, missing streams, frame timing, near-black intervals, freezes, audio loudness and peaks. Use blur, blocking, and signal statistics to locate questionable segments. | Start here. The local build exposes these filters. Compare flags with the project timeline so an intentional dip or hold can pass review. [FFmpeg filters](https://ffmpeg.org/ffmpeg-filters.html) |
+| Netflix VMAF and existing SSIM | Compare aligned versions of the **same content**, such as a master and an encoded export or the same-reference reconstruction. Inspect low-scoring ranges along with averages. | Use as a renderer or encoding diagnostic. Reference scenery and independent user footage are different content, so they cannot be meaningfully ranked against one another with these scores. [Netflix VMAF documentation](https://github.com/Netflix/vmaf/blob/master/resource/doc/ffmpeg.md) |
+| Google UVQ 1.5 | Optional no-reference video quality score, with per-frame scores for locating weak sections. Compare its ranking against known distortions and blind human judgments. | Best external model to pilot after FFmpeg. The upstream repository lists Apache-2.0 and provides inference and batch examples. Verify the exact checkpoint terms, local runtime, memory, and results on vertical travel footage before adopting it. [Google UVQ](https://github.com/google/uvq) |
+| DOVER and PyIQA | DOVER reports technical and aesthetic video scores. PyIQA offers frame-level image scores that could help inspect visual quality. | Research references. DOVER lists noncommercial terms and PyIQA lists PolyForm Noncommercial and component-specific terms. Confirm rights for the exact code and weights before a product pilot. [DOVER license](https://github.com/VQAssessment/DOVER/blob/master/LICENSE) · [PyIQA license notes](https://github.com/chaofengc/IQA-PyTorch#-license) |
+| Apple Vision aesthetics | An example of an image aesthetics API on a phone. It can inform what a frame-level diagnostic looks like. | Copycut currently targets Android. Keep evaluation in the studio until a measured benefit justifies a device integration. [Apple Vision request](https://developer.apple.com/documentation/vision/calculateimageaestheticsscoresrequest) |
+
+A high quality score can coexist with the wrong shot or a pointless transition. Keep model scores as per-shot or per-export diagnostics and use the review rubric below to rank editorial outcomes.
+
+## What we verified locally
+
+On FFmpeg 9.0.1, the Bali control scan found a 0.20 s black interval at 3.267 s, a 0.833 s freeze beginning at 10.067 s, and integrated audio loudness of −7.9 LUFS. The freeze lines up with the empty slot in the project. The black interval needs editorial review because a correctly placed dip can be intentional. The loudness is a measurement and has no pass threshold yet.
+
+A two-second, 360 × 640 VMAF smoke test scored 98.52 for the export compared with itself and 0.00 after adding a strong blur. These are checks that the local tool runs and responds to degradation. They are specific to the test and do not establish product thresholds. UVQ and the other model candidates have not been run locally.
+
+Run the studio export scan from the repo root:
+
+```sh
+run=build/travel-benchmark/match/travel-cinematic-bali
+.venv/bin/python -m copycut_eval.first_export \
+  --pair build/travel-benchmark/analysis/travel-cinematic/template.json "$run/grade/project.json" \
+  --render "$run/first-export.mp4" > "$run/export-quality.json"
+```
+
+The report stores timeline context with each finding. Decode failures exit with a nonzero status. Timeline gaps and possible placeholders stay visible for review.
+
+## Implementation order
+
+1. **Build repeatable test cases.** Use Travel Cinematic for the full reel, Forest and Italy for timing and sequencing, and Travel Masking for specific compositing effects. Use independent footage with suitable shots and a second ordinary camera roll with missing or weak shots. Store reference spans, fixture IDs, input checksums, project JSON, metric reports, and export paths. Keep media local. Start with the saved Travel Cinematic Bali control.
+2. **Add export diagnostics to the studio evaluator.** Extend the first-export report with audio and video metadata and time ranges for black or frozen segments. Check flags against visible layers, expected fades, and intentional holds. Include a deliberate dip, an empty slot, a static hold, and a corrupted input in verification. Preserve raw measurements and classify findings with a reason.
+3. **Annotate why the edit works.** Label a few meaningful moments across the opening, middle, and end. Capture the shot's role, timing, framing and movement, sound cues, effects, and grade. Use the [travel editing reference](travel-editing-reference.md) as the rubric. Mark uncertain intent as a hypothesis. Evaluate analyzer output against these annotations before using its labels to tune the matcher.
+4. **Improve clip choice and sequence ranking.** Check whether a candidate can serve the moment, then compare complete sequences for progression, repetition, and pacing. When a mask or title needs a foreground object, verify its suitability and review the fallback on the second footage set. Compare grades on the same edit and same shots so grading is isolated from sequencing.
+5. **Pilot UVQ alongside the existing measurements.** Pin the version and model, record runtime and memory, and compare against controlled blur, compression, freezes, and the existing clean exports. Check scenic holds, low-light shots, and stylized grades for false alarms. Keep UVQ optional until it contributes information beyond FFmpeg and the existing footage diagnostics.
+6. **Use blind export comparisons before promoting a change.** Present the reference and randomized control/candidate exports made from the same independent footage. Ask which export carries the reference's feel and which is ready to post. Allow ties. Record reasons by time range and report results per template and footage set. Use distinct cases to tune and verify changes. Expand toward 25 travel references after the same improvement works on more than one style.
+
+Only set a release threshold after collecting baseline and held-out results. Avoid combining visual quality, faithfulness, and post-worthiness into one number while disagreement between them is still informative.
+
+### Review motion over an interval
+
+Use still frames to locate defects such as broken mask edges, clipped text, and poor crops. Judge shot choice on the complete source interval and judge a cut with enough of the outgoing and incoming shots to understand both. Review connected groups of shots when movement, a sound cue, or a buildup only makes sense across several edits. Finally, watch the full reel. Use the same boundaries in the reference, control, and candidate when timing is preserved. When timing changes, align by editorial event and record the separate time ranges.
+
+For Travel Cinematic, start with 0–5.3 s for the opening and destination payoff, 5.3–10.9 s for the middle sequence and empty-slot interval, and 10.9 s to the end for pacing and the closing hold. The 0.7-second cut previews in the existing footage evaluator are useful for quick cut inspection. Use longer review ranges when a beat or sequence extends beyond that window.
+
+For a candidate that preserves timeline timing, add `--reference path/to/reference.mp4` for each `--render` to measure overlap between black and freeze intervals of the same type. Keep the overlap alongside the original timeline classification. It gives reviewers evidence to distinguish a reproduced dark pause from a new gap. Do not use identical timestamps for retimed sequences without aligning the editorial events first.

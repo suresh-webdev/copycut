@@ -1,12 +1,4 @@
-"""Per-frame footage features (CLAUDE.md §5.2 step 2), measured with ffmpeg only.
-
-A small, low-frame-rate proxy of each video is analysed for brightness, colour, sharpness,
-frame-to-frame change and scene-cut likelihood. Nothing here identifies people, and the proxy
-is never used for rendering. Runs inside the sandboxed media workers (no network).
-
-This is the BASELINE feature set. "Looks like the reference shot" needs an image-embedding
-model and subject boxes need a detector; both are separate, not-yet-approved dependencies.
-"""
+"""Measure light, sharpness, cuts and camera motion from one FFmpeg decode."""
 
 from __future__ import annotations
 
@@ -14,9 +6,13 @@ import re
 import subprocess
 import tempfile
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from pathlib import Path
+from typing import BinaryIO
+
+import numpy as np
+from numpy.typing import NDArray
 
 from .candidates import Shot
 
@@ -43,6 +39,10 @@ class FrameFeat:
     blur: float  # ffmpeg blurdetect: higher is blurrier
     motion: float  # mean absolute luma change from the previous analysed frame
     scene: float  # ffmpeg scdet score 0-100: likelihood this frame starts a new shot
+    cam_dx: float = 0.0  # displacement of picture content, as a fraction of source width
+    cam_dy: float = 0.0  # fraction of source height
+    shake: float | None = None  # high-pass camera path, in % of frame width per second
+    subject_motion: float | None = None  # residual luma difference after alignment
 
 
 def decode_command(
@@ -54,6 +54,7 @@ def decode_command(
     embed: tuple[float, int, int] | None = None,
     hwaccel: str = "",
     files: Sequence[tuple[float, int, int, Path]] = (),
+    camera: Path | None = None,
 ) -> list[str]:
     """ffmpeg argv that decodes `src` ONCE and feeds every analysis from that one decode:
     - per-frame metadata of a `width`-px proxy at `fps` → `meta_frames`;
@@ -62,13 +63,17 @@ def decode_command(
     - each of `files` = (fps, width, height, file): RGB frames → that file (descriptions,
       colour statistics).
     Decoding 4K is the expensive part, so one decode instead of three is ~3x faster."""
+    measured = "split=2[m][camera];[m]" if camera is not None else "null,"
     graph = (
         f"[0:v]split=2[proxy][big];[proxy]scale={width}:-2:flags=bilinear,split=2[p][q];"
-        f"[p]fps={fps},signalstats,blurdetect,scdet=t=0:sc_pass=0,"
+        f"[p]fps={fps},{measured}signalstats,blurdetect,scdet=t=0:sc_pass=0,"
         f"metadata=print:file='{meta_frames}'[a];"
         f"[q]scdet=t=0:sc_pass=0,metadata=print:file='{meta_scenes}'[b]"
     )
     outputs = ["-map", "[a]", "-f", "null", "-", "-map", "[b]", "-f", "null", "-"]
+    if camera is not None:
+        graph += ";[camera]format=gray[c]"
+        outputs += ["-map", "[c]", "-f", "yuv4mpegpipe", "-y", str(camera)]
     big = [*(["be"] if embed is not None else []), *(f"bf{i}" for i in range(len(files)))]
     if not big:
         graph += ";[big]nullsink"
@@ -109,18 +114,108 @@ def decode(
     embed: tuple[float, int, int] | None,
     hwaccel: str,
     files: Sequence[tuple[float, int, int]] = (),
+    *,
+    camera_smooth_ms: int | None = None,
+    scene_threshold: float = 12.0,
 ) -> Decoded:
     with tempfile.TemporaryDirectory(prefix="copycut-features-") as tmp:
         a, b = Path(tmp) / "frames.txt", Path(tmp) / "scenes.txt"
         outs = [(*f, Path(tmp) / f"frames_{i}.rgb") for i, f in enumerate(files)]
-        cmd = decode_command(src, fps, width, a, b, embed, hwaccel, outs)
+        camera = Path(tmp) / "camera.y4m" if camera_smooth_ms is not None else None
+        cmd = decode_command(src, fps, width, a, b, embed, hwaccel, outs, camera)
         out = subprocess.run(cmd, capture_output=True, check=True, timeout=ANALYZE_TIMEOUT_S)
+        frames = parse_metadata(a.read_text("utf-8", "replace"))
+        scenes = parse_metadata(b.read_text("utf-8", "replace"))
+        if camera is not None and camera_smooth_ms is not None:
+            cuts = [f.t_ms for f in scenes[1:] if f.scene >= scene_threshold]
+            with camera.open("rb") as stream:
+                frames = camera_features(stream, frames, cuts, fps, camera_smooth_ms)
         return Decoded(
-            parse_metadata(a.read_text("utf-8", "replace")),
-            parse_metadata(b.read_text("utf-8", "replace")),
+            frames,
+            scenes,
             out.stdout,
             [o[3].read_bytes() if o[3].exists() else b"" for o in outs],
         )
+
+
+def smooth_path(path: NDArray[np.float64], radius: int) -> NDArray[np.float64]:
+    """Centred average with linear endpoint padding so a constant-speed pan stays smooth."""
+    radius = min(radius, (len(path) - 1) // 2)
+    if radius <= 0:
+        return path.copy()
+    padded = np.pad(path, ((radius, radius), (0, 0)), mode="reflect", reflect_type="odd")
+    sums = np.vstack((np.zeros((1, path.shape[1])), padded.cumsum(axis=0)))
+    size = 2 * radius + 1
+    return (sums[size:] - sums[:-size]) / size
+
+
+def camera_features(
+    stream: BinaryIO, frames: list[FrameFeat], cuts: list[int], fps: int, smooth_ms: int
+) -> list[FrameFeat]:
+    """Phase-correlate consecutive grayscale frames and measure the residual on their overlap.
+
+    Keep a frame pair in memory. Cut boundaries reset the path and never add subject energy.
+    Hann taper suppresses frame edges. A three-point peak fit gives subpixel displacement.
+    """
+    tags = stream.readline().split()
+    if not tags or tags[0] != b"YUV4MPEG2":
+        raise ValueError("missing camera proxy header")
+    w = int(next(tag[1:] for tag in tags if tag[:1] == b"W"))
+    h = int(next(tag[1:] for tag in tags if tag[:1] == b"H"))
+    taper = np.outer(np.hanning(h), np.hanning(w)).astype(np.float32)
+    steps: list[tuple[float, float, float]] = []
+    starts = [0]
+    old = old_fft = None
+    cut_index = 0
+    for i, frame in enumerate(frames):
+        if not stream.readline().startswith(b"FRAME"):
+            raise ValueError("missing camera proxy frame")
+        image = np.frombuffer(stream.read(w * h), dtype=np.uint8).reshape(h, w).astype(np.float32)
+        spectrum = np.fft.rfft2((image - image.mean()) * taper)
+        cut = cut_index < len(cuts) and cuts[cut_index] <= frame.t_ms
+        while cut_index < len(cuts) and cuts[cut_index] <= frame.t_ms:
+            cut_index += 1
+        if old is None or old_fft is None or cut:
+            steps.append((0.0, 0.0, 0.0))
+            if i:
+                starts.append(i)
+        else:
+            cross = spectrum * old_fft.conj()
+            corr = np.fft.irfft2(cross / np.maximum(np.abs(cross), 1e-8), s=(h, w), axes=(0, 1))
+            y, x = np.unravel_index(int(corr.argmax()), corr.shape)
+            centre = corr[y, x]
+
+            def subpixel(a: float, b: float, peak: float = centre) -> float:
+                denom = 2 * (a + b - 2 * peak)
+                return float(np.clip((a - b) / denom, -0.5, 0.5)) if denom else 0.0
+
+            dx = float((x + w // 2) % w - w // 2) + subpixel(
+                corr[y, (x - 1) % w], corr[y, (x + 1) % w]
+            )
+            dy = float((y + h // 2) % h - h // 2) + subpixel(
+                corr[(y - 1) % h, x], corr[(y + 1) % h, x]
+            )
+            ix, iy = round(dx), round(dy)
+            prev = old[max(0, -iy) : min(h, h - iy), max(0, -ix) : min(w, w - ix)]
+            curr = image[max(0, iy) : min(h, h + iy), max(0, ix) : min(w, w + ix)]
+            steps.append((dx / w, dy / h, float(np.abs(curr - prev).mean())))
+        old, old_fft = image, spectrum
+    result = []
+    for lo, hi in pairwise([*starts, len(frames)]):
+        values = np.array(steps[lo:hi], dtype=np.float64).reshape(-1, 3)
+        path = np.cumsum(values[:, :2] * [1, h / w], axis=0)
+        shake = np.linalg.norm(path - smooth_path(path, round(fps * smooth_ms / 2000)), axis=1)
+        for frame, (dx, dy, residual), sample in zip(frames[lo:hi], values, shake, strict=True):
+            result.append(
+                replace(
+                    frame,
+                    cam_dx=float(dx),
+                    cam_dy=float(dy),
+                    shake=float(sample * fps * 100),
+                    subject_motion=float(residual),
+                )
+            )
+    return result
 
 
 def parse_metadata(text: str) -> list[FrameFeat]:

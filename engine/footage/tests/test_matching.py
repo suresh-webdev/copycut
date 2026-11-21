@@ -13,7 +13,11 @@ from copycut_footage.assign import Candidate, SlotSpec, assign, shortlist
 from copycut_footage.candidates import Shot, Window
 from copycut_footage.config import MatchConfig
 from copycut_footage.features import FrameFeat, parse_metadata, split_shots
-from copycut_footage.fill import FootageAsset, describe_needed, fill_project
+from copycut_footage.fill import (
+    FootageAsset,
+    describe_needed,
+    fill_project,
+)
 from copycut_footage.match import build_candidates, match
 from copycut_footage.scoring import (
     WindowStats,
@@ -50,7 +54,8 @@ def template() -> dict[str, Any]:
 def test_weights_are_normalised() -> None:
     total = CFG.weight_similarity + CFG.weight_motion + CFG.weight_quality
     rest = CFG.weight_needs + CFG.weight_subject + CFG.weight_role
-    rest += CFG.weight_pace + CFG.weight_beat + CFG.weight_size
+    rest += CFG.weight_pace + CFG.weight_beat + CFG.weight_size + CFG.weight_interest
+    rest += CFG.weight_framing
     assert total + rest == pytest.approx(1.0)
     assert 0 < CFG.min_quality < 1 and 0 < CFG.good <= 1
 
@@ -116,6 +121,13 @@ def test_assign_spreads_picks_over_files() -> None:
     picks = assign(slots, options, CFG)
     assets = [p.window.asset_id for p in picks.values() if p]
     assert assets.count("b") >= 1  # a slightly better file does not take every slot
+
+
+def test_adjacent_slots_stay_empty_when_only_the_same_take_is_available() -> None:
+    candidate = Candidate(Window("one", 0, 900), 0.9, _stats())
+    slots = [SlotSpec("a", 900, 0), SlotSpec("b", 900, 900)]
+    picks = assign(slots, {"a": [candidate], "b": [candidate]}, CFG)
+    assert picks == {"a": candidate, "b": None}
 
 
 def test_assign_does_not_reuse_the_same_footage() -> None:
@@ -239,20 +251,28 @@ def test_a_reframed_slot_is_still_a_valid_project(template: dict[str, Any]) -> N
 
 def test_matching_works_from_profiles_alone_without_any_media(template: dict[str, Any]) -> None:
     """ADR 0005: the phone sends each clip's facts and profile; no video reaches the matcher."""
+    from copycut_footage.colour import colour_sums
     from copycut_footage.describe import Box, Description
+    from copycut_footage.grade import GradeConfig
     from copycut_footage.match import match_profiles
     from copycut_footage.profile import Profile
 
     person = [Description(t, "a man walking", [Box("person", 0.05, 0.2, 0.25, 0.95)])
               for t in range(0, 60_000, 2000)]  # fmt: skip
+    colour = [(0, colour_sums(torch.full((4, 4, 3), 110, dtype=torch.uint8), GradeConfig.load()))]
     clips = [
         (FootageAsset(f"clip_0{i}", 60_000, 1920, 1080, 30.0, f"clip_0{i}.mp4"),
-         Profile([_frame(t) for t in range(0, 60_000, 200)], [_frame(0)], None, person))
+         Profile([_frame(t) for t in range(0, 60_000, 200)], [_frame(0)], None, person, colour))
         for i in (1, 2)
     ]  # fmt: skip
     project, summary, descs = match_profiles(template, clips, CFG)
     assert check_project(project) == [] and set(descs) == {"clip_01", "clip_02"}
     assert summary.good + summary.usable > 0
+    assert any(
+        [effect["type"] for effect in layer.get("effects", [])][:2]
+        == ["color_correct", "color_grade"]
+        for layer in project["layers"]
+    )
     crops = [la["slot"]["source"].get("crop") for la in project["layers"]
              if la["type"] == "video_region" and la["slot"].get("source")]  # fmt: skip
     assert any(c is not None and c["x"] < 0.1 for c in crops)  # reframed onto the person
@@ -314,7 +334,12 @@ def test_blurred_or_dark_footage_never_becomes_a_candidate(template: dict[str, A
 def test_candidates_skip_cutout_layers(template: dict[str, Any]) -> None:
     frames = {"a": [_frame(t) for t in range(0, 30_000, 200)]}
     slots, cands = build_candidates(template, [Shot("a", 0, 30_000)], frames, CFG)
-    assert len(slots) == 76 and all(cands[s.slot_id] for s in slots)
+    ordinary = {
+        la["slot"]["slotId"]
+        for la in template["layers"]
+        if la["type"] == "video_region" and "cutout" not in la
+    }
+    assert len(slots) == 76 and {s.slot_id for s in slots} == set(cands) == ordinary
 
 
 def test_fill_project_keeps_hdr_flag(template: dict[str, Any]) -> None:
@@ -415,4 +440,49 @@ def test_shot_size_follows_the_reference_and_only_people_are_measured() -> None:
     assert size_fit("medium", seen(face_fill), lab, lo, hi) == 0.5
     mountain = Box("mountain", 0.0, 0.0, 1.0, 1.0)
     assert size_fit("wide", seen(mountain), lab, lo, hi) is None  # scenery is not measured
+    assert size_fit("close", seen(mountain), lab, lo, hi, subject="person") == 0.0
+    assert size_fit("close", [], lab, lo, hi, subject="person") is None
     assert size_fit(None, seen(full_body), lab, lo, hi) is None
+
+
+def test_a_short_flash_is_judged_on_the_seconds_around_it() -> None:
+    """A 133 ms window holds one analysed frame: alone it always looked steady."""
+    from copycut_footage.scoring import context_stats, quality_parts
+
+    shaky = [_frame(t, motion=40.0 if (t // 200) % 2 else 5.0) for t in range(0, 4000, 200)]
+    alone = window_stats(shaky, 2000, 2133)
+    around = context_stats(shaky, 2000, 2133, CFG.context_ms)
+    assert alone is not None and around is not None
+    assert quality_parts(alone, CFG)[2] == 1.0  # one frame: no spread to see
+    assert quality_parts(around, CFG)[2] < CFG.min_quality  # the shake shows around it
+
+
+def test_the_same_moment_twice_counts_as_reuse() -> None:
+    from copycut_footage.assign import _overlap_fraction
+
+    a, b = Window("x", 1000, 1133), Window("x", 1333, 1466)
+    assert _overlap_fraction(a, b) == 0.0  # no shared frames ...
+    assert _overlap_fraction(a, b, CFG.repeat_margin_ms) > 0.8  # ... but the same moment
+    assert _overlap_fraction(a, Window("x", 9000, 9133), CFG.repeat_margin_ms) == 0.0
+    assert _overlap_fraction(a, Window("y", 1000, 1133), CFG.repeat_margin_ms) == 0.0
+
+
+def test_dull_shots_score_below_interesting_ones() -> None:
+    from copycut_footage.describe import Description
+    from copycut_footage.fit import role_fit
+
+    def said(caption: str) -> list[Description]:
+        return [Description(0, caption, [])]
+
+    road = role_fit("any", said("A car driving down a road next to a forest."), CFG.interest_words)
+    beach = role_fit("any", said("A view of a beach with clear water."), CFG.interest_words)
+    assert road == 0.0 and beach == 1.0
+
+
+def test_strong_reference_match_outweighs_a_generic_subject_label() -> None:
+    from copycut_footage.scoring import score_window
+
+    signature: dict[str, Any] = {}
+    stage = score_window(signature, _stats(), CFG, similarity=1.0, subject=0.5)
+    generic_group = score_window(signature, _stats(), CFG, similarity=0.5, subject=1.0)
+    assert stage > generic_group

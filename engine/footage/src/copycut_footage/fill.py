@@ -1,20 +1,21 @@
 """Turn an assignment into a project (CLAUDE.md §5.2 steps 7-8).
 
-Per slot (ADR 0004): good match → use · weaker fit → use and say so · no window passed the
-quality gate (match.build_candidates) → leave the slot empty and tell the user, in plain
-language, what footage is missing. Unlike content, bad footage is never forced into a slot; the
-user can still fill it by hand in the editor.
+Per slot (ADR 0004): good match → use · weaker fit → use and say so · no suitable window → leave
+the slot empty and ask for footage with the shot type and duration the template needs.
 """
 
 from __future__ import annotations
 
 import copy
+from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 from copycut_schema import refresh_upscale_warnings
 
 from .assign import Candidate
+from .candidates import Shot
 from .config import MatchConfig
 
 _SHOT = {
@@ -40,6 +41,9 @@ class FootageAsset:
     fps: float
     uri: str
     hdr: str = "none"  # carried so preview/export know to tone-map HLG/PQ footage
+    capture_order: int | None = (
+        None  # relative order in the user's selection; never in project JSON
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,9 +157,7 @@ def fill_project(
         pick = picks.get(slot["slotId"])
         if pick is None:
             missing += 1
-            seconds = (layer["endMs"] - layer["startMs"]) / 1000
-            gate = (f"None of your clips has a sharp, well-exposed, steady shot of at least "
-                    f"{seconds:.1f} s for this slot. ")  # fmt: skip
+            gate = "Insufficient suitable footage. Please upload more videos. "
             warnings.append(
                 {
                     "code": "FOOTAGE_MISSING",
@@ -169,9 +171,17 @@ def fill_project(
             "inMs": pick.window.in_ms,
             "outMs": pick.window.out_ms,
         }
-        if crops and slot["slotId"] in crops:
-            slot["source"]["crop"] = crops[slot["slotId"]]
-        if pick.score >= cfg.good:
+        crop = pick.crop or (crops or {}).get(slot["slotId"])
+        if crop is not None:
+            slot["source"]["crop"] = crop
+        if pick.stabilization is not None:
+            slot["source"]["stabilize"] = pick.stabilization.to_json()
+        if pick.motion_mismatch is not None:
+            usable += 1
+            warnings.append(
+                {"code": "FOOTAGE_WEAK", "layerId": layer["id"], "message": pick.motion_mismatch}
+            )
+        elif pick.score >= cfg.good:
             good += 1
         else:
             usable += 1
@@ -186,3 +196,111 @@ def fill_project(
     project["warnings"] = warnings
     refresh_upscale_warnings(project)
     return project, MatchSummary(good, usable, missing, cutouts, len(dropped))
+
+
+def continue_adjacent_shots(project: dict[str, Any], shots: Iterable[Shot]) -> int:
+    """Fill an empty full-frame slot using a continuous interval in the previous shot."""
+    layers = [layer for layer in project["layers"] if layer["type"] == "video_region"]
+    anchors = {layer.get("cutout", {}).get("continues") for layer in layers if layer.get("cutout")}
+    primary = sorted(
+        (layer for layer in layers if not layer.get("cutout")), key=lambda layer: layer["startMs"]
+    )
+    source_shots = list(shots)
+    adapted = set()
+    for previous, layer in pairwise(primary):
+        source = previous["slot"]["source"]
+        keys = layer["geometry"]["keyframes"]
+        if (
+            layer["slot"]["source"] is not None
+            or source is None
+            or previous["id"] in adapted
+            or layer["slot"]["slotId"] in anchors
+            or previous["zIndex"] != layer["zIndex"]
+            or layer["geometry"] != previous["geometry"]
+            or len(keys) != 1
+            or (keys[0]["x"], keys[0]["y"], keys[0]["w"], keys[0]["h"]) != (0, 0, 1, 1)
+            or not previous["startMs"] < layer["startMs"] <= previous["endMs"] < layer["endMs"]
+            or previous.get("effects")
+            or layer.get("effects")
+            or "stabilize" in source
+            or source["outMs"] - source["inMs"] != previous["endMs"] - previous["startMs"]
+        ):
+            continue
+        start = source["inMs"] + layer["startMs"] - previous["startMs"]
+        end = start + layer["endMs"] - layer["startMs"]
+        if not any(
+            shot.asset_id == source["assetId"]
+            and shot.start_ms <= source["inMs"] < end <= shot.end_ms
+            for shot in source_shots
+        ):
+            continue
+        layer["slot"]["source"] = {**source, "inMs": start, "outMs": end}
+        adapted.add(layer["id"])
+        project["warnings"].append(
+            {
+                "code": "EDIT_ADAPTED",
+                "layerId": layer["id"],
+                "message": "Extended the adjacent shot to keep the sequence continuous.",
+            }
+        )
+    if adapted:
+        project["warnings"] = [
+            warning
+            for warning in project["warnings"]
+            if not (warning["code"] == "FOOTAGE_MISSING" and warning.get("layerId") in adapted)
+        ]
+        refresh_upscale_warnings(project)
+    return len(adapted)
+
+
+def preroll_warm_flashes(project: dict[str, Any], shots: list[Shot]) -> int:
+    """Reveal real footage under a generated flash when the incoming shot has a handle."""
+    videos = sorted(
+        (layer for layer in project["layers"] if layer["type"] == "video_region"),
+        key=lambda layer: layer["startMs"],
+    )
+    anchors = {layer.get("cutout", {}).get("continues") for layer in videos}
+    count = 0
+    for flash in project["layers"]:
+        if flash["type"] != "shape" or not flash["id"].startswith("warm_flash_"):
+            continue
+        opacity = flash.get("tracks", {}).get("opacity")
+        if not opacity or opacity[0]["tMs"] != 0:
+            continue
+        start = flash["startMs"]
+        incoming = next((layer for layer in videos if layer["startMs"] > start), None)
+        if incoming is None or incoming["startMs"] >= flash["endMs"]:
+            continue
+        if any(layer["startMs"] <= start < layer["endMs"] for layer in videos):
+            continue
+        slot = incoming["slot"]
+        source = slot["source"]
+        keys = incoming["geometry"]["keyframes"]
+        if (
+            source is None
+            or slot["slotId"] in anchors
+            or any(incoming.get(key) for key in ("cutout", "effects", "mask", "tracks", "presets"))
+            or len(keys) != 1
+            or (keys[0]["x"], keys[0]["y"], keys[0]["w"], keys[0]["h"]) != (0, 0, 1, 1)
+            or "stabilize" in source
+            or source["outMs"] - source["inMs"] != incoming["endMs"] - incoming["startMs"]
+        ):
+            continue
+        handle = incoming["startMs"] - start
+        new_in = source["inMs"] - handle
+        if not any(
+            shot.asset_id == source["assetId"]
+            and shot.start_ms <= new_in
+            and source["outMs"] <= shot.end_ms
+            for shot in shots
+        ):
+            continue
+        incoming["startMs"] = start
+        incoming.pop("startBeat", None)
+        source["inMs"] = new_in
+        slot["signature"]["minContinuousMs"] = incoming["endMs"] - start
+        opacity[0].update(v=0.35, ease="linear")
+        for key in opacity[1:]:
+            key["v"] = min(key["v"], 0.85)
+        count += 1
+    return count

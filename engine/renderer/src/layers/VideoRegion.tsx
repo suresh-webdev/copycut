@@ -7,7 +7,7 @@ import { AbsoluteFill, Img, OffthreadVideo, useCurrentFrame, useVideoConfig } fr
 const FRAME_RETRIES = 2;
 const FRAME_TIMEOUT_MS = 120_000;
 import type { Asset, VideoRegionLayer } from "../../../../packages/schema/ts/project";
-import { boxAt, clipInset, placeCropped } from "../lib/geometry";
+import { boxAt, clipInset, placeCropped, stabilizationAt } from "../lib/geometry";
 import { mediaSrc } from "../lib/media";
 import {
   type AutoLook,
@@ -23,6 +23,8 @@ import {
 import { msToFrame } from "../lib/time";
 import { blockLook } from "../lib/blocks";
 import { maskStyle } from "../lib/mattes";
+import { MotionSmear, smearFilterId } from "./MotionSmear";
+import { EdgeStreak, edgeStreakFilterId } from "./EdgeStreak";
 import { blendMode, sliceClip } from "./Blocks";
 
 /**
@@ -134,8 +136,11 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
   const boxW = box.w * width;
   const boxH = box.h * height;
   const blocks = blockLook(layer, tMs, frame, boxW, boxH, width, height); // ADR 0003
+  const { edgeStreak } = blocks;
   const filter =
-    [effectsFilter(layer.effects ?? [], layer.id), blocks.filter ?? ""]
+    [effectsFilter(layer.effects ?? [], layer.id),
+      edgeStreak ? `url(#${edgeStreakFilterId(layer.id)})` : "",
+      blocks.smear ? `url(#${smearFilterId(layer.id)})` : "", blocks.filter ?? ""]
       .filter(Boolean)
       .join(" ") || undefined;
   const { transform, slices } = blocks;
@@ -143,12 +148,13 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
   const correct = correctEffect ? colorCorrectParams(correctEffect) : null;
   const lookEffect = (layer.effects ?? []).find((e) => e.type === "color_grade");
   const look = lookEffect ? autoLookParams(lookEffect) : null;
-  if (src.crop) {
+  if (src.crop || src.stabilize) {
     // Source-space crop: fit the cropped sub-rectangle (not the whole frame) to the box.
     if (!asset.width || !asset.height) {
       throw new Error(`asset ${asset.id} needs width and height to apply a source crop`);
     }
-    const p = placeCropped(box.w * width, box.h * height, asset.width, asset.height, src.crop, fit);
+    const p = placeCropped(boxW, boxH, asset.width, asset.height,
+      src.crop ?? { x: 0, y: 0, w: 1, h: 1 }, fit, stabilizationAt(src.stabilize, tMs));
     mediaStyle = { position: "absolute", maxWidth: "none", objectFit: "fill", ...p };
   }
   const uri = mediaSrc(asset.uri);
@@ -177,6 +183,8 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
         ...(mask ? maskStyle(mask, { left: box.x * width, top: box.y * height }, width, height) : {}),
       }}
     >
+      {edgeStreak ? <EdgeStreak id={layer.id} amount={edgeStreak} width={boxW} /> : null}
+      {blocks.smear ? <MotionSmear id={layer.id} {...blocks.smear} /> : null}
       {correct ? <CorrectFilter id={correctFilterId(layer.id)} c={correct} /> : null}
       {look ? <LookFilter id={lookFilterId(layer.id)} look={look} /> : null}
       <div style={{ ...fill, overflow: "hidden", filter, clipPath: blocks.clipPath, transform, transformOrigin: blocks.transformOrigin }}>

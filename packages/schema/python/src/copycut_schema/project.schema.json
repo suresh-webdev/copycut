@@ -510,6 +510,20 @@
         "outMs": {
           "$ref": "#/$defs/TimeMs"
         },
+        "stabilize": {
+          "description": "Optional cover-fit stabilization. A constant extra zoom and linearly interpolated offsets to the crop centre, in source fractions. Times are relative to the layer start.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["zoom", "keyframes"],
+          "properties": {
+            "zoom": { "type": "number", "minimum": 1, "maximum": 1.25 },
+            "keyframes": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/StabilizeKeyframe" }
+            }
+          }
+        },
         "crop": {
           "description": "Optional source-space crop (relative units) to keep the subject inside the region.",
           "type": "object",
@@ -543,6 +557,16 @@
             }
           }
         }
+      }
+    },
+    "StabilizeKeyframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tMs", "dx", "dy"],
+      "properties": {
+        "tMs": { "$ref": "#/$defs/TimeMs" },
+        "dx": { "type": "number", "minimum": -1, "maximum": 1 },
+        "dy": { "type": "number", "minimum": -1, "maximum": 1 }
       }
     },
     "Slot": {
@@ -1041,6 +1065,27 @@
           },
           "maxItems": 512
         },
+        "motionSmear": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "edgeStreak": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
+        "smearAngle": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          },
+          "maxItems": 512
+        },
         "brightness": {
           "type": "array",
           "items": {
@@ -1133,7 +1178,11 @@
             "right",
             "up",
             "down",
-            "center"
+            "center",
+            "topLeft",
+            "topRight",
+            "bottomLeft",
+            "bottomRight"
           ],
           "default": "center",
           "description": "rect: the edge a wipe starts from."

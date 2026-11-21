@@ -55,6 +55,10 @@ existing field needs a version bump plus a migration for stored projects.
 - **Continuity rule** (hard invariant, §2.3): `slot.source` is one object `{assetId, inMs, outMs}`.
   `validate.py` checks interval length equals the slot length (±1 frame), stays inside the asset,
   and that templates have `source: null`.
+- **Stabilization** is an optional cover-fit source track. `zoom` is constant and each `dx`/`dy`
+  moves the crop centre by a fraction of the original source width/height. Keys are linear in
+  layer time and start at `tMs: 0`. A trim keeps the matching section of the track. Changing the
+  footage interval or crop clears the track when its original framing no longer applies.
 - **Warnings** are part of the contract: an effect the renderer cannot reproduce must appear as
   `UNSUPPORTED_EFFECT` with the `layerId`, never be silently approximated.
 - **`color_correct`** effect (set by the footage grader, `engine/footage/grade.py`): params

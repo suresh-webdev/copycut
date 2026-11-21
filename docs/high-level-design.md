@@ -40,6 +40,8 @@ The project JSON carries timing, layer geometry, effects, and the source interva
 
 ## Travel quality plan
 
+The [quality benchmark and implementation plan](copycut-quality-benchmark.md) records the tools, baseline checks, and rollout order.
+
 1. Use **Travel Cinematic** to evaluate the full edit. Inspect the opening hook, sequence of shot roles, pacing, and final payoff.
 2. Use **Italy, Europa, Forest, and Ryan Yuen's hike** to study adjacent cuts and grading. Use the same footage for the control and candidate exports.
 3. Check that analysis can capture key transitions and layer timing. Score replacement clips by how they work across a cut, including detail-to-wide reveals and deliberate holds. Check color consistency across adjacent shots while preserving the light of the scene.

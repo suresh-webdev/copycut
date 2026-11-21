@@ -186,3 +186,11 @@ def test_colour_sums_of_frames_give_the_same_stats_as_measuring_their_pixels() -
     assert rebuilt.neutral == pytest.approx(exact.neutral, abs=1e-9)
     with pytest.raises(ValueError):
         stats_from_sums([], CFG)
+
+
+def test_a_hazy_clip_at_the_stretch_cap_keeps_a_valid_offset() -> None:
+    """Trip clip: black 0.38 needed offset -0.54 at the 1.5x cap (schema range +/-0.5)."""
+    from copycut_footage.grade import correct
+
+    c = correct(_stats(black=0.38, white=0.62, mid=0.5), "flat", 0.45, CFG)
+    assert c.scale == CFG.max_gain and -CFG.max_offset <= c.offset <= CFG.max_offset

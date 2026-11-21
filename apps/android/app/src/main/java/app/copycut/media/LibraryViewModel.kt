@@ -39,7 +39,9 @@ class LibraryViewModel(app: Application, private val api: ApiClient) : AndroidVi
                 old.forEach { release(it) }
                 // an analysis interrupted by the app closing starts again
                 _entries.value = library.delete(old, all).map {
-                    if (it.status == Status.Analysing) it.copy(status = Status.New) else it
+                    if (it.status == Status.Analysing ||
+                        (it.status == Status.Ready && library.needsCameraProfile(it.profileKey))
+                    ) it.copy(status = Status.New) else it
                 }
             }
             analysePending()
@@ -135,7 +137,13 @@ class LibraryViewModel(app: Application, private val api: ApiClient) : AndroidVi
             }
             update(next.uri) {
                 if (key == null) it.copy(status = Status.Failed)
-                else it.copy(status = Status.Ready, profileKey = key, lastUsedAt = System.currentTimeMillis())
+                else {
+                    if (it.profileKey != null && it.profileKey != key &&
+                        _entries.value.none { other -> other.uri != it.uri && other.profileKey == it.profileKey }
+                    ) File(library.profiles, it.profileKey).deleteRecursively()
+                    val used = if (it.profileKey == null) System.currentTimeMillis() else it.lastUsedAt
+                    it.copy(status = Status.Ready, profileKey = key, lastUsedAt = used)
+                }
             }
         }
     }

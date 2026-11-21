@@ -504,6 +504,16 @@ export interface SlotSource {
   inMs: TimeMs;
   outMs: TimeMs;
   /**
+   * Optional cover-fit stabilization. A constant extra zoom and linearly interpolated offsets to the crop centre, in source fractions. Times are relative to the layer start.
+   */
+  stabilize?: {
+    zoom: number;
+    /**
+     * @minItems 1
+     */
+    keyframes: [StabilizeKeyframe, ...StabilizeKeyframe[]];
+  };
+  /**
    * Optional source-space crop (relative units) to keep the subject inside the region.
    */
   crop?: {
@@ -512,6 +522,15 @@ export interface SlotSource {
     w: number;
     h: number;
   };
+}
+/**
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "StabilizeKeyframe".
+ */
+export interface StabilizeKeyframe {
+  tMs: TimeMs;
+  dx: number;
+  dy: number;
 }
 /**
  * Colour only. Every other edit is a preset writing tracks (ADR 0003).
@@ -594,6 +613,9 @@ export interface Tracks {
    * @maxItems 512
    */
   blur?: TrackKey[];
+  motionSmear?: TrackKey[];
+  edgeStreak?: TrackKey[];
+  smearAngle?: TrackKey[];
   /**
    * @maxItems 512
    */
@@ -657,7 +679,7 @@ export interface Clip {
   /**
    * rect: the edge a wipe starts from.
    */
-  dir?: "left" | "right" | "up" | "down" | "center";
+  dir?: "left" | "right" | "up" | "down" | "center" | "topLeft" | "topRight" | "bottomLeft" | "bottomRight";
   /**
    * Relative unit (fraction of output width/height). Slightly outside 0–1 is allowed for off-screen slide-in animation.
    */
