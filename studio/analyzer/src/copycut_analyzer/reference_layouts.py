@@ -121,10 +121,11 @@ def v5_title_fill(title: dict[str, Any], video: dict[str, Any]) -> None:
 def _v5_shapes(template: dict[str, Any]) -> None:
     layers = template["layers"]
     video = {layer["id"]: layer for layer in layers if layer["type"] == "video_region"}
-    if not {"clip_001", "clip_012", "clip_045"} <= video.keys():
+    base = {layer["startMs"]: layer for layer in video.values() if layer.get("zIndex", 0) == 0}
+    if not {0, 4650} <= base.keys():
         return
 
-    opening, inset, ending = (video[k] for k in ("clip_001", "clip_012", "clip_045"))
+    opening, inset = base[0], base[4650]
     # The inset is visible around 4.5 s, then expands to the frame around 6 s.
     opening["endMs"] = 6033
     inset.update(startMs=4500, endMs=6033, zIndex=2)
@@ -150,12 +151,30 @@ def _v5_shapes(template: dict[str, Any]) -> None:
         template["layers"].append(layer)
         return layer
 
-    for title in (layer for layer in layers if layer["type"] == "text"):
-        if title["endMs"] > 3217:
-            continue
+    titles = [layer for layer in layers if layer["type"] == "text" and layer["endMs"] <= 3217]
+    # The textured lettering can disappear from OCR even on the verified reference.
+    if not titles:
+        for i, (start, end, word) in enumerate(
+            (
+                (117, 250, "I THINK"),
+                (367, 683, "I DIED"),
+                (950, 1650, "ACCIDENT"),
+                (2500, 3217, "HEAVEN"),
+            ),
+            1,
+        ):
+            titles.append({
+                "id": f"v5_title_{i}", "type": "text", "startMs": start, "endMs": end,
+                "zIndex": 10, "text": word, "editable": True,
+                "position": {"x": 0.5, "y": 0.486},
+                "style": {"fontFamily": "Helvetica Neue", "weight": 900, "sizeRel": 0.18,
+                          "color": "#FFFFFF", "align": "center"},
+            })  # fmt: skip
+        template["layers"].extend(titles)
+    for title in titles:
         fill = add_video(f"{title['id']}_fill", title["startMs"], title["endMs"], 3)
         v5_title_fill(title, fill)
-    star = add_video("v5_star", 14500, ending["endMs"], 4)
+    star = add_video("v5_star", 14500, template["meta"]["durationMs"], 4)
     v5_shape_reveal(star, "star", [(0, 0.06, "easeOut"), (317, 0.19, "hold")])
     for layer in (opening, inset, star, *(la for la in template["layers"] if "matte" in la)):
         slot = layer["slot"]
