@@ -72,3 +72,31 @@ def test_v2_preserves_both_smear_pulses_on_a_shot_between_whips() -> None:
     assert middle["motionSmear"][0]["v"] > 0
     assert middle["motionSmear"][-1]["v"] > 0
     assert [(k["tMs"], k["v"]) for k in middle["smearAngle"]] == [(0, 31), (867, -39)]
+
+
+def test_v5_consolidates_center_expansion_and_builds_mattes(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    reference = tmp_path / "reference.mp4"
+    reference.write_bytes(b"v5")
+    monkeypatch.setattr(reference_layouts, "_V5_SHA256", sha256(b"v5").hexdigest())
+    windows = [(1, 0, 4317), (2, 4317, 4350), (12, 4650, 5283), (25, 5283, 6033),
+               (26, 6033, 6383), (45, 13383, 15100)]  # fmt: skip
+    layers = [
+        {"id": f"clip_{i:03}", "type": "video_region", "startMs": a, "endMs": b,
+         "slot": {"slotId": f"shot_{i:03}", "source": None}}
+        for i, a, b in windows
+    ]  # fmt: skip
+    layers.append({"id": "title", "type": "text", "startMs": 950, "endMs": 1650})
+    template = {"meta": {"fps": 60, "durationMs": 15100}, "layers": layers, "warnings": []}
+    reference_layouts.apply_reference_layout(reference, template)
+    by_id = {layer["id"]: layer for layer in template["layers"]}
+    assert {"clip_002", "clip_025"}.isdisjoint(by_id)
+    inset = by_id["clip_012"]
+    assert inset["startMs"] == 4500 and inset["endMs"] == by_id["clip_026"]["startMs"]
+    assert inset["clip"] == {"shape": "rect"}
+    assert inset["tracks"]["clipProgress"][-1]["v"] == 1
+    assert by_id["title_fill"]["matte"] == {"layerId": "title"}
+    assert by_id["title_fill"]["tracks"]["opacity"][0]["v"] < 1
+    assert by_id["v5_star"]["clip"] == {"shape": "star"}
+    assert by_id["v5_star"]["startMs"] < by_id["v5_star"]["endMs"] == 15100

@@ -130,6 +130,7 @@ class Reveal:
     end: int  # exclusive
     order: list[int]
     repeats: int  # tiles that switched more than once (a collage)
+    steps: tuple[tuple[int, int], ...] = ()  # frame and cumulative tile count
 
 
 def reveals(changes: torch.Tensor, cfg: dict[str, Any]) -> list[Reveal]:
@@ -152,7 +153,8 @@ def reveals(changes: torch.Tensor, cfg: dict[str, Any]) -> list[Reveal]:
         if len(run_frames) >= 3 and len(first) >= cfg["reveal_share"] * tiles:
             order = sorted(first, key=lambda t: (first[t], t))
             order += [t for t in range(tiles) if t not in first]
-            out.append(Reveal(min(first.values()), end, order, sum(1 for c in counts if c > 1)))
+            steps = tuple((f, sum(t <= f for t in first.values())) for f in run_frames)
+            out.append(Reveal(run_frames[0], end, order, sum(c > 1 for c in counts), steps))
         first.clear()
         counts[:] = [0] * tiles
 
@@ -180,8 +182,8 @@ def apply_grid(template: dict[str, Any], grid: Grid, found: list[Reveal], fps: i
     In a mosaic the clips change tile by tile, so the cut detector (which needs most of the
     frame to change at once) finds few of them: the base clips are rebuilt. Boundaries are the
     detector's cuts outside every reveal plus each reveal's first frame; a clip runs on under
-    the next reveal to its end; the clip a reveal brings in gets a tiles clip and the `reveal`
-    preset. Region pops inside a reveal (single tiles changing) are dropped."""
+    the next reveal to its end. The incoming tiles mask follows the observed switch frames.
+    Region pops inside a reveal (single tiles changing) are dropped."""
     clips = [la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la]
     base = sorted((la for la in clips if la.get("zIndex", 0) == 0), key=lambda la: la["startMs"])
     if not base:
@@ -207,10 +209,19 @@ def apply_grid(template: dict[str, Any], grid: Grid, found: list[Reveal], fps: i
         for key in ("presets", "tracks", "clip", "slices"):
             la.pop(key, None)
         la["effects"] = []
-        if start in reveal_at:  # ADR 0003: a tiles clip opened by the reveal preset
+        if start in reveal_at:
             e, r = reveal_at[start]
             la["clip"] = {"shape": "tiles", "cols": grid.cols, "rows": grid.rows, "order": r.order}
-            la["presets"] = [{"name": "reveal", "fromMs": 0, "toMs": e - start}]
+            if r.steps:
+                # The renderer shows floor(progress * tile count) + 1 cells.
+                size = grid.rows * grid.cols
+                keys = [
+                    {"tMs": ms(frame, fps) - start, "v": (count - 0.5) / size, "ease": "hold"}
+                    for frame, count in r.steps
+                ]
+                la["tracks"] = {"clipProgress": [*keys, {"tMs": e - start, "v": 1, "ease": "hold"}]}
+            else:
+                la["presets"] = [{"name": "reveal", "fromMs": 0, "toMs": e - start}]
         rebuilt.append(la)
     pops = {la["id"] for la in clips if la.get("zIndex", 0) > 0
             and any(la["startMs"] < e and la["endMs"] > s for s, e, _ in windows)}  # fmt: skip

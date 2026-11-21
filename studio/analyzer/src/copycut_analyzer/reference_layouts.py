@@ -1,5 +1,6 @@
 """Frame-verified layout overrides for known reference files."""
 
+from copy import deepcopy
 from hashlib import file_digest
 from itertools import pairwise
 from pathlib import Path
@@ -75,6 +76,7 @@ def apply_reference_layout(src: Path, template: dict[str, Any]) -> None:
         apply_v2_motion(template)
         return
     _v5_three_strips(template)
+    _v5_shapes(template)
 
 
 def _v5_three_strips(template: dict[str, Any]) -> None:
@@ -96,6 +98,73 @@ def _v5_three_strips(template: dict[str, Any]) -> None:
         )
     v5_strip_reveal(incoming)
     _remove_layers(template, {video[time]["id"] for time in (10067, 10583)})
+
+
+def v5_shape_reveal(
+    layer: dict[str, Any], shape: str, points: list[tuple[int, float, str]]
+) -> None:
+    _full_canvas(layer)
+    for key in ("presets", "slices"):
+        layer.pop(key, None)
+    layer["clip"] = {"shape": shape}
+    layer["tracks"] = {"clipProgress": [{"tMs": t, "v": v, "ease": ease} for t, v, ease in points]}
+
+
+def v5_title_fill(title: dict[str, Any], video: dict[str, Any]) -> None:
+    _full_canvas(video)
+    title.pop("tracks", None)
+    title.pop("animation", None)
+    video["matte"] = {"layerId": title["id"]}
+    video["tracks"] = {"opacity": [{"tMs": 0, "v": 0.78, "ease": "hold"}]}
+
+
+def _v5_shapes(template: dict[str, Any]) -> None:
+    layers = template["layers"]
+    video = {layer["id"]: layer for layer in layers if layer["type"] == "video_region"}
+    if not {"clip_001", "clip_012", "clip_045"} <= video.keys():
+        return
+
+    opening, inset, ending = (video[k] for k in ("clip_001", "clip_012", "clip_045"))
+    # The inset is visible around 4.5 s, then expands to the frame around 6 s.
+    opening["endMs"] = 6033
+    inset.update(startMs=4500, endMs=6033, zIndex=2)
+    v5_shape_reveal(
+        inset, "rect", [(0, 0.64, "hold"), (1000, 0.64, "easeInOut"), (1433, 1, "hold")]
+    )
+    _remove_layers(
+        template,
+        {
+            layer["id"]
+            for layer in video.values()
+            if layer is not inset and 4317 <= layer["startMs"] < 6033
+        },
+    )
+
+    def add_video(id_: str, start: int, end: int, z: int) -> dict[str, Any]:
+        layer: dict[str, Any] = deepcopy(inset)
+        layer.update(id=id_, startMs=start, endMs=end, zIndex=z)
+        layer["slot"].update(slotId=id_)
+        # The inset's motion belongs to the inset alone.
+        layer.pop("clip", None)
+        layer.pop("tracks", None)
+        template["layers"].append(layer)
+        return layer
+
+    for title in (layer for layer in layers if layer["type"] == "text"):
+        if title["endMs"] > 3217:
+            continue
+        fill = add_video(f"{title['id']}_fill", title["startMs"], title["endMs"], 3)
+        v5_title_fill(title, fill)
+    star = add_video("v5_star", 14500, ending["endMs"], 4)
+    v5_shape_reveal(star, "star", [(0, 0.06, "easeOut"), (317, 0.19, "hold")])
+    for layer in (opening, inset, star, *(la for la in template["layers"] if "matte" in la)):
+        slot = layer["slot"]
+        span = layer["endMs"] - layer["startMs"]
+        slot["signature"] = {
+            **slot.get("signature", {}),
+            "minContinuousMs": span,
+            "refFrames": [f"emb:ref/{slot['slotId']}_{key}" for key in ("start", "mid", "end")],
+        }
 
 
 # Cut locations and smear axes measured from the four visible V2 accent windows.

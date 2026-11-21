@@ -59,3 +59,19 @@ def test_the_outgoing_clip_plays_on_under_the_tiles() -> None:
     assert "presets" not in a and a["effects"] == []
     assert (lines["type"], lines["fill"]) == ("shape", {
         "kind": "grid", "color": "#202020", "cols": 2, "rows": 2, "width": 0.0014})  # fmt: skip
+
+
+def test_grid_uses_the_observed_tile_switch_frames() -> None:
+    changes = _changes({0: 11, 2: 11, 1: 14, 3: 17}, 35)
+    template = {"layers": [_clip("base", 0, 1400)], "warnings": []}
+    grid.apply_grid(template, grid.Grid(2, 2, "#202020", 0.0014), grid.reveals(changes, CFG), 25)
+    opening, incoming, lines = template["layers"]
+    assert lines["startMs"] == 0
+    assert incoming["startMs"] == 440
+    assert opening["endMs"] == 720
+    assert incoming["tracks"]["clipProgress"] == [
+        {"tMs": 0, "v": 0.375, "ease": "hold"},
+        {"tMs": 120, "v": 0.625, "ease": "hold"},
+        {"tMs": 240, "v": 0.875, "ease": "hold"},
+        {"tMs": 280, "v": 1, "ease": "hold"},
+    ]
