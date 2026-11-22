@@ -51,3 +51,19 @@ The matcher now excludes fully transparent source regions from the duplicate-per
 Use `.venv/bin/python templates/authoring/travel_v21.py` to regenerate the V21 JSON after an authoring change. Use `.venv/bin/python -m copycut_footage.match --help` for matching options. Run `make render-project PROJECT=<project.json> MEDIA=<public-dir> OUT=<preview.mp4>` to render. Verify the export with `ffmpeg -nostdin -v error -xerror -i <preview.mp4> -f null -` and inspect reference-aligned frames before promoting it. Run `make check guardrails` before committing changes. Read `CLAUDE.md` and the repo's contribution instructions before editing.
 
 Keep footage and renders local. Preserve original media and useful profile caches. Remove disposable renders and frame dumps as space is needed. Split reference analysis, converter work, and render review across agents where useful, with distinct edit scopes. Send progress about every ten minutes during long runs. Before a session ends, log completed work, verification results, remaining gaps, and the next useful action.
+
+## Paused V21 plateau experiment
+
+The unfinished code and template changes were removed at the user's request. The last completed matcher change is `3dabf31`. The Japan matching run was stopped before it produced a validated project or review render.
+
+The following bounds were measured on the largest connected white silhouette at each onset in a 320 × 180 reference proxy. Coordinates are left, top, right, bottom, with the far edges exclusive.
+
+| Onset frame | White frames | Subject bounds |
+| --- | --- | --- |
+| 146 | 1 | 254, 89, 261, 109 |
+| 152 | 1 | 29, 102, 40, 119 |
+| 156 | 2 | 232, 101, 247, 143 |
+| 162 | 2 | 90, 108, 110, 160 |
+| 170 | 1 | 129, 83, 216, 180 |
+
+To resume, use five hidden source slots and held linked mattes over one consistent terrain plate. Use the actual alpha bounds to fit each subject into its placement box without stretching. Reject source-edge clipping and check setting and ground contact in the render. A prototype passed automated checks for alpha cropping but was never validated on the Japan output. Verify the white-to-natural switch and held poses through frame 191 before promoting a preview.
