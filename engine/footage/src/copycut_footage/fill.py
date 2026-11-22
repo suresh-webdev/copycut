@@ -214,6 +214,7 @@ def continue_adjacent_shots(project: dict[str, Any], shots: Iterable[Shot]) -> i
             layer["slot"]["source"] is not None
             or source is None
             or previous["id"] in adapted
+            or layer["slot"].get("signature", {}).get("shotType") == "extreme_close"
             or layer["slot"]["slotId"] in anchors
             or previous.get("zIndex", 0) != layer.get("zIndex", 0)
             or layer["geometry"] != previous["geometry"]

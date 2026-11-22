@@ -142,6 +142,7 @@ def build_candidates(
         shot_type = signature.get("shotType")
         person = signature.get("subject") in ("person", "people")
         close_person = person and shot_type in ("close", "extreme_close")
+        requires_tight_person = person and shot_type == "extreme_close"
         role = slot_role(template, layer, cfg)
         showcase = layer["startMs"] == 0 or layer["endMs"] == template["meta"]["durationMs"]
         person_showcase = close_person or (
@@ -270,6 +271,8 @@ def build_candidates(
                 crop = subject_crop(
                     seen, kind, slot_aspect, aspects[asset], cfg.labels, cfg.crop_min_shift
                 )
+            if requires_tight_person and fits_size != 1:
+                continue  # a group shot cannot replace a designated extreme close-up
             if scored_frames:
                 visual = fmean(row.interest for row in samples)
                 interest = (

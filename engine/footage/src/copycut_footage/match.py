@@ -358,7 +358,7 @@ def match(
         raise SystemExit("no usable video files found")
     project, summary, descriptions = match_profiles(template, clips, cfg, refs, soundtrack)
     sam_dir = Path(os.environ.get("COPYCUT_MODELS_DIR") or cfg.models_dir).expanduser() / "sam2"
-    if descriptions and (sam_dir / "model.safetensors").is_file():
+    if summary.cutouts_waiting and descriptions and (sam_dir / "model.safetensors").is_file():
         made, unmade = fill_cutouts(
             project, public, descriptions, cfg.labels, Sam2Box(sam_dir), cfg.cutout_long_side,
             cfg.matte,

@@ -255,7 +255,10 @@ def test_weak_match_is_withheld_from_both_sides_of_a_split(monkeypatch: pytest.M
     assert not candidates["base"] and not candidates["strip"]
 
 
-@pytest.mark.parametrize(("shot_type", "with_descriptions"), [("close", True), ("medium", False)])
+@pytest.mark.parametrize(
+    ("shot_type", "with_descriptions"),
+    [("close", True), ("medium", False), ("extreme_close", True), ("extreme_close", False)],
+)
 def test_person_showcase_prefers_subject_evidence_over_generic_interest(
     monkeypatch: pytest.MonkeyPatch,
     shot_type: str,
@@ -290,14 +293,15 @@ def test_person_showcase_prefers_subject_evidence_over_generic_interest(
     }
     descriptions = {
         "vista": [Description(1000, "A mountain valley", [])],
-        "person": [Description(1000, "A person", [Box("person", 0.2, 0.15, 0.8, 0.85)])],
+        "person": [Description(1000, "A person", [Box("person", 0.1, 0.15, 0.9, 0.85)])],
     }
     _, options = build_candidates(
         project, shots, frames, CFG,
         embeddings=embeddings, descriptions=descriptions if with_descriptions else {},
         aspects=dict.fromkeys(assets, 1080 / 1920),
     )  # fmt: skip
-    assert {option.window.asset_id for option in options["a"]} == {"person"}
+    expected = set() if shot_type == "extreme_close" and not with_descriptions else {"person"}
+    assert {option.window.asset_id for option in options["a"]} == expected
 
 
 def test_continuation_does_not_cross_a_source_cut() -> None:
