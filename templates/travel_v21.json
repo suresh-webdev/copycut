@@ -1,0 +1,658 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v21",
+  "kind": "template",
+  "meta": {
+    "title": "A high camp",
+    "durationMs": 17867,
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "styleFamily": "held-mountain-continuity"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "traveler_with_goggles",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 3567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traveler_with_goggles",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "opener",
+          "minContinuousMs": 3567,
+          "refFrames": [
+            "emb:ref/traveler_with_goggles_start",
+            "emb:ref/traveler_with_goggles_mid",
+            "emb:ref/traveler_with_goggles_end"
+          ],
+          "notes": "Centered medium shot of a traveler on a rocky overlook, ideally bringing both hands up to their face toward the end. Hold the position for the background change."
+        }
+      }
+    },
+    {
+      "id": "open_highland_background",
+      "type": "video_region",
+      "startMs": 3567,
+      "endMs": 4400,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "open_highland_background",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 833,
+          "refFrames": [
+            "emb:ref/open_highland_background_start",
+            "emb:ref/open_highland_background_mid",
+            "emb:ref/open_highland_background_end"
+          ]
+        }
+      },
+      "tracks": {
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "figures_across_plateau",
+      "type": "video_region",
+      "startMs": 4400,
+      "endMs": 6400,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "figures_across_plateau",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 2000,
+          "refFrames": [
+            "emb:ref/figures_across_plateau_start",
+            "emb:ref/figures_across_plateau_mid",
+            "emb:ref/figures_across_plateau_end"
+          ],
+          "notes": "People small in frame on an open ground plane. Different depths read clearly in one shot."
+        }
+      }
+    },
+    {
+      "id": "traveler_entering_dusk_ridge",
+      "type": "video_region",
+      "startMs": 6400,
+      "endMs": 7900,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traveler_entering_dusk_ridge",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "dark",
+          "role": "action",
+          "minContinuousMs": 1500,
+          "refFrames": [
+            "emb:ref/traveler_entering_dusk_ridge_start",
+            "emb:ref/traveler_entering_dusk_ridge_mid",
+            "emb:ref/traveler_entering_dusk_ridge_end"
+          ],
+          "notes": "A whole traveler crosses the lower ridge in profile."
+        }
+      }
+    },
+    {
+      "id": "peak_emerging_from_cloud",
+      "type": "video_region",
+      "startMs": 7900,
+      "endMs": 8300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "peak_emerging_from_cloud",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 400,
+          "refFrames": [
+            "emb:ref/peak_emerging_from_cloud_start",
+            "emb:ref/peak_emerging_from_cloud_mid",
+            "emb:ref/peak_emerging_from_cloud_end"
+          ]
+        }
+      },
+      "tracks": {
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "pair_at_misty_outlook",
+      "type": "video_region",
+      "startMs": 8300,
+      "endMs": 10367,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "pair_at_misty_outlook",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 2067,
+          "refFrames": [
+            "emb:ref/pair_at_misty_outlook_start",
+            "emb:ref/pair_at_misty_outlook_mid",
+            "emb:ref/pair_at_misty_outlook_end"
+          ],
+          "notes": "Two travelers face out toward layered scenery over real ground."
+        }
+      }
+    },
+    {
+      "id": "traveler_in_front_of_glowing_peak",
+      "type": "video_region",
+      "startMs": 10367,
+      "endMs": 12533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traveler_in_front_of_glowing_peak",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "dark",
+          "role": "people",
+          "minContinuousMs": 2166,
+          "refFrames": [
+            "emb:ref/traveler_in_front_of_glowing_peak_start",
+            "emb:ref/traveler_in_front_of_glowing_peak_mid",
+            "emb:ref/traveler_in_front_of_glowing_peak_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "isolated_rock_peak",
+      "type": "video_region",
+      "startMs": 11667,
+      "endMs": 13767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "isolated_rock_peak",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "neutral",
+          "role": "establishing",
+          "minContinuousMs": 2100,
+          "refFrames": [
+            "emb:ref/isolated_rock_peak_start",
+            "emb:ref/isolated_rock_peak_mid",
+            "emb:ref/isolated_rock_peak_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 0.2,
+            "h": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "x": 0,
+            "y": 0,
+            "w": 0.41,
+            "h": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 433,
+            "x": 0,
+            "y": 0,
+            "w": 0.62,
+            "h": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 633,
+            "x": 0,
+            "y": 0,
+            "w": 0.84,
+            "h": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 866,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            0.218,
+            0
+          ],
+          [
+            0.695,
+            0
+          ],
+          [
+            0.777,
+            0.14
+          ],
+          [
+            0.822,
+            0.4
+          ],
+          [
+            0.839,
+            0.65
+          ],
+          [
+            0.832,
+            0.91
+          ],
+          [
+            0.788,
+            1
+          ],
+          [
+            0.212,
+            1
+          ]
+        ]
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 1800,
+            "v": 0.999
+          }
+        ]
+      }
+    },
+    {
+      "id": "tent_framed_outlook_closer",
+      "type": "video_region",
+      "startMs": 13467,
+      "endMs": 17867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "tent_framed_outlook_closer",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "closer",
+          "minContinuousMs": 4400,
+          "refFrames": [
+            "emb:ref/tent_framed_outlook_closer_start",
+            "emb:ref/tent_framed_outlook_closer_mid",
+            "emb:ref/tent_framed_outlook_closer_end"
+          ],
+          "notes": "An outward view through a dark tent, doorway or window, with two people small beside a still body of water. Look for a sustained view and a clean central opening."
+        }
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1
+          },
+          {
+            "tMs": 2466,
+            "v": 1
+          },
+          {
+            "tMs": 3433,
+            "v": 0.72
+          },
+          {
+            "tMs": 4033,
+            "v": 0.4
+          },
+          {
+            "tMs": 4400,
+            "v": 0.05
+          }
+        ]
+      }
+    },
+    {
+      "id": "subject_0",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 67,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_0",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 67,
+          "refFrames": [
+            "emb:ref/subject_0_start",
+            "emb:ref/subject_0_mid",
+            "emb:ref/subject_0_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "cutout": {
+        "subject": "person",
+        "continues": "traveler_with_goggles"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "subject_107",
+      "type": "video_region",
+      "startMs": 3567,
+      "endMs": 4400,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_107",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 833,
+          "refFrames": [
+            "emb:ref/subject_107_start",
+            "emb:ref/subject_107_mid",
+            "emb:ref/subject_107_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "cutout": {
+        "subject": "person",
+        "continues": "traveler_with_goggles"
+      }
+    },
+    {
+      "id": "subject_237",
+      "type": "video_region",
+      "startMs": 7900,
+      "endMs": 8300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_237",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 400,
+          "refFrames": [
+            "emb:ref/subject_237_start",
+            "emb:ref/subject_237_mid",
+            "emb:ref/subject_237_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "cutout": {
+        "subject": "person",
+        "continues": "traveler_entering_dusk_ridge"
+      }
+    },
+    {
+      "id": "plateau_flash",
+      "type": "shape",
+      "zIndex": 5,
+      "startMs": 5667,
+      "endMs": 5700,
+      "fill": {
+        "kind": "solid",
+        "color": "#FAECD0"
+      },
+      "blend": "screen",
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.5
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "figures_across_plateau",
+      "message": "A single well-staged source shot approximates the staggered figures."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "isolated_rock_peak",
+      "message": "The tent-opening outline uses a fixed polygon at the measured cut."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

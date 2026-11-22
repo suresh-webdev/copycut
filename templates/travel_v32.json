@@ -1,0 +1,1294 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v32",
+  "kind": "template",
+  "meta": {
+    "title": "City diary 002",
+    "durationMs": 11208,
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "styleFamily": "city-diary-tile-reveal"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "night_platform_opener",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1792,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "night_platform_opener",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "saturated",
+          "role": "opener",
+          "minContinuousMs": 1792,
+          "refFrames": [
+            "emb:ref/night_platform_opener_start",
+            "emb:ref/night_platform_opener_mid",
+            "emb:ref/night_platform_opener_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "reflective_transit_detail",
+      "type": "video_region",
+      "startMs": 1792,
+      "endMs": 1875,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "reflective_transit_detail",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/reflective_transit_detail_start",
+            "emb:ref/reflective_transit_detail_mid",
+            "emb:ref/reflective_transit_detail_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "rail_car_interior",
+      "type": "video_region",
+      "startMs": 1875,
+      "endMs": 1958,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rail_car_interior",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/rail_car_interior_start",
+            "emb:ref/rail_car_interior_mid",
+            "emb:ref/rail_car_interior_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "getting_ready",
+      "type": "video_region",
+      "startMs": 1958,
+      "endMs": 2042,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "getting_ready",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "people",
+          "minContinuousMs": 84,
+          "refFrames": [
+            "emb:ref/getting_ready_start",
+            "emb:ref/getting_ready_mid",
+            "emb:ref/getting_ready_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "shoe_detail",
+      "type": "video_region",
+      "startMs": 2042,
+      "endMs": 2125,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "shoe_detail",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "saturated",
+          "role": "detail",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/shoe_detail_start",
+            "emb:ref/shoe_detail_mid",
+            "emb:ref/shoe_detail_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "planning_the_route",
+      "type": "video_region",
+      "startMs": 2125,
+      "endMs": 2208,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "planning_the_route",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "people",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/planning_the_route_start",
+            "emb:ref/planning_the_route_mid",
+            "emb:ref/planning_the_route_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "street_level_transit",
+      "type": "video_region",
+      "startMs": 2208,
+      "endMs": 2292,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "street_level_transit",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "saturated",
+          "role": "action",
+          "minContinuousMs": 84,
+          "refFrames": [
+            "emb:ref/street_level_transit_start",
+            "emb:ref/street_level_transit_mid",
+            "emb:ref/street_level_transit_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "platform_concourse",
+      "type": "video_region",
+      "startMs": 2292,
+      "endMs": 2417,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "platform_concourse",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "people",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 125,
+          "refFrames": [
+            "emb:ref/platform_concourse_start",
+            "emb:ref/platform_concourse_mid",
+            "emb:ref/platform_concourse_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "daytime_train_approach",
+      "type": "video_region",
+      "startMs": 2417,
+      "endMs": 3250,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "daytime_train_approach",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "saturated",
+          "role": "action",
+          "minContinuousMs": 833,
+          "refFrames": [
+            "emb:ref/daytime_train_approach_start",
+            "emb:ref/daytime_train_approach_mid",
+            "emb:ref/daytime_train_approach_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "street_food_reveal",
+      "type": "video_region",
+      "startMs": 3250,
+      "endMs": 3583,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "street_food_reveal",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "food",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 333,
+          "refFrames": [
+            "emb:ref/street_food_reveal_start",
+            "emb:ref/street_food_reveal_mid",
+            "emb:ref/street_food_reveal_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "lunch_in_park",
+      "type": "video_region",
+      "startMs": 3583,
+      "endMs": 4292,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "lunch_in_park",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "warm",
+          "role": "people",
+          "minContinuousMs": 709,
+          "refFrames": [
+            "emb:ref/lunch_in_park_start",
+            "emb:ref/lunch_in_park_mid",
+            "emb:ref/lunch_in_park_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "pub_facade_reveal",
+      "type": "video_region",
+      "startMs": 3958,
+      "endMs": 4542,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "pub_facade_reveal",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 584,
+          "refFrames": [
+            "emb:ref/pub_facade_reveal_start",
+            "emb:ref/pub_facade_reveal_mid",
+            "emb:ref/pub_facade_reveal_end"
+          ]
+        }
+      },
+      "zIndex": 3,
+      "clip": {
+        "shape": "tiles",
+        "cols": 3,
+        "rows": 3,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.05555555555555555,
+            "ease": "hold"
+          },
+          {
+            "tMs": 42,
+            "v": 0.16666666666666666,
+            "ease": "hold"
+          },
+          {
+            "tMs": 84,
+            "v": 0.2777777777777778,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.6111111111111112,
+            "ease": "hold"
+          },
+          {
+            "tMs": 209,
+            "v": 0.7222222222222222,
+            "ease": "hold"
+          },
+          {
+            "tMs": 250,
+            "v": 0.8333333333333334,
+            "ease": "hold"
+          },
+          {
+            "tMs": 334,
+            "v": 0.9444444444444444,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sharing_a_drink",
+      "type": "video_region",
+      "startMs": 4542,
+      "endMs": 5833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sharing_a_drink",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "people",
+          "colorMood": "warm",
+          "role": "people",
+          "minContinuousMs": 1291,
+          "refFrames": [
+            "emb:ref/sharing_a_drink_start",
+            "emb:ref/sharing_a_drink_mid",
+            "emb:ref/sharing_a_drink_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "local_tshirt_display",
+      "type": "video_region",
+      "startMs": 5833,
+      "endMs": 6375,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "local_tshirt_display",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "object",
+          "colorMood": "neutral",
+          "role": "detail",
+          "minContinuousMs": 542,
+          "refFrames": [
+            "emb:ref/local_tshirt_display_start",
+            "emb:ref/local_tshirt_display_mid",
+            "emb:ref/local_tshirt_display_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "local_design_detail",
+      "type": "video_region",
+      "startMs": 6375,
+      "endMs": 6583,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "local_design_detail",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "object",
+          "colorMood": "neutral",
+          "role": "detail",
+          "minContinuousMs": 208,
+          "refFrames": [
+            "emb:ref/local_design_detail_start",
+            "emb:ref/local_design_detail_mid",
+            "emb:ref/local_design_detail_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "local_shoes_display",
+      "type": "video_region",
+      "startMs": 6583,
+      "endMs": 7125,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "local_shoes_display",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 542,
+          "refFrames": [
+            "emb:ref/local_shoes_display_start",
+            "emb:ref/local_shoes_display_mid",
+            "emb:ref/local_shoes_display_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_change",
+      "type": "video_region",
+      "startMs": 7125,
+      "endMs": 8542,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "outfit_change",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "people",
+          "minContinuousMs": 1417,
+          "refFrames": [
+            "emb:ref/outfit_change_start",
+            "emb:ref/outfit_change_mid",
+            "emb:ref/outfit_change_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "return_to_station_closer",
+      "type": "video_region",
+      "startMs": 7750,
+      "endMs": 9042,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "return_to_station_closer",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "saturated",
+          "role": "closer",
+          "minContinuousMs": 1292,
+          "refFrames": [
+            "emb:ref/return_to_station_closer_start",
+            "emb:ref/return_to_station_closer_mid",
+            "emb:ref/return_to_station_closer_end"
+          ]
+        }
+      },
+      "zIndex": 3,
+      "clip": {
+        "shape": "tiles",
+        "cols": 4,
+        "rows": 3,
+        "order": [
+          3,
+          2,
+          1,
+          0,
+          4,
+          5,
+          6,
+          7,
+          11,
+          10,
+          9,
+          8
+        ]
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.041666666666666664,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 0.125,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.20833333333333334,
+            "ease": "hold"
+          },
+          {
+            "tMs": 208,
+            "v": 0.2916666666666667,
+            "ease": "hold"
+          },
+          {
+            "tMs": 292,
+            "v": 0.375,
+            "ease": "hold"
+          },
+          {
+            "tMs": 333,
+            "v": 0.4583333333333333,
+            "ease": "hold"
+          },
+          {
+            "tMs": 417,
+            "v": 0.5416666666666666,
+            "ease": "hold"
+          },
+          {
+            "tMs": 500,
+            "v": 0.625,
+            "ease": "hold"
+          },
+          {
+            "tMs": 542,
+            "v": 0.7083333333333334,
+            "ease": "hold"
+          },
+          {
+            "tMs": 625,
+            "v": 0.7916666666666666,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
+            "v": 0.875,
+            "ease": "hold"
+          },
+          {
+            "tMs": 750,
+            "v": 0.9583333333333334,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vlog_0",
+      "type": "text",
+      "text": "VLOG 002",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 0,
+      "endMs": 583,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.32,
+        "weight": 900,
+        "color": "#EF180B",
+        "align": "center"
+      }
+    },
+    {
+      "id": "vlog_14",
+      "type": "text",
+      "text": "VLOG 002",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 583,
+      "endMs": 1042,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.32,
+        "weight": 900,
+        "color": "#101010",
+        "align": "center"
+      }
+    },
+    {
+      "id": "vlog_25",
+      "type": "text",
+      "text": "VLOG 002",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 1042,
+      "endMs": 1500,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.32,
+        "weight": 900,
+        "color": "#FCFCF7",
+        "align": "center"
+      }
+    },
+    {
+      "id": "vlog_36",
+      "type": "text",
+      "text": "VLOG 002",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 1500,
+      "endMs": 1792,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.32,
+        "weight": 900,
+        "color": "#EF180B",
+        "align": "center"
+      }
+    },
+    {
+      "id": "location",
+      "type": "text",
+      "text": "LONDON",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 0,
+      "endMs": 1792,
+      "position": {
+        "x": 0.114,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.046,
+        "weight": 900,
+        "color": "#F4F3EF",
+        "align": "center"
+      }
+    },
+    {
+      "id": "camera",
+      "type": "text",
+      "text": "LUMIX GH7",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 0,
+      "endMs": 1792,
+      "position": {
+        "x": 0.891,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.046,
+        "weight": 900,
+        "color": "#F4F3EF",
+        "align": "center"
+      }
+    },
+    {
+      "id": "closing_title",
+      "type": "text",
+      "text": "VLOG 002",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 9042,
+      "endMs": 11208,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.092,
+        "weight": 900,
+        "color": "#F7F4EF",
+        "align": "center"
+      }
+    },
+    {
+      "id": "yellow_sticker",
+      "type": "shape",
+      "startMs": 3583,
+      "endMs": 4208,
+      "zIndex": 2,
+      "fill": {
+        "kind": "solid",
+        "color": "#FBD000"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.72,
+            "y": 0.52,
+            "w": 0.14,
+            "h": 0.35
+          }
+        ]
+      },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            0.28,
+            0.22
+          ],
+          [
+            0.42,
+            0.09
+          ],
+          [
+            0.57,
+            0.04
+          ],
+          [
+            0.77,
+            0.12
+          ],
+          [
+            0.84,
+            0.34
+          ],
+          [
+            0.84,
+            0.54
+          ],
+          [
+            0.94,
+            0.73
+          ],
+          [
+            0.84,
+            0.9
+          ],
+          [
+            0.68,
+            0.91
+          ],
+          [
+            0.57,
+            0.85
+          ],
+          [
+            0.46,
+            0.95
+          ],
+          [
+            0.29,
+            0.9
+          ],
+          [
+            0.25,
+            0.78
+          ],
+          [
+            0.16,
+            0.68
+          ],
+          [
+            0.23,
+            0.51
+          ]
+        ]
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.999
+          }
+        ]
+      }
+    },
+    {
+      "id": "intro_silhouette",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 292,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "intro_silhouette",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 292,
+          "refFrames": [
+            "emb:ref/intro_silhouette_start",
+            "emb:ref/intro_silhouette_mid",
+            "emb:ref/intro_silhouette_end"
+          ]
+        }
+      },
+      "zIndex": 11,
+      "cutout": {
+        "subject": "person",
+        "continues": "night_platform_opener"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 42,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 208,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 250,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "intro_foreground",
+      "type": "video_region",
+      "startMs": 292,
+      "endMs": 1792,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "intro_foreground",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 1500,
+          "refFrames": [
+            "emb:ref/intro_foreground_start",
+            "emb:ref/intro_foreground_mid",
+            "emb:ref/intro_foreground_end"
+          ]
+        }
+      },
+      "zIndex": 11,
+      "cutout": {
+        "subject": "person",
+        "continues": "night_platform_opener"
+      }
+    },
+    {
+      "id": "concourse_silhouette",
+      "type": "video_region",
+      "startMs": 2375,
+      "endMs": 2417,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "concourse_silhouette",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 42,
+          "refFrames": [
+            "emb:ref/concourse_silhouette_start",
+            "emb:ref/concourse_silhouette_mid",
+            "emb:ref/concourse_silhouette_end"
+          ]
+        }
+      },
+      "zIndex": 11,
+      "cutout": {
+        "subject": "person",
+        "continues": "daytime_train_approach"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "outfit_silhouette",
+      "type": "video_region",
+      "startMs": 7083,
+      "endMs": 7208,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "outfit_silhouette",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 125,
+          "refFrames": [
+            "emb:ref/outfit_silhouette_start",
+            "emb:ref/outfit_silhouette_mid",
+            "emb:ref/outfit_silhouette_end"
+          ]
+        }
+      },
+      "zIndex": 11,
+      "cutout": {
+        "subject": "person",
+        "continues": "outfit_change"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "vlog_0",
+      "message": "The condensed display type and side labels use editable substitutes."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "yellow_sticker",
+      "message": "The sticker uses a vector substitute. The shoe graphic is omitted."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "intro_silhouette",
+      "message": "Timed flat matte flashes approximate the detailed posterized subject."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

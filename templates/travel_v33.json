@@ -1,0 +1,1649 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v33",
+  "kind": "template",
+  "meta": {
+    "title": "Roads and shorelines",
+    "durationMs": 12867,
+    "fps": 30,
+    "width": 1440,
+    "height": 1080,
+    "styleFamily": "coastal-ride-light-trails"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "boat_on_water_opener",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "boat_on_water_opener",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "cool",
+          "role": "opener",
+          "minContinuousMs": 333,
+          "refFrames": [
+            "emb:ref/boat_on_water_opener_start",
+            "emb:ref/boat_on_water_opener_mid",
+            "emb:ref/boat_on_water_opener_end"
+          ]
+        }
+      },
+      "zIndex": 0,
+      "tracks": {
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 0,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "road_under_tree_canopy",
+      "type": "video_region",
+      "startMs": 333,
+      "endMs": 933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "road_under_tree_canopy",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "saturated",
+          "role": "establishing",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/road_under_tree_canopy_start",
+            "emb:ref/road_under_tree_canopy_mid",
+            "emb:ref/road_under_tree_canopy_end"
+          ]
+        }
+      },
+      "zIndex": 1,
+      "tracks": {
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "person_photographing_valley",
+      "type": "video_region",
+      "startMs": 933,
+      "endMs": 1700,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "person_photographing_valley",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 767,
+          "refFrames": [
+            "emb:ref/person_photographing_valley_start",
+            "emb:ref/person_photographing_valley_mid",
+            "emb:ref/person_photographing_valley_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 534,
+            "v": 0
+          },
+          {
+            "tMs": 667,
+            "v": 96
+          },
+          {
+            "tMs": 767,
+            "v": 92
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "friends_at_the_shore",
+      "type": "video_region",
+      "startMs": 1633,
+      "endMs": 2733,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "friends_at_the_shore",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "warm",
+          "role": "action",
+          "minContinuousMs": 1100,
+          "refFrames": [
+            "emb:ref/friends_at_the_shore_start",
+            "emb:ref/friends_at_the_shore_mid",
+            "emb:ref/friends_at_the_shore_end"
+          ]
+        }
+      },
+      "zIndex": 3,
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.18
+          },
+          {
+            "tMs": 100,
+            "v": 1
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 106
+          },
+          {
+            "tMs": 134,
+            "v": 12
+          },
+          {
+            "tMs": 267,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "birds_on_the_coast",
+      "type": "video_region",
+      "startMs": 2600,
+      "endMs": 3533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "birds_on_the_coast",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "animal",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 933,
+          "refFrames": [
+            "emb:ref/birds_on_the_coast_start",
+            "emb:ref/birds_on_the_coast_mid",
+            "emb:ref/birds_on_the_coast_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.18
+          },
+          {
+            "tMs": 133,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "traffic_lights_in_motion",
+      "type": "video_region",
+      "startMs": 3400,
+      "endMs": 3833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traffic_lights_in_motion",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/traffic_lights_in_motion_start",
+            "emb:ref/traffic_lights_in_motion_mid",
+            "emb:ref/traffic_lights_in_motion_end"
+          ]
+        }
+      },
+      "zIndex": 5,
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.18
+          },
+          {
+            "tMs": 133,
+            "v": 1
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 100
+          },
+          {
+            "tMs": 400,
+            "v": 85
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "bus_seen_from_scooter",
+      "type": "video_region",
+      "startMs": 3733,
+      "endMs": 4600,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "bus_seen_from_scooter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "neutral",
+          "role": "action",
+          "minContinuousMs": 867,
+          "refFrames": [
+            "emb:ref/bus_seen_from_scooter_start",
+            "emb:ref/bus_seen_from_scooter_mid",
+            "emb:ref/bus_seen_from_scooter_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.18
+          },
+          {
+            "tMs": 100,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "sunset_stall",
+      "type": "video_region",
+      "startMs": 4467,
+      "endMs": 5667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sunset_stall",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 1200,
+          "refFrames": [
+            "emb:ref/sunset_stall_start",
+            "emb:ref/sunset_stall_mid",
+            "emb:ref/sunset_stall_end"
+          ]
+        }
+      },
+      "zIndex": 7,
+      "clip": {
+        "shape": "rect",
+        "dir": "up"
+      },
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 800,
+            "v": 0
+          },
+          {
+            "tMs": 1066,
+            "v": 114
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.32
+          },
+          {
+            "tMs": 66,
+            "v": 0.49
+          },
+          {
+            "tMs": 133,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "shoes_on_the_shore",
+      "type": "video_region",
+      "startMs": 5600,
+      "endMs": 6833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "shoes_on_the_shore",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 1233,
+          "refFrames": [
+            "emb:ref/shoes_on_the_shore_start",
+            "emb:ref/shoes_on_the_shore_mid",
+            "emb:ref/shoes_on_the_shore_end"
+          ]
+        }
+      },
+      "zIndex": 8,
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.18
+          },
+          {
+            "tMs": 67,
+            "v": 1
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 1167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 1200,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 110
+          },
+          {
+            "tMs": 233,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "motorcycle_on_winding_road",
+      "type": "video_region",
+      "startMs": 6833,
+      "endMs": 8033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "motorcycle_on_winding_road",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 1200,
+          "refFrames": [
+            "emb:ref/motorcycle_on_winding_road_start",
+            "emb:ref/motorcycle_on_winding_road_mid",
+            "emb:ref/motorcycle_on_winding_road_end"
+          ]
+        }
+      },
+      "zIndex": 9,
+      "tracks": {
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 334,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 367,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 434,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 24
+          },
+          {
+            "tMs": 134,
+            "v": 0
+          },
+          {
+            "tMs": 767,
+            "v": 0
+          },
+          {
+            "tMs": 967,
+            "v": 104
+          },
+          {
+            "tMs": 1200,
+            "v": 96
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "watcher_facing_sunset_sea",
+      "type": "video_region",
+      "startMs": 7800,
+      "endMs": 9300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "watcher_facing_sunset_sea",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "warm",
+          "role": "people",
+          "minContinuousMs": 1500,
+          "refFrames": [
+            "emb:ref/watcher_facing_sunset_sea_start",
+            "emb:ref/watcher_facing_sunset_sea_mid",
+            "emb:ref/watcher_facing_sunset_sea_end"
+          ]
+        }
+      },
+      "zIndex": 10,
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.18
+          },
+          {
+            "tMs": 233,
+            "v": 1
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 104
+          },
+          {
+            "tMs": 233,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "person_on_green_overlook",
+      "type": "video_region",
+      "startMs": 9067,
+      "endMs": 10700,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "person_on_green_overlook",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 1633,
+          "refFrames": [
+            "emb:ref/person_on_green_overlook_start",
+            "emb:ref/person_on_green_overlook_mid",
+            "emb:ref/person_on_green_overlook_end"
+          ]
+        }
+      },
+      "zIndex": 11,
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.18
+          },
+          {
+            "tMs": 233,
+            "v": 1
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 1266,
+            "v": 0
+          },
+          {
+            "tMs": 1500,
+            "v": 68
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "blue_reflection_pass",
+      "type": "video_region",
+      "startMs": 10567,
+      "endMs": 10733,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "blue_reflection_pass",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 166,
+          "refFrames": [
+            "emb:ref/blue_reflection_pass_start",
+            "emb:ref/blue_reflection_pass_mid",
+            "emb:ref/blue_reflection_pass_end"
+          ]
+        }
+      },
+      "zIndex": 12,
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.18
+          },
+          {
+            "tMs": 100,
+            "v": 1
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 90
+          },
+          {
+            "tMs": 166,
+            "v": 118
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "motorcycles_in_forest",
+      "type": "video_region",
+      "startMs": 10733,
+      "endMs": 11867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "motorcycles_in_forest",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "saturated",
+          "role": "action",
+          "minContinuousMs": 1134,
+          "refFrames": [
+            "emb:ref/motorcycles_in_forest_start",
+            "emb:ref/motorcycles_in_forest_mid",
+            "emb:ref/motorcycles_in_forest_end"
+          ]
+        }
+      },
+      "zIndex": 13,
+      "tracks": {
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sunset_portrait_closer",
+      "type": "video_region",
+      "startMs": 11867,
+      "endMs": 12867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sunset_portrait_closer",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "warm",
+          "role": "closer",
+          "minContinuousMs": 1000,
+          "refFrames": [
+            "emb:ref/sunset_portrait_closer_start",
+            "emb:ref/sunset_portrait_closer_mid",
+            "emb:ref/sunset_portrait_closer_end"
+          ]
+        }
+      },
+      "zIndex": 14
+    },
+    {
+      "id": "subject_27",
+      "type": "video_region",
+      "startMs": 900,
+      "endMs": 933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_27",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 33,
+          "refFrames": [
+            "emb:ref/subject_27_start",
+            "emb:ref/subject_27_mid",
+            "emb:ref/subject_27_end"
+          ]
+        }
+      },
+      "zIndex": 25,
+      "cutout": {
+        "subject": "person",
+        "continues": "person_photographing_valley"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "subject_353",
+      "type": "video_region",
+      "startMs": 11767,
+      "endMs": 11867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_353",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 100,
+          "refFrames": [
+            "emb:ref/subject_353_start",
+            "emb:ref/subject_353_mid",
+            "emb:ref/subject_353_end"
+          ]
+        }
+      },
+      "zIndex": 25,
+      "cutout": {
+        "subject": "person",
+        "continues": "sunset_portrait_closer"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "glow_0",
+      "type": "shape",
+      "startMs": 0,
+      "endMs": 133,
+      "zIndex": 19,
+      "blend": "screen",
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#000000",
+          "#4566F8",
+          "#000000"
+        ],
+        "angle": 22
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.13
+          },
+          {
+            "tMs": 33,
+            "v": 0.7
+          },
+          {
+            "tMs": 133,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "light_streak_0",
+      "type": "shape",
+      "startMs": 0,
+      "endMs": 133,
+      "zIndex": 20,
+      "blend": "screen",
+      "fill": {
+        "kind": "solid",
+        "color": "#EEFDFF"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.24,
+            "y": 0.18,
+            "w": 0.21,
+            "h": 0.018
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.1
+          },
+          {
+            "tMs": 33,
+            "v": 0.95
+          },
+          {
+            "tMs": 133,
+            "v": 0
+          }
+        ],
+        "x": [
+          {
+            "tMs": 0,
+            "v": -0.18
+          },
+          {
+            "tMs": 133,
+            "v": 0.18
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -9
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "glow_102",
+      "type": "shape",
+      "startMs": 3400,
+      "endMs": 3800,
+      "zIndex": 19,
+      "blend": "screen",
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#000000",
+          "#1589BC",
+          "#000000"
+        ],
+        "angle": 22
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.13
+          },
+          {
+            "tMs": 200,
+            "v": 0.7
+          },
+          {
+            "tMs": 400,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "light_streak_102",
+      "type": "shape",
+      "startMs": 3400,
+      "endMs": 3800,
+      "zIndex": 20,
+      "blend": "screen",
+      "fill": {
+        "kind": "solid",
+        "color": "#EEFDFF"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.24,
+            "y": 0.75,
+            "w": 0.21,
+            "h": 0.018
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.1
+          },
+          {
+            "tMs": 200,
+            "v": 0.95
+          },
+          {
+            "tMs": 400,
+            "v": 0
+          }
+        ],
+        "x": [
+          {
+            "tMs": 0,
+            "v": -0.46
+          },
+          {
+            "tMs": 400,
+            "v": 0.46
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -9
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "glow_164",
+      "type": "shape",
+      "startMs": 5467,
+      "endMs": 5833,
+      "zIndex": 19,
+      "blend": "screen",
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#000000",
+          "#26A9CC",
+          "#000000"
+        ],
+        "angle": 22
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.13
+          },
+          {
+            "tMs": 133,
+            "v": 0.7
+          },
+          {
+            "tMs": 366,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "light_streak_164",
+      "type": "shape",
+      "startMs": 5467,
+      "endMs": 5833,
+      "zIndex": 20,
+      "blend": "screen",
+      "fill": {
+        "kind": "solid",
+        "color": "#EEFDFF"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.24,
+            "y": 0.23,
+            "w": 0.21,
+            "h": 0.018
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.1
+          },
+          {
+            "tMs": 133,
+            "v": 0.95
+          },
+          {
+            "tMs": 366,
+            "v": 0
+          }
+        ],
+        "x": [
+          {
+            "tMs": 0,
+            "v": -0.43
+          },
+          {
+            "tMs": 366,
+            "v": 0.43
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -9
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "glow_228",
+      "type": "shape",
+      "startMs": 7600,
+      "endMs": 7900,
+      "zIndex": 19,
+      "blend": "screen",
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#000000",
+          "#33BEFF",
+          "#000000"
+        ],
+        "angle": 22
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.13
+          },
+          {
+            "tMs": 133,
+            "v": 0.7
+          },
+          {
+            "tMs": 300,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "light_streak_228",
+      "type": "shape",
+      "startMs": 7600,
+      "endMs": 7900,
+      "zIndex": 20,
+      "blend": "screen",
+      "fill": {
+        "kind": "solid",
+        "color": "#EEFDFF"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.24,
+            "y": 0.64,
+            "w": 0.21,
+            "h": 0.018
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.1
+          },
+          {
+            "tMs": 133,
+            "v": 0.95
+          },
+          {
+            "tMs": 300,
+            "v": 0
+          }
+        ],
+        "x": [
+          {
+            "tMs": 0,
+            "v": -0.42
+          },
+          {
+            "tMs": 300,
+            "v": 0.42
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -9
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "glow_313",
+      "type": "shape",
+      "startMs": 10433,
+      "endMs": 10733,
+      "zIndex": 19,
+      "blend": "screen",
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#000000",
+          "#2C35CC",
+          "#000000"
+        ],
+        "angle": 22
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.13
+          },
+          {
+            "tMs": 167,
+            "v": 0.7
+          },
+          {
+            "tMs": 300,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "light_streak_313",
+      "type": "shape",
+      "startMs": 10433,
+      "endMs": 10733,
+      "zIndex": 20,
+      "blend": "screen",
+      "fill": {
+        "kind": "solid",
+        "color": "#EEFDFF"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.24,
+            "y": 0.29,
+            "w": 0.21,
+            "h": 0.018
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.1
+          },
+          {
+            "tMs": 167,
+            "v": 0.95
+          },
+          {
+            "tMs": 300,
+            "v": 0
+          }
+        ],
+        "x": [
+          {
+            "tMs": 0,
+            "v": -0.48
+          },
+          {
+            "tMs": 300,
+            "v": 0.48
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -9
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "credit_174",
+      "type": "text",
+      "text": "the.pruthviii",
+      "editable": true,
+      "zIndex": 22,
+      "startMs": 5800,
+      "endMs": 6767,
+      "position": {
+        "x": 0.251,
+        "y": 0.733
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.124,
+        "weight": 900,
+        "color": "#FAF9EC",
+        "align": "center",
+        "italic": true
+      }
+    },
+    {
+      "id": "credit_203",
+      "type": "text",
+      "text": "the.pruthviii",
+      "editable": true,
+      "zIndex": 22,
+      "startMs": 6767,
+      "endMs": 6800,
+      "position": {
+        "x": 0.251,
+        "y": 0.733
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.124,
+        "weight": 900,
+        "color": "#18110F",
+        "align": "center",
+        "italic": true
+      }
+    },
+    {
+      "id": "credit_204",
+      "type": "text",
+      "text": "the.pruthviii",
+      "editable": true,
+      "zIndex": 22,
+      "startMs": 6800,
+      "endMs": 6833,
+      "position": {
+        "x": 0.251,
+        "y": 0.733
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.124,
+        "weight": 900,
+        "color": "#FAF9EC",
+        "align": "center",
+        "italic": true
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "credit_174",
+      "message": "Position and timing are measured. Editable text approximates the logo."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "glow_102",
+      "message": "Animated streaks approximate layered light and reflection footage."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "sunset_stall",
+      "message": "A bottom-up reveal approximates the shop's custom foreground matte."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

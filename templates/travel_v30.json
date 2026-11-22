@@ -1,0 +1,1367 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v30",
+  "kind": "template",
+  "meta": {
+    "title": "A random day on the road",
+    "durationMs": 14200,
+    "fps": 30,
+    "width": 1280,
+    "height": 602,
+    "styleFamily": "wide-ride-glitch"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "scooter_on_green_lane",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 2533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "scooter_on_green_lane",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "cool",
+          "role": "opener",
+          "minContinuousMs": 2533,
+          "refFrames": [
+            "emb:ref/scooter_on_green_lane_start",
+            "emb:ref/scooter_on_green_lane_mid",
+            "emb:ref/scooter_on_green_lane_end"
+          ]
+        }
+      },
+      "zIndex": 0
+    },
+    {
+      "id": "walker_into_mist",
+      "type": "video_region",
+      "startMs": 2533,
+      "endMs": 3367,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "walker_into_mist",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 834,
+          "refFrames": [
+            "emb:ref/walker_into_mist_start",
+            "emb:ref/walker_into_mist_mid",
+            "emb:ref/walker_into_mist_end"
+          ]
+        }
+      },
+      "zIndex": 1
+    },
+    {
+      "id": "clouded_ridge_glimpse",
+      "type": "video_region",
+      "startMs": 3367,
+      "endMs": 3567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "clouded_ridge_glimpse",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 200,
+          "refFrames": [
+            "emb:ref/clouded_ridge_glimpse_start",
+            "emb:ref/clouded_ridge_glimpse_mid",
+            "emb:ref/clouded_ridge_glimpse_end"
+          ]
+        }
+      },
+      "zIndex": 2
+    },
+    {
+      "id": "rain_swollen_stream",
+      "type": "video_region",
+      "startMs": 3567,
+      "endMs": 3733,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "rain_swollen_stream",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 166,
+          "refFrames": [
+            "emb:ref/rain_swollen_stream_start",
+            "emb:ref/rain_swollen_stream_mid",
+            "emb:ref/rain_swollen_stream_end"
+          ]
+        }
+      },
+      "zIndex": 3,
+      "tracks": {
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.91
+          },
+          {
+            "tMs": 133,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "traveler_by_river",
+      "type": "video_region",
+      "startMs": 3733,
+      "endMs": 3933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traveler_by_river",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 200,
+          "refFrames": [
+            "emb:ref/traveler_by_river_start",
+            "emb:ref/traveler_by_river_mid",
+            "emb:ref/traveler_by_river_end"
+          ]
+        }
+      },
+      "zIndex": 4
+    },
+    {
+      "id": "feet_on_rain_path",
+      "type": "video_region",
+      "startMs": 3933,
+      "endMs": 4133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "feet_on_rain_path",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "person",
+          "colorMood": "saturated",
+          "role": "detail",
+          "minContinuousMs": 200,
+          "refFrames": [
+            "emb:ref/feet_on_rain_path_start",
+            "emb:ref/feet_on_rain_path_mid",
+            "emb:ref/feet_on_rain_path_end"
+          ]
+        }
+      },
+      "zIndex": 5
+    },
+    {
+      "id": "cliffside_steps",
+      "type": "video_region",
+      "startMs": 4133,
+      "endMs": 4967,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "cliffside_steps",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 834,
+          "refFrames": [
+            "emb:ref/cliffside_steps_start",
+            "emb:ref/cliffside_steps_mid",
+            "emb:ref/cliffside_steps_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "slices": {
+        "count": 14,
+        "seed": 124
+      },
+      "tracks": {
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0.9
+          },
+          {
+            "tMs": 100,
+            "v": 0
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 82
+          },
+          {
+            "tMs": 134,
+            "v": 0
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1.25
+          },
+          {
+            "tMs": 100,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "road_traffic_from_scooter",
+      "type": "video_region",
+      "startMs": 4967,
+      "endMs": 5733,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "road_traffic_from_scooter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 766,
+          "refFrames": [
+            "emb:ref/road_traffic_from_scooter_start",
+            "emb:ref/road_traffic_from_scooter_mid",
+            "emb:ref/road_traffic_from_scooter_end"
+          ]
+        }
+      },
+      "zIndex": 7,
+      "tracks": {
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.91
+          },
+          {
+            "tMs": 133,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "open_field_in_fog",
+      "type": "video_region",
+      "startMs": 5667,
+      "endMs": 6533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "open_field_in_fog",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 866,
+          "refFrames": [
+            "emb:ref/open_field_in_fog_start",
+            "emb:ref/open_field_in_fog_mid",
+            "emb:ref/open_field_in_fog_end"
+          ]
+        }
+      },
+      "zIndex": 8,
+      "slices": {
+        "count": 14,
+        "seed": 170
+      },
+      "tracks": {
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0.8
+          },
+          {
+            "tMs": 166,
+            "v": 0
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 82
+          },
+          {
+            "tMs": 200,
+            "v": 0
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1.25
+          },
+          {
+            "tMs": 166,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "passenger_ride_in_rain",
+      "type": "video_region",
+      "startMs": 6533,
+      "endMs": 7400,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "passenger_ride_in_rain",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 867,
+          "refFrames": [
+            "emb:ref/passenger_ride_in_rain_start",
+            "emb:ref/passenger_ride_in_rain_mid",
+            "emb:ref/passenger_ride_in_rain_end"
+          ]
+        }
+      },
+      "zIndex": 9,
+      "tracks": {
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.91
+          },
+          {
+            "tMs": 134,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "roadside_bus",
+      "type": "video_region",
+      "startMs": 7300,
+      "endMs": 8100,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "roadside_bus",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "saturated",
+          "role": "action",
+          "minContinuousMs": 800,
+          "refFrames": [
+            "emb:ref/roadside_bus_start",
+            "emb:ref/roadside_bus_mid",
+            "emb:ref/roadside_bus_end"
+          ]
+        }
+      },
+      "zIndex": 10,
+      "slices": {
+        "count": 14,
+        "seed": 219
+      },
+      "tracks": {
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 1
+          },
+          {
+            "tMs": 167,
+            "v": 0
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 82
+          },
+          {
+            "tMs": 200,
+            "v": 0
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1.25
+          },
+          {
+            "tMs": 167,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "roadside_landmark",
+      "type": "video_region",
+      "startMs": 8000,
+      "endMs": 8833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "roadside_landmark",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "object",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 833,
+          "refFrames": [
+            "emb:ref/roadside_landmark_start",
+            "emb:ref/roadside_landmark_mid",
+            "emb:ref/roadside_landmark_end"
+          ]
+        }
+      },
+      "zIndex": 11,
+      "slices": {
+        "count": 14,
+        "seed": 240
+      },
+      "tracks": {
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0.9
+          },
+          {
+            "tMs": 233,
+            "v": 0
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 82
+          },
+          {
+            "tMs": 267,
+            "v": 0
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1.25
+          },
+          {
+            "tMs": 233,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "green_mountain_profile",
+      "type": "video_region",
+      "startMs": 8833,
+      "endMs": 9667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "green_mountain_profile",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 834,
+          "refFrames": [
+            "emb:ref/green_mountain_profile_start",
+            "emb:ref/green_mountain_profile_mid",
+            "emb:ref/green_mountain_profile_end"
+          ]
+        }
+      },
+      "zIndex": 12,
+      "slices": {
+        "count": 14,
+        "seed": 265
+      },
+      "tracks": {
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0.9
+          },
+          {
+            "tMs": 167,
+            "v": 0
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 82
+          },
+          {
+            "tMs": 200,
+            "v": 0
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1.25
+          },
+          {
+            "tMs": 167,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "friends_at_green_overlook",
+      "type": "video_region",
+      "startMs": 9567,
+      "endMs": 10467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "friends_at_green_overlook",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 900,
+          "refFrames": [
+            "emb:ref/friends_at_green_overlook_start",
+            "emb:ref/friends_at_green_overlook_mid",
+            "emb:ref/friends_at_green_overlook_end"
+          ]
+        }
+      },
+      "zIndex": 13,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 96
+          },
+          {
+            "tMs": 166,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "map_in_hand",
+      "type": "video_region",
+      "startMs": 10467,
+      "endMs": 11233,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "map_in_hand",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 766,
+          "refFrames": [
+            "emb:ref/map_in_hand_start",
+            "emb:ref/map_in_hand_mid",
+            "emb:ref/map_in_hand_end"
+          ]
+        }
+      },
+      "zIndex": 14
+    },
+    {
+      "id": "bird_over_ridge",
+      "type": "video_region",
+      "startMs": 11167,
+      "endMs": 11967,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "bird_over_ridge",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "animal",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 800,
+          "refFrames": [
+            "emb:ref/bird_over_ridge_start",
+            "emb:ref/bird_over_ridge_mid",
+            "emb:ref/bird_over_ridge_end"
+          ]
+        }
+      },
+      "zIndex": 15,
+      "slices": {
+        "count": 14,
+        "seed": 335
+      },
+      "tracks": {
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0.75
+          },
+          {
+            "tMs": 133,
+            "v": 0
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 82
+          },
+          {
+            "tMs": 166,
+            "v": 0
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1.25
+          },
+          {
+            "tMs": 133,
+            "v": 1
+          }
+        ]
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.12,
+            "w": 1,
+            "h": 0.76
+          }
+        ]
+      }
+    },
+    {
+      "id": "night_bus_closer",
+      "type": "video_region",
+      "startMs": 11967,
+      "endMs": 12800,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "night_bus_closer",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "warm",
+          "role": "closer",
+          "minContinuousMs": 833,
+          "refFrames": [
+            "emb:ref/night_bus_closer_start",
+            "emb:ref/night_bus_closer_mid",
+            "emb:ref/night_bus_closer_end"
+          ]
+        }
+      },
+      "zIndex": 16,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 93
+          },
+          {
+            "tMs": 166,
+            "v": 0
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1
+          },
+          {
+            "tMs": 666,
+            "v": 1
+          },
+          {
+            "tMs": 833,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "main_letter_0",
+      "type": "text",
+      "text": "R",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 300,
+      "endMs": 2500,
+      "position": {
+        "x": 0.307,
+        "y": 0.369
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.19,
+        "weight": 900,
+        "color": "#F2F1ED",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.22
+          },
+          {
+            "tMs": 67,
+            "v": 0.95
+          },
+          {
+            "tMs": 433,
+            "v": 0.56
+          },
+          {
+            "tMs": 600,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "main_letter_1",
+      "type": "text",
+      "text": "A",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 333,
+      "endMs": 2500,
+      "position": {
+        "x": 0.385,
+        "y": 0.369
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.19,
+        "weight": 900,
+        "color": "#F2F1ED",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.22
+          },
+          {
+            "tMs": 67,
+            "v": 0.95
+          },
+          {
+            "tMs": 400,
+            "v": 0.56
+          },
+          {
+            "tMs": 567,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "main_letter_2",
+      "type": "text",
+      "text": "N",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 433,
+      "endMs": 2500,
+      "position": {
+        "x": 0.46299999999999997,
+        "y": 0.369
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.19,
+        "weight": 900,
+        "color": "#F2F1ED",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.22
+          },
+          {
+            "tMs": 67,
+            "v": 0.95
+          },
+          {
+            "tMs": 300,
+            "v": 0.56
+          },
+          {
+            "tMs": 467,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "main_letter_3",
+      "type": "text",
+      "text": "D",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 200,
+      "endMs": 2500,
+      "position": {
+        "x": 0.5409999999999999,
+        "y": 0.369
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.19,
+        "weight": 900,
+        "color": "#F2F1ED",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.22
+          },
+          {
+            "tMs": 67,
+            "v": 0.95
+          },
+          {
+            "tMs": 533,
+            "v": 0.56
+          },
+          {
+            "tMs": 700,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "main_letter_4",
+      "type": "text",
+      "text": "O",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 100,
+      "endMs": 2500,
+      "position": {
+        "x": 0.619,
+        "y": 0.369
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.19,
+        "weight": 900,
+        "color": "#F2F1ED",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.22
+          },
+          {
+            "tMs": 67,
+            "v": 0.95
+          },
+          {
+            "tMs": 633,
+            "v": 0.56
+          },
+          {
+            "tMs": 800,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "main_letter_5",
+      "type": "text",
+      "text": "M",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 533,
+      "endMs": 2500,
+      "position": {
+        "x": 0.6970000000000001,
+        "y": 0.369
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.19,
+        "weight": 900,
+        "color": "#F2F1ED",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.22
+          },
+          {
+            "tMs": 67,
+            "v": 0.95
+          },
+          {
+            "tMs": 200,
+            "v": 0.56
+          },
+          {
+            "tMs": 367,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "day",
+      "type": "text",
+      "text": "day",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 433,
+      "endMs": 2533,
+      "position": {
+        "x": 0.29,
+        "y": 0.257
+      },
+      "style": {
+        "fontFamily": "Snell Roundhand",
+        "sizeRel": 0.154,
+        "weight": 700,
+        "color": "#FFD35D",
+        "align": "center"
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "left"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.3
+          },
+          {
+            "tMs": 400,
+            "v": 0.75
+          },
+          {
+            "tMs": 534,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "camera_rate_opener",
+      "type": "text",
+      "text": "30 FPS",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 0,
+      "endMs": 2533,
+      "position": {
+        "x": 0.911,
+        "y": 0.061
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.037,
+        "weight": 600,
+        "color": "#E5E5D8",
+        "align": "center"
+      }
+    },
+    {
+      "id": "camera_rate_detail",
+      "type": "text",
+      "text": "30 FPS",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 10467,
+      "endMs": 11167,
+      "position": {
+        "x": 0.074,
+        "y": 0.952
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.037,
+        "weight": 600,
+        "color": "#E5E5D8",
+        "align": "center"
+      }
+    },
+    {
+      "id": "walker_negative",
+      "type": "video_region",
+      "startMs": 2500,
+      "endMs": 2533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "walker_negative",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 33,
+          "refFrames": [
+            "emb:ref/walker_negative_start",
+            "emb:ref/walker_negative_mid",
+            "emb:ref/walker_negative_end"
+          ]
+        }
+      },
+      "zIndex": 26,
+      "cutout": {
+        "subject": "person",
+        "continues": "walker_into_mist"
+      },
+      "tracks": {
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_credit",
+      "type": "text",
+      "text": "AE.VIVEKX",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 12867,
+      "endMs": 14100,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.06,
+        "weight": 900,
+        "color": "#F5F1EB",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.5
+          },
+          {
+            "tMs": 66,
+            "v": 1
+          },
+          {
+            "tMs": 1200,
+            "v": 1
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "day",
+      "message": "Editable text and a staggered reveal approximate the original lettering."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "roadside_bus",
+      "message": "Deterministic slices approximate the source's layered glitch textures."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "bird_over_ridge",
+      "message": "A rectangle stands in for the source's subtly curved window edges."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

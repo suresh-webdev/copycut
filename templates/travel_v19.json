@@ -1,0 +1,1047 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v19",
+  "kind": "template",
+  "meta": {
+    "title": "Woodland getaway",
+    "durationMs": 13800,
+    "fps": 30,
+    "width": 1440,
+    "height": 1080,
+    "styleFamily": "forest-headlight-montage"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "trees_from_road",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "trees_from_road",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "opener",
+          "minContinuousMs": 333,
+          "refFrames": [
+            "emb:ref/trees_from_road_start",
+            "emb:ref/trees_from_road_mid",
+            "emb:ref/trees_from_road_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "traveler_through_grass",
+      "type": "video_region",
+      "startMs": 333,
+      "endMs": 1267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traveler_through_grass",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "warm",
+          "role": "people",
+          "minContinuousMs": 934,
+          "refFrames": [
+            "emb:ref/traveler_through_grass_start",
+            "emb:ref/traveler_through_grass_mid",
+            "emb:ref/traveler_through_grass_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "passenger_interior_detail",
+      "type": "video_region",
+      "startMs": 1267,
+      "endMs": 1867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "passenger_interior_detail",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/passenger_interior_detail_start",
+            "emb:ref/passenger_interior_detail_mid",
+            "emb:ref/passenger_interior_detail_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "hands_on_wheel",
+      "type": "video_region",
+      "startMs": 1867,
+      "endMs": 2267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "hands_on_wheel",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "action",
+          "minContinuousMs": 400,
+          "refFrames": [
+            "emb:ref/hands_on_wheel_start",
+            "emb:ref/hands_on_wheel_mid",
+            "emb:ref/hands_on_wheel_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "canopy_title_background",
+      "type": "video_region",
+      "startMs": 2267,
+      "endMs": 3267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "canopy_title_background",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 1000,
+          "refFrames": [
+            "emb:ref/canopy_title_background_start",
+            "emb:ref/canopy_title_background_mid",
+            "emb:ref/canopy_title_background_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "pool_first_reveal",
+      "type": "video_region",
+      "startMs": 3267,
+      "endMs": 3667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "pool_first_reveal",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 400,
+          "refFrames": [
+            "emb:ref/pool_first_reveal_start",
+            "emb:ref/pool_first_reveal_mid",
+            "emb:ref/pool_first_reveal_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "person_on_flotation_ring",
+      "type": "video_region",
+      "startMs": 3667,
+      "endMs": 4333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "person_on_flotation_ring",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "bright",
+          "role": "action",
+          "minContinuousMs": 666,
+          "refFrames": [
+            "emb:ref/person_on_flotation_ring_start",
+            "emb:ref/person_on_flotation_ring_mid",
+            "emb:ref/person_on_flotation_ring_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "swimmer_at_waterline",
+      "type": "video_region",
+      "startMs": 4333,
+      "endMs": 5167,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "swimmer_at_waterline",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 834,
+          "refFrames": [
+            "emb:ref/swimmer_at_waterline_start",
+            "emb:ref/swimmer_at_waterline_mid",
+            "emb:ref/swimmer_at_waterline_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "leaving_by_car",
+      "type": "video_region",
+      "startMs": 5167,
+      "endMs": 6033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "leaving_by_car",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 866,
+          "refFrames": [
+            "emb:ref/leaving_by_car_start",
+            "emb:ref/leaving_by_car_mid",
+            "emb:ref/leaving_by_car_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "swimmer_from_poolside",
+      "type": "video_region",
+      "startMs": 6033,
+      "endMs": 6933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "swimmer_from_poolside",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "saturated",
+          "role": "action",
+          "minContinuousMs": 900,
+          "refFrames": [
+            "emb:ref/swimmer_from_poolside_start",
+            "emb:ref/swimmer_from_poolside_mid",
+            "emb:ref/swimmer_from_poolside_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "hilltop_portrait",
+      "type": "video_region",
+      "startMs": 6933,
+      "endMs": 8033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "hilltop_portrait",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "people",
+          "minContinuousMs": 1100,
+          "refFrames": [
+            "emb:ref/hilltop_portrait_start",
+            "emb:ref/hilltop_portrait_mid",
+            "emb:ref/hilltop_portrait_end"
+          ]
+        }
+      },
+      "tracks": {
+        "grayscale": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "walk_among_pines",
+      "type": "video_region",
+      "startMs": 8033,
+      "endMs": 8900,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "walk_among_pines",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 867,
+          "refFrames": [
+            "emb:ref/walk_among_pines_start",
+            "emb:ref/walk_among_pines_mid",
+            "emb:ref/walk_among_pines_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "offroad_headlights",
+      "type": "video_region",
+      "startMs": 8900,
+      "endMs": 9533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "offroad_headlights",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "warm",
+          "role": "action",
+          "minContinuousMs": 633,
+          "refFrames": [
+            "emb:ref/offroad_headlights_start",
+            "emb:ref/offroad_headlights_mid",
+            "emb:ref/offroad_headlights_end"
+          ]
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1
+          },
+          {
+            "tMs": 467,
+            "v": 1
+          },
+          {
+            "tMs": 567,
+            "v": 0.4
+          },
+          {
+            "tMs": 633,
+            "v": 0.05
+          }
+        ]
+      }
+    },
+    {
+      "id": "sun_through_leaves",
+      "type": "video_region",
+      "startMs": 9933,
+      "endMs": 10933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sun_through_leaves",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "detail",
+          "minContinuousMs": 1000,
+          "refFrames": [
+            "emb:ref/sun_through_leaves_start",
+            "emb:ref/sun_through_leaves_mid",
+            "emb:ref/sun_through_leaves_end"
+          ]
+        }
+      },
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 118
+          },
+          {
+            "tMs": 200,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 22
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0.65
+          },
+          {
+            "tMs": 100,
+            "v": 1.25
+          },
+          {
+            "tMs": 234,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "woodland_lodge",
+      "type": "video_region",
+      "startMs": 10933,
+      "endMs": 11767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "woodland_lodge",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 834,
+          "refFrames": [
+            "emb:ref/woodland_lodge_start",
+            "emb:ref/woodland_lodge_mid",
+            "emb:ref/woodland_lodge_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tall_pines_first_height",
+      "type": "video_region",
+      "startMs": 11767,
+      "endMs": 12067,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "tall_pines_first_height",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/tall_pines_first_height_start",
+            "emb:ref/tall_pines_first_height_mid",
+            "emb:ref/tall_pines_first_height_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tall_pines_second_height",
+      "type": "video_region",
+      "startMs": 12067,
+      "endMs": 12333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "tall_pines_second_height",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 266,
+          "refFrames": [
+            "emb:ref/tall_pines_second_height_start",
+            "emb:ref/tall_pines_second_height_mid",
+            "emb:ref/tall_pines_second_height_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tall_pines_third_height",
+      "type": "video_region",
+      "startMs": 12333,
+      "endMs": 12600,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "tall_pines_third_height",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 267,
+          "refFrames": [
+            "emb:ref/tall_pines_third_height_start",
+            "emb:ref/tall_pines_third_height_mid",
+            "emb:ref/tall_pines_third_height_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tall_pines_last_height",
+      "type": "video_region",
+      "startMs": 12600,
+      "endMs": 12767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "tall_pines_last_height",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/tall_pines_last_height_start",
+            "emb:ref/tall_pines_last_height_mid",
+            "emb:ref/tall_pines_last_height_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "vehicle_heading_into_hills",
+      "type": "video_region",
+      "startMs": 12767,
+      "endMs": 13800,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "vehicle_heading_into_hills",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "vehicle",
+          "colorMood": "saturated",
+          "role": "closer",
+          "minContinuousMs": 1033,
+          "refFrames": [
+            "emb:ref/vehicle_heading_into_hills_start",
+            "emb:ref/vehicle_heading_into_hills_mid",
+            "emb:ref/vehicle_heading_into_hills_end"
+          ],
+          "notes": "A wide open view with the vehicle moving away into the landscape. The land stays prominent as the departure finishes the sequence."
+        }
+      }
+    },
+    {
+      "id": "place",
+      "type": "text",
+      "text": "VAGAMON",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 2567,
+      "endMs": 3667,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.43,
+        "weight": 900,
+        "color": "#EB1306",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3
+          },
+          {
+            "tMs": 100,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "credit",
+      "type": "text",
+      "text": "ft. JAWJOOOO",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 2900,
+      "endMs": 3667,
+      "position": {
+        "x": 0.5,
+        "y": 0.713
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.052,
+        "weight": 600,
+        "color": "#DBAA76",
+        "align": "center"
+      }
+    },
+    {
+      "id": "headlamp_trail",
+      "type": "shape",
+      "startMs": 9467,
+      "endMs": 9933,
+      "zIndex": 8,
+      "blend": "screen",
+      "fill": {
+        "kind": "solid",
+        "color": "#FFDCB1"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3,
+            "y": 0.31,
+            "w": 0.39,
+            "h": 0.52
+          }
+        ]
+      },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            0.9070319397786861,
+            0.735
+          ],
+          [
+            0.8547135027047028,
+            0.8083477436255384
+          ],
+          [
+            0.7893608934030594,
+            0.8703650541951593
+          ],
+          [
+            0.713375534877587,
+            0.918773066368533
+          ],
+          [
+            0.6295495572339895,
+            0.9517929970910098
+          ],
+          [
+            0.5409631990913993,
+            0.9682115081031204
+          ],
+          [
+            0.45087162226420285,
+            0.9674252908230885
+          ],
+          [
+            0.36258529878031376,
+            0.9494632353026267
+          ],
+          [
+            0.27934836549063125,
+            0.9149853686436956
+          ],
+          [
+            0.20421941620657652,
+            0.8652586018847763
+          ],
+          [
+            0.13995911173408043,
+            0.8021101765526735
+          ],
+          [
+            0.088928737644484,
+            0.7278605215157785
+          ],
+          [
+            0.05300343734127788,
+            0.6452379873562253
+          ],
+          [
+            0.09104569799308398,
+            0.6328773075812274
+          ],
+          [
+            0.12391352593005983,
+            0.708468136705925
+          ],
+          [
+            0.1706008894588395,
+            0.776398672165212
+          ],
+          [
+            0.22939223184857,
+            0.8341727634264975
+          ],
+          [
+            0.2981272280020669,
+            0.8796674649293386
+          ],
+          [
+            0.3742801669692232,
+            0.9112110450641053
+          ],
+          [
+            0.455052760794909,
+            0.9276444150083575
+          ],
+          [
+            0.537476969381493,
+            0.9283637201794506
+          ],
+          [
+            0.6185240630013096,
+            0.9133425292534771
+          ],
+          [
+            0.6952159148880052,
+            0.8831328054009981
+          ],
+          [
+            0.7647344343900331,
+            0.8388446240508904
+          ],
+          [
+            0.8245251194957919,
+            0.7821053824659181
+          ],
+          [
+            0.8723909236273086,
+            0.715
+          ]
+        ]
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.999
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": 8
+          },
+          {
+            "tMs": 133,
+            "v": -44
+          },
+          {
+            "tMs": 300,
+            "v": -153
+          },
+          {
+            "tMs": 433,
+            "v": -235
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 0.25
+          },
+          {
+            "tMs": 166,
+            "v": 0.85
+          },
+          {
+            "tMs": 300,
+            "v": 0.85
+          },
+          {
+            "tMs": 433,
+            "v": 0.22
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.55
+          },
+          {
+            "tMs": 133,
+            "v": 1
+          },
+          {
+            "tMs": 366,
+            "v": 0.8
+          },
+          {
+            "tMs": 466,
+            "v": 0.05
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "place",
+      "message": "The source title and embossed credit use editable font substitutes."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "headlamp_trail",
+      "message": "An animated shape approximates the hand-drawn headlamp streak."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

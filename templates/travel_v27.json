@@ -1,0 +1,1875 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v27",
+  "kind": "template",
+  "meta": {
+    "title": "The mountain road",
+    "durationMs": 23300,
+    "fps": 30,
+    "width": 1914,
+    "height": 1080,
+    "styleFamily": "word-timed-road-trip"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "opening_drive",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 9467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "opening_drive",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "opener",
+          "minContinuousMs": 9467,
+          "refFrames": [
+            "emb:ref/opening_drive_start",
+            "emb:ref/opening_drive_mid",
+            "emb:ref/opening_drive_end"
+          ]
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 6067,
+            "v": 1.2
+          },
+          {
+            "tMs": 6800,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "window_view",
+      "type": "video_region",
+      "startMs": 9467,
+      "endMs": 10567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "window_view",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 1100,
+          "refFrames": [
+            "emb:ref/window_view_start",
+            "emb:ref/window_view_mid",
+            "emb:ref/window_view_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "snow_ridge",
+      "type": "video_region",
+      "startMs": 10567,
+      "endMs": 11467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_ridge",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 900,
+          "refFrames": [
+            "emb:ref/snow_ridge_start",
+            "emb:ref/snow_ridge_mid",
+            "emb:ref/snow_ridge_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "glacier",
+      "type": "video_region",
+      "startMs": 11467,
+      "endMs": 11900,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "glacier",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/glacier_start",
+            "emb:ref/glacier_mid",
+            "emb:ref/glacier_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "golden_woods",
+      "type": "video_region",
+      "startMs": 11900,
+      "endMs": 12367,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "golden_woods",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 467,
+          "refFrames": [
+            "emb:ref/golden_woods_start",
+            "emb:ref/golden_woods_mid",
+            "emb:ref/golden_woods_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "woodland_creek",
+      "type": "video_region",
+      "startMs": 12367,
+      "endMs": 12767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "woodland_creek",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 400,
+          "refFrames": [
+            "emb:ref/woodland_creek_start",
+            "emb:ref/woodland_creek_mid",
+            "emb:ref/woodland_creek_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "running_water",
+      "type": "video_region",
+      "startMs": 12767,
+      "endMs": 13233,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "running_water",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 466,
+          "refFrames": [
+            "emb:ref/running_water_start",
+            "emb:ref/running_water_mid",
+            "emb:ref/running_water_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "forest_ridge",
+      "type": "video_region",
+      "startMs": 13233,
+      "endMs": 13667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "forest_ridge",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 434,
+          "refFrames": [
+            "emb:ref/forest_ridge_start",
+            "emb:ref/forest_ridge_mid",
+            "emb:ref/forest_ridge_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "hillside_highway",
+      "type": "video_region",
+      "startMs": 13667,
+      "endMs": 14100,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "hillside_highway",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/hillside_highway_start",
+            "emb:ref/hillside_highway_mid",
+            "emb:ref/hillside_highway_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "green_peaks",
+      "type": "video_region",
+      "startMs": 14100,
+      "endMs": 14567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "green_peaks",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 467,
+          "refFrames": [
+            "emb:ref/green_peaks_start",
+            "emb:ref/green_peaks_mid",
+            "emb:ref/green_peaks_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "lake_from_road",
+      "type": "video_region",
+      "startMs": 14567,
+      "endMs": 15000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "lake_from_road",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/lake_from_road_start",
+            "emb:ref/lake_from_road_mid",
+            "emb:ref/lake_from_road_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "evergreen_valley",
+      "type": "video_region",
+      "startMs": 15000,
+      "endMs": 15433,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "evergreen_valley",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/evergreen_valley_start",
+            "emb:ref/evergreen_valley_mid",
+            "emb:ref/evergreen_valley_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "road_through_valley",
+      "type": "video_region",
+      "startMs": 15433,
+      "endMs": 15900,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "road_through_valley",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 467,
+          "refFrames": [
+            "emb:ref/road_through_valley_start",
+            "emb:ref/road_through_valley_mid",
+            "emb:ref/road_through_valley_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "waterside_road",
+      "type": "video_region",
+      "startMs": 15900,
+      "endMs": 16333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "waterside_road",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/waterside_road_start",
+            "emb:ref/waterside_road_mid",
+            "emb:ref/waterside_road_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bend_in_river",
+      "type": "video_region",
+      "startMs": 16333,
+      "endMs": 16767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "bend_in_river",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 434,
+          "refFrames": [
+            "emb:ref/bend_in_river_start",
+            "emb:ref/bend_in_river_mid",
+            "emb:ref/bend_in_river_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "golden_meadow",
+      "type": "video_region",
+      "startMs": 16767,
+      "endMs": 17200,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "golden_meadow",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/golden_meadow_start",
+            "emb:ref/golden_meadow_mid",
+            "emb:ref/golden_meadow_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "peak_detail",
+      "type": "video_region",
+      "startMs": 17200,
+      "endMs": 17667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "peak_detail",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 467,
+          "refFrames": [
+            "emb:ref/peak_detail_start",
+            "emb:ref/peak_detail_mid",
+            "emb:ref/peak_detail_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "autumn_foothills",
+      "type": "video_region",
+      "startMs": 17667,
+      "endMs": 18567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "autumn_foothills",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 900,
+          "refFrames": [
+            "emb:ref/autumn_foothills_start",
+            "emb:ref/autumn_foothills_mid",
+            "emb:ref/autumn_foothills_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "trees_passing",
+      "type": "video_region",
+      "startMs": 18567,
+      "endMs": 18967,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "trees_passing",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 400,
+          "refFrames": [
+            "emb:ref/trees_passing_start",
+            "emb:ref/trees_passing_mid",
+            "emb:ref/trees_passing_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "alpine_basin",
+      "type": "video_region",
+      "startMs": 18967,
+      "endMs": 19433,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "alpine_basin",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 466,
+          "refFrames": [
+            "emb:ref/alpine_basin_start",
+            "emb:ref/alpine_basin_mid",
+            "emb:ref/alpine_basin_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "wetland",
+      "type": "video_region",
+      "startMs": 19433,
+      "endMs": 19867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "wetland",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 434,
+          "refFrames": [
+            "emb:ref/wetland_start",
+            "emb:ref/wetland_mid",
+            "emb:ref/wetland_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "mountain_through_glass",
+      "type": "video_region",
+      "startMs": 19867,
+      "endMs": 20333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "mountain_through_glass",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 466,
+          "refFrames": [
+            "emb:ref/mountain_through_glass_start",
+            "emb:ref/mountain_through_glass_mid",
+            "emb:ref/mountain_through_glass_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "snow_pass",
+      "type": "video_region",
+      "startMs": 20333,
+      "endMs": 20767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_pass",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "bright",
+          "role": "establishing",
+          "minContinuousMs": 434,
+          "refFrames": [
+            "emb:ref/snow_pass_start",
+            "emb:ref/snow_pass_mid",
+            "emb:ref/snow_pass_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "mountains_and_forest",
+      "type": "video_region",
+      "startMs": 20767,
+      "endMs": 21200,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "mountains_and_forest",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/mountains_and_forest_start",
+            "emb:ref/mountains_and_forest_mid",
+            "emb:ref/mountains_and_forest_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "forest_return",
+      "type": "video_region",
+      "startMs": 21200,
+      "endMs": 21667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "forest_return",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 467,
+          "refFrames": [
+            "emb:ref/forest_return_start",
+            "emb:ref/forest_return_mid",
+            "emb:ref/forest_return_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "road_reprise",
+      "type": "video_region",
+      "startMs": 21667,
+      "endMs": 22100,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "road_reprise",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/road_reprise_start",
+            "emb:ref/road_reprise_mid",
+            "emb:ref/road_reprise_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "lake_guardrail",
+      "type": "video_region",
+      "startMs": 22100,
+      "endMs": 22533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "lake_guardrail",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/lake_guardrail_start",
+            "emb:ref/lake_guardrail_mid",
+            "emb:ref/lake_guardrail_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "meadow_closer",
+      "type": "video_region",
+      "startMs": 22533,
+      "endMs": 23267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "meadow_closer",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "closer",
+          "minContinuousMs": 734,
+          "refFrames": [
+            "emb:ref/meadow_closer_start",
+            "emb:ref/meadow_closer_mid",
+            "emb:ref/meadow_closer_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "oncoming_vehicle",
+      "type": "shape",
+      "startMs": 5667,
+      "endMs": 6100,
+      "zIndex": 4,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#123954",
+          "#060F20"
+        ],
+        "angle": 0
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "right"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.32
+          },
+          {
+            "tMs": 66,
+            "v": 1
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.85
+          },
+          {
+            "tMs": 66,
+            "v": 0.96
+          },
+          {
+            "tMs": 333,
+            "v": 0.93
+          },
+          {
+            "tMs": 433,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "orange_reflection",
+      "type": "shape",
+      "startMs": 19967,
+      "endMs": 20233,
+      "zIndex": 4,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#ED9C75",
+          "#9D3731"
+        ],
+        "angle": 0
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "right"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.32
+          },
+          {
+            "tMs": 66,
+            "v": 1
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3
+          },
+          {
+            "tMs": 100,
+            "v": 0.88
+          },
+          {
+            "tMs": 133,
+            "v": 0.33
+          },
+          {
+            "tMs": 266,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "word_01",
+      "type": "text",
+      "text": "WAIT",
+      "editable": true,
+      "startMs": 0,
+      "endMs": 767,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_02",
+      "type": "text",
+      "text": "WHAT'S",
+      "editable": true,
+      "startMs": 767,
+      "endMs": 1167,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_03",
+      "type": "text",
+      "text": "THAT",
+      "editable": true,
+      "startMs": 1167,
+      "endMs": 1333,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_04",
+      "type": "text",
+      "text": "SONG",
+      "editable": true,
+      "startMs": 1333,
+      "endMs": 1700,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_05",
+      "type": "text",
+      "text": "THAT",
+      "editable": true,
+      "startMs": 1700,
+      "endMs": 1933,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_06",
+      "type": "text",
+      "text": "GOES",
+      "editable": true,
+      "startMs": 1933,
+      "endMs": 2267,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_07",
+      "type": "text",
+      "text": "LIKE",
+      "editable": true,
+      "startMs": 2267,
+      "endMs": 3200,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_08",
+      "type": "text",
+      "text": "WE",
+      "editable": true,
+      "startMs": 9400,
+      "endMs": 10333,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_09",
+      "type": "text",
+      "text": "LEFT",
+      "editable": true,
+      "startMs": 10333,
+      "endMs": 11533,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_10",
+      "type": "text",
+      "text": "THE",
+      "editable": true,
+      "startMs": 11533,
+      "endMs": 12033,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_11",
+      "type": "text",
+      "text": "TOWN",
+      "editable": true,
+      "startMs": 12033,
+      "endMs": 13000,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_12",
+      "type": "text",
+      "text": "BEFORE",
+      "editable": true,
+      "startMs": 13100,
+      "endMs": 13800,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#EFCCD1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_13",
+      "type": "text",
+      "text": "DAWN",
+      "editable": true,
+      "startMs": 13800,
+      "endMs": 14000,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#EFCCD1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_14",
+      "type": "text",
+      "text": "THEN",
+      "editable": true,
+      "startMs": 14000,
+      "endMs": 14733,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#EFCCD1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_15",
+      "type": "text",
+      "text": "I",
+      "editable": true,
+      "startMs": 14733,
+      "endMs": 14933,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#EFCCD1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_16",
+      "type": "text",
+      "text": "TOOK",
+      "editable": true,
+      "startMs": 14933,
+      "endMs": 15267,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#EFCCD1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_17",
+      "type": "text",
+      "text": "THE",
+      "editable": true,
+      "startMs": 15267,
+      "endMs": 15600,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#EFCCD1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_18",
+      "type": "text",
+      "text": "ROAD",
+      "editable": true,
+      "startMs": 15600,
+      "endMs": 15933,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#EFCCD1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_19",
+      "type": "text",
+      "text": "FAR",
+      "editable": true,
+      "startMs": 15933,
+      "endMs": 16267,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#EFCCD1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_20",
+      "type": "text",
+      "text": "FROM",
+      "editable": true,
+      "startMs": 16267,
+      "endMs": 16467,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#FFF7F1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_21",
+      "type": "text",
+      "text": "THE",
+      "editable": true,
+      "startMs": 16467,
+      "endMs": 16700,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#FFF7F1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_22",
+      "type": "text",
+      "text": "CITY",
+      "editable": true,
+      "startMs": 16700,
+      "endMs": 17167,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#FFF7F1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_23",
+      "type": "text",
+      "text": "I",
+      "editable": true,
+      "startMs": 17167,
+      "endMs": 17500,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#EFCCD1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_24",
+      "type": "text",
+      "text": "WOKE",
+      "editable": true,
+      "startMs": 17500,
+      "endMs": 18933,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#EFCCD1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_25",
+      "type": "text",
+      "text": "EARLY",
+      "editable": true,
+      "startMs": 18933,
+      "endMs": 20067,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#FFF7F1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_26",
+      "type": "text",
+      "text": "WALKED",
+      "editable": true,
+      "startMs": 20267,
+      "endMs": 20767,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_27",
+      "type": "text",
+      "text": "THE",
+      "editable": true,
+      "startMs": 20767,
+      "endMs": 21067,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_28",
+      "type": "text",
+      "text": "TRAILS",
+      "editable": true,
+      "startMs": 21067,
+      "endMs": 21467,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_29",
+      "type": "text",
+      "text": "I",
+      "editable": true,
+      "startMs": 21467,
+      "endMs": 21933,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_30",
+      "type": "text",
+      "text": "USED",
+      "editable": true,
+      "startMs": 21933,
+      "endMs": 22367,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_31",
+      "type": "text",
+      "text": "TO",
+      "editable": true,
+      "startMs": 22367,
+      "endMs": 22700,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#D18879",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    },
+    {
+      "id": "word_32",
+      "type": "text",
+      "text": "KNOW",
+      "editable": true,
+      "startMs": 22700,
+      "endMs": 23267,
+      "zIndex": 10,
+      "position": {
+        "x": 0.5,
+        "y": 0.483
+      },
+      "style": {
+        "sizeRel": 0.147,
+        "weight": 500,
+        "fontFamily": "Arial",
+        "color": "#FFF7F1",
+        "letterSpacing": 0.025,
+        "align": "center"
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "oncoming_vehicle",
+      "message": "The natural vehicle occlusion and reflection use timed gradient shapes."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "word_08",
+      "message": "The measured word timing uses editable travel copy. Background-dependent letter inversion uses color approximations."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": [
+      64,
+      482,
+      935,
+      1387,
+      1956,
+      2339,
+      2757,
+      3164,
+      3558,
+      4011,
+      4406,
+      4789,
+      5149,
+      5555,
+      5973,
+      6473,
+      6995,
+      7448,
+      7889,
+      8319,
+      8737,
+      9201,
+      9677,
+      10106,
+      10536,
+      10989,
+      11442,
+      11871,
+      12312,
+      12754,
+      13195,
+      13636,
+      14089,
+      14530,
+      14959,
+      15401,
+      15853,
+      16341,
+      16782,
+      17200,
+      17630,
+      18083,
+      18524,
+      18953,
+      19406,
+      19859,
+      20300,
+      20741,
+      21171,
+      21612,
+      22053,
+      22494,
+      22936
+    ],
+    "bpm": 137.08,
+    "sections": [
+      {
+        "name": "The road",
+        "startMs": 0
+      },
+      {
+        "name": "Mountains, forest and water",
+        "startMs": 9467
+      },
+      {
+        "name": "Return through the valley",
+        "startMs": 19867
+      }
+    ]
+  }
+}
