@@ -95,6 +95,8 @@ class MatchConfig:
     penalty_similar_look: float
     look_from: float
     look_full: float
+    same_take_similarity: float
+    novel_view_score_gap: float
     penalty_relation: float
     scene_similarity: float
     scene_capture_gap: int
@@ -229,6 +231,8 @@ class MatchConfig:
             penalty_similar_look=float(c["assign"]["penalty_similar_look"]),
             look_from=float(c["assign"]["look_from"]),
             look_full=float(c["assign"]["look_full"]),
+            same_take_similarity=float(c["assign"].get("same_take_similarity", 0.90)),
+            novel_view_score_gap=float(c["assign"].get("novel_view_score_gap", 0.23)),
             penalty_relation=float(c["assign"]["penalty_relation"]),
             scene_similarity=float(c["scenes"]["similarity"]),
             scene_capture_gap=int(c["scenes"]["capture_gap"]),

@@ -40,24 +40,13 @@ import torch.nn.functional as F
 from copycut_media import MediaLimits
 
 from .build import ms
+from .cutout_layout import Region as Region
+from .cutout_layout import grid_cells
 from .cutout_mattes import Sam2Video, segment, write_matte
 from .ingest import ingest
 
 TIMEOUT_S = 600
 MATTE_NAME = "cutout_mattes.mkv"  # next to template.json; read by the eval
-
-
-@dataclass(frozen=True, slots=True)
-class Region:
-    """A footage layer of the template on the proxy: columns x0..x1, frames start..end."""
-
-    slot_id: str
-    start: int
-    end: int
-    x0: int
-    x1: int
-    z: int
-    closed: frozenset[int]  # frames where its mask is not fully open (band animating)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,9 +99,20 @@ def _share(mask: torch.Tensor, within: torch.Tensor) -> float:
     return float((mask & within).sum()) / n if n else 0.0
 
 
-def _cols(width: int, x0: int, x1: int) -> torch.Tensor:
-    c = torch.arange(width)
-    return (c >= x0) & (c < x1)
+def _layout_change(area: torch.Tensor, footprints: list[torch.Tensor], min_coverage: float) -> bool:
+    """Independent panels change nearly edge to edge while neighbouring footage stays."""
+    filled = [box for box in footprints if _share(area, box) >= min_coverage]
+    return bool(filled) and _share(torch.stack(filled).any(0), area) >= min_coverage
+
+
+def _localized(area: torch.Tensor, cfg: dict[str, Any]) -> bool:
+    """An unlinked subject should have a localized silhouette, with space for a plate."""
+    ys, xs = area.nonzero(as_tuple=True)
+    box = area[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+    shorter_extent = min(box.shape[0] / area.shape[0], box.shape[1] / area.shape[1])
+    return shorter_extent <= float(cfg["unlinked_max_extent"]) and float(
+        box.float().mean()
+    ) >= float(cfg["unlinked_min_fill"])
 
 
 def _is_open(regions: list[Region], f: int) -> bool:
@@ -129,6 +129,10 @@ def events(
     starts = {r.start for r in regions}
     changed = diff > cfg["pixel_change"]
     found: dict[int, torch.Tensor] = {}
+    _, height, width = diff.shape
+    panels = [(r, r.footprint(height, width)) for r in regions if r.is_panel()]
+    grids = {r.grid for r in regions if r.grid is not None}
+    cells = [grid_cells(height, width, *grid) for grid in grids]
     for f in range(1, diff.shape[0]):
         if f in starts or not (_is_open(regions, f) and _is_open(regions, f - 1)):
             continue
@@ -139,7 +143,11 @@ def events(
             "event_rise"
         ] * max(before, 1e-6):
             area = _open(changed[f])
-            if area.any():
+            if not area.any():
+                continue
+            nearby = [box for r, box in panels if r.start - 1 <= f <= r.end + 1]
+            layouts = [nearby, *cells]
+            if not any(_layout_change(area, boxes, cfg["layout_fill_share"]) for boxes in layouts):
                 found[f] = area
     return found
 
@@ -199,10 +207,12 @@ def _held_at(
     """Boundaries before `e` that covered `area` while it stayed (walking back until one that
     covered it changed it)."""
     holds = []
-    for b, cols in reversed([bc for bc in boundaries if bc[0] < e]):
-        overlap = area & cols[None, :]
+    for b, footprint in reversed([bc for bc in boundaries if bc[0] < e]):
+        overlap = area & footprint
         if _share(overlap, area) < cfg["hold_min_overlap"]:
             continue  # this boundary did not cover the subject
+        if _share(~stayed[b], footprint & ~area) < cfg["event_min_share"]:
+            continue  # a hold needs an actual change behind the subject
         if _share(stayed[b], overlap) < cfg["hold_stay_share"]:
             break  # the subject's area changed here: it was not held across
         holds.append(b)
@@ -215,9 +225,14 @@ def detect(frames: torch.Tensor, regions: list[Region], cfg: dict[str, Any]) -> 
     would otherwise read as pre-rolls."""
     diff = change_maps(frames)
     changed, stayed = diff > cfg["pixel_change"], diff < cfg["stay_change"]
-    width = frames.shape[2]
+    height, width = frames.shape[1:3]
     found = events(diff, regions, cfg)
-    boundaries = sorted((r.start, _cols(width, r.x0, r.x1)) for r in regions if r.start > 0)
+    footprints = {r: r.footprint(height, width) for r in regions}
+    changes: dict[int, torch.Tensor] = {}
+    for r, box in footprints.items():
+        if r.start > 0:
+            changes[r.start] = changes[r.start] | box if r.start in changes else box
+    boundaries = sorted(changes.items())
     marks = sorted({b for b, _ in boundaries} | set(found))
     used: set[int] = set()
     out: list[Cutout] = []
@@ -226,11 +241,17 @@ def detect(frames: torch.Tensor, regions: list[Region], cfg: dict[str, Any]) -> 
         if not holds:
             continue
         first = min(holds)
-        centre = int(area.nonzero()[:, 1].float().mean())
         parent = max(
-            (r for r in regions if r.start < first <= r.end and r.x0 <= centre < r.x1),
+            (
+                r
+                for r, box in footprints.items()
+                if r.start < first <= r.end and _share(box, area) >= cfg["hold_min_overlap"]
+            ),
             key=lambda r: (r.z, r.start),
+            default=None,
         )
+        if parent is None:
+            continue
         start = next(m for m in marks if parent.start < m <= first)
         new_footage = _share(changed[start], area) >= cfg["continue_change_max"]
         flash = white_fade(frames, diff, area, e, cfg)
@@ -242,7 +263,10 @@ def detect(frames: torch.Tensor, regions: list[Region], cfg: dict[str, Any]) -> 
                 subject=subject_of(area, cfg), flash=flash,
             )
         )  # fmt: skip
-    cuts = sorted((r for r in regions if r.x0 == 0 and r.x1 == width), key=lambda r: r.start)
+    cuts = sorted(
+        (r for r in regions if r.x0 == 0 and r.x1 == width and not r.is_panel() and r.grid is None),
+        key=lambda r: r.start,
+    )
     for e, area in sorted(found.items()):
         cut = next((r for r in cuts if r.start > e), None)
         if e in used or cut is None or cut.start - e > cfg["preroll_max_frames"]:
@@ -250,6 +274,8 @@ def detect(frames: torch.Tensor, regions: list[Region], cfg: dict[str, Any]) -> 
         inside = _share(diff[cut.start] > cfg["stay_change"], area)
         outside = _share(diff[cut.start] > cfg["stay_change"], ~area)
         same = inside <= cfg["preroll_continue_ratio"] * outside
+        if not same and not _localized(area, cfg):
+            continue
         out.append(
             Cutout(
                 start=e, end=cut.start, seed=area, seed_frame=e,
@@ -288,19 +314,28 @@ def _mask_open(layer: dict[str, Any], fps: int, tolerance: float) -> list[bool]:
 def regions_of(template: dict[str, Any], width: int, ref_height: int) -> list[Region]:
     """The template's footage layers on a proxy `width` columns wide."""
     fps = template["meta"]["fps"]
+    layers = [
+        la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la
+    ]
+    boxes = [la["geometry"]["keyframes"][0] for la in layers]
+    top = min((b["y"] for b in boxes), default=0)
+    bottom = max((b["y"] + b["h"] for b in boxes), default=1)
     out = []
-    for la in template["layers"]:
-        if la["type"] != "video_region" or "cutout" in la:
-            continue
+    for la in layers:
         box = la["geometry"]["keyframes"][0]
         start, end = _frame(la["startMs"], fps), _frame(la["endMs"], fps)
         is_open = _mask_open(la, fps, 1 / ref_height)  # within one reference row
+        clip = la.get("clip", {})
+        grid = (clip.get("cols", 1), clip.get("rows", 1)) if clip.get("shape") == "tiles" else None
         out.append(
             Region(
                 slot_id=la["slot"]["slotId"], start=start, end=end,
                 x0=round(box["x"] * width), x1=round((box["x"] + box["w"]) * width),
                 z=la.get("zIndex", 0),
                 closed=frozenset(start + i for i, o in enumerate(is_open) if not o),
+                y0=(box["y"] - top) / (bottom - top),
+                y1=(box["y"] + box["h"] - top) / (bottom - top),
+                grid=grid,
             )
         )  # fmt: skip
     return out

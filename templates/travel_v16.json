@@ -1,0 +1,3012 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v16",
+  "kind": "template",
+  "meta": {
+    "title": "A weekend on the coast",
+    "durationMs": 23500,
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "styleFamily": "coast-kinetic-type"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "beach_preview",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "beach_preview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "opener",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/beach_preview_start",
+            "emb:ref/beach_preview_mid",
+            "emb:ref/beach_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "palms_preview",
+      "type": "video_region",
+      "startMs": 133,
+      "endMs": 300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "palms_preview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/palms_preview_start",
+            "emb:ref/palms_preview_mid",
+            "emb:ref/palms_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "quiet_coast_preview",
+      "type": "video_region",
+      "startMs": 300,
+      "endMs": 467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "quiet_coast_preview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/quiet_coast_preview_start",
+            "emb:ref/quiet_coast_preview_mid",
+            "emb:ref/quiet_coast_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "walkers_on_beach_preview",
+      "type": "video_region",
+      "startMs": 467,
+      "endMs": 633,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "walkers_on_beach_preview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 166,
+          "refFrames": [
+            "emb:ref/walkers_on_beach_preview_start",
+            "emb:ref/walkers_on_beach_preview_mid",
+            "emb:ref/walkers_on_beach_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "distant_bathers_preview",
+      "type": "video_region",
+      "startMs": 633,
+      "endMs": 767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "distant_bathers_preview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/distant_bathers_preview_start",
+            "emb:ref/distant_bathers_preview_mid",
+            "emb:ref/distant_bathers_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "traveler_preview",
+      "type": "video_region",
+      "startMs": 767,
+      "endMs": 933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traveler_preview",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "bright",
+          "role": "people",
+          "minContinuousMs": 166,
+          "refFrames": [
+            "emb:ref/traveler_preview_start",
+            "emb:ref/traveler_preview_mid",
+            "emb:ref/traveler_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "swimmers_preview",
+      "type": "video_region",
+      "startMs": 933,
+      "endMs": 1033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "swimmers_preview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 100,
+          "refFrames": [
+            "emb:ref/swimmers_preview_start",
+            "emb:ref/swimmers_preview_mid",
+            "emb:ref/swimmers_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "local_snack_preview",
+      "type": "video_region",
+      "startMs": 1033,
+      "endMs": 1167,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "local_snack_preview",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "food",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/local_snack_preview_start",
+            "emb:ref/local_snack_preview_mid",
+            "emb:ref/local_snack_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "woods_to_beach_preview",
+      "type": "video_region",
+      "startMs": 1167,
+      "endMs": 1300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "woods_to_beach_preview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/woods_to_beach_preview_start",
+            "emb:ref/woods_to_beach_preview_mid",
+            "emb:ref/woods_to_beach_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "beach_promenade_preview",
+      "type": "video_region",
+      "startMs": 1300,
+      "endMs": 1467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "beach_promenade_preview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/beach_promenade_preview_start",
+            "emb:ref/beach_promenade_preview_mid",
+            "emb:ref/beach_promenade_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sunset_sky_preview",
+      "type": "video_region",
+      "startMs": 1467,
+      "endMs": 1700,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sunset_sky_preview",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 233,
+          "refFrames": [
+            "emb:ref/sunset_sky_preview_start",
+            "emb:ref/sunset_sky_preview_mid",
+            "emb:ref/sunset_sky_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "pines_on_shore_preview",
+      "type": "video_region",
+      "startMs": 1700,
+      "endMs": 1867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "pines_on_shore_preview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/pines_on_shore_preview_start",
+            "emb:ref/pines_on_shore_preview_mid",
+            "emb:ref/pines_on_shore_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "traveler_on_shore_preview",
+      "type": "video_region",
+      "startMs": 1867,
+      "endMs": 2067,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traveler_on_shore_preview",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 200,
+          "refFrames": [
+            "emb:ref/traveler_on_shore_preview_start",
+            "emb:ref/traveler_on_shore_preview_mid",
+            "emb:ref/traveler_on_shore_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "boat_at_dusk_preview",
+      "type": "video_region",
+      "startMs": 2067,
+      "endMs": 2300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "boat_at_dusk_preview",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 233,
+          "refFrames": [
+            "emb:ref/boat_at_dusk_preview_start",
+            "emb:ref/boat_at_dusk_preview_mid",
+            "emb:ref/boat_at_dusk_preview_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sunset_title_hold",
+      "type": "video_region",
+      "startMs": 2300,
+      "endMs": 8367,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sunset_title_hold",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 6067,
+          "refFrames": [
+            "emb:ref/sunset_title_hold_start",
+            "emb:ref/sunset_title_hold_mid",
+            "emb:ref/sunset_title_hold_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "coastal_road_shutter",
+      "type": "video_region",
+      "startMs": 8367,
+      "endMs": 8467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "coastal_road_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 100,
+          "refFrames": [
+            "emb:ref/coastal_road_shutter_start",
+            "emb:ref/coastal_road_shutter_mid",
+            "emb:ref/coastal_road_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.0,
+            "w": 1,
+            "h": 1.0,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0,
+            "y": 0.022125000000000006,
+            "w": 1,
+            "h": 0.95575,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "traveler_shutter",
+      "type": "video_region",
+      "startMs": 8467,
+      "endMs": 8633,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traveler_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "bright",
+          "role": "people",
+          "minContinuousMs": 166,
+          "refFrames": [
+            "emb:ref/traveler_shutter_start",
+            "emb:ref/traveler_shutter_mid",
+            "emb:ref/traveler_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.022125000000000006,
+            "w": 1,
+            "h": 0.95575,
+            "ease": "linear"
+          },
+          {
+            "tMs": 166,
+            "x": 0,
+            "y": 0.059,
+            "w": 1,
+            "h": 0.882,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "waves_at_feet_shutter",
+      "type": "video_region",
+      "startMs": 8633,
+      "endMs": 8733,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "waves_at_feet_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 100,
+          "refFrames": [
+            "emb:ref/waves_at_feet_shutter_start",
+            "emb:ref/waves_at_feet_shutter_mid",
+            "emb:ref/waves_at_feet_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.059,
+            "w": 1,
+            "h": 0.882,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0,
+            "y": 0.081125,
+            "w": 1,
+            "h": 0.83775,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "food_at_beach_shutter",
+      "type": "video_region",
+      "startMs": 8733,
+      "endMs": 8900,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "food_at_beach_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "food",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/food_at_beach_shutter_start",
+            "emb:ref/food_at_beach_shutter_mid",
+            "emb:ref/food_at_beach_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.081125,
+            "w": 1,
+            "h": 0.83775,
+            "ease": "linear"
+          },
+          {
+            "tMs": 167,
+            "x": 0,
+            "y": 0.118,
+            "w": 1,
+            "h": 0.764,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "traveler_from_behind_shutter",
+      "type": "video_region",
+      "startMs": 8900,
+      "endMs": 9033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traveler_from_behind_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/traveler_from_behind_shutter_start",
+            "emb:ref/traveler_from_behind_shutter_mid",
+            "emb:ref/traveler_from_behind_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.118,
+            "w": 1,
+            "h": 0.764,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0,
+            "y": 0.14749999999999996,
+            "w": 1,
+            "h": 0.7050000000000001,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pine_over_surf_shutter",
+      "type": "video_region",
+      "startMs": 9033,
+      "endMs": 9167,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "pine_over_surf_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/pine_over_surf_shutter_start",
+            "emb:ref/pine_over_surf_shutter_mid",
+            "emb:ref/pine_over_surf_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.14749999999999996,
+            "w": 1,
+            "h": 0.7050000000000001,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "x": 0,
+            "y": 0.177,
+            "w": 1,
+            "h": 0.646,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cliff_road_shutter",
+      "type": "video_region",
+      "startMs": 9167,
+      "endMs": 9300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "cliff_road_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "warm",
+          "role": "action",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/cliff_road_shutter_start",
+            "emb:ref/cliff_road_shutter_mid",
+            "emb:ref/cliff_road_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.177,
+            "w": 1,
+            "h": 0.646,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0,
+            "y": 0.20650000000000002,
+            "w": 1,
+            "h": 0.587,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "boarding_boat_shutter",
+      "type": "video_region",
+      "startMs": 9300,
+      "endMs": 9433,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "boarding_boat_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/boarding_boat_shutter_start",
+            "emb:ref/boarding_boat_shutter_mid",
+            "emb:ref/boarding_boat_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.20650000000000002,
+            "w": 1,
+            "h": 0.587,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0,
+            "y": 0.236,
+            "w": 1,
+            "h": 0.528,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bay_from_boat_shutter",
+      "type": "video_region",
+      "startMs": 9433,
+      "endMs": 9533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "bay_from_boat_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 100,
+          "refFrames": [
+            "emb:ref/bay_from_boat_shutter_start",
+            "emb:ref/bay_from_boat_shutter_mid",
+            "emb:ref/bay_from_boat_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.236,
+            "w": 1,
+            "h": 0.528,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0,
+            "y": 0.258125,
+            "w": 1,
+            "h": 0.48375,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "boat_wake_shutter",
+      "type": "video_region",
+      "startMs": 9533,
+      "endMs": 9700,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "boat_wake_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/boat_wake_shutter_start",
+            "emb:ref/boat_wake_shutter_mid",
+            "emb:ref/boat_wake_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.258125,
+            "w": 1,
+            "h": 0.48375,
+            "ease": "linear"
+          },
+          {
+            "tMs": 167,
+            "x": 0,
+            "y": 0.295,
+            "w": 1,
+            "h": 0.41000000000000003,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cloudy_coast_shutter",
+      "type": "video_region",
+      "startMs": 9700,
+      "endMs": 9800,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "cloudy_coast_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 100,
+          "refFrames": [
+            "emb:ref/cloudy_coast_shutter_start",
+            "emb:ref/cloudy_coast_shutter_mid",
+            "emb:ref/cloudy_coast_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.295,
+            "w": 1,
+            "h": 0.41000000000000003,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0,
+            "y": 0.317125,
+            "w": 1,
+            "h": 0.36575,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "shoreline_dusk_shutter",
+      "type": "video_region",
+      "startMs": 9800,
+      "endMs": 9967,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "shoreline_dusk_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 167,
+          "refFrames": [
+            "emb:ref/shoreline_dusk_shutter_start",
+            "emb:ref/shoreline_dusk_shutter_mid",
+            "emb:ref/shoreline_dusk_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.317125,
+            "w": 1,
+            "h": 0.36575,
+            "ease": "linear"
+          },
+          {
+            "tMs": 167,
+            "x": 0,
+            "y": 0.354,
+            "w": 1,
+            "h": 0.29200000000000004,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lodge_at_dusk_shutter",
+      "type": "video_region",
+      "startMs": 9967,
+      "endMs": 10100,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "lodge_at_dusk_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/lodge_at_dusk_shutter_start",
+            "emb:ref/lodge_at_dusk_shutter_mid",
+            "emb:ref/lodge_at_dusk_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.354,
+            "w": 1,
+            "h": 0.29200000000000004,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0,
+            "y": 0.38349999999999995,
+            "w": 1,
+            "h": 0.2330000000000001,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "twilight_sky_shutter",
+      "type": "video_region",
+      "startMs": 10100,
+      "endMs": 10200,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "twilight_sky_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 100,
+          "refFrames": [
+            "emb:ref/twilight_sky_shutter_start",
+            "emb:ref/twilight_sky_shutter_mid",
+            "emb:ref/twilight_sky_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.38349999999999995,
+            "w": 1,
+            "h": 0.2330000000000001,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0,
+            "y": 0.40562499999999996,
+            "w": 1,
+            "h": 0.18875000000000008,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dusk_tree_shutter",
+      "type": "video_region",
+      "startMs": 10200,
+      "endMs": 10300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "dusk_tree_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 100,
+          "refFrames": [
+            "emb:ref/dusk_tree_shutter_start",
+            "emb:ref/dusk_tree_shutter_mid",
+            "emb:ref/dusk_tree_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.40562499999999996,
+            "w": 1,
+            "h": 0.18875000000000008,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0,
+            "y": 0.42774999999999996,
+            "w": 1,
+            "h": 0.14450000000000007,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lights_across_water_shutter",
+      "type": "video_region",
+      "startMs": 10300,
+      "endMs": 10433,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "lights_across_water_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/lights_across_water_shutter_start",
+            "emb:ref/lights_across_water_shutter_mid",
+            "emb:ref/lights_across_water_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.42774999999999996,
+            "w": 1,
+            "h": 0.14450000000000007,
+            "ease": "linear"
+          },
+          {
+            "tMs": 133,
+            "x": 0,
+            "y": 0.45725,
+            "w": 1,
+            "h": 0.08550000000000002,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tree_canopy_shutter",
+      "type": "video_region",
+      "startMs": 10433,
+      "endMs": 10533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "tree_canopy_shutter",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 100,
+          "refFrames": [
+            "emb:ref/tree_canopy_shutter_start",
+            "emb:ref/tree_canopy_shutter_mid",
+            "emb:ref/tree_canopy_shutter_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.45725,
+            "w": 1,
+            "h": 0.08550000000000002,
+            "ease": "linear"
+          },
+          {
+            "tMs": 100,
+            "x": 0,
+            "y": 0.479375,
+            "w": 1,
+            "h": 0.04125000000000001,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "shutter_line_hold",
+      "type": "video_region",
+      "startMs": 10533,
+      "endMs": 11033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "shutter_line_hold",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 500,
+          "refFrames": [
+            "emb:ref/shutter_line_hold_start",
+            "emb:ref/shutter_line_hold_mid",
+            "emb:ref/shutter_line_hold_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.48,
+            "w": 1,
+            "h": 0.04,
+            "ease": "linear"
+          },
+          {
+            "tMs": 34,
+            "x": 0,
+            "y": 0.49,
+            "w": 1,
+            "h": 0.02,
+            "ease": "linear"
+          }
+        ]
+      },
+      "timeMap": [
+        {
+          "tMs": 0,
+          "v": 0
+        },
+        {
+          "tMs": 500,
+          "v": 0
+        }
+      ]
+    },
+    {
+      "id": "morning_coast",
+      "type": "video_region",
+      "startMs": 11033,
+      "endMs": 11767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "morning_coast",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 734,
+          "refFrames": [
+            "emb:ref/morning_coast_start",
+            "emb:ref/morning_coast_mid",
+            "emb:ref/morning_coast_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "surf_and_bathers",
+      "type": "video_region",
+      "startMs": 11767,
+      "endMs": 12367,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "surf_and_bathers",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/surf_and_bathers_start",
+            "emb:ref/surf_and_bathers_mid",
+            "emb:ref/surf_and_bathers_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "palms_at_the_beach",
+      "type": "video_region",
+      "startMs": 12367,
+      "endMs": 13000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "palms_at_the_beach",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 633,
+          "refFrames": [
+            "emb:ref/palms_at_the_beach_start",
+            "emb:ref/palms_at_the_beach_mid",
+            "emb:ref/palms_at_the_beach_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "boat_landing",
+      "type": "video_region",
+      "startMs": 13000,
+      "endMs": 13633,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "boat_landing",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 633,
+          "refFrames": [
+            "emb:ref/boat_landing_start",
+            "emb:ref/boat_landing_mid",
+            "emb:ref/boat_landing_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "local_meal",
+      "type": "video_region",
+      "startMs": 13633,
+      "endMs": 14200,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "local_meal",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "food",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 567,
+          "refFrames": [
+            "emb:ref/local_meal_start",
+            "emb:ref/local_meal_mid",
+            "emb:ref/local_meal_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "hillside_travel",
+      "type": "video_region",
+      "startMs": 14200,
+      "endMs": 14800,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "hillside_travel",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/hillside_travel_start",
+            "emb:ref/hillside_travel_mid",
+            "emb:ref/hillside_travel_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "path_to_water",
+      "type": "video_region",
+      "startMs": 14800,
+      "endMs": 15400,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "path_to_water",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/path_to_water_start",
+            "emb:ref/path_to_water_mid",
+            "emb:ref/path_to_water_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "inlet_at_sunset",
+      "type": "video_region",
+      "startMs": 15400,
+      "endMs": 16033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "inlet_at_sunset",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 633,
+          "refFrames": [
+            "emb:ref/inlet_at_sunset_start",
+            "emb:ref/inlet_at_sunset_mid",
+            "emb:ref/inlet_at_sunset_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ferry_bay",
+      "type": "video_region",
+      "startMs": 16033,
+      "endMs": 16633,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "ferry_bay",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/ferry_bay_start",
+            "emb:ref/ferry_bay_mid",
+            "emb:ref/ferry_bay_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "swimmers_at_break",
+      "type": "video_region",
+      "startMs": 16633,
+      "endMs": 17233,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "swimmers_at_break",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/swimmers_at_break_start",
+            "emb:ref/swimmers_at_break_mid",
+            "emb:ref/swimmers_at_break_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "palm_silhouettes",
+      "type": "video_region",
+      "startMs": 17233,
+      "endMs": 17833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "palm_silhouettes",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/palm_silhouettes_start",
+            "emb:ref/palm_silhouettes_mid",
+            "emb:ref/palm_silhouettes_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "wake_and_shore",
+      "type": "video_region",
+      "startMs": 17833,
+      "endMs": 18567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "wake_and_shore",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 734,
+          "refFrames": [
+            "emb:ref/wake_and_shore_start",
+            "emb:ref/wake_and_shore_mid",
+            "emb:ref/wake_and_shore_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dusk_walkers",
+      "type": "video_region",
+      "startMs": 18567,
+      "endMs": 19333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "dusk_walkers",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "muted",
+          "role": "people",
+          "minContinuousMs": 766,
+          "refFrames": [
+            "emb:ref/dusk_walkers_start",
+            "emb:ref/dusk_walkers_mid",
+            "emb:ref/dusk_walkers_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "light_above_trees",
+      "type": "video_region",
+      "startMs": 19333,
+      "endMs": 20133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "light_above_trees",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "detail",
+          "minContinuousMs": 800,
+          "refFrames": [
+            "emb:ref/light_above_trees_start",
+            "emb:ref/light_above_trees_mid",
+            "emb:ref/light_above_trees_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "water_through_pines",
+      "type": "video_region",
+      "startMs": 20133,
+      "endMs": 20700,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "water_through_pines",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 567,
+          "refFrames": [
+            "emb:ref/water_through_pines_start",
+            "emb:ref/water_through_pines_mid",
+            "emb:ref/water_through_pines_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "nightfall",
+      "type": "video_region",
+      "startMs": 20700,
+      "endMs": 21300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "nightfall",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "establishing",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/nightfall_start",
+            "emb:ref/nightfall_mid",
+            "emb:ref/nightfall_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "boat_in_last_light",
+      "type": "video_region",
+      "startMs": 21300,
+      "endMs": 21933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "boat_in_last_light",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 633,
+          "refFrames": [
+            "emb:ref/boat_in_last_light_start",
+            "emb:ref/boat_in_last_light_mid",
+            "emb:ref/boat_in_last_light_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "hanging_lights_closer",
+      "type": "video_region",
+      "startMs": 21933,
+      "endMs": 23500,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "hanging_lights_closer",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "closer",
+          "minContinuousMs": 1567,
+          "refFrames": [
+            "emb:ref/hanging_lights_closer_start",
+            "emb:ref/hanging_lights_closer_mid",
+            "emb:ref/hanging_lights_closer_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.0,
+            "w": 1,
+            "h": 1,
+            "ease": "linear"
+          },
+          {
+            "tMs": 867,
+            "x": 0,
+            "y": 0.0,
+            "w": 1,
+            "h": 1,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1534,
+            "x": 0,
+            "y": 0.493,
+            "w": 1,
+            "h": 0.014,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1567,
+            "x": 0,
+            "y": 0.4975,
+            "w": 1,
+            "h": 0.005,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "text": "Welcome to",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 2300,
+      "endMs": 10533,
+      "position": {
+        "x": 0.5,
+        "y": 0.38
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.06,
+        "weight": 700,
+        "color": "#FCF6E8",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_158",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 5267,
+      "endMs": 5400,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.18,
+        "weight": 700,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_162",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 5400,
+      "endMs": 5533,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_166",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 5533,
+      "endMs": 5667,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_170",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 5667,
+      "endMs": 5800,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Trebuchet MS",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_174",
+      "type": "text",
+      "text": "konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 5800,
+      "endMs": 5933,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Chalkboard SE",
+        "sizeRel": 0.18,
+        "weight": 700,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_178",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 5933,
+      "endMs": 6067,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_182",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 6067,
+      "endMs": 6200,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_186",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 6200,
+      "endMs": 6333,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_190",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 6333,
+      "endMs": 6467,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Snell Roundhand",
+        "sizeRel": 0.18,
+        "weight": 600,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_194",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 6467,
+      "endMs": 6600,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_198",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 6600,
+      "endMs": 6767,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.18,
+        "weight": 700,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_203",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 6767,
+      "endMs": 6867,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_206",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 6867,
+      "endMs": 7133,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_214",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 7133,
+      "endMs": 7267,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Avenir Next",
+        "sizeRel": 0.18,
+        "weight": 300,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_218",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 7267,
+      "endMs": 7400,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Marker Felt",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_222",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 7400,
+      "endMs": 7533,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Trebuchet MS",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_226",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 7533,
+      "endMs": 7667,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_230",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 7667,
+      "endMs": 7833,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.18,
+        "weight": 700,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_235",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 7833,
+      "endMs": 7967,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_239",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 7967,
+      "endMs": 8100,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center",
+        "italic": true
+      }
+    },
+    {
+      "id": "place_243",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 8100,
+      "endMs": 8233,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_247",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 8233,
+      "endMs": 8367,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_251",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 8367,
+      "endMs": 8467,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_254",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 8467,
+      "endMs": 8633,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.18,
+        "weight": 700,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_259",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 8633,
+      "endMs": 8733,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_262",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 8733,
+      "endMs": 8900,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center",
+        "italic": true
+      }
+    },
+    {
+      "id": "place_267",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 8900,
+      "endMs": 9033,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_271",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 9033,
+      "endMs": 9167,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_275",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 9167,
+      "endMs": 9300,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Marker Felt",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_279",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 9300,
+      "endMs": 9433,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Times New Roman",
+        "sizeRel": 0.18,
+        "weight": 700,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_283",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 9433,
+      "endMs": 9700,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_291",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 9700,
+      "endMs": 9800,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_294",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 9800,
+      "endMs": 9967,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Snell Roundhand",
+        "sizeRel": 0.18,
+        "weight": 700,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_299",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 9967,
+      "endMs": 10100,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_303",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 10100,
+      "endMs": 10200,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Trebuchet MS",
+        "sizeRel": 0.18,
+        "weight": 400,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_306",
+      "type": "text",
+      "text": "KONKAN",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 10200,
+      "endMs": 10300,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Impact",
+        "sizeRel": 0.18,
+        "weight": 700,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_309",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 10300,
+      "endMs": 10433,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.18,
+        "weight": 900,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    },
+    {
+      "id": "place_313",
+      "type": "text",
+      "text": "Konkan",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 10433,
+      "endMs": 10533,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.18,
+        "weight": 700,
+        "color": "#FFCB23",
+        "align": "center"
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "place_158",
+      "message": "Type changes are timed. Faces and widths approximate the source type."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "shutter_line_hold",
+      "message": "The final line of the title sequence uses a level vertical shutter."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

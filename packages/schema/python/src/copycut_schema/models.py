@@ -1041,6 +1041,14 @@ class VideoRegionLayer(BaseModel):
     zIndex: int | None = 0
     geometry: Geometry
     slot: Slot
+    timeMap: Annotated[
+        list[TrackKey] | None,
+        Field(
+            description="Maps layer time to normalized progress through the single source interval. Zero is the first available frame and one is the last. Progress never decreases. Without a map the source plays at its original speed.",
+            max_length=512,
+            min_length=2,
+        ),
+    ] = None
     effects: Annotated[list[Effect] | None, Field(validate_default=True)] = []
     mask: Mask | None = None
     cutout: Cutout | None = None

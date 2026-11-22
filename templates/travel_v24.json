@@ -1,0 +1,1433 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v24",
+  "kind": "template",
+  "meta": {
+    "title": "Banaras by rail and river",
+    "durationMs": 11767,
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "styleFamily": "foreground-travel-loop"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "train_arrival",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 633,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "train_arrival",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "dark",
+          "role": "opener",
+          "minContinuousMs": 633,
+          "refFrames": [
+            "emb:ref/train_arrival_start",
+            "emb:ref/train_arrival_mid",
+            "emb:ref/train_arrival_end"
+          ]
+        }
+      },
+      "zIndex": 0
+    },
+    {
+      "id": "station_steps",
+      "type": "video_region",
+      "startMs": 33,
+      "endMs": 1300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "station_steps",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "dark",
+          "role": "establishing",
+          "minContinuousMs": 1267,
+          "refFrames": [
+            "emb:ref/station_steps_start",
+            "emb:ref/station_steps_mid",
+            "emb:ref/station_steps_end"
+          ]
+        }
+      },
+      "zIndex": 1,
+      "clip": {
+        "shape": "rect",
+        "dir": "down"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.05
+          },
+          {
+            "tMs": 600,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "station_platform",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 1933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "station_platform",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "establishing",
+          "minContinuousMs": 933,
+          "refFrames": [
+            "emb:ref/station_platform_start",
+            "emb:ref/station_platform_mid",
+            "emb:ref/station_platform_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "rect",
+        "dir": "left"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.05
+          },
+          {
+            "tMs": 300,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "old_town",
+      "type": "video_region",
+      "startMs": 1800,
+      "endMs": 2600,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "old_town",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 800,
+          "refFrames": [
+            "emb:ref/old_town_start",
+            "emb:ref/old_town_mid",
+            "emb:ref/old_town_end"
+          ]
+        }
+      },
+      "zIndex": 3,
+      "clip": {
+        "shape": "rect",
+        "dir": "center"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.05
+          },
+          {
+            "tMs": 133,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "street_grill",
+      "type": "video_region",
+      "startMs": 2500,
+      "endMs": 3300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "street_grill",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "food",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 800,
+          "refFrames": [
+            "emb:ref/street_grill_start",
+            "emb:ref/street_grill_mid",
+            "emb:ref/street_grill_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "clip": {
+        "shape": "rect",
+        "dir": "bottomRight"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.05
+          },
+          {
+            "tMs": 100,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "toast_detail",
+      "type": "video_region",
+      "startMs": 3300,
+      "endMs": 4033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "toast_detail",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "food",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 733,
+          "refFrames": [
+            "emb:ref/toast_detail_start",
+            "emb:ref/toast_detail_mid",
+            "emb:ref/toast_detail_end"
+          ]
+        }
+      },
+      "zIndex": 5,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 33,
+            "v": 44
+          },
+          {
+            "tMs": 133,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "food_stall",
+      "type": "video_region",
+      "startMs": 4033,
+      "endMs": 4700,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "food_stall",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 667,
+          "refFrames": [
+            "emb:ref/food_stall_start",
+            "emb:ref/food_stall_mid",
+            "emb:ref/food_stall_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 34,
+            "v": 44
+          },
+          {
+            "tMs": 100,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "food_served",
+      "type": "video_region",
+      "startMs": 4700,
+      "endMs": 5400,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "food_served",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "food",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 700,
+          "refFrames": [
+            "emb:ref/food_served_start",
+            "emb:ref/food_served_mid",
+            "emb:ref/food_served_end"
+          ]
+        }
+      },
+      "zIndex": 7,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 33,
+            "v": 44
+          },
+          {
+            "tMs": 100,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "balloon_street",
+      "type": "video_region",
+      "startMs": 5400,
+      "endMs": 6133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "balloon_street",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "action",
+          "minContinuousMs": 733,
+          "refFrames": [
+            "emb:ref/balloon_street_start",
+            "emb:ref/balloon_street_mid",
+            "emb:ref/balloon_street_end"
+          ]
+        }
+      },
+      "zIndex": 8,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 33,
+            "v": 44
+          },
+          {
+            "tMs": 133,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "horse_relief",
+      "type": "video_region",
+      "startMs": 6133,
+      "endMs": 6833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "horse_relief",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 700,
+          "refFrames": [
+            "emb:ref/horse_relief_start",
+            "emb:ref/horse_relief_mid",
+            "emb:ref/horse_relief_end"
+          ]
+        }
+      },
+      "zIndex": 9,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 34,
+            "v": 44
+          },
+          {
+            "tMs": 134,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "river_overlook",
+      "type": "video_region",
+      "startMs": 6833,
+      "endMs": 7567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "river_overlook",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 734,
+          "refFrames": [
+            "emb:ref/river_overlook_start",
+            "emb:ref/river_overlook_mid",
+            "emb:ref/river_overlook_end"
+          ]
+        }
+      },
+      "zIndex": 10,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 34,
+            "v": 44
+          },
+          {
+            "tMs": 67,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "temple_ghat",
+      "type": "video_region",
+      "startMs": 7567,
+      "endMs": 8267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "temple_ghat",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 700,
+          "refFrames": [
+            "emb:ref/temple_ghat_start",
+            "emb:ref/temple_ghat_mid",
+            "emb:ref/temple_ghat_end"
+          ]
+        }
+      },
+      "zIndex": 11,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 33,
+            "v": 44
+          },
+          {
+            "tMs": 100,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "boats_at_ghat",
+      "type": "video_region",
+      "startMs": 8267,
+      "endMs": 8967,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "boats_at_ghat",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "warm",
+          "role": "action",
+          "minContinuousMs": 700,
+          "refFrames": [
+            "emb:ref/boats_at_ghat_start",
+            "emb:ref/boats_at_ghat_mid",
+            "emb:ref/boats_at_ghat_end"
+          ]
+        }
+      },
+      "zIndex": 12,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 33,
+            "v": 44
+          },
+          {
+            "tMs": 66,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "river_crossing",
+      "type": "video_region",
+      "startMs": 8967,
+      "endMs": 9700,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "river_crossing",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 733,
+          "refFrames": [
+            "emb:ref/river_crossing_start",
+            "emb:ref/river_crossing_mid",
+            "emb:ref/river_crossing_end"
+          ]
+        }
+      },
+      "zIndex": 13,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 33,
+            "v": 44
+          },
+          {
+            "tMs": 100,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "riverbank",
+      "type": "video_region",
+      "startMs": 9467,
+      "endMs": 10367,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "riverbank",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 900,
+          "refFrames": [
+            "emb:ref/riverbank_start",
+            "emb:ref/riverbank_mid",
+            "emb:ref/riverbank_end"
+          ]
+        }
+      },
+      "zIndex": 14,
+      "clip": {
+        "shape": "rect",
+        "dir": "down"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.05
+          },
+          {
+            "tMs": 233,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "stone_ghat",
+      "type": "video_region",
+      "startMs": 10100,
+      "endMs": 11033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "stone_ghat",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 933,
+          "refFrames": [
+            "emb:ref/stone_ghat_start",
+            "emb:ref/stone_ghat_mid",
+            "emb:ref/stone_ghat_end"
+          ]
+        }
+      },
+      "zIndex": 15,
+      "clip": {
+        "shape": "rect",
+        "dir": "down"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.05
+          },
+          {
+            "tMs": 267,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "train_departure",
+      "type": "video_region",
+      "startMs": 11033,
+      "endMs": 11767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "train_departure",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "dark",
+          "role": "closer",
+          "minContinuousMs": 734,
+          "refFrames": [
+            "emb:ref/train_departure_start",
+            "emb:ref/train_departure_mid",
+            "emb:ref/train_departure_end"
+          ]
+        }
+      },
+      "zIndex": 16,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 34,
+            "v": 44
+          },
+          {
+            "tMs": 100,
+            "v": 0
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "pot_lead",
+      "type": "video_region",
+      "startMs": 2300,
+      "endMs": 2600,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "pot_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/pot_lead_start",
+            "emb:ref/pot_lead_mid",
+            "emb:ref/pot_lead_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "street_grill"
+      }
+    },
+    {
+      "id": "toast_lead",
+      "type": "video_region",
+      "startMs": 2967,
+      "endMs": 3433,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "toast_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 466,
+          "refFrames": [
+            "emb:ref/toast_lead_start",
+            "emb:ref/toast_lead_mid",
+            "emb:ref/toast_lead_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "toast_detail"
+      }
+    },
+    {
+      "id": "stall_lead",
+      "type": "video_region",
+      "startMs": 3667,
+      "endMs": 4133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "stall_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 466,
+          "refFrames": [
+            "emb:ref/stall_lead_start",
+            "emb:ref/stall_lead_mid",
+            "emb:ref/stall_lead_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "food_stall"
+      }
+    },
+    {
+      "id": "plate_lead",
+      "type": "video_region",
+      "startMs": 4500,
+      "endMs": 4800,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "plate_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/plate_lead_start",
+            "emb:ref/plate_lead_mid",
+            "emb:ref/plate_lead_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "food_served"
+      }
+    },
+    {
+      "id": "balloon_lead",
+      "type": "video_region",
+      "startMs": 5233,
+      "endMs": 5533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "balloon_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/balloon_lead_start",
+            "emb:ref/balloon_lead_mid",
+            "emb:ref/balloon_lead_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "balloon_street"
+      }
+    },
+    {
+      "id": "relief_lead",
+      "type": "video_region",
+      "startMs": 5933,
+      "endMs": 6267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "relief_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 334,
+          "refFrames": [
+            "emb:ref/relief_lead_start",
+            "emb:ref/relief_lead_mid",
+            "emb:ref/relief_lead_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "horse_relief"
+      }
+    },
+    {
+      "id": "lamppost_lead",
+      "type": "video_region",
+      "startMs": 6767,
+      "endMs": 6900,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "lamppost_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/lamppost_lead_start",
+            "emb:ref/lamppost_lead_mid",
+            "emb:ref/lamppost_lead_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "river_overlook"
+      }
+    },
+    {
+      "id": "temple_lead",
+      "type": "video_region",
+      "startMs": 7367,
+      "endMs": 7667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "temple_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/temple_lead_start",
+            "emb:ref/temple_lead_mid",
+            "emb:ref/temple_lead_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "temple_ghat"
+      }
+    },
+    {
+      "id": "boats_lead",
+      "type": "video_region",
+      "startMs": 8100,
+      "endMs": 8333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "boats_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 233,
+          "refFrames": [
+            "emb:ref/boats_lead_start",
+            "emb:ref/boats_lead_mid",
+            "emb:ref/boats_lead_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "boats_at_ghat"
+      }
+    },
+    {
+      "id": "train_lead",
+      "type": "video_region",
+      "startMs": 10833,
+      "endMs": 11133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "train_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/train_lead_start",
+            "emb:ref/train_lead_mid",
+            "emb:ref/train_lead_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "train_departure"
+      }
+    },
+    {
+      "id": "destination",
+      "type": "text",
+      "startMs": 733,
+      "endMs": 1867,
+      "zIndex": 24,
+      "text": "Banaras",
+      "editable": true,
+      "position": {
+        "x": 0.5,
+        "y": 0.49
+      },
+      "style": {
+        "sizeRel": 0.188,
+        "weight": 900,
+        "fontFamily": "Arial",
+        "color": "#F6EADA",
+        "letterSpacing": -0.06,
+        "align": "center"
+      },
+      "animation": {
+        "in": "fade_down",
+        "durationMs": 567
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "destination",
+      "message": "The staggered individual title letters and their station occlusion are approximated by an animated title."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "street_grill",
+      "message": "Foregrounds are linked to their incoming sources. The original manual mask contours and variable blur across the background are approximated."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "train_departure",
+      "message": "The closing view recalls the arrival. Each source ranks independently."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": [
+      424,
+      1109,
+      1805,
+      2595,
+      3303,
+      4023,
+      4719,
+      5428,
+      6124,
+      6856,
+      7552,
+      8249,
+      8957,
+      9665,
+      10362,
+      11070
+    ],
+    "bpm": 85.03,
+    "sections": [
+      {
+        "name": "Night arrival",
+        "startMs": 0
+      },
+      {
+        "name": "Street and food",
+        "startMs": 1800
+      },
+      {
+        "name": "Ghats and river",
+        "startMs": 6833
+      },
+      {
+        "name": "Departure",
+        "startMs": 11033
+      }
+    ]
+  }
+}

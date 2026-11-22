@@ -42,6 +42,7 @@ def exports_as_clip(layer: dict[str, Any]) -> bool:
     return (
         (layer.get("slot") or {}).get("source") is not None
         and "cutout" not in layer
+        and "timeMap" not in layer
         and all(e["type"] in ("color_correct", "color_grade") for e in layer.get("effects", []))
         and still
         and not layer["geometry"].get("sourceTurn")

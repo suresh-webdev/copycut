@@ -1,0 +1,1728 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v18",
+  "kind": "template",
+  "meta": {
+    "title": "Winter-trail postcards",
+    "durationMs": 12067,
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "styleFamily": "inset-subject-reveal"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "wide_valley_road",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "wide_valley_road",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "opener",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/wide_valley_road_start",
+            "emb:ref/wide_valley_road_mid",
+            "emb:ref/wide_valley_road_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "river_and_village",
+      "type": "video_region",
+      "startMs": 133,
+      "endMs": 267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "river_and_village",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/river_and_village_start",
+            "emb:ref/river_and_village_mid",
+            "emb:ref/river_and_village_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "warm_courtyard",
+      "type": "video_region",
+      "startMs": 267,
+      "endMs": 400,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "warm_courtyard",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/warm_courtyard_start",
+            "emb:ref/warm_courtyard_mid",
+            "emb:ref/warm_courtyard_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bridge_cars",
+      "type": "video_region",
+      "startMs": 400,
+      "endMs": 533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "bridge_cars",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/bridge_cars_start",
+            "emb:ref/bridge_cars_mid",
+            "emb:ref/bridge_cars_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "roof_in_woods",
+      "type": "video_region",
+      "startMs": 533,
+      "endMs": 667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "roof_in_woods",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/roof_in_woods_start",
+            "emb:ref/roof_in_woods_mid",
+            "emb:ref/roof_in_woods_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sunny_green_hills",
+      "type": "video_region",
+      "startMs": 667,
+      "endMs": 800,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sunny_green_hills",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/sunny_green_hills_start",
+            "emb:ref/sunny_green_hills_mid",
+            "emb:ref/sunny_green_hills_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tall_corner_facade",
+      "type": "video_region",
+      "startMs": 800,
+      "endMs": 933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "tall_corner_facade",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/tall_corner_facade_start",
+            "emb:ref/tall_corner_facade_mid",
+            "emb:ref/tall_corner_facade_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "object_in_trees",
+      "type": "video_region",
+      "startMs": 933,
+      "endMs": 1067,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "object_in_trees",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "object",
+          "colorMood": "saturated",
+          "role": "transition",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/object_in_trees_start",
+            "emb:ref/object_in_trees_mid",
+            "emb:ref/object_in_trees_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "night_statue",
+      "type": "video_region",
+      "startMs": 1067,
+      "endMs": 1200,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "night_statue",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "object",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/night_statue_start",
+            "emb:ref/night_statue_mid",
+            "emb:ref/night_statue_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "traveler_in_snow",
+      "type": "video_region",
+      "startMs": 1200,
+      "endMs": 1333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "traveler_in_snow",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/traveler_in_snow_start",
+            "emb:ref/traveler_in_snow_mid",
+            "emb:ref/traveler_in_snow_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sleeping_dog",
+      "type": "video_region",
+      "startMs": 1333,
+      "endMs": 1467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sleeping_dog",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "animal",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/sleeping_dog_start",
+            "emb:ref/sleeping_dog_mid",
+            "emb:ref/sleeping_dog_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "yak_in_snow",
+      "type": "video_region",
+      "startMs": 1467,
+      "endMs": 1600,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "yak_in_snow",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "animal",
+          "colorMood": "saturated",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/yak_in_snow_start",
+            "emb:ref/yak_in_snow_mid",
+            "emb:ref/yak_in_snow_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "temple_exterior",
+      "type": "video_region",
+      "startMs": 1600,
+      "endMs": 1733,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "temple_exterior",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/temple_exterior_start",
+            "emb:ref/temple_exterior_mid",
+            "emb:ref/temple_exterior_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "temple_interior",
+      "type": "video_region",
+      "startMs": 1733,
+      "endMs": 1867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "temple_interior",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/temple_interior_start",
+            "emb:ref/temple_interior_mid",
+            "emb:ref/temple_interior_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "temple_walkers",
+      "type": "video_region",
+      "startMs": 1867,
+      "endMs": 2000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "temple_walkers",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/temple_walkers_start",
+            "emb:ref/temple_walkers_mid",
+            "emb:ref/temple_walkers_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "large_clouds",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 2133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "large_clouds",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/large_clouds_start",
+            "emb:ref/large_clouds_mid",
+            "emb:ref/large_clouds_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sunrise_at_buildings",
+      "type": "video_region",
+      "startMs": 2133,
+      "endMs": 2267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sunrise_at_buildings",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/sunrise_at_buildings_start",
+            "emb:ref/sunrise_at_buildings_mid",
+            "emb:ref/sunrise_at_buildings_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "pasture_and_snowline",
+      "type": "video_region",
+      "startMs": 2267,
+      "endMs": 2400,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "pasture_and_snowline",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/pasture_and_snowline_start",
+            "emb:ref/pasture_and_snowline_mid",
+            "emb:ref/pasture_and_snowline_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "trail_flags_in_wind",
+      "type": "video_region",
+      "startMs": 2400,
+      "endMs": 2533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "trail_flags_in_wind",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "object",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/trail_flags_in_wind_start",
+            "emb:ref/trail_flags_in_wind_mid",
+            "emb:ref/trail_flags_in_wind_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "roof_and_forested_hills",
+      "type": "video_region",
+      "startMs": 2533,
+      "endMs": 2667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "roof_and_forested_hills",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/roof_and_forested_hills_start",
+            "emb:ref/roof_and_forested_hills_mid",
+            "emb:ref/roof_and_forested_hills_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "night_commerce",
+      "type": "video_region",
+      "startMs": 2667,
+      "endMs": 2800,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "night_commerce",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/night_commerce_start",
+            "emb:ref/night_commerce_mid",
+            "emb:ref/night_commerce_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "valley_at_blue_hour",
+      "type": "video_region",
+      "startMs": 2800,
+      "endMs": 3000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "valley_at_blue_hour",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 200,
+          "refFrames": [
+            "emb:ref/valley_at_blue_hour_start",
+            "emb:ref/valley_at_blue_hour_mid",
+            "emb:ref/valley_at_blue_hour_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "riverside_traveler",
+      "type": "video_region",
+      "startMs": 3000,
+      "endMs": 3767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "riverside_traveler",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 767,
+          "refFrames": [
+            "emb:ref/riverside_traveler_start",
+            "emb:ref/riverside_traveler_mid",
+            "emb:ref/riverside_traveler_end"
+          ]
+        }
+      },
+      "tracks": {
+        "grayscale": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 0.9
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 667,
+            "v": 0
+          },
+          {
+            "tMs": 767,
+            "v": 83
+          }
+        ]
+      }
+    },
+    {
+      "id": "meadow_above_valley",
+      "type": "video_region",
+      "startMs": 3767,
+      "endMs": 4500,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "meadow_above_valley",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 733,
+          "refFrames": [
+            "emb:ref/meadow_above_valley_start",
+            "emb:ref/meadow_above_valley_mid",
+            "emb:ref/meadow_above_valley_end"
+          ]
+        }
+      },
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 76
+          },
+          {
+            "tMs": 170,
+            "v": 0
+          },
+          {
+            "tMs": 608,
+            "v": 0
+          },
+          {
+            "tMs": 733,
+            "v": 81
+          }
+        ]
+      }
+    },
+    {
+      "id": "market_at_night",
+      "type": "video_region",
+      "startMs": 4667,
+      "endMs": 5233,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_at_night",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "warm",
+          "role": "action",
+          "minContinuousMs": 566,
+          "refFrames": [
+            "emb:ref/market_at_night_start",
+            "emb:ref/market_at_night_mid",
+            "emb:ref/market_at_night_end"
+          ]
+        }
+      },
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 76
+          },
+          {
+            "tMs": 170,
+            "v": 0
+          },
+          {
+            "tMs": 441,
+            "v": 0
+          },
+          {
+            "tMs": 566,
+            "v": 81
+          }
+        ]
+      }
+    },
+    {
+      "id": "fog_in_pines",
+      "type": "video_region",
+      "startMs": 5233,
+      "endMs": 6133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "fog_in_pines",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "establishing",
+          "minContinuousMs": 900,
+          "refFrames": [
+            "emb:ref/fog_in_pines_start",
+            "emb:ref/fog_in_pines_mid",
+            "emb:ref/fog_in_pines_end"
+          ]
+        }
+      },
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 76
+          },
+          {
+            "tMs": 170,
+            "v": 0
+          },
+          {
+            "tMs": 775,
+            "v": 0
+          },
+          {
+            "tMs": 900,
+            "v": 81
+          }
+        ]
+      }
+    },
+    {
+      "id": "ornate_sanctuary",
+      "type": "video_region",
+      "startMs": 6133,
+      "endMs": 6967,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "ornate_sanctuary",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "saturated",
+          "role": "establishing",
+          "minContinuousMs": 834,
+          "refFrames": [
+            "emb:ref/ornate_sanctuary_start",
+            "emb:ref/ornate_sanctuary_mid",
+            "emb:ref/ornate_sanctuary_end"
+          ]
+        }
+      },
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 76
+          },
+          {
+            "tMs": 170,
+            "v": 0
+          },
+          {
+            "tMs": 709,
+            "v": 0
+          },
+          {
+            "tMs": 834,
+            "v": 81
+          }
+        ]
+      }
+    },
+    {
+      "id": "front_of_temple",
+      "type": "video_region",
+      "startMs": 6967,
+      "endMs": 8567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "front_of_temple",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 1600,
+          "refFrames": [
+            "emb:ref/front_of_temple_start",
+            "emb:ref/front_of_temple_mid",
+            "emb:ref/front_of_temple_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "distant_walker_in_snow",
+      "type": "video_region",
+      "startMs": 9267,
+      "endMs": 9767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "distant_walker_in_snow",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "action",
+          "minContinuousMs": 500,
+          "refFrames": [
+            "emb:ref/distant_walker_in_snow_start",
+            "emb:ref/distant_walker_in_snow_mid",
+            "emb:ref/distant_walker_in_snow_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "snow_walking_closer",
+      "type": "video_region",
+      "startMs": 9767,
+      "endMs": 12067,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_walking_closer",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "closer",
+          "minContinuousMs": 2300,
+          "refFrames": [
+            "emb:ref/snow_walking_closer_start",
+            "emb:ref/snow_walking_closer_mid",
+            "emb:ref/snow_walking_closer_end"
+          ]
+        }
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1
+          },
+          {
+            "tMs": 1466,
+            "v": 1
+          },
+          {
+            "tMs": 2166,
+            "v": 0
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 10
+          },
+          {
+            "tMs": 200,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "skyline_inset_left",
+      "type": "video_region",
+      "startMs": 7733,
+      "endMs": 9267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.33984375,
+            "w": 0.3333333333333333,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "skyline_inset_left",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 1534,
+          "refFrames": [
+            "emb:ref/skyline_inset_left_start",
+            "emb:ref/skyline_inset_left_mid",
+            "emb:ref/skyline_inset_left_end"
+          ]
+        }
+      },
+      "zIndex": 1
+    },
+    {
+      "id": "whitewater_inset_right",
+      "type": "video_region",
+      "startMs": 8133,
+      "endMs": 9267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.33984375,
+            "w": 0.3333333333333333,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "whitewater_inset_right",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 1134,
+          "refFrames": [
+            "emb:ref/whitewater_inset_right_start",
+            "emb:ref/whitewater_inset_right_mid",
+            "emb:ref/whitewater_inset_right_end"
+          ]
+        }
+      },
+      "zIndex": 1
+    },
+    {
+      "id": "trail_inset_center",
+      "type": "video_region",
+      "startMs": 8567,
+      "endMs": 9267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.33984375,
+            "w": 0.3333333333333333,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "trail_inset_center",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 700,
+          "refFrames": [
+            "emb:ref/trail_inset_center_start",
+            "emb:ref/trail_inset_center_mid",
+            "emb:ref/trail_inset_center_end"
+          ]
+        }
+      },
+      "zIndex": 1
+    },
+    {
+      "id": "flash_230",
+      "type": "shape",
+      "startMs": 7667,
+      "endMs": 7733,
+      "zIndex": 7,
+      "fill": {
+        "kind": "solid",
+        "color": "#F7F8EB"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.33984375,
+            "w": 0.3333333333333333,
+            "h": 0.3203125
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.92
+          },
+          {
+            "tMs": 66,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "flash_242",
+      "type": "shape",
+      "startMs": 8067,
+      "endMs": 8133,
+      "zIndex": 7,
+      "fill": {
+        "kind": "solid",
+        "color": "#F7F8EB"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6666666666666666,
+            "y": 0.33984375,
+            "w": 0.3333333333333333,
+            "h": 0.3203125
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.92
+          },
+          {
+            "tMs": 66,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "flash_254",
+      "type": "shape",
+      "startMs": 8467,
+      "endMs": 8567,
+      "zIndex": 7,
+      "fill": {
+        "kind": "solid",
+        "color": "#F7F8EB"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.33984375,
+            "w": 0.3333333333333333,
+            "h": 0.3203125
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.92
+          },
+          {
+            "tMs": 100,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "flash_278",
+      "type": "shape",
+      "startMs": 9267,
+      "endMs": 9367,
+      "zIndex": 7,
+      "fill": {
+        "kind": "solid",
+        "color": "#F7F8EB"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.92
+          },
+          {
+            "tMs": 100,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "subject_90",
+      "type": "video_region",
+      "startMs": 3000,
+      "endMs": 3133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_90",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/subject_90_start",
+            "emb:ref/subject_90_mid",
+            "emb:ref/subject_90_end"
+          ]
+        }
+      },
+      "zIndex": 8,
+      "cutout": {
+        "subject": "person",
+        "continues": "riverside_traveler"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "subject_99",
+      "type": "video_region",
+      "startMs": 3300,
+      "endMs": 3767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_99",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 467,
+          "refFrames": [
+            "emb:ref/subject_99_start",
+            "emb:ref/subject_99_mid",
+            "emb:ref/subject_99_end"
+          ]
+        }
+      },
+      "zIndex": 8,
+      "cutout": {
+        "subject": "person",
+        "continues": "riverside_traveler"
+      }
+    },
+    {
+      "id": "subject_199",
+      "type": "video_region",
+      "startMs": 6633,
+      "endMs": 6967,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_199",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 334,
+          "refFrames": [
+            "emb:ref/subject_199_start",
+            "emb:ref/subject_199_mid",
+            "emb:ref/subject_199_end"
+          ]
+        }
+      },
+      "zIndex": 8,
+      "cutout": {
+        "subject": "person",
+        "continues": "front_of_temple"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "subject_268",
+      "type": "video_region",
+      "startMs": 8933,
+      "endMs": 9267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.33984375,
+            "w": 1,
+            "h": 0.3203125,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_268",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 334,
+          "refFrames": [
+            "emb:ref/subject_268_start",
+            "emb:ref/subject_268_mid",
+            "emb:ref/subject_268_end"
+          ]
+        }
+      },
+      "zIndex": 8,
+      "cutout": {
+        "subject": "person",
+        "continues": "distant_walker_in_snow"
+      }
+    },
+    {
+      "id": "eyes",
+      "type": "text",
+      "text": "EYES",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 3300,
+      "endMs": 3767,
+      "position": {
+        "x": 0.5,
+        "y": 0.48
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.165,
+        "weight": 900,
+        "color": "#E61E16",
+        "align": "center"
+      }
+    },
+    {
+      "id": "night_orb",
+      "type": "shape",
+      "zIndex": 4,
+      "startMs": 4467,
+      "endMs": 4700,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFF6BF"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.44,
+            "y": 0.464,
+            "w": 0.12,
+            "h": 0.072
+          }
+        ]
+      },
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.36
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 7
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.1
+          },
+          {
+            "tMs": 65,
+            "v": 1
+          },
+          {
+            "tMs": 230,
+            "v": 0
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "night_orb",
+      "message": "Orb and directional smear approximate the custom transition graphics."
+    },
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "eyes",
+      "message": "The source's red text is represented with an editable typeface."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

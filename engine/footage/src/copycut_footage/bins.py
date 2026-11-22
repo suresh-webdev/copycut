@@ -49,7 +49,9 @@ def window_bin(samples: Iterable[str | None]) -> str | None:
 def preferred_bins(
     subject: str | None, size: str | None, role: str | None, panel: bool, pace: str
 ) -> frozenset[str]:
-    if subject in ("person", "people") and size in ("close", "extreme_close"):
+    if subject in ("person", "people") and (
+        size in ("close", "extreme_close") or (size == "medium" and role in ("opener", "closer"))
+    ):
         return frozenset({"people", "action"})
     if role in ("opener", "closer") or subject == "scenery" or size in ("wide", "extreme_wide"):
         return frozenset({"place", "action"} if pace == "flash" else {"place"})

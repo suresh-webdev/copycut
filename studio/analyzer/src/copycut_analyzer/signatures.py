@@ -1,8 +1,8 @@
 """Slot signatures: what each shot shows, how its camera moves, its colour, and reference-frame
 embeddings (CLAUDE.md §5.1 step 7).
 
-Everything is measured INSIDE the slot's visible rectangle (geometry clipped by its mask), so
-the dark background and the neighbouring regions never take part.
+The reference crop stays inside the footage box and mask. For polygon and tile clips, it
+also accounts for shaped footage and overlaid video regions.
 
 - Frames: start / mid / end of the clip, a few frames away from its cuts. Where the visible
   rectangle is too small (a band still opening) the clip's most visible frame stands in.
@@ -34,7 +34,9 @@ import torch
 
 from copycut_media import MediaLimits
 
+from . import clip_sampling
 from .build import colour_mood
+from .clip_sampling import frame_number as _frame
 from .ingest import ingest
 from .motion import camera_motion
 
@@ -115,37 +117,11 @@ def _unit(x: torch.Tensor) -> torch.Tensor:
 # --- where to look ------------------------------------------------------------------------------
 
 
-def _frame(t_ms: float, fps: int) -> int:
-    return int((2 * t_ms * fps + 1000) // 2000)
-
-
-def _at(keys: list[dict[str, Any]], t_ms: float) -> tuple[float, float, float, float]:
-    """x, y, w, h of keyframes at a time relative to the layer start (hold or linear)."""
-    keys = sorted(keys, key=lambda k: k["tMs"])
-    if t_ms <= keys[0]["tMs"] or len(keys) == 1:
-        k = keys[0]
-    elif t_ms >= keys[-1]["tMs"]:
-        k = keys[-1]
-    else:
-        a, b = next((a, b) for a, b in itertools.pairwise(keys) if t_ms < b["tMs"])
-        s = 0.0 if a.get("ease") == "hold" else (t_ms - a["tMs"]) / (b["tMs"] - a["tMs"])
-        return tuple(a[c] + s * (b[c] - a[c]) for c in "xywh")
-    return k["x"], k["y"], k["w"], k["h"]
-
-
 def visible_rect(layer: dict[str, Any], frame: int, fps: int, width: int, height: int) -> Rect:
     """Pixel rectangle of a layer's footage on one frame: geometry clipped by its mask."""
-    t = frame * 1000 / fps - layer["startMs"]
-    boxes = [_at(layer["geometry"]["keyframes"], t)]
-    if "mask" in layer:
-        boxes.append(_at(layer["mask"]["keyframes"], t))
-    x0 = max(b[0] for b in boxes)
-    y0 = max(b[1] for b in boxes)
-    x1 = min(b[0] + b[2] for b in boxes)
-    y1 = min(b[1] + b[3] for b in boxes)
+    _, (x, y, w, h) = clip_sampling.coverage_boxes(layer, frame, fps)
     return (
-        max(0, math.ceil(x0 * width)), max(0, math.ceil(y0 * height)),
-        min(width, int(x1 * width)), min(height, int(y1 * height)),
+        math.ceil(x * width), math.ceil(y * height), int((x + w) * width), int((y + h) * height),
     )  # fmt: skip
 
 
@@ -192,19 +168,27 @@ def free_span(
 
 def plan_crops(
     layer: dict[str, Any], span: tuple[int, int], fps: int, width: int, height: int,
-    cfg: dict[str, Any],
+    cfg: dict[str, Any], clean_rects: dict[int, Rect] | None = None,
 ) -> tuple[list[tuple[int, Rect]], bool]:  # fmt: skip
     """(frame, rect) for start/mid/end of `span`, and whether the footage is big enough."""
     start, end = span
-    rects = {f: _inset(visible_rect(layer, f, fps, width, height), cfg["inset_px"])
-             for f in range(start, end)}  # fmt: skip
-    best = max(rects, key=lambda f: _size(rects[f])[0] * _size(rects[f])[1])
+    boxes = (
+        clean_rects
+        if clean_rects is not None
+        else {f: visible_rect(layer, f, fps, width, height) for f in range(start, end)}
+    )
+    rects = {f: _inset(r, cfg["inset_px"]) for f, r in boxes.items()}
+    sizes = {f: _size(r) for f, r in rects.items()}
+    areas = {f: w * h for f, (w, h) in sizes.items() if w and h}
+    if not areas:
+        return [], False
+    best = max(areas, key=lambda f: (min(sizes[f]) >= cfg["min_crop_px"], areas[f]))
     out = []
     for f in sample_frames(start, end, cfg["margin_frames"]):
-        if min(_size(rects[f])) < cfg["min_crop_px"]:
+        if min(sizes[f]) < cfg["min_crop_px"]:
             f = best  # the most visible frame of the clip stands in
         out.append((f, rects[f]))
-    return out, min(_size(rects[best])) >= cfg["min_crop_px"]
+    return out, min(sizes[best]) >= cfg["min_crop_px"]
 
 
 def tiles(crop: torch.Tensor, max_aspect: float, max_tiles: int) -> list[torch.Tensor]:
@@ -341,7 +325,8 @@ def frame_embeddings(
     cut = [
         [tiles(img, cfg["tile_max_aspect"], cfg["max_tiles"]) for img in layer] for layer in images
     ]
-    flat = embedder.images([t for layer in cut for parts in layer for t in parts])
+    tiles_all = [t for layer in cut for parts in layer for t in parts]
+    flat = embedder.images(tiles_all) if tiles_all else torch.empty(0)
     out, i = [], 0
     for layer in cut:
         embs = []
@@ -355,12 +340,17 @@ def frame_embeddings(
 def clip_motion(
     layer: dict[str, Any], span: tuple[int, int], grey: torch.Tensor,
     texts: list[dict[str, Any]], fps: int, width: int, height: int, cfg: dict[str, Any],
+    clean_rects: dict[int, Rect] | None = None,
 ) -> dict[str, Any] | None:  # fmt: skip
     """Camera motion of a layer over `span`, inside the rectangle visible on all those frames,
     without the rows of template text shown meanwhile."""
     start, end = span
-    stable = [_inset(visible_rect(layer, f, fps, width, height), cfg["inset_px"])
-              for f in range(start, max(start + 1, end))]  # fmt: skip
+    boxes = (
+        clean_rects.values()
+        if clean_rects is not None
+        else (visible_rect(layer, f, fps, width, height) for f in range(start, end))
+    )
+    stable = [_inset(rect, cfg["inset_px"]) for rect in boxes]
     scale = grey.shape[2] / width
     x0, y0 = (math.ceil(max(r[i] for r in stable) * scale) for i in (0, 1))
     x1, y1 = (int(min(r[i] for r in stable) * scale) for i in (2, 3))
@@ -385,9 +375,14 @@ def describe(
         raise SystemExit("reference has no usable video stream")
     width, height, fps = info.width, info.height, round(info.fps)
     layers = [la for la in template["layers"] if la["type"] == "video_region" and "slot" in la]
-    spans = [free_span(la, layers, fps, width, height) for la in layers]
+    sampling = [
+        clip_sampling.span_for(la, layers, i, fps, width, height) for i, la in enumerate(layers)
+    ]
+    spans = [sp if rects is not None else free_span(la, layers, fps, width, height)
+             for la, (sp, rects) in zip(layers, sampling, strict=True)]  # fmt: skip
     plans = [
-        plan_crops(la, sp, fps, width, height, cfg) for la, sp in zip(layers, spans, strict=True)
+        plan_crops(la, sp, fps, width, height, cfg, rects)
+        for la, sp, (_, rects) in zip(layers, spans, sampling, strict=True)
     ]
     wants: dict[int, list[Rect]] = {}
     for crops, _ in plans:
@@ -420,10 +415,17 @@ def describe(
     embeddings = frame_embeddings(embedder, images, cfg)
     vectors: dict[str, list[float]] = {}
     confidence: dict[str, list[float]] = {"shotType": [], "subject": []}
-    for layer, span, (_, observable), shots, frame_embs in zip(
-        layers, spans, plans, images, embeddings, strict=True
+    for layer, span, (_, rects), (_, observable), shots, frame_embs in zip(
+        layers, spans, sampling, plans, images, embeddings, strict=True
     ):
         slot_id = layer["slot"]["slotId"]
+        if not frame_embs:
+            layer["slot"]["signature"].pop("refFrames", None)
+            template["warnings"].append({
+                "code": "LOW_CONFIDENCE", "layerId": layer["id"],
+                "message": "Slot footage does not have a visible crop for reference matching.",
+            })  # fmt: skip
+            continue
         for pos, emb in zip(POSITIONS, frame_embs, strict=True):
             vectors[f"{slot_id}_{pos}"] = [round(x, 6) for x in emb.tolist()]
         clip_emb = _unit(torch.stack(frame_embs).mean(0))
@@ -433,7 +435,7 @@ def describe(
             p_shot = p_subject = 0.0  # a sliver of footage (or mostly text): the label is a guess
         confidence["shotType"].append(p_shot)
         confidence["subject"].append(p_subject)
-        motion = clip_motion(layer, span, grey, texts, fps, width, height, cfg)
+        motion = clip_motion(layer, span, grey, texts, fps, width, height, cfg, rects)
 
         sig = layer["slot"]["signature"]
         sig["refFrames"] = [f"emb:ref/{slot_id}_{p}" for p in POSITIONS]

@@ -19,11 +19,12 @@ import argparse
 import colorsys
 import json
 import math
-import subprocess
 import tomllib
-from collections import Counter
+from bisect import bisect_right
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
+from functools import partial
 from importlib import resources
 from pathlib import Path
 from statistics import median
@@ -32,6 +33,7 @@ from typing import Any, Literal
 from copycut_schema import validate_project
 
 from .colour import RGB, ClipStats, stats_from_sums
+from .grade_preview import read_pixels, write_still
 from .look import (
     LookConfig,
     apply_look,
@@ -44,7 +46,6 @@ from .look import (
 from .profile import Profile, digest, load
 
 REPO = Path(__file__).resolve().parents[4]
-FFMPEG_TIMEOUT_S = 120
 Light = Literal["night", "golden", "blue_hour", "flat", "day"]
 KEEPS_LIGHT: frozenset[Light] = frozenset({"night", "golden", "blue_hour"})
 
@@ -249,53 +250,9 @@ def apply(value: float, channel: int, c: Correction) -> float:
     return float(_clamp(value * c.gains[channel] * c.scale + c.offset, 0.0, 1.0) ** c.gamma)
 
 
-def read_pixels(src: Path, in_ms: int, out_ms: int, cfg: GradeConfig) -> list[RGB]:
-    """Small RGB frames of one interval, sampled evenly (at least one frame)."""
-    dur_s = max((out_ms - in_ms) / 1000, 0.04)
-    fps = max(cfg.sample_fps, 1.5 / dur_s)
-    chain = f"fps={fps:.4f},scale={cfg.sample_width}:-2:flags=area,format=rgb24"
-    cmd = [
-        "ffmpeg", "-nostdin", "-v", "error", "-ss", f"{in_ms / 1000:.3f}", "-i", str(src),
-        "-t", f"{dur_s:.3f}", "-map", "0:v:0", "-an", "-vf", chain, "-f", "rawvideo", "-",
-    ]  # fmt: skip
-    raw = subprocess.run(cmd, capture_output=True, check=True, timeout=FFMPEG_TIMEOUT_S).stdout
-    return [(raw[i] / 255, raw[i + 1] / 255, raw[i + 2] / 255) for i in range(0, len(raw) - 2, 3)]
-
-
-def write_still(
-    src: Path, t_ms: int, c: Correction, look: dict[str, Any] | None, out: Path
-) -> None:
-    """Before (left) | after (right) at one moment: correction, then the look exactly as the
-    renderer computes it (`apply` + `apply_look`), so the still is a faithful preview."""
-    width = 360
-    cmd = [
-        "ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t_ms / 1000:.3f}", "-i", str(src),
-        "-frames:v", "1", "-vf", f"scale={width}:-2,format=rgb24", "-f", "rawvideo", "-",
-    ]  # fmt: skip
-    raw = subprocess.run(cmd, capture_output=True, check=True, timeout=FFMPEG_TIMEOUT_S).stdout
-    height = len(raw) // (3 * width)
-    if height == 0:
-        return  # moment past the end of the file: nothing to show
-    after = bytearray(len(raw))
-    for i in range(0, width * height * 3, 3):
-        px = (
-            apply(raw[i] / 255, 0, c),
-            apply(raw[i + 1] / 255, 1, c),
-            apply(raw[i + 2] / 255, 2, c),
-        )
-        if look is not None:
-            px = apply_look(px, look)
-        after[i : i + 3] = bytes(round(v * 255) for v in px)
-    rows = b"".join(
-        raw[y * width * 3 : (y + 1) * width * 3] + after[y * width * 3 : (y + 1) * width * 3]
-        for y in range(height)
-    )
-    enc = [
-        "ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-        "-s", f"{2 * width}x{height}", "-i", "-", "-frames:v", "1", "-pix_fmt", "yuvj420p",
-        str(out),
-    ]  # fmt: skip
-    subprocess.run(enc, input=rows, check=True, timeout=FFMPEG_TIMEOUT_S)
+def _grade_pixel(px: RGB, c: Correction, look: dict[str, Any]) -> RGB:
+    """Apply correction, then the look in the same order as the renderer."""
+    return apply_look((apply(px[0], 0, c), apply(px[1], 1, c), apply(px[2], 2, c)), look)
 
 
 def _round(obj: Any) -> Any:
@@ -364,13 +321,27 @@ def _profile_stats(
 
 
 def _grade_rows(
-    measured: Sequence[tuple[str, dict[str, Any], ClipStats | None, Light | None]], cfg: GradeConfig
+    measured: Sequence[tuple[str, dict[str, Any], ClipStats | None, Light | None]],
+    cfg: GradeConfig,
+    sections: dict[str, int],
 ) -> tuple[float, list[dict[str, Any]], dict[str, dict[str, Any]]]:
-    target = reel_mid([(s, li) for _, _, s, li in measured if s and li], cfg)
     graded = [(s, li) for _, _, s, li in measured if s is not None and li is not None]
     look_cfg = LookConfig.load()
-    hero_i = pick_hero(graded, look_cfg)
-    hero = graded[hero_i][0] if hero_i is not None else None
+    chapters: dict[int, list[tuple[ClipStats, Light]]] = defaultdict(list)
+    for slot_id, _, stats, light in measured:
+        if slot_id in sections and stats is not None and light is not None:
+            chapters[sections[slot_id]].append((stats, light))
+
+    def anchor(clips: Sequence[tuple[ClipStats, Light]]) -> tuple[float, ClipStats | None]:
+        index = pick_hero(clips, look_cfg)
+        return reel_mid(clips, cfg), clips[index][0] if index is not None else None
+
+    default = anchor(graded)
+    anchors = {
+        section: anchor(clips)
+        for section, clips in chapters.items()
+        if sum(light != "night" for _, light in clips) >= 2
+    }
     day_look = choose_look(graded, look_cfg)
     looks = {
         name: _round(look_effect(name, look_cfg.families[name], look_cfg.strength))
@@ -383,19 +354,33 @@ def _grade_rows(
         if s is None or li is None:
             row["skipped"] = "hdr"
         else:
-            c = correct(s, li, target, cfg)
+            section = sections.get(slot_id)
+            section_target, hero = anchors.get(section, default) if section is not None else default
+            c = correct(s, li, section_target, cfg)
             if hero is not None and s is not hero:
                 c = match_to_hero(c, s, li, hero, look_cfg)
             row |= {
                 "light": li,
                 "hero": s is hero,
+                "targetMid": section_target,
                 "look": look_for(li, day_look),
                 "stats": asdict(s),
                 "correction": asdict(c),
             }
         rows.append(_round(row))
 
-    return target, rows, looks
+    return default[0], rows, looks
+
+
+def _sections_by_slot(project: dict[str, Any]) -> dict[str, int]:
+    starts = sorted(s["startMs"] for s in (project.get("music") or {}).get("sections", []))
+    if len(starts) < 2:
+        return {}
+    return {
+        la["slot"]["slotId"]: bisect_right(starts, la["startMs"])
+        for la in project["layers"]
+        if la["type"] == "video_region"
+    }
 
 
 def grade_from_profiles(
@@ -418,7 +403,7 @@ def grade_from_profiles(
         measured.append((layer["slot"]["slotId"], src, stats, classify(stats, cfg)))
     if not measured:
         return project
-    _, rows, looks = _grade_rows(measured, cfg)
+    _, rows, looks = _grade_rows(measured, cfg, _sections_by_slot(project))
     return apply_grade(project, rows, looks, preserve_look=preserve_look)
 
 
@@ -433,7 +418,9 @@ def grade_project(
     assets = {a["id"]: a for a in project["assets"]}
     picks: list[tuple[str, dict[str, Any]]] = []
     for layer in project["layers"]:
-        source = layer.get("slot", {}).get("source") if layer["type"] == "video_region" else None
+        if layer["type"] != "video_region" or layer.get("cutout", {}).get("continues"):
+            continue
+        source = layer["slot"].get("source")
         if source is not None:
             picks.append((layer["slot"]["slotId"], source))
 
@@ -455,7 +442,7 @@ def grade_project(
             stats = measure(read_pixels(path, src["inMs"], src["outMs"], cfg), cfg)
         measured.append((slot_id, src, stats, classify(stats, cfg)))
 
-    target, rows, looks = _grade_rows(measured, cfg)
+    target, rows, looks = _grade_rows(measured, cfg, _sections_by_slot(project))
     graded_doc = apply_grade(project, rows, looks)
     validate_project(graded_doc)
     out.mkdir(parents=True, exist_ok=True)
@@ -469,7 +456,9 @@ def grade_project(
         uri = assets[r["assetId"]]["uri"]
         mid_ms = (r["inMs"] + r["outMs"]) // 2
         look = looks[r["look"]]["params"]
-        write_still(media / uri, mid_ms, c, look, out / f"{r['slotId']}.jpg")
+        write_still(
+            media / uri, mid_ms, partial(_grade_pixel, c=c, look=look), out / f"{r['slotId']}.jpg"
+        )
     return rows
 
 
@@ -490,9 +479,13 @@ def main() -> None:
     )
     lights = Counter(r.get("light", "skipped") for r in rows)
     looks = Counter(r["look"] for r in rows if "look" in r)
-    hero = next((r["slotId"] for r in rows if r.get("hero")), None)
+    heroes = ", ".join(r["slotId"] for r in rows if r.get("hero"))
     print(f"graded {len(rows)} slots: " + ", ".join(f"{k} {v}" for k, v in sorted(lights.items())))
-    print("looks: " + ", ".join(f"{k} {v}" for k, v in sorted(looks.items())) + f"; hero: {hero}")
+    print(
+        "looks: "
+        + ", ".join(f"{k} {v}" for k, v in sorted(looks.items()))
+        + f"; heroes: {heroes or 'none'}"
+    )
 
 
 if __name__ == "__main__":

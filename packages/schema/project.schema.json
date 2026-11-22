@@ -662,6 +662,15 @@
         "slot": {
           "$ref": "#/$defs/Slot"
         },
+        "timeMap": {
+          "description": "Maps layer time to normalized progress through the single source interval. Zero is the first available frame and one is the last. Progress never decreases. Without a map the source plays at its original speed.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/TrackKey"
+          }
+        },
         "effects": {
           "type": "array",
           "items": {

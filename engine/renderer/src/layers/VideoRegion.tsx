@@ -1,5 +1,5 @@
 import type React from "react";
-import { AbsoluteFill, Img, OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Freeze, Img, OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
 
 // A 4K HEVC original can take longer than Remotion's default to give one frame (a trip clip
 // stalled the whole render); a stalled frame is retried rather than failing the Reel. Constants,
@@ -21,7 +21,7 @@ import {
   tableAt,
 } from "../lib/support";
 import { msToFrame } from "../lib/time";
-import { blockLook } from "../lib/blocks";
+import { blockLook, trackValue } from "../lib/blocks";
 import { maskStyle } from "../lib/mattes";
 import { MotionSmear, smearFilterId } from "./MotionSmear";
 import { EdgeStreak, edgeStreakFilterId } from "./EdgeStreak";
@@ -151,24 +151,27 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
   const correct = correctEffect ? colorCorrectParams(correctEffect) : null;
   const lookEffect = (layer.effects ?? []).find((e) => e.type === "color_grade");
   const look = lookEffect ? autoLookParams(lookEffect) : null;
+  const trimBefore = msToFrame(src.inMs, fps);
+  const lastSourceFrame = Math.max(0, msToFrame(src.outMs, fps) - trimBefore - 1);
+  const mappedFrame = layer.timeMap && Math.round(trackValue(layer.timeMap, tMs, 0) * lastSourceFrame);
+  const sourceMs = mappedFrame === undefined ? tMs : mappedFrame * 1000 / fps;
   if (src.crop || src.stabilize) {
     // Source-space crop: fit the cropped sub-rectangle (not the whole frame) to the box.
     if (!asset.width || !asset.height) {
       throw new Error(`asset ${asset.id} needs width and height to apply a source crop`);
     }
     const p = placeCropped(mediaW, mediaH, asset.width, asset.height,
-      src.crop ?? { x: 0, y: 0, w: 1, h: 1 }, fit, stabilizationAt(src.stabilize, tMs));
+      src.crop ?? { x: 0, y: 0, w: 1, h: 1 }, fit, stabilizationAt(src.stabilize, sourceMs));
     mediaStyle = { position: "absolute", maxWidth: "none", objectFit: "fill", ...p };
   }
   const uri = mediaSrc(asset.uri);
-  const media =
+  const source =
     asset.kind === "image" ? (
       <Img src={uri} style={mediaStyle} />
     ) : (
-      // One asset, one continuous interval (continuity rule): trim to inMs and play straight through.
       <OffthreadVideo
         src={uri}
-        trimBefore={msToFrame(src.inMs, fps)}
+        trimBefore={trimBefore}
         muted
         transparent={asset.alpha ?? false}
         style={mediaStyle}
@@ -176,6 +179,8 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
         delayRenderTimeoutInMilliseconds={FRAME_TIMEOUT_MS}
       />
     );
+  // Keep masks and effects on the layer clock. Only the footage follows the source clock.
+  const media = mappedFrame === undefined ? source : <Freeze frame={mappedFrame}>{source}</Freeze>;
   const fill: React.CSSProperties = { position: "absolute", inset: 0 };
   const oriented = turn ? (
     <div style={{

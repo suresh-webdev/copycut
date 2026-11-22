@@ -116,6 +116,25 @@ def _look_matrix(options: list[Candidate]) -> torch.Tensor | None:
     return torch.stack([c.look if c.look is not None else zero for c in options])
 
 
+def _view_repeats(
+    options: list[Candidate], known: list[Candidate], looks: torch.Tensor, cfg: MatchConfig
+) -> tuple[list[list[float]], list[int]]:
+    """Detect repeated views even when the underlying source intervals are disjoint."""
+    matrix = _look_matrix(options)
+    if matrix is None:
+        return [], [0] * len(options)
+    pairs = (matrix @ looks.T).tolist()
+    repeated = [
+        sum(
+            cos >= (cfg.same_take_similarity if p.window.asset_id == option.window.asset_id
+                    else cfg.look_full)
+            for cos, p in zip(similarities, known, strict=True)
+        )
+        for option, similarities in zip(options, pairs, strict=True)
+    ]  # fmt: skip
+    return pairs, repeated
+
+
 def shortlist(
     options: list[Candidate], k: int, per_asset: int, diversity: float = 0.0
 ) -> list[Candidate]:
@@ -273,12 +292,34 @@ def assign(
                         cfg.top_k, cfg.per_asset, cfg.shortlist_diversity,
                     )  # fmt: skip
                 choices = unused or choices
-            look_matrix = _look_matrix(choices) if known_looks else None
-            pairs = None
-            if look_matrix is not None:
-                pairs = (
-                    look_matrix @ torch.stack([p.look for p in known_looks if p.look is not None]).T
-                )
+            pairs: list[list[float]] = []
+            repeats_view = [0] * len(choices)
+            reference_looks = _look_matrix(known_looks)
+            if reference_looks is not None:
+                pairs, repeats_view = _view_repeats(choices, known_looks, reference_looks, cfg)
+                if any(repeats_view):
+                    floor = max(p.score for p in choices) - cfg.novel_view_score_gap
+                    if not any(
+                        not repeated and p.score >= floor
+                        for p, repeated in zip(choices, repeats_view, strict=True)
+                    ):
+                        choices_ids = {id(p) for p in choices}
+                        deeper = [
+                            p for p in candidates_here if id(p) not in choices_ids
+                            and p.score >= floor and _unused_window(p, earlier)
+                            and _fresh(p, neighbors, cfg) and _panel_fit(p, panels, cfg) is not None
+                        ]  # fmt: skip
+                        _, deeper_repeats = _view_repeats(deeper, known_looks, reference_looks, cfg)
+                        fresh = shortlist(
+                            [p for p, repeated in zip(deeper, deeper_repeats, strict=True)
+                             if not repeated],
+                            cfg.top_k, cfg.per_asset, cfg.shortlist_diversity,
+                        )  # fmt: skip
+                        if fresh:
+                            choices.extend(fresh)
+                            pairs, repeats_view = _view_repeats(
+                                choices, known_looks, reference_looks, cfg
+                            )
             for j, option in enumerate(choices):
                 reuse = sum(
                     _overlap_fraction(option.window, p.window, cfg.repeat_margin_ms)
@@ -305,12 +346,12 @@ def assign(
                         for p in earlier
                     )
                     value -= cfg.penalty_asset_share * same / len(earlier)
-                if pairs is not None:
+                if pairs:
                     highest = max(
                         (
                             cos
-                            for cos, p in zip(pairs[j].tolist(), known_looks, strict=True)
-                            if not staying or id(p) not in local_ids or cos >= cfg.look_full
+                            for cos, p in zip(pairs[j], known_looks, strict=True)
+                            if not staying or id(p) not in local_ids or repeats_view[j]
                         ),
                         default=0.0,
                     )
@@ -318,6 +359,7 @@ def assign(
                         1.0, max(0.0, (highest - cfg.look_from) / (cfg.look_full - cfg.look_from))
                     )
                     value -= cfg.penalty_similar_look * similar
+                value -= cfg.penalty_similar_look * min(1.5, 0.7 * repeats_view[j])
                 if current_scene is not None and option.scene is not None and not staying:
                     if slot.importance == cfg.importance["flash"]:
                         value -= cfg.penalty_scene_change * max(0.0, 1 - run / cfg.scene_run_length)

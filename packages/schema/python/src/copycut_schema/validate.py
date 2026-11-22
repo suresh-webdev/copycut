@@ -175,6 +175,10 @@ def _check_cutouts(
         if target is None or target is layer or "cutout" in target:
             issues.append(Issue("CUTOUT_LINK", f"{lp}/cutout/continues", "unknown or invalid slot"))
             continue
+        if "timeMap" in layer or "timeMap" in target:
+            issues.append(
+                Issue("CUTOUT_LINK", f"{lp}/cutout/continues", "linked layers need linear playback")
+            )
         t_src = target["slot"]["source"]
         t_asset = assets.get(t_src["assetId"]) if t_src else None
         if asset is None or t_asset is None or src is None or t_src is None:
@@ -288,6 +292,20 @@ def _check_region(
             issues.append(Issue("KEYFRAME_ORDER", f"{lp}/{name}", "keyframe beyond layer end"))
 
     issues.extend(_check_color_correct(layer.get("effects", []), f"{lp}/effects"))
+    if time_map := layer.get("timeMap"):
+        tp = f"{lp}/timeMap"
+        times = [k["tMs"] for k in time_map]
+        if times[0] != 0 or times[-1] > layer_len or any(b <= a for a, b in pairwise(times)):
+            issues.append(
+                Issue("TRACK_ORDER", tp, "keys must begin at zero and advance within the layer")
+            )
+        values = [k["v"] for k in time_map]
+        if not all(0 <= v <= 1 for v in values) or any(b < a for a, b in pairwise(values)):
+            issues.append(
+                Issue(
+                    "TRACK_RANGE", tp, "source progress must stay within 0 and 1 and never decrease"
+                )
+            )
 
     slot = layer["slot"]
     if slot["slotId"] in seen_slots:
@@ -315,7 +333,7 @@ def _check_region(
                 "CONTINUITY",
                 sp,
                 f"source interval {src_len}ms must equal slot length {layer_len}ms "
-                "(one continuous interval, no speed change in schema 1.0)",
+                "(one continuous interval)",
             )
         )
     min_len = slot.get("signature", {}).get("minContinuousMs")
@@ -328,6 +346,8 @@ def _check_region(
         return issues
     if asset["kind"] not in ("video", "image"):
         issues.append(Issue("ASSET_KIND", f"{sp}/assetId", "slot source must be video or image"))
+    if time_map and asset["kind"] != "video":
+        issues.append(Issue("ASSET_KIND", f"{sp}/assetId", "source time map needs video"))
     if asset["kind"] == "video" and "durationMs" in asset and out_ms > asset["durationMs"]:
         issues.append(Issue("CONTINUITY", sp, "interval extends past end of asset"))
     if track := src.get("stabilize"):

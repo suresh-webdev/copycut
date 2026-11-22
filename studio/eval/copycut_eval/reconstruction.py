@@ -143,6 +143,8 @@ def strip_baked_edits(project: dict[str, Any]) -> int:
             continue
         if la["geometry"].pop("sourceTurn", None):
             gone += 1  # the photographed plate is already oriented
+        if la.pop("timeMap", None):
+            gone += 1  # the reference plate already contains the retimed frames
         written: set[str] = set()  # properties some preset drives (the rest are hand tracks)
         uses = []
         for u in la.get("presets", []):

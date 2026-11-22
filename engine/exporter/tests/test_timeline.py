@@ -378,6 +378,13 @@ def test_a_clip_with_blocks_is_baked_into_the_overlay(project: dict[str, Any]) -
     assert not exports_as_clip(hero)
 
 
+def test_a_retimed_clip_is_baked_into_the_overlay(project: dict[str, Any]) -> None:
+    hero = next(la for la in project["layers"] if la["id"] == "hero")
+    hero["timeMap"] = [{"tMs": 0, "v": 0, "ease": "hold"}, {"tMs": 300, "v": 1}]
+    assert not exports_as_clip(hero)
+    assert "shot_01" not in {c.name for c in _clips(build_timeline(project))}
+
+
 def test_stabilization_exports_animated_motion_and_crop(
     project: dict[str, Any], tmp_path: Path
 ) -> None:

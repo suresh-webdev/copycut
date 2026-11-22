@@ -14,7 +14,7 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from copycut_analyzer import motion
+from copycut_analyzer import clip_sampling, motion
 from copycut_analyzer import signatures as sig
 from copycut_analyzer.config import AnalyzerConfig
 from copycut_analyzer.run import analyze
@@ -119,6 +119,47 @@ def test_a_thin_frame_borrows_the_most_visible_one() -> None:
         _layer(True), (30, 60), 30, 200, 400, {**cfg, "min_crop_px": 150}
     )
     assert not observable
+
+
+def test_polygon_crops_exclude_neighbours_and_intersect_the_mask() -> None:
+    base = _layer(False)
+    box = {"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}
+    base["geometry"]["keyframes"] = [box]
+    triangle = {
+        **base,
+        "id": "triangle",
+        "clip": {"shape": "polygon", "points": [[0, 0], [1, 0], [0, 1]]},
+        "tracks": {"clipProgress": [{"tMs": 0, "v": 0.9999}]},
+        "mask": {"keyframes": [{**box, "x": 0.125, "w": 0.875}]},
+    }
+    layers = [base, triangle]  # same zIndex, later footage is above
+    _, lower = clip_sampling.span_for(base, layers, 0, 30, 192, 192)
+    _, upper = clip_sampling.span_for(triangle, layers, 1, 30, 192, 192)
+    assert lower is not None and upper is not None
+    assert upper[35][0] >= 24 and upper[35][2] + upper[35][3] < 192
+    # Either the diagonal or the rectangular mask can leave the underlying shot visible.
+    x0, y0, x1, _ = lower[35]
+    assert x0 + y0 > 192 or x1 <= 24
+
+
+def test_crops_follow_tile_order_and_skip_fully_occluded_frames() -> None:
+    base = _layer(False)
+    base["geometry"]["keyframes"] = [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]
+    tiles = {
+        **base,
+        "id": "tiles",
+        "clip": {"shape": "tiles", "cols": 2, "rows": 2, "order": [0, 3, 1, 2]},
+        "tracks": {"clipProgress": [{"tMs": 0, "v": 0, "ease": "hold"}, {"tMs": 200, "v": 1}]},
+    }
+    layers = [base, tiles]
+    span, lower = clip_sampling.span_for(base, layers, 0, 30, 192, 192)
+    _, upper = clip_sampling.span_for(tiles, layers, 1, 30, 192, 192)
+    assert lower is not None and upper is not None
+    assert lower[30][0] >= 96 or lower[30][1] >= 96
+    assert lower[36] == (0, 0, 0, 0)
+    assert upper[30][2] <= 96 and upper[30][3] <= 96
+    crops, observable = sig.plan_crops(base, span, 30, 192, 192, CFG.signatures, lower)
+    assert observable and len(crops) == 3 and all(f < 36 for f, _ in crops)
 
 
 def test_frames_under_a_layer_above_are_skipped() -> None:

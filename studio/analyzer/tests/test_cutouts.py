@@ -85,6 +85,53 @@ def test_events_ignore_an_animating_band() -> None:
     assert list(cutouts.events(cutouts.change_maps(frames), [_region("a", 0, 10)], CFG)) == [5]
 
 
+def test_independent_rows_and_tiles_are_not_cut_outs() -> None:
+    frames = _plain(24, (0, 0, 0))
+    frames[:, :8] = 60
+    frames[7:, 8:16] = 120  # middle row appears a frame after the declared boundary
+    frames[10:, 16:24, :16] = 180
+    frames[10:, 16:24, 16:] = 100
+    frames[14:, :12, :16] = 230  # unmodelled full tile change
+    frames[20:] = 150
+    regions = [
+        Region("top", 0, 20, 0, W, 0, frozenset(), y1=1 / 3),
+        Region("middle", 6, 20, 0, W, 0, frozenset(), y0=1 / 3, y1=2 / 3),
+        Region("left", 10, 14, 0, W // 2, 0, frozenset(), y0=2 / 3),
+        Region("right", 10, 14, W // 2, W, 0, frozenset(), y0=2 / 3),
+        Region("grid", 13, 20, 0, W, 0, frozenset(), grid=(2, 2)),
+        _region("full", 20, 24),
+    ]
+    changes = cutouts.change_maps(frames)
+    assert cutouts.events(changes, regions, CFG) == {}
+    assert cutouts.detect(frames, regions, CFG) == []
+
+
+def test_subject_can_hold_over_a_change_inside_an_independent_panel() -> None:
+    frames = _plain(24, (40, 60, 80))
+    frames[10:, 12:] = 120
+    frames[:16, 13:21, 12:20] = 200
+    regions = [
+        Region("top", 0, 24, 0, W, 0, frozenset(), y1=0.5),
+        Region("bottom_a", 0, 10, 0, W, 0, frozenset(), y0=0.5),
+        Region("bottom_b", 10, 24, 0, W, 0, frozenset(), y0=0.5),
+    ]
+    found = cutouts.detect(frames, regions, CFG)
+    assert [(c.start, c.end, c.continues) for c in found] == [(10, 16, "bottom_a")]
+
+
+def test_scattered_frame_change_is_not_an_unlinked_subject() -> None:
+    frames = _plain(24, (40, 60, 80))
+    # Spread a substantial change across the frame without a coherent foreground.
+    frames[12:20, 1:5, 1:5] = 200
+    frames[12:20, 19:23, 27:31] = 200
+    frames[12:20, 1:5, 27:31] = 200
+    frames[12:20, 19:23, 1:5] = 200
+    frames[20:] = 150
+    regions = [_region("a", 0, 20), _region("b", 20, 24)]
+    assert list(cutouts.events(cutouts.change_maps(frames), regions, CFG)) == [12]
+    assert cutouts.detect(frames, regions, CFG) == []
+
+
 def test_subject_only_from_what_pixels_show() -> None:
     ground = torch.zeros(H, W, dtype=torch.bool)
     ground[16:] = True

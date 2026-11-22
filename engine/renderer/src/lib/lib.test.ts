@@ -203,6 +203,15 @@ describe("export overlay holes", () => {
     expect(exportsAsClip(fading)).toBe(true);
     expect(exportsAsClip(moving)).toBe(false);
   });
+
+  it("leaves no hole in the overlay for retimed footage", () => {
+    const p = filled(base);
+    const region = p.layers.find((l) => l.type === "video_region" && !l.cutout)!;
+    if (region.type !== "video_region") throw new Error("unreachable");
+    region.timeMap = [{ tMs: 0, v: 0, ease: "hold" }, { tMs: 300, v: 1 }];
+    expect(exportsAsClip(region)).toBe(false);
+    expect(holesAt({ ...p, layers: [region] }, 0)).toEqual([]);
+  });
 });
 
 describe("color_grade (set_color_strength)", () => {

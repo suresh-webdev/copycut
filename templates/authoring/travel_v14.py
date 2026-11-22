@@ -1,0 +1,212 @@
+"""V14 city rhythm with frame-timed red compositions and negative flashes at 24 fps."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from travel_v10 import video
+
+from copycut_schema import validate_project
+
+FPS = 24
+END = 355
+RED = "#BC1200"
+FULL = (0, 0, 1, 1)
+INSET = (0.07, 0.09, 0.86, 0.82)
+SHOTS = (
+    (0, 4, "train_opener", "wide", "vehicle", "muted", "opener", FULL),
+    (4, 14, "street_bridge_view", "wide", "scenery", "cool", "establishing", FULL),
+    (14, 21, "city_in_motion", "wide", "scenery", "dark", "transition", FULL),
+    (21, 29, "station_sign", "medium", "object", "warm", "detail", FULL),
+    (29, 38, "city_title_establishing", "wide", "scenery", "neutral", "establishing", FULL),
+    (41, 47, "camera_detail", "detail", "object", "dark", "detail", FULL),
+    (51, 72, "cathedral_upward", "wide", "scenery", "cool", "establishing", FULL),
+    (72, 82, "street_workers", "medium", "people", "warm", "people", FULL),
+    (82, 92, "food_counter", "wide", "people", "saturated", "detail", FULL),
+    (92, 98, "window_rows", "wide", "scenery", "warm", "detail", FULL),
+    (98, 114, "walking_street_inset", "wide", "people", "saturated", "establishing", INSET),
+    (114, 126, "bridge_over_water", "wide", "scenery", "cool", "establishing", FULL),
+    (126, 142, "street_from_under_bridge", "wide", "scenery", "warm", "establishing", FULL),
+    (142, 148, "train_platform", "wide", "people", "dark", "transition", FULL),
+    (148, 157, "street_truck", "medium", "vehicle", "warm", "action", FULL),
+    (157, 178, "food_vendor", "wide", "people", "saturated", "detail", FULL),
+    (178, 187, "painted_street_sign", "detail", "object", "warm", "detail", FULL),
+    (
+        187,
+        201,
+        "park_and_tower_inset",
+        "wide",
+        "scenery",
+        "cool",
+        "establishing",
+        (0.057, 0.067, 0.625, 0.87),
+    ),
+    (201, 212, "bridge_cables", "detail", "scenery", "cool", "detail", FULL),
+    (212, 248, "park_wide", "wide", "people", "saturated", "establishing", FULL),
+    (248, 267, "person_on_park_bench", "medium", "person", "warm", "people", FULL),
+    (248, 264, "water_texture_panel", "detail", "scenery", "cool", "detail", (0.5, 0, 0.5, 1)),
+    (272, 278, "lookout_inset", "wide", "people", "cool", "establishing", (0.11, 0.14, 0.79, 0.72)),
+    (
+        278,
+        301,
+        "bridge_street",
+        "wide",
+        "scenery",
+        "cool",
+        "establishing",
+        (0.11, 0.14, 0.79, 0.72),
+    ),
+    (301, 311, "walking_crosswalk", "detail", "people", "warm", "detail", FULL),
+    (311, 317, "cyclist_in_traffic", "medium", "person", "warm", "action", FULL),
+    (317, 326, "tall_corner_building", "wide", "scenery", "warm", "establishing", FULL),
+    (326, 332, "bicycles_crossing", "wide", "people", "warm", "action", FULL),
+    (332, 338, "people_at_skyline", "wide", "people", "cool", "establishing", FULL),
+    (338, 344, "city_street_from_below", "wide", "scenery", "warm", "transition", FULL),
+    (344, 347, "busy_sidewalk", "medium", "people", "cool", "action", FULL),
+    (347, 353, "car_in_city_closer", "wide", "vehicle", "dark", "closer", FULL),
+)
+FLASHES = (
+    (2, 4),
+    (13, 15),
+    (18, 22),
+    (50, 53),
+    (69, 72),
+    (111, 114),
+    (161, 164),
+    (245, 248),
+    (285, 288),
+    (329, 332),
+    (349, 353),
+)
+NEGATIVES = {
+    "train_opener": ((0, 0), (2, 1)),
+    "station_sign": ((21, 0), (25, 1)),
+    "camera_detail": ((41, 0), (45, 1)),
+    "street_from_under_bridge": ((126, 0), (132, 1), (134, 0), (136, 1)),
+}
+
+
+def ms(frame: int) -> int:
+    return round(frame * 1000 / FPS)
+
+
+def box_geometry(box: tuple[float, float, float, float]) -> dict[str, Any]:
+    x, y, w, h = box
+    return {"fit": "cover", "keyframes": [{"tMs": 0, "x": x, "y": y, "w": w, "h": h}]}
+
+
+def plate(
+    name: str, start: int, end: int, depth: int, color: str, box: tuple[float, float, float, float]
+) -> dict[str, Any]:
+    return {
+        "id": name, "type": "shape", "startMs": ms(start), "endMs": ms(end), "zIndex": depth,
+        "fill": {"kind": "solid", "color": color}, "geometry": box_geometry(box),
+    }  # fmt: skip
+
+
+def text_layer(
+    name: str,
+    start: int,
+    end: int,
+    words: str,
+    x: float,
+    y: float,
+    size: float,
+    color: str,
+    font: str = "Impact",
+) -> dict[str, Any]:
+    return {
+        "id": name, "type": "text", "text": words, "editable": True, "zIndex": 6,
+        "startMs": ms(start), "endMs": ms(end), "position": {"x": x, "y": y},
+        "style": {"fontFamily": font, "sizeRel": size, "weight": 900,
+                  "color": color, "align": "center"},
+    }  # fmt: skip
+
+
+def template() -> dict[str, Any]:
+    layers = []
+    for start, end, name, shot, subject, mood, role, box in SHOTS:
+        layer = video(name, start, end, shot, subject, mood, role, box)
+        layer.update(startMs=ms(start), endMs=ms(end), zIndex=1)
+        layer["slot"]["signature"]["minContinuousMs"] = ms(end) - ms(start)
+        if name in NEGATIVES:
+            layer["tracks"] = {
+                "grayscale": [{"tMs": 0, "v": 0}, {"tMs": ms(end) - ms(start), "v": 0.85}],
+                "invert": [
+                    {"tMs": ms(frame) - ms(start), "v": value, "ease": "hold"}
+                    for frame, value in NEGATIVES[name]
+                ],
+            }
+        if name == "water_texture_panel":
+            layer["zIndex"] = 2
+        if name == "bridge_street":
+            layer["geometry"]["keyframes"].extend(
+                [{"tMs": ms(288) - ms(start), "x": 0, "y": 0, "w": 1, "h": 1}]
+            )
+        if name == "walking_crosswalk":
+            layer["tracks"] = {"rotate": [{"tMs": 0, "v": -13}], "scale": [{"tMs": 0, "v": 1.25}]}
+        layers.append(layer)
+
+    for name, start, end, z, box in (
+        ("red_half", 4, 8, 3, (0.5, 0, 0.5, 1)),
+        ("red_square", 17, 20, 3, (0.25, 0.25, 0.5, 0.5)),
+        ("walking_street_backing", 98, 114, 0, FULL),
+        ("vendor_upper", 157, 166, 3, (0, 0, 1, 0.23)),
+        ("vendor_lower", 157, 166, 3, (0, 0.72, 1, 0.28)),
+        ("manhattan_backing", 187, 201, 0, FULL),
+        ("brooklyn_backing", 267, 288, 0, FULL),
+        ("roof_bar", 335, 338, 3, (0, 0, 1, 0.5)),
+        ("red_closer", 353, END, 3, FULL),
+    ):
+        layers.append(plate(name, start, end, z, RED, box))
+    for start, end in FLASHES:
+        flash = plate(f"flash_{start}", start, end, 9, "#FFF7E8", FULL)
+        flash["tracks"] = {
+            "opacity": [{"tMs": 0, "v": 0.8}, {"tMs": ms(end) - ms(start), "v": 0.12}]
+        }
+        layers.append(flash)
+    layers.extend(
+        [
+            text_layer("title", 31, 51, "NEW YORK CITY", 0.5, 0.155, 0.27, RED),
+            text_layer("day_count", 31, 51, "02 DAYS", 0.12, 0.48, 0.058, RED, "Arial"),
+            text_layer("filmed", 31, 51, "FILMED", 0.87, 0.48, 0.058, RED, "Arial"),
+            text_layer("manhattan", 187, 201, "MANHATTAN", 0.84, 0.51, 0.045, "#F6E9D1", "Arial"),
+            text_layer("brooklyn", 267, 272, "BROOKLYN", 0.5, 0.51, 0.36, "#F6E9D1"),
+        ]
+    )
+    monitor = plate("monitor_grid", 38, 41, 3, "#827258", FULL)
+    monitor["fill"].update(kind="grid", cols=6, rows=4, width=0.004)
+    layers.append(monitor)
+    for start, end, angle in ((38, 41, 53), (47, 51, 110)):
+        display = plate(f"monitor_glow_{start}", start, end, 4, "#6FE0CD", FULL)
+        display["fill"] = {
+            "kind": "gradient",
+            "colors": ["#0D0909", "#53ADA4", "#AF441F", "#0D0909"],
+            "angle": angle,
+        }
+        display["tracks"] = {"opacity": [{"tMs": 0, "v": 0.25}]}
+        layers.append(display)
+    return {
+        "schemaVersion": "1.1", "id": "travel_v14", "kind": "template",
+        "meta": {"title": "Two days in the city", "durationMs": ms(END), "fps": FPS,
+                 "width": 1440, "height": 1080, "styleFamily": "city-red-editorial"},
+        "background": {"type": "solid", "color": "#000000"},
+        "provenance": {"createdBy": "hand"},
+        "assets": [], "layers": layers,
+        "warnings": [
+            {"code": "FONT_APPROXIMATED", "layerId": "title",
+             "message": "Display title and accompanying labels use approximate type."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "monitor_grid",
+             "message": "Monitor glow stands in for the source's custom display graphics."},
+        ],
+        "music": {"assetId": None, "beatsMs": []},
+    }  # fmt: skip
+
+
+if __name__ == "__main__":
+    doc = template()
+    validate_project(doc)
+    output = Path(__file__).parents[1] / "travel_v14.json"
+    output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

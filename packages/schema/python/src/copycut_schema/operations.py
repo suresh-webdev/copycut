@@ -282,6 +282,8 @@ def _snap_to_beat(doc: Doc, op: Op) -> None:
     if len(following) != 1:
         raise OperationError("NO_NEXT_CLIP", "no single clip follows this one on its track")
     nxt = following[0]
+    if "timeMap" in layer or "timeMap" in nxt:
+        raise OperationError("RETIME_CONFLICT", "moving this cut would change the source time map")
     fps = float(doc["meta"]["fps"])
     cut = layer["endMs"]
     beat = min(beats, key=lambda b: abs(b - cut))

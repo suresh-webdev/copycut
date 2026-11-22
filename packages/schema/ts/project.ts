@@ -147,6 +147,13 @@ export interface VideoRegionLayer {
   zIndex?: number;
   geometry: Geometry;
   slot: Slot;
+  /**
+   * Maps layer time to normalized progress through the single source interval. Zero is the first available frame and one is the last. Progress never decreases. Without a map the source plays at its original speed.
+   *
+   * @minItems 2
+   * @maxItems 512
+   */
+  timeMap?: [TrackKey, TrackKey, ...TrackKey[]];
   effects?: Effect[];
   mask?: Mask;
   cutout?: Cutout;
@@ -537,6 +544,21 @@ export interface StabilizeKeyframe {
   dy: number;
 }
 /**
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "TrackKey".
+ */
+export interface TrackKey {
+  /**
+   * Relative to the layer's startMs.
+   */
+  tMs: number;
+  v: number;
+  /**
+   * Easing of the segment from THIS key to the next ('hold': a step).
+   */
+  ease?: "linear" | "easeIn" | "easeOut" | "easeInOut" | "hold";
+}
+/**
  * Colour only. Every other edit is a preset writing tracks (ADR 0003).
  *
  * This interface was referenced by `Project`'s JSON-Schema
@@ -671,21 +693,6 @@ export interface Tracks {
    * @maxItems 512
    */
   sliceAmount?: TrackKey[];
-}
-/**
- * This interface was referenced by `Project`'s JSON-Schema
- * via the `definition` "TrackKey".
- */
-export interface TrackKey {
-  /**
-   * Relative to the layer's startMs.
-   */
-  tMs: number;
-  v: number;
-  /**
-   * Easing of the segment from THIS key to the next ('hold': a step).
-   */
-  ease?: "linear" | "easeIn" | "easeOut" | "easeInOut" | "hold";
 }
 /**
  * The shape that the clipProgress track opens (1 = the layer is fully shown).

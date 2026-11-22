@@ -139,17 +139,21 @@ def build_candidates(
             subject = needs.setdefault("subject", {"kind": "any"})
             subject["separable"] = True
         kind = needs.get("subject", {}).get("kind", "any")
-        close_person = signature.get("shotType") in ("close", "extreme_close") and signature.get(
-            "subject"
-        ) in ("person", "people")
+        shot_type = signature.get("shotType")
+        person = signature.get("subject") in ("person", "people")
+        close_person = person and shot_type in ("close", "extreme_close")
         role = slot_role(template, layer, cfg)
         showcase = layer["startMs"] == 0 or layer["endMs"] == template["meta"]["durationMs"]
+        person_showcase = close_person or (
+            person and shot_type == "medium" and showcase
+            and (layer["startMs"] == 0 or signature.get("role") == "closer")
+        )  # fmt: skip
         destination_closer = (
             role == "closer"
             and layer["endMs"] == template["meta"]["durationMs"]
             and layer["id"] not in composed
             and not lead
-            and not close_person
+            and not person_showcase
             and length >= (cfg.flash_ms if signature.get("role") == "closer"
                            and signature.get("shotType") in ("wide", "extreme_wide")
                            else cfg.hold_ms)
@@ -168,6 +172,8 @@ def build_candidates(
         preferred = preferred_bins(
             signature.get("subject"), signature.get("shotType"), role, layer["id"] in composed, pace
         )
+        if destination_closer:
+            preferred = frozenset({"place"})
         cue = music_cue(music, soundtrack, layer["startMs"], layer["endMs"], pace, cfg)
         previous, relation = cuts.get(slot_id, (None, None))
         chapter = bisect_right(sections, layer["startMs"])
@@ -201,7 +207,7 @@ def build_candidates(
         scored: list[Candidate] = []
         wide_passing: list[Candidate] = []
         closer_views: list[tuple[float, Candidate]] = []
-        close_passing: list[Candidate] = []
+        person_passing: list[Candidate] = []
         for window in candidate_windows(shots, length, cfg.window_step_ms, cfg.handle_ms):
             asset = window.asset_id
             start, end = window.in_ms, window.out_ms
@@ -271,12 +277,17 @@ def build_candidates(
                     if interest is None
                     else (1 - cfg.caption_share) * visual + cfg.caption_share * interest
                 )
-            supports_closeup = close_person and bool(subj) and bool(fits_size)
+            supports_person = False
+            if person_showcase:
+                if subj is not None:
+                    supports_person = subj >= cfg.needs_met and (fits_size or 0) >= cfg.needs_met
+                elif scored_frames:
+                    supports_person = sum(row.editorial_bin == "people" for row in samples) >= 2
             if (
                 interest is not None
                 and interest < cfg.min_interest / 2
                 and (sim or 0) < 0.5
-                and not supports_closeup
+                and not supports_person
             ):
                 continue  # both the content and the slot reference reject this window
             stabilization = mismatch = None
@@ -363,7 +374,7 @@ def build_candidates(
             )
             # Low interest is weak evidence about subject matter, not a technical defect.
             # Keep these alternatives available when several independent panels compete.
-            if interest is not None and not supports_closeup:
+            if interest is not None and not supports_person:
                 score = max(0.0, score - max(0.0, cfg.min_interest - interest) / 3)
             editorial_bin = window_bin(bins[asset][d.t_ms] for d in seen)
             if editorial_bin is None and scored_frames:
@@ -407,8 +418,8 @@ def build_candidates(
                 ),
             )
             scored.append(candidate)
-            if supports_closeup and mismatch is None:
-                close_passing.append(candidate)
+            if supports_person and mismatch is None:
+                person_passing.append(candidate)
             if (
                 wide_showcase
                 and mismatch is None
@@ -444,7 +455,7 @@ def build_candidates(
             else []
         )
         steady_views = [c for c in destination_views if c.motion_mismatch is None]
-        passing = steady_views or destination_views or wide_passing or close_passing or usable
+        passing = steady_views or destination_views or wide_passing or person_passing or usable
         if layer["id"] in composed or pace == "flash":
             compatible_assets = {candidate.window.asset_id for candidate in passing}
             alternatives = [

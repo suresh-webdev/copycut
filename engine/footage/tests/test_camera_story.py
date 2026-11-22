@@ -187,6 +187,23 @@ def test_section_prefers_existing_scenes_but_can_choose_a_stronger_new_shot() ->
     assert picks == {"a": first, "b": different, "c": later}
 
 
+def test_disjoint_windows_replaying_the_same_view_search_past_the_shortlist() -> None:
+    stats = WindowStats(100, 0, 0, 0, 0, 0)
+    vista = torch.tensor([1.0, 0.0])
+    first = Candidate(Window("camera", 0, 1000), 0.95, stats, look=vista, scene=1)
+    repeated = Candidate(
+        Window("camera", 8000, 9000), 0.93, stats, look=torch.tensor([0.92, 0.392]), scene=1
+    )
+    another_view = Candidate(
+        Window("camera", 13000, 14000), 0.87, stats, look=torch.tensor([0.84, 0.543]), scene=1
+    )
+    slots = [SlotSpec("a", 1000, 0, section=1), SlotSpec("b", 1000, 3000, section=1)]
+    options = {"a": [first], "b": [repeated, another_view]}
+    cfg = replace(CFG, top_k=1, scene_run_length=1)
+    assert assign(slots, options, cfg)["b"] is another_view
+    assert assign(slots, {"a": [first], "b": [repeated]}, cfg)["b"] is repeated
+
+
 def test_split_panels_require_related_views_when_the_reference_pairs_them() -> None:
     stats = WindowStats(100, 0, 0, 0, 0, 0)
     view = torch.tensor([1.0, 0.0])
@@ -238,11 +255,17 @@ def test_weak_match_is_withheld_from_both_sides_of_a_split(monkeypatch: pytest.M
     assert not candidates["base"] and not candidates["strip"]
 
 
-def test_close_person_slot_prefers_subject_evidence_over_generic_interest(
+@pytest.mark.parametrize(("shot_type", "with_descriptions"), [("close", True), ("medium", False)])
+def test_person_showcase_prefers_subject_evidence_over_generic_interest(
     monkeypatch: pytest.MonkeyPatch,
+    shot_type: str,
+    with_descriptions: bool,
 ) -> None:
     def picture_scores(_self: PictureInterest, frames: FrameEmbs) -> list[PictureScore]:
-        return [PictureScore(t, float(v[0]), 0, 0) for t, v in frames]
+        return [
+            PictureScore(t, float(v[0]), 0, 0, "people" if v[0] < 0.5 else "place")
+            for t, v in frames
+        ]
 
     monkeypatch.setattr(PictureInterest, "frame_scores", picture_scores)
     project = {
@@ -254,7 +277,7 @@ def test_close_person_slot_prefers_subject_evidence_over_generic_interest(
                 "startMs": 0,
                 "endMs": 2000,
                 "geometry": {"keyframes": [{"x": 0, "y": 0, "w": 1, "h": 1}]},
-                "slot": {"slotId": "a", "signature": {"shotType": "close", "subject": "person"}},
+                "slot": {"slotId": "a", "signature": {"shotType": shot_type, "subject": "person"}},
             }
         ],
     }
@@ -271,7 +294,7 @@ def test_close_person_slot_prefers_subject_evidence_over_generic_interest(
     }
     _, options = build_candidates(
         project, shots, frames, CFG,
-        embeddings=embeddings, descriptions=descriptions,
+        embeddings=embeddings, descriptions=descriptions if with_descriptions else {},
         aspects=dict.fromkeys(assets, 1080 / 1920),
     )  # fmt: skip
     assert {option.window.asset_id for option in options["a"]} == {"person"}
@@ -296,6 +319,10 @@ def test_continuation_does_not_cross_a_source_cut() -> None:
     }  # fmt: skip
     assert continue_adjacent_shots(project, [Shot("video", 0, 1500)]) == 0
     assert incoming["slot"]["source"] is None
+    time_map = [{"tMs": 0, "v": 0}, {"tMs": 100, "v": 0.5}, {"tMs": 400, "v": 1}]
+    previous["timeMap"] = time_map
+    assert continue_adjacent_shots(project, [Shot("video", 0, 1800)]) == 0
+    previous.pop("timeMap")
     assert continue_adjacent_shots(project, [Shot("video", 0, 1800)]) == 1
     assert incoming["slot"]["source"] == {"assetId": "video", "inMs": 1300, "outMs": 1800}
     assert [warning["code"] for warning in project["warnings"]] == ["EDIT_ADAPTED"]
@@ -337,6 +364,7 @@ def test_editorial_bins_distinguish_destination_coverage_from_water_texture() ->
     assert window_bin([tide, coast, coast]) in preferred_bins(
         "scenery", "wide", "closer", False, "hold"
     )
+    assert preferred_bins("person", "medium", "opener", False, "beat") == {"people", "action"}
 
 
 def test_headless_foreground_torso_cannot_fill_a_main_slot() -> None:

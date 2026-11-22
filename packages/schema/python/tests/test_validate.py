@@ -214,6 +214,31 @@ def test_validate_raises(template: dict[str, Any]) -> None:
         validate_project(template)
 
 
+def test_time_map_keeps_one_source_interval(template: dict[str, Any]) -> None:
+    doc = _fill(template)
+    layer = _first_region(doc)
+    doc["layers"] = [layer]
+    layer["timeMap"] = [{"tMs": 0, "v": 0, "ease": "hold"}, {"tMs": 200, "v": 0.8}]
+    assert not check_project(doc)
+    layer["slot"]["source"]["outMs"] += 200
+    assert "CONTINUITY" in _codes(doc)
+
+
+@pytest.mark.parametrize(
+    ("keys", "code"),
+    [
+        ([(1, 0), (200, 1)], "TRACK_ORDER"),
+        ([(0, 0), (0, 1)], "TRACK_ORDER"),
+        ([(0, 0), (120_000, 1)], "TRACK_ORDER"),
+        ([(0, 0), (200, 1.1)], "TRACK_RANGE"),
+        ([(0, 1), (200, 0.7)], "TRACK_RANGE"),
+    ],
+)
+def test_bad_time_map(template: dict[str, Any], keys: list[tuple[int, float]], code: str) -> None:
+    _first_region(template)["timeMap"] = [{"tMs": t, "v": v} for t, v in keys]
+    assert code in _codes(template)
+
+
 class TestCutout:
     @staticmethod
     def _linked(doc: dict[str, Any]) -> dict[str, Any]:
@@ -229,6 +254,10 @@ class TestCutout:
 
     def test_cutout_must_link_to_a_real_slot(self, template: dict[str, Any]) -> None:
         self._linked(template)["cutout"]["continues"] = "shot_nope"
+        assert "CUTOUT_LINK" in _codes(template)
+
+    def test_linked_cutout_uses_the_same_source_clock(self, template: dict[str, Any]) -> None:
+        self._linked(template)["timeMap"] = [{"tMs": 0, "v": 0}, {"tMs": 1, "v": 0}]
         assert "CUTOUT_LINK" in _codes(template)
 
     def test_linked_cutout_must_be_the_same_moment(self, template: dict[str, Any]) -> None:

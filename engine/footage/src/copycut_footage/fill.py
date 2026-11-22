@@ -222,6 +222,8 @@ def continue_adjacent_shots(project: dict[str, Any], shots: Iterable[Shot]) -> i
             or not previous["startMs"] < layer["startMs"] <= previous["endMs"] < layer["endMs"]
             or previous.get("effects")
             or layer.get("effects")
+            or previous.get("timeMap")
+            or layer.get("timeMap")
             or "stabilize" in source
             or source["outMs"] - source["inMs"] != previous["endMs"] - previous["startMs"]
         ):
@@ -279,7 +281,10 @@ def preroll_warm_flashes(project: dict[str, Any], shots: list[Shot]) -> int:
         if (
             source is None
             or slot["slotId"] in anchors
-            or any(incoming.get(key) for key in ("cutout", "effects", "mask", "tracks", "presets"))
+            or any(
+                incoming.get(key)
+                for key in ("cutout", "effects", "mask", "tracks", "presets", "timeMap")
+            )
             or len(keys) != 1
             or (keys[0]["x"], keys[0]["y"], keys[0]["w"], keys[0]["h"]) != (0, 0, 1, 1)
             or "stabilize" in source

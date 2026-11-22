@@ -2,10 +2,9 @@
 
     python -m copycut_analyzer.embed_template --template T.json --reel REF.mp4 --out E.npz
 
-Runs the same slot-signature measurement as the analyzer (signatures.describe: SigLIP 2 on the
-start/mid/end crops inside each slot's visible rectangle) on a COPY of the template, so the
-template's hand labels stay untouched, and keeps only the embeddings. The footage matcher
-compares user footage with them (`emb:ref/<slotId>_<start|mid|end>`). Offline, local weights.
+Runs the analyzer's slot-signature measurement on a copy of the template and keeps the
+embeddings from visible start/mid/end crops. The footage matcher compares user footage with
+them (`emb:ref/<slotId>_<start|mid|end>`). Offline, local weights.
 """
 
 from __future__ import annotations
@@ -17,6 +16,7 @@ from pathlib import Path
 
 from . import signatures
 from .config import AnalyzerConfig
+from .ingest import reference_for_analysis
 
 
 def main() -> None:
@@ -29,7 +29,8 @@ def main() -> None:
     scratch = copy.deepcopy(json.loads(args.template.read_text("utf-8")))
     scratch.setdefault("warnings", [])
     embedder = signatures.Siglip(signatures.model_dir(cfg.models))
-    vectors = signatures.describe(args.reel, scratch, cfg.signatures, cfg.mood, embedder)
+    with reference_for_analysis(args.reel) as reference:
+        vectors = signatures.describe(reference, scratch, cfg.signatures, cfg.mood, embedder)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     signatures.save_npz(args.out, vectors)
     print(f"embeddings: {len(vectors)} vectors")

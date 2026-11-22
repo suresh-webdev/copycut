@@ -138,7 +138,17 @@ def align_plain_cuts(template: dict[str, Any]) -> dict[str, Any]:
             and tuple(keys[0][k] for k in ("x", "y", "w", "h")) == (0, 0, 1, 1)
             and not any(
                 layer.get(k)
-                for k in ("cutout", "tracks", "presets", "mask", "matte", "slices", "clip", "blend")
+                for k in (
+                    "cutout",
+                    "tracks",
+                    "presets",
+                    "mask",
+                    "matte",
+                    "slices",
+                    "clip",
+                    "blend",
+                    "timeMap",
+                )
             )
         )
 

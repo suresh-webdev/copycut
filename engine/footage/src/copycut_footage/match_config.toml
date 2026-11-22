@@ -235,6 +235,8 @@ penalty_asset_share = 0.5        # per slot, scaled by the share of earlier pick
 penalty_similar_look = 0.6       # per slot, scaled by how much it looks like a shot already used:
 look_from = 0.85                 # SigLIP cosine where "a similar place" starts (trip footage:
 look_full = 0.95                 # different clips median 0.74, 99% < 0.88; same clip reused 0.95)
+same_take_similarity = 0.90      # lower threshold for disjoint windows from one camera take
+novel_view_score_gap = 0.23      # search for a fresh view within this fit margin of the best match
 
 [scenes]
 similarity = 0.82        # cross-clip similarity: match angles in the same place, trip median 0.74

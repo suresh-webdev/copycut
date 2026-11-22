@@ -1,0 +1,1064 @@
+{
+  "schemaVersion": "1.1",
+  "id": "travel_v11",
+  "kind": "template",
+  "meta": {
+    "title": "City in small details",
+    "durationMs": 20300,
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "styleFamily": "handwritten-city-montage"
+  },
+  "background": {
+    "type": "solid",
+    "color": "#000000"
+  },
+  "provenance": {
+    "createdBy": "hand"
+  },
+  "assets": [],
+  "layers": [
+    {
+      "id": "domed_square_opener",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 4967,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "domed_square_opener",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "opener",
+          "minContinuousMs": 4967,
+          "refFrames": [
+            "emb:ref/domed_square_opener_start",
+            "emb:ref/domed_square_opener_mid",
+            "emb:ref/domed_square_opener_end"
+          ],
+          "notes": "Wide view up through two facades to a bright landmark and open sky. The framing holds through the gradual lyric reveal."
+        }
+      }
+    },
+    {
+      "id": "flowers_on_facade",
+      "type": "video_region",
+      "startMs": 4967,
+      "endMs": 5867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "flowers_on_facade",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 900,
+          "refFrames": [
+            "emb:ref/flowers_on_facade_start",
+            "emb:ref/flowers_on_facade_mid",
+            "emb:ref/flowers_on_facade_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "baroque_statues",
+      "type": "video_region",
+      "startMs": 5867,
+      "endMs": 6867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "baroque_statues",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 1000,
+          "refFrames": [
+            "emb:ref/baroque_statues_start",
+            "emb:ref/baroque_statues_mid",
+            "emb:ref/baroque_statues_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "formal_garden",
+      "type": "video_region",
+      "startMs": 6867,
+      "endMs": 7333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "formal_garden",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "saturated",
+          "role": "establishing",
+          "minContinuousMs": 466,
+          "refFrames": [
+            "emb:ref/formal_garden_start",
+            "emb:ref/formal_garden_mid",
+            "emb:ref/formal_garden_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stone_fountain",
+      "type": "video_region",
+      "startMs": 7333,
+      "endMs": 7800,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "stone_fountain",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "neutral",
+          "role": "establishing",
+          "minContinuousMs": 467,
+          "refFrames": [
+            "emb:ref/stone_fountain_start",
+            "emb:ref/stone_fountain_mid",
+            "emb:ref/stone_fountain_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "square_with_pedestrians",
+      "type": "video_region",
+      "startMs": 7800,
+      "endMs": 8233,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "square_with_pedestrians",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "neutral",
+          "role": "establishing",
+          "minContinuousMs": 433,
+          "refFrames": [
+            "emb:ref/square_with_pedestrians_start",
+            "emb:ref/square_with_pedestrians_mid",
+            "emb:ref/square_with_pedestrians_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "alley_exterior",
+      "type": "video_region",
+      "startMs": 8233,
+      "endMs": 8700,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "alley_exterior",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 467,
+          "refFrames": [
+            "emb:ref/alley_exterior_start",
+            "emb:ref/alley_exterior_mid",
+            "emb:ref/alley_exterior_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "carved_door",
+      "type": "video_region",
+      "startMs": 8700,
+      "endMs": 9633,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "carved_door",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "object",
+          "colorMood": "neutral",
+          "role": "detail",
+          "minContinuousMs": 933,
+          "refFrames": [
+            "emb:ref/carved_door_start",
+            "emb:ref/carved_door_mid",
+            "emb:ref/carved_door_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sunlit_stone_wall",
+      "type": "video_region",
+      "startMs": 9633,
+      "endMs": 10533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sunlit_stone_wall",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 900,
+          "refFrames": [
+            "emb:ref/sunlit_stone_wall_start",
+            "emb:ref/sunlit_stone_wall_mid",
+            "emb:ref/sunlit_stone_wall_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stone_lane",
+      "type": "video_region",
+      "startMs": 10533,
+      "endMs": 10967,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "stone_lane",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 434,
+          "refFrames": [
+            "emb:ref/stone_lane_start",
+            "emb:ref/stone_lane_mid",
+            "emb:ref/stone_lane_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "palm_canopy",
+      "type": "video_region",
+      "startMs": 10967,
+      "endMs": 11433,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "palm_canopy",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 466,
+          "refFrames": [
+            "emb:ref/palm_canopy_start",
+            "emb:ref/palm_canopy_mid",
+            "emb:ref/palm_canopy_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "plants_at_doorway",
+      "type": "video_region",
+      "startMs": 11433,
+      "endMs": 11867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "plants_at_doorway",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "detail",
+          "minContinuousMs": 434,
+          "refFrames": [
+            "emb:ref/plants_at_doorway_start",
+            "emb:ref/plants_at_doorway_mid",
+            "emb:ref/plants_at_doorway_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "local_shopfront",
+      "type": "video_region",
+      "startMs": 11867,
+      "endMs": 12367,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "local_shopfront",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 500,
+          "refFrames": [
+            "emb:ref/local_shopfront_start",
+            "emb:ref/local_shopfront_mid",
+            "emb:ref/local_shopfront_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "street_transport",
+      "type": "video_region",
+      "startMs": 12367,
+      "endMs": 13333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "street_transport",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "muted",
+          "role": "action",
+          "minContinuousMs": 966,
+          "refFrames": [
+            "emb:ref/street_transport_start",
+            "emb:ref/street_transport_mid",
+            "emb:ref/street_transport_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "facade_against_sky",
+      "type": "video_region",
+      "startMs": 13333,
+      "endMs": 14233,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "facade_against_sky",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 900,
+          "refFrames": [
+            "emb:ref/facade_against_sky_start",
+            "emb:ref/facade_against_sky_mid",
+            "emb:ref/facade_against_sky_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "street_under_awnings",
+      "type": "video_region",
+      "startMs": 14233,
+      "endMs": 14733,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "street_under_awnings",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "saturated",
+          "role": "transition",
+          "minContinuousMs": 500,
+          "refFrames": [
+            "emb:ref/street_under_awnings_start",
+            "emb:ref/street_under_awnings_mid",
+            "emb:ref/street_under_awnings_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "round_roof_against_sky",
+      "type": "video_region",
+      "startMs": 14733,
+      "endMs": 15167,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "round_roof_against_sky",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 434,
+          "refFrames": [
+            "emb:ref/round_roof_against_sky_start",
+            "emb:ref/round_roof_against_sky_mid",
+            "emb:ref/round_roof_against_sky_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "flower_stand",
+      "type": "video_region",
+      "startMs": 15167,
+      "endMs": 15633,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "flower_stand",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "saturated",
+          "role": "detail",
+          "minContinuousMs": 466,
+          "refFrames": [
+            "emb:ref/flower_stand_start",
+            "emb:ref/flower_stand_mid",
+            "emb:ref/flower_stand_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sailboat_masts",
+      "type": "video_region",
+      "startMs": 15633,
+      "endMs": 16067,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sailboat_masts",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 434,
+          "refFrames": [
+            "emb:ref/sailboat_masts_start",
+            "emb:ref/sailboat_masts_mid",
+            "emb:ref/sailboat_masts_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "flatbread_preparation",
+      "type": "video_region",
+      "startMs": 16067,
+      "endMs": 17000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "flatbread_preparation",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "food",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 933,
+          "refFrames": [
+            "emb:ref/flatbread_preparation_start",
+            "emb:ref/flatbread_preparation_mid",
+            "emb:ref/flatbread_preparation_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "painted_interiors",
+      "type": "video_region",
+      "startMs": 17000,
+      "endMs": 17900,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "painted_interiors",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "saturated",
+          "role": "establishing",
+          "minContinuousMs": 900,
+          "refFrames": [
+            "emb:ref/painted_interiors_start",
+            "emb:ref/painted_interiors_mid",
+            "emb:ref/painted_interiors_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "market_lane_closer",
+      "type": "video_region",
+      "startMs": 17900,
+      "endMs": 20300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_lane_closer",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "saturated",
+          "role": "closer",
+          "minContinuousMs": 2400,
+          "refFrames": [
+            "emb:ref/market_lane_closer_start",
+            "emb:ref/market_lane_closer_mid",
+            "emb:ref/market_lane_closer_end"
+          ],
+          "notes": "A single forward or locked-off view into a local market with a subject crossing in depth."
+        }
+      }
+    },
+    {
+      "id": "lyric_cant",
+      "type": "text",
+      "text": "Can't",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 400,
+      "endMs": 4967,
+      "position": {
+        "x": 0.43,
+        "y": 0.48
+      },
+      "style": {
+        "fontFamily": "Chalkboard SE",
+        "sizeRel": 0.118,
+        "weight": 400,
+        "color": "#F3F4E8",
+        "align": "center",
+        "letterSpacing": 0.045
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "left"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 133,
+            "v": 1
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -4
+          }
+        ]
+      }
+    },
+    {
+      "id": "lyric_take",
+      "type": "text",
+      "text": "take",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 700,
+      "endMs": 4967,
+      "position": {
+        "x": 0.6,
+        "y": 0.45
+      },
+      "style": {
+        "fontFamily": "Chalkboard SE",
+        "sizeRel": 0.118,
+        "weight": 400,
+        "color": "#F3F4E8",
+        "align": "center",
+        "letterSpacing": 0.045
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "left"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 133,
+            "v": 1
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -4
+          }
+        ]
+      }
+    },
+    {
+      "id": "lyric_my",
+      "type": "text",
+      "text": "my",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 1000,
+      "endMs": 4967,
+      "position": {
+        "x": 0.345,
+        "y": 0.65
+      },
+      "style": {
+        "fontFamily": "Chalkboard SE",
+        "sizeRel": 0.118,
+        "weight": 400,
+        "color": "#F3F4E8",
+        "align": "center",
+        "letterSpacing": 0.045
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "left"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 133,
+            "v": 1
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -4
+          }
+        ]
+      }
+    },
+    {
+      "id": "lyric_eyes",
+      "type": "text",
+      "text": "Eyes",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 1300,
+      "endMs": 4967,
+      "position": {
+        "x": 0.475,
+        "y": 0.625
+      },
+      "style": {
+        "fontFamily": "Chalkboard SE",
+        "sizeRel": 0.118,
+        "weight": 400,
+        "color": "#F3F4E8",
+        "align": "center",
+        "letterSpacing": 0.045
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "left"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 200,
+            "v": 1
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -4
+          }
+        ]
+      }
+    },
+    {
+      "id": "lyric_off",
+      "type": "text",
+      "text": "off",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 1900,
+      "endMs": 4967,
+      "position": {
+        "x": 0.623,
+        "y": 0.61
+      },
+      "style": {
+        "fontFamily": "Chalkboard SE",
+        "sizeRel": 0.118,
+        "weight": 400,
+        "color": "#F3F4E8",
+        "align": "center",
+        "letterSpacing": 0.045
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "left"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 167,
+            "v": 1
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -4
+          }
+        ]
+      }
+    },
+    {
+      "id": "lyric_you",
+      "type": "text",
+      "text": "You",
+      "editable": true,
+      "zIndex": 10,
+      "startMs": 3167,
+      "endMs": 4967,
+      "position": {
+        "x": 0.51,
+        "y": 0.79
+      },
+      "style": {
+        "fontFamily": "Chalkboard SE",
+        "sizeRel": 0.118,
+        "weight": 400,
+        "color": "#F3F4E8",
+        "align": "center",
+        "letterSpacing": 0.045
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "left"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0
+          },
+          {
+            "tMs": 200,
+            "v": 1
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 0,
+            "v": -4
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "lyric_cant",
+      "message": "A per-word reveal approximates the handwritten letter strokes."
+    }
+  ],
+  "music": {
+    "assetId": null,
+    "beatsMs": []
+  }
+}

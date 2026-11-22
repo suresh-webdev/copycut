@@ -1,0 +1,219 @@
+"""Hand-measured V6 alpine lyric edit, using the reference's 681 video frames."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from travel_v10 import ms, video
+
+from copycut_schema import validate_project
+
+END = 681
+RED = "#DF0909"
+WHITE = "#F7F6EB"
+
+# V6 is encoded at 29.97 fps. Use the supported 30 fps project timebase to preserve frame indices.
+SHOTS = (
+    (0, "valley_opener", "extreme_wide", "scenery", "cool", "opener"),
+    (31, "ridge_traveler", "wide", "person", "warm", "establishing"),
+    (116, "river_from_bank", "wide", "scenery", "cool", "establishing"),
+    (130, "mountain_shop_portrait", "medium", "person", "saturated", "people"),
+    (147, "layered_ridges", "extreme_wide", "scenery", "muted", "establishing"),
+    (167, "evening_valley", "wide", "scenery", "dark", "establishing"),
+    (187, "windshield_charm", "detail", "object", "cool", "detail"),
+    (220, "forest_upward", "wide", "scenery", "cool", "establishing"),
+    (234, "rocky_lake_approach", "wide", "scenery", "cool", "transition"),
+    (254, "leaves_in_silhouette", "detail", "scenery", "dark", "detail"),
+    (259, "dusk_valley_silhouette", "wide", "scenery", "dark", "transition"),
+    (264, "forest_path", "wide", "scenery", "cool", "transition"),
+    (269, "valley_reprise", "wide", "scenery", "bright", "transition"),
+    (274, "leaves_at_dusk", "detail", "scenery", "dark", "detail"),
+    (279, "trees_against_clouds", "wide", "scenery", "neutral", "transition"),
+    (284, "traveler_against_sky", "medium", "person", "cool", "people"),
+    (289, "traveler_by_lodge", "medium", "person", "cool", "people"),
+    (296, "alpine_waterline", "wide", "scenery", "saturated", "transition"),
+    (299, "distant_view_through_glass", "wide", "scenery", "muted", "transition"),
+    (304, "mountain_flank", "wide", "scenery", "cool", "transition"),
+    (307, "road_negative", "wide", "scenery", "dark", "transition"),
+    (314, "open_mountain_road", "wide", "scenery", "cool", "transition"),
+    (319, "valley_from_window", "wide", "scenery", "neutral", "transition"),
+    (323, "clouds_through_window", "wide", "scenery", "muted", "transition"),
+    (329, "trail_flora", "detail", "scenery", "dark", "detail"),
+    (334, "snowline", "wide", "scenery", "cool", "establishing"),
+    (339, "grazing_herd", "wide", "animal", "warm", "detail"),
+    (351, "window_passenger", "medium", "person", "bright", "people"),
+    (363, "sun_backlit_traveler", "medium", "person", "cool", "people"),
+    (392, "landscape_through_windshield", "wide", "scenery", "dark", "action"),
+    (416, "market_doorway", "medium", "person", "saturated", "people"),
+    (451, "snowy_range_through_windshield", "wide", "scenery", "cool", "establishing"),
+    (529, "forest_rail_closer", "wide", "scenery", "cool", "closer"),
+)
+
+# The center cell remains the underlying traveler shot while the outer cells assemble around it.
+RING = (
+    (56, 95, 0, 0, "window_trim"),
+    (60, 98, 1, 0, "roadside_basin"),
+    (65, 98, 2, 0, "water_over_stones"),
+    (69, 101, 2, 1, "lake_window"),
+    (76, 101, 2, 2, "cloudbank"),
+    (81, 103, 1, 2, "roadside_building"),
+    (85, 105, 0, 2, "riverbank"),
+    (91, 107, 0, 1, "tree_window"),
+)
+
+LOVE_CUES = (
+    (220, "Love", "Georgia", 400, 0.22),
+    (225, "Love", "Georgia", 900, 0.26),
+    (229, "Love", "Snell Roundhand", 400, 0.18),
+    (234, "LOVE", "Impact", 900, 0.22),
+    (239, "Love", "Snell Roundhand", 400, 0.22),
+    (244, "Love", "Georgia", 900, 0.23),
+    (249, "Love", "Georgia", 900, 0.24),
+    (254, "Love", "Times New Roman", 900, 0.20),
+    (259, "LOVE", "Georgia", 400, 0.20),
+    (264, "LOVE", "Georgia", 400, 0.17),
+    (269, "Love", "Arial", 900, 0.23),
+    (274, "LOVE", "Impact", 900, 0.18),
+    (279, "LOVE", "Georgia", 400, 0.22),
+    (284, "Love", "Georgia", 900, 0.21),
+    (289, "Love", "Times New Roman", 900, 0.19),
+    (296, "LOVE", "Impact", 900, 0.22),
+    (299, "Love", "Snell Roundhand", 400, 0.22),
+    (304, "Love", "Georgia", 900, 0.23),
+    (307, "Love", "Georgia", 900, 0.24),
+    (314, "Love", "Times New Roman", 900, 0.20),
+    (319, "LOVE", "Georgia", 400, 0.22),
+    (323, "LOVE", "Georgia", 400, 0.20),
+    (329, "Love", "Arial", 900, 0.23),
+    (334, "LOVE", "Impact", 900, 0.18),
+)
+
+
+def title(
+    name: str,
+    start: int,
+    end: int,
+    words: str,
+    color: str,
+    size: float,
+    font: str = "Times New Roman",
+    weight: int = 700,
+    x: float = 0.5,
+    y: float = 0.5,
+) -> dict[str, Any]:
+    return {
+        "id": name, "type": "text", "text": words, "editable": True, "zIndex": 5,
+        "startMs": ms(start), "endMs": ms(end), "position": {"x": x, "y": y},
+        "style": {"fontFamily": font, "sizeRel": size, "weight": weight,
+                  "color": color, "align": "center"},
+    }  # fmt: skip
+
+
+def template() -> dict[str, Any]:
+    layers = [
+        video(name, start, end, shot, subject, mood, role)
+        for (start, name, shot, subject, mood, role), end in zip(
+            SHOTS, [row[0] for row in SHOTS[1:]] + [END], strict=True
+        )
+    ]
+    layers[0]["tracks"] = {"invert": [
+        {"tMs": ms(frame), "v": value, "ease": "hold"}
+        for frame, value in ((0, 0), (8, 1), (12, 0))
+    ]}  # fmt: skip
+    layers[-1]["tracks"] = {"opacity": [
+        {"tMs": ms(664) - ms(529), "v": 1}, {"tMs": ms(680) - ms(529), "v": 0},
+    ]}  # fmt: skip
+    for start, end, col, row, name in RING:
+        layer = video(
+            name,
+            start,
+            end,
+            "wide",
+            "scenery",
+            "neutral",
+            "detail",
+            (col / 3, row / 3, 1 / 3, 1 / 3),
+        )
+        layer["zIndex"] = 1
+        layers.append(layer)
+    for name, start, end, box in (
+        ("forest_inset_ridge", 225, 234, (0.07, 0.12, 0.86, 0.72)),
+        ("forest_inset_traveler", 229, 234, (0.15, 0.18, 0.70, 0.64)),
+        ("valley_strip_right", 239, 254, (2 / 3, 0, 1 / 3, 1)),
+        ("valley_strip_middle", 244, 254, (1 / 3, 0, 1 / 3, 1)),
+        ("valley_strip_left", 249, 254, (0, 0, 1 / 3, 1)),
+    ):
+        subject = "person" if name == "forest_inset_traveler" else "scenery"
+        layer = video(name, start, end, "wide", subject, "cool", "transition", box)
+        layer["zIndex"] = 2 if name == "forest_inset_traveler" else 1
+        layers.append(layer)
+    silhouette = video(
+        "forest_traveler_silhouette",
+        229,
+        234,
+        "medium",
+        "person",
+        "cool",
+        "people",
+        (0.15, 0.18, 0.70, 0.64),
+    )
+    silhouette.update(zIndex=4, cutout={"subject": "person", "continues": "forest_inset_traveler"})
+    silhouette["tracks"] = {
+        "brightness": [{"tMs": 0, "v": 0}],
+        "invert": [{"tMs": 0, "v": 1}],
+    }
+    layers.append(silhouette)
+    layers.extend(
+        [
+            title("take", 0, 31, "TAKE", RED, 0.39, y=0.40),
+            title("me", 31, 116, "ME", WHITE, 0.16),
+            title("the", 116, 130, "THE", WHITE, 0.20),
+            title("moon", 130, 167, "MOON", WHITE, 0.22),
+            title("where", 147, 187, "Where", WHITE, 0.085, x=0.325),
+            title("both", 167, 187, "Both", RED, 0.30),
+            title("we", 167, 187, "We", WHITE, 0.085, x=0.65),
+            title("fall", 187, 220, "Fall", RED, 0.32),
+            title("my", 339, 351, "MY", "#8975FF", 0.21),
+            title("minds", 351, 363, "Minds", "#130A0C", 0.23, "Georgia", 400),
+            title("awake", 363, 392, "AWAKE", WHITE, 0.25),
+            title("i", 392, 416, "I", "#83281C", 0.23),
+            title("feel", 416, 451, "FEEL", WHITE, 0.26),
+            title("so", 451, 529, "SO", "#260D11", 0.22),
+            title("alive", 529, 680, "ALIVE", RED, 0.39),
+        ]
+    )
+    layers[-1]["tracks"] = {"opacity": [
+        {"tMs": ms(664) - ms(529), "v": 1}, {"tMs": ms(680) - ms(529), "v": 0},
+    ]}  # fmt: skip
+    layers.extend(
+        title(f"love_{start}", start, end, words, RED, size, font, weight)
+        for (start, words, font, weight, size), end in zip(
+            LOVE_CUES, [row[0] for row in LOVE_CUES[1:]] + [339], strict=True
+        )
+    )
+    return {
+        "schemaVersion": "1.1", "id": "travel_v6", "kind": "template",
+        "meta": {"title": "Alpine road and lyric montage", "durationMs": ms(END), "fps": 30,
+                 "width": 1920, "height": 1080, "styleFamily": "lyric-road-montage"},
+        "background": {"type": "solid", "color": "#000000"},
+        "provenance": {"createdBy": "hand"},
+        "assets": [], "layers": layers,
+        "warnings": [
+            {"code": "FONT_APPROXIMATED", "layerId": "take",
+             "message": "Editable fonts approximate the condensed and changing lyric lettering."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "forest_inset_traveler",
+             "message": "Color flashes and the edges of the white silhouette are approximate."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "window_trim",
+             "message": "Outer-cell timing and the grid's mixed grades are approximate."},
+        ],
+        "music": {"assetId": None, "beatsMs": []},
+    }  # fmt: skip
+
+
+if __name__ == "__main__":
+    doc = template()
+    validate_project(doc)
+    output = Path(__file__).parents[1] / "travel_v6.json"
+    output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

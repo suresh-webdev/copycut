@@ -14,6 +14,8 @@ from copycut_footage.colour import ClipStats, colour_sums, stats_from_sums
 from copycut_footage.config import MatchConfig
 from copycut_footage.grade import (
     GradeConfig,
+    _grade_rows,
+    _sections_by_slot,
     apply,
     apply_grade,
     classify,
@@ -99,6 +101,18 @@ def test_reel_mid_ignores_night_and_stays_in_range() -> None:
     clips = [(_stats(mid=0.3), "day"), (_stats(mid=0.35), "day"), (_stats(mid=0.05), "night")]
     assert reel_mid(clips, CFG) == CFG.min_mid  # type: ignore[arg-type]
     assert reel_mid([], CFG) == pytest.approx((CFG.min_mid + CFG.max_mid) / 2)
+
+
+def test_chapters_share_a_look_and_match_exposure_to_local_shots() -> None:
+    mids = {"trail1": 0.31, "trail2": 0.35, "river1": 0.56, "river2": 0.60, "exit": 0.45}
+    project = {
+        "music": {"sections": [{"startMs": at} for at in (0, 2000, 4000)]},
+        "layers": [_region(slot, None, startMs=i * 1000) for i, slot in enumerate(mids)],
+    }
+    measured = [(slot, {}, _stats(mid=mid), "day") for slot, mid in mids.items()]
+    reel_target, rows, _ = _grade_rows(measured, CFG, _sections_by_slot(project))  # type: ignore[arg-type]
+    assert [r["targetMid"] for r in rows] == [CFG.min_mid] * 2 + [CFG.max_mid] * 2 + [reel_target]
+    assert len({r["look"] for r in rows}) == 1
 
 
 def _region(slot: str, source: dict[str, Any] | None, **extra: Any) -> dict[str, Any]:

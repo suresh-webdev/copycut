@@ -158,6 +158,8 @@ def use_template_section(doc: Doc, op: Op) -> None:
     new_index = {i: n for n, i in enumerate(i for i, b in enumerate(beats) if start <= b < end)}
     for la in kept:
         old_start, old_end = la["startMs"], la["endMs"]
+        if "timeMap" in la and (old_start < start or old_end > end):
+            raise _split(la, "start" if old_start < start else "end")
         if la["startMs"] < start:
             _trim_blocks_head(doc, la, start - la["startMs"])
             _trim_head(la, start)
