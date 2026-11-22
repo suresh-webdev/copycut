@@ -118,6 +118,8 @@ def template() -> dict[str, Any]:
             "startMs": ms(310),
             "endMs": ms(311),
             "fill": {"kind": "solid", "color": "#FFFDF8"},
+            # Keep picture detail under the cue when a traveler matte could not be made.
+            "tracks": {"opacity": [{"tMs": 0, "v": 0.60}]},
         }
     )
     return {

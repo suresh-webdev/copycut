@@ -1,0 +1,49 @@
+# Copycut travel editing handoff
+
+Checkpoint: 23 November 2026. V21 foreground matching was committed through `e4cdb21`. See the V21 update below for the follow-up edit.
+
+## What we are trying to achieve
+
+Build a travel editor that analyzes a finished reference video, translates its editing decisions into reusable JSON, selects suitable clips from the user's own footage, and renders a finished edit. The reference supplies timing, shot roles, composition, transitions, masks, typography, and a grading target. The user's footage supplies the actual imagery. Study V6–V34 against hand-authored timelines, use the Japan trip library to test adaptation, and keep earlier templates as regression controls.
+
+The user asked for 99.99% fidelity. Treat that as an open target. Report reference timing and geometry, visual reconstruction, and the quality of adaptation to user footage independently. A matching cut list alone cannot establish the overall score.
+
+## What is working
+
+- All 29 V6–V34 templates have hand-authored JSON and Python generators. A consolidated review contains 31 decoded exports covering 28 templates, including grading comparisons for V22 and V23. V28's eye macro remains unfilled because the Japan library lacked a usable shot.
+- The recorded converter benchmark matched **410 of 801** region intervals and normalized geometries exactly. V10 recovered 26 of 26 panels. V17 recovered 14 independent row intervals and improved from 25 to 39 exact regions. V25 recovered all 23 opening shot starts and improved from 6 to 18 exact regions out of 40.
+- Across seven Japan matching benchmarks, same-source lookalikes fell from **69 to 28**, with all 157 slots filled. Mean local fit also fell from 0.593 to 0.577. Continue checking both diversity and shot quality.
+- The matcher can require visible details, prefer clean scenery behind person mattes, check that the subject remains in the same source shot through a transition, and reject clipped or incompatible foregrounds. These checks address bad V8 mattes, rooftop subjects floating over unrelated V12 terrain, and incorrect V24 object masks.
+- V21's converter detects the first foreground hold at **3.567–4.400 s**. The fallback produced no extra detections on the other V6–V34 references or Himachal. Its inferred subject class still needs review. The latest Japan draft filled nine base slots and rendered two real mattes, including the carry at **7.900–8.300 s** and the white silhouette at **8.267–8.300 s**. The earlier held matte was rejected after a test generated a crowd-shaped foreground. The draft passed full decode and sampled-frame review.
+- Latest checks passed lint, type checking, **634 Python tests**, **53 renderer tests**, and **12 guardrail tests**. Recent commits: `addb3a4` row recovery and object grounding, `a13b662` foreground hold detection, `621d1e9` continuous source handles, `e4cdb21` clipped foreground rejection.
+
+## What still needs to be done
+
+1. **Finish V21 mask-and-place.** Reproduce the five staggered plateau reveals at frames 146, 152, 156, 162, and 170 with individual silhouette flashes and independent held mattes. Keep the outer tent frame visible from frame 404 through the interior switch at 413. At frame 310, flash the background behind the traveler. The initial Japan draft showed a solid flash because that matte was omitted. The revised template uses a translucent flash that keeps the underlying shot visible. Validate the reference structure first, then use suitable user footage to confirm that the traveler stays grounded and fully framed.
+2. **Close converter and renderer gaps.** Prioritize V17's diagonal and crossover reveals, V25's later cut timing and optical textures, and V22's thin title outline. Recheck earlier review feedback when changing shared effects. V2 needs a single visible clip with continuous same-source edge streaks and directional transitions. V4 needs early beat-aligned grid reveals and a place-led ending. V5 needs translucent video-filled text, center and star reveals, and three synchronized bands from one source that resolve into the full shot. Treat each as a behavior to verify against the reference and a decoded render.
+3. **Improve editorial matching.** Group footage by scene, subject, shot scale, and story role before assignment. Detect near-duplicates across source files as well as repeated windows within one file. Give establishing shots, activities, details, and closers distinct jobs. Check actual crop, pose, setting, and continuity for main subjects. Use original user clips and surface missing footage when a role cannot be filled convincingly. Keep V1 out of the general user-footage edit list because it depends on purpose-shot matching plates.
+4. **Verify music and grade in the finished render.** Measure audible beats or ticks against visible cut and reveal frames. Review opening, middle, and closing frames for continuity and framing. Compare graded and ungraded versions of identical shots, confirm the grade reads in motion, and watch for crushed shadows, clipped highlights, and skin-tone shifts.
+
+## Latest V21 update
+
+The previous render showed a flat white frame at 10.333 s when the foreground matte could not be made. The hand-authored JSON now keeps the one-frame cue at 60% opacity. This leaves a visible image whether or not the matcher supplies the matte. Exact reproduction of the reference's stronger background-only flash still needs a clean traveler matte. The revised project was generated by updating only the flash layer in the validated grounded Japan project, so the footage choices and timing are identical for comparison. The revised 536-frame render decoded cleanly. At frame 310, the 5th–95th percentile luma range changed from 250–250 to 155–239. Compare `preview.mp4` and `revised-flash.mp4` in the grounded Japan folder.
+
+## Where to resume
+
+| Path | Purpose |
+| --- | --- |
+| `templates/videos/`, `templates/authoring/`, `templates/travel_v*.json` | Original references, hand-key generators, and generated timeline JSON |
+| `studio/analyzer/src/copycut_analyzer/` | Reference converter, including foreground detection in `cutouts.py` |
+| `engine/footage/src/copycut_footage/` | Candidate ranking, fit, and mask generation. Start with `selection.py`, `cutout_context.py`, and `cutout.py` for V21 |
+| `packages/schema/python/src/copycut_schema/`, `engine/renderer/src/` | Timeline validation and rendering |
+| `build/template-study/CONTINUATION.md`, `panel-fidelity.json` in the same directory | Detailed measurements, experiments, and local paths |
+| `build/template-study/review/` | Consolidated local review folder |
+| `build/template-study/v21/reference-mask-frames.jpg` | Native V21 reference frame study |
+| `build/template-study/v21/grounded-japan/` | Latest V21 candidate project, media, and decoded preview |
+| `build/japan-trip/import/videos/`, `build/profiles/` | 39 private Japan originals and reusable footage profiles |
+
+### Working loop
+
+Use `.venv/bin/python templates/authoring/travel_v21.py` to regenerate the V21 JSON after an authoring change. Use `.venv/bin/python -m copycut_footage.match --help` for matching options. Run `make render-project PROJECT=<project.json> MEDIA=<public-dir> OUT=<preview.mp4>` to render. Verify the export with `ffmpeg -nostdin -v error -xerror -i <preview.mp4> -f null -` and inspect reference-aligned frames before promoting it. Run `make check guardrails` before committing changes. Read `CLAUDE.md` and the repo's contribution instructions before editing.
+
+Keep footage and renders local. Preserve original media and useful profile caches. Remove disposable renders and frame dumps as space is needed. Split reference analysis, converter work, and render review across agents where useful, with distinct edit scopes. Send progress about every ten minutes during long runs. Before a session ends, log completed work, verification results, remaining gaps, and the next useful action.

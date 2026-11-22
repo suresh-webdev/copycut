@@ -741,6 +741,14 @@
       "fill": {
         "kind": "solid",
         "color": "#FFFDF8"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.6
+          }
+        ]
       }
     }
   ],
