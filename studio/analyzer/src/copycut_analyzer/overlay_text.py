@@ -85,14 +85,23 @@ def link_tracks(cells: torch.Tensor, window: int, cfg: dict[str, Any]) -> list[T
 
 
 def _crop_frames(
-    src: Path, box: tuple[int, int, int, int], start: int, end: int, fps: int
+    src: Path,
+    box: tuple[int, int, int, int],
+    start: int,
+    end: int,
+    fps: int,
+    size: tuple[int, int] | None = None,
 ) -> torch.Tensor:
     """(frames, h, w, 3) uint8 full-resolution crop of frames [start, end) (accurate seek).
     RGB before the crop: cropping 4:2:0 video rounds an odd width or offset to an even one."""
     x, y, w, h = box
+    filters = f"format=rgb24,crop={w}:{h}:{x}:{y}"
+    if size is not None:
+        w, h = size
+        filters += f",scale={w}:{h}:flags=area"
     data = subprocess.run(
         ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{start / fps:.4f}", "-i", str(src),
-         "-frames:v", str(end - start), "-vf", f"format=rgb24,crop={w}:{h}:{x}:{y}",
+         "-frames:v", str(end - start), "-vf", filters,
          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
         capture_output=True, check=True, timeout=TIMEOUT_S,
     ).stdout  # fmt: skip

@@ -12,7 +12,7 @@ from copycut_schema import validate_project
 
 FPS = 25
 END_FRAME = 307
-BAND = (0.0, 0.118, 1.0, 0.764)
+BAND = (0.0, 86 / 720, 1.0, (634 - 86) / 720)
 SHOTS = (
     (0, "sunrise_peak", "wide", "scenery", "cool", "opener"),
     (4, "flight_approach", "wide", "vehicle", "dark", "transition"),

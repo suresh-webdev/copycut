@@ -111,6 +111,14 @@ def test_a_mask_that_spills_or_jumps_is_refused() -> None:
     assert not matte_ok([torch.zeros(100, 100, dtype=torch.bool)] * 3, 0, box, RULES)
 
 
+def test_subject_matte_cannot_grab_most_of_a_frame_edge() -> None:
+    crowd = Box("people", 0.08, 0.82, 0.94, 1.0)
+    assert not matte_ok([_mask(8, 83, 94, 100)], 0, crowd, RULES)
+
+    person = Box("person", 0.38, 0.25, 0.62, 1.0)
+    assert matte_ok([_mask(40, 28, 60, 100)], 0, person, RULES)
+
+
 def test_a_person_is_not_cut_out_over_a_shot_that_already_has_one(
     project: dict[str, Any],
 ) -> None:

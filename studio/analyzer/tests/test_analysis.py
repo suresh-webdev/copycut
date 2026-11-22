@@ -39,6 +39,24 @@ def test_bands_and_episodes() -> None:
     assert layout.episodes([None, (1, 2), None], 3) == []  # a one-frame flash is ignored
 
 
+def test_stable_black_bars_survive_brief_cut_bleed() -> None:
+    regular = [_rows(720, 86, 634)] * 12
+    wider_edges = [_rows(720, 60, 608), _rows(720, 73, 620), _rows(720, 83, 638)]
+    dark = _rows(720, 90, 630)
+    restored = layout.bands([*regular, *wider_edges, *regular, dark, bytes(720)], 0.6)
+    assert restored == [
+        *[(86, 634)] * 12, (86, 608), (86, 620), (86, 634),
+        *[(86, 634)] * 12, (90, 630), None,
+    ]  # fmt: skip
+
+
+def test_stable_bar_repair_keeps_real_reframes_and_one_pixel_variation() -> None:
+    regular = [_rows(720, 86, 634)] * 16
+    for insert in ([(86, 635)], [(68, 634)] * 3, [(64, 654)]):
+        occupancy = [*regular, *(_rows(720, first, last) for first, last in insert), *regular]
+        assert layout.bands(occupancy, 0.6) == [*[(86, 634)] * 16, *insert, *[(86, 634)] * 16]
+
+
 def test_dark_clip_does_not_shrink_the_band() -> None:
     band: list[layout.Band | None] = [(40, 60)] * 12
     for f in range(4, 8):  # a dark clip: its lower rows read as background

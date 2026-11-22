@@ -170,6 +170,7 @@ class MatteRules:
     min_box_fill: float  # mask area / box area, at least ...
     max_box_fill: float  # ... and at most
     stable_share: float  # share of frames whose area stays within 0.3x-3x of the prompt frame's
+    max_border_share: float  # maximum fraction of one frame edge taken by the subject
 
 
 def matte_ok(masks: list[torch.Tensor], at: int, box: Box, rules: MatteRules) -> bool:
@@ -194,10 +195,14 @@ def matte_ok(masks: list[torch.Tensor], at: int, box: Box, rules: MatteRules) ->
     inside = float(m[y0:y1, x0:x1].sum()) / area
     fill = area / (bw * bh)
     steady = sum(1 for k in masks if 0.3 * area <= float(k.sum()) <= 3 * area) / len(masks)
+    border = max(
+        float(edge.float().mean()) for k in masks for edge in (k[0, :], k[-1, :], k[:, 0], k[:, -1])
+    )
     return (
         inside >= rules.min_inside_share
         and rules.min_box_fill <= fill <= rules.max_box_fill
         and steady >= rules.stable_share
+        and border <= rules.max_border_share
     )
 
 

@@ -13,6 +13,8 @@
 5. Colour is the median of the box's brightest third; the font is the default family at
    weight 700 (no glyph mask to match against). An image-filled or translucent fill is not in
    the schema: each such layer carries an UNSUPPORTED_EFFECT warning instead.
+6. Oversized display titles are verified by fixed chromatic glyphs. Their measured ink and
+   precise span go to the foreground evidence check in title_mattes.py.
 """
 
 from __future__ import annotations
@@ -27,7 +29,13 @@ from typing import Any
 
 import torch
 
-from .build import ms
+from copycut_media import MediaLimits
+
+from .build import is_preview_watermark, ms
+from .config import AnalyzerConfig
+from .ingest import ingest
+from .overlay_text import _crop_frames
+from .title_occlusion import TitleSeed, measure_ink
 
 TIMEOUT_S = 600
 MAX_LINE_HEIGHT = 0.3  # no text line is taller than this share of the frame (as text.py)
@@ -69,9 +77,7 @@ class Florence:
         )
 
     @torch.no_grad()
-    def read(self, rgb: torch.Tensor) -> list[tuple[str, tuple[int, int, int, int]]]:
-        """(line, (x0, y0, x1, y1)) for every text line in an (h, w, 3) uint8 frame."""
-        task = "<OCR_WITH_REGION>"
+    def _infer(self, rgb: torch.Tensor, task: str) -> dict[str, Any]:
         raw_inputs = self.processor(text=task, images=rgb.permute(2, 0, 1), return_tensors="pt")
         inputs = {
             k: v.to(self.device, self.dtype) if v.dtype.is_floating_point else v.to(self.device)
@@ -80,7 +86,15 @@ class Florence:
         ids = self.model.generate(**inputs, max_new_tokens=256, num_beams=3, do_sample=False)
         raw = self.processor.batch_decode(ids, skip_special_tokens=False)[0]
         h, w = rgb.shape[:2]
-        out = self.processor.post_process_generation(raw, task=task, image_size=(w, h))[task]
+        result: dict[str, Any] = self.processor.post_process_generation(
+            raw, task=task, image_size=(w, h)
+        )[task]
+        return result
+
+    def read(self, rgb: torch.Tensor) -> list[tuple[str, tuple[int, int, int, int]]]:
+        """(line, (x0, y0, x1, y1)) for every text line in an (h, w, 3) uint8 frame."""
+        h, w = rgb.shape[:2]
+        out = self._infer(rgb, "<OCR_WITH_REGION>")
         lines = []
         for label, quad in zip(out["labels"], out["quad_boxes"], strict=True):
             xs, ys = quad[0::2], quad[1::2]
@@ -90,6 +104,18 @@ class Florence:
             if words and x1 - x0 >= 4 and y1 - y0 >= 4:  # a box that is inside the frame
                 lines.append((words, (x0, y0, x1, y1)))
         return lines
+
+    def people(self, rgb: torch.Tensor) -> list[list[int]]:
+        """Ground prominently framed people for the title-occlusion probe."""
+        h, w = rgb.shape[:2]
+        out = self._infer(rgb, "<OD>")
+        return [
+            [max(0, x0), max(0, y0), min(w, x1), min(h, y1)]
+            for (x0, y0, x1, y1), name in zip(out["bboxes"], out["labels"], strict=True)
+            if name.lower() in {"person", "man", "woman", "boy", "girl"}
+            and x1 - x0 >= 0.15 * w
+            and y1 - y0 >= 0.40 * h
+        ][:3]
 
 
 def model_dir(models: dict[str, Any]) -> Path:
@@ -110,7 +136,8 @@ def _similar(a: str, b: str) -> bool:
 
 
 def link(samples: list[tuple[int, list[tuple[str, tuple[int, int, int, int]]]]],
-         min_alnum_single: int, frame_height: int, big_text: float) -> list[Seen]:  # fmt: skip
+         min_alnum_single: int, frame_height: int, big_text: float,
+         frame_width: int | None = None) -> list[Seen]:  # fmt: skip
     """Pure: readings in consecutive samples of one text → one Seen. The longest reading is
     kept (a letter misread in one sample is often right in another)."""
     open_: list[Seen] = []
@@ -130,7 +157,12 @@ def link(samples: list[tuple[int, list[tuple[str, tuple[int, int, int, int]]]]],
         done.extend(open_)  # not read again in this sample: it has ended
         open_ = still
     done.extend(open_)
-    sure = [s for s in done if _overlay_like(s, min_alnum_single, frame_height, big_text)]
+    sure = [
+        s
+        for s in done
+        if _overlay_like(s, min_alnum_single, frame_height, big_text)
+        or (frame_width is not None and _display_title(s, frame_width, frame_height))
+    ]
     return sorted(sure, key=lambda s: (s.first, s.box[1]))
 
 
@@ -147,6 +179,45 @@ def _overlay_like(s: Seen, min_alnum: int, frame_height: int, big_text: float = 
     return (s.count >= 2 and height >= big_text / 2) or (
         height >= big_text and len(alnum) >= min_alnum
     )
+
+
+def _display_title(seen: Seen, width: int, height: int) -> bool:
+    """Wide uppercase words can exceed the normal line-height cap for text over footage."""
+    x0, y0, x1, y1 = seen.box
+    return (
+        seen.count >= 2
+        and len(seen.words) >= 4
+        and seen.words.isascii()
+        and seen.words.isalpha()
+        and seen.words.isupper()
+        and x1 - x0 >= 0.65 * width
+        and MAX_LINE_HEIGHT * height < y1 - y0 <= 0.56 * height
+    )
+
+
+def _precise_title(
+    src: Path, seen: Seen, width: int, height: int, fps: int, frames: int, layer_id: str,
+) -> TitleSeed | None:  # fmt: skip
+    x0, y0, x1, y1 = seen.box
+    first = max(0, seen.first - fps)
+    end = min(frames, seen.last + 2 * fps)
+    # The proxy only needs solid ink and a normalized footprint, not glyph edges.
+    proxy_w = min(360, x1 - x0)
+    proxy_h = max(1, round((y1 - y0) * proxy_w / (x1 - x0)))
+    proxy = _crop_frames(src, (x0, y0, x1 - x0, y1 - y0), first, end, fps, (proxy_w, proxy_h))
+    ink = measure_ink(proxy, seen.first - first)
+    if ink is None:
+        return None
+    hits = ink.glyph.nonzero()
+    vy0, vx0 = hits.amin(0).tolist()
+    vy1, vx1 = (hits.amax(0) + 1).tolist()
+    box = (
+        max(0, x0 + round(vx0 * (x1 - x0) / proxy_w)),
+        max(0, y0 + round(vy0 * (y1 - y0) / proxy_h)),
+        min(width, x0 + round(vx1 * (x1 - x0) / proxy_w)),
+        min(height, y0 + round(vy1 * (y1 - y0) / proxy_h)),
+    )
+    return TitleSeed(layer_id, first + ink.start, first + ink.end, box, ink.colour)
 
 
 def _frame(src: Path, frame: int, fps: int) -> torch.Tensor:
@@ -189,7 +260,7 @@ def _edge(src: Path, box: tuple[int, int, int, int], lo: int, hi: int, fps: int)
 def florence_text_layers(
     src: Path, template: dict[str, Any], width: int, height: int, fps: int, frames: int,
     cfg: dict[str, Any], models: dict[str, Any], first_number: int,
-) -> list[dict[str, Any]]:  # fmt: skip
+) -> tuple[list[dict[str, Any]], list[TitleSeed]]:  # fmt: skip
     """Text layers for stylised text the pixel paths did not find (see the module docstring)."""
     reader = Florence(model_dir(models))
     step = max(1, round(cfg["sample_ms"] * fps / 1000))
@@ -204,29 +275,69 @@ def florence_text_layers(
         torch.mps.empty_cache()
     have = [la for la in template["layers"] if la["type"] == "text"]
     layers: list[dict[str, Any]] = []
-    for seen in link(samples, cfg["min_alnum_single"], height, cfg["big_text"]):
+    title_seeds = []
+    for seen in link(samples, cfg["min_alnum_single"], height, cfg["big_text"], width):
+        display = _display_title(seen, width, height)
+        layer_id = f"text_{first_number + len(layers)}"
+        title = _precise_title(src, seen, width, height, fps, frames, layer_id) if display else None
+        if display and title is None:
+            continue
         start = _edge(src, seen.box, max(0, seen.first - step), seen.first, fps)
         end = _edge(src, seen.box, seen.last, min(frames - 1, seen.last + step), fps)
         x0, y0, x1, y1 = seen.box
+        if title is not None:
+            start, end = title.start, title.end
+            x0, y0, x1, y1 = title.box
         if any(
             x0 <= la["position"]["x"] * width <= x1 and y0 <= la["position"]["y"] * height <= y1
             and la["startMs"] < ms(end, fps) and ms(start, fps) < la["endMs"]
-            for la in have
+            for la in [*have, *layers]
         ):  # fmt: skip
             continue
-        crop = _frame(src, (seen.first + seen.last) // 2, fps).view(height, width, 3)[y0:y1, x0:x1]
-        luma = crop.float() @ torch.tensor([0.299, 0.587, 0.114])
-        bright = crop[luma >= luma.flatten().quantile(2 / 3)].float().median(dim=0).values
-        colour = "#" + "".join(f"{int(v):02X}" for v in bright.tolist())
+        if title is None:
+            crop = _frame(src, (seen.first + seen.last) // 2, fps).view(height, width, 3)[
+                y0:y1, x0:x1
+            ]
+            luma = crop.float() @ torch.tensor([0.299, 0.587, 0.114])
+            fill = tuple(crop[luma >= luma.flatten().quantile(2 / 3)].median(dim=0).values.tolist())
+        else:
+            fill = title.colour
+            title_seeds.append(title)
+        colour = "#" + "".join(f"{int(v):02X}" for v in fill)
         layers.append({
-            "id": f"text_{first_number + len(layers)}", "type": "text",
+            "id": layer_id, "type": "text",
             "startMs": ms(start, fps), "endMs": ms(end, fps), "zIndex": 10,
             "text": seen.words, "editable": True,
             "position": {"x": round((x0 + x1) / 2 / width, 4),
                          "y": round((y0 + y1) / 2 / height, 4)},
-            "style": {"fontFamily": cfg["font"], "weight": 700,
+            "style": {"fontFamily": cfg["font"], "weight": 900 if title else 700,
                       "sizeRel": round((y1 - y0) / cfg["cap_height_ratio"] / height, 4),
                       "color": colour, "letterSpacing": 0.0, "align": "center"},
             "animation": {"in": "none", "out": "none", "durationMs": 0},
         })  # fmt: skip
-    return layers
+    return layers, title_seeds
+
+
+def add_to_template(src: Path, template: dict[str, Any], cfg: AnalyzerConfig) -> list[TitleSeed]:
+    """Add OCR text and return verified chromatic titles for foreground analysis."""
+    info = ingest(src, MediaLimits.load())  # the file's own size (meta is the canvas)
+    if not info.width or not info.height:
+        return []
+    fps = template["meta"]["fps"]
+    frames = round(template["meta"]["durationMs"] * fps / 1000)
+    numbers = [int(la["id"].rsplit("_", 1)[1]) for la in template["layers"]
+               if la["type"] == "text" and la["id"].rsplit("_", 1)[-1].isdigit()]  # fmt: skip
+    found, titles = florence_text_layers(
+        src, template, info.width, info.height, fps, frames,
+        cfg.florence_text, cfg.models, max(numbers, default=0) + 1,
+    )  # fmt: skip
+    found = [layer for layer in found if not is_preview_watermark(layer)]
+    template["layers"].extend(found)
+    for la in found:
+        template["warnings"].append({
+            "code": "UNSUPPORTED_EFFECT", "layerId": la["id"],
+            "message": "OCR text uses an approximate font and solid fill. "
+            "Translucent, textured or outlined styling may need review.",
+        })  # fmt: skip
+    print(f"florence text: {len(found)} layers")
+    return [title for title in titles if any(t["id"] == title.layer_id for t in found)]

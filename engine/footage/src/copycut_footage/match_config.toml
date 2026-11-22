@@ -75,6 +75,7 @@ box_margin = 0.15       # the box widened by this share of its size on each side
 min_box_fill = 0.15     # mask area / box area: a person fills ~30-70% of their box
 max_box_fill = 1.1
 stable_share = 0.8      # share of frames whose mask area stays within 0.3x-3x of the prompt frame's
+max_border_share = 0.55 # reject mats grabbing the ground or a cropped crowd across a frame edge
 
 [orientation]           # clips stored on their side are not used (fit.sideways)
 min_people = 2          # person boxes needed to judge a clip ...

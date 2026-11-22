@@ -116,7 +116,7 @@ def template() -> dict[str, Any]:
     return {
         "schemaVersion": "1.1", "id": "travel_v30", "kind": "template",
         "meta": {"title": "A random day on the road", "durationMs": ms(END), "fps": 30,
-                 "width": 1280, "height": 602, "styleFamily": "wide-ride-glitch"},
+                 "width": 2296, "height": 1080, "styleFamily": "wide-ride-glitch"},
         "background": {"type": "solid", "color": "#000000"},
         "provenance": {"createdBy": "hand"},
         "assets": [], "layers": layers,

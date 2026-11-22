@@ -111,7 +111,7 @@ def template() -> dict[str, Any]:
     return {
         "schemaVersion": "1.1", "id": "travel_v31", "kind": "template",
         "meta": {"title": "A camera everywhere", "durationMs": ms(END), "fps": 30,
-                 "width": 1080, "height": 608, "styleFamily": "coast-with-lookout-montage"},
+                 "width": 1918, "height": 1080, "styleFamily": "coast-with-lookout-montage"},
         "background": {"type": "solid", "color": "#000000"},
         "provenance": {"createdBy": "hand"},
         "assets": [], "layers": layers,

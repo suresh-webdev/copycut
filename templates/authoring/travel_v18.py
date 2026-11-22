@@ -12,8 +12,8 @@ from travel_v10 import ms, video
 from copycut_schema import validate_project
 
 END = 362
-Y = 87 / 256
-HEIGHT = 82 / 256
+Y = 435 / 1280
+HEIGHT = (844 - 435) / 1280
 INSET = (0, Y, 1, HEIGHT)
 OPENING = (
     (0, "wide_valley_road", "wide", "scenery", "cool"),

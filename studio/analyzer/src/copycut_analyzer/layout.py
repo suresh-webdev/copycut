@@ -7,6 +7,7 @@ footage makes the band look smaller than it is) and simplified into keyframes.
 from __future__ import annotations
 
 import itertools
+from collections import Counter
 
 Band = tuple[int, int]  # (top row, bottom row exclusive)
 
@@ -22,7 +23,41 @@ def bands(occupancy: list[bytes], row_fill: float) -> list[Band | None]:
             continue
         bottom = next(y for y in range(len(rows) - 1, -1, -1) if rows[y] >= limit) + 1
         out.append((top, bottom))
-    return out
+    return _stable_bar_edges(out, len(occupancy[0])) if occupancy else out
+
+
+def _stable_bar_edges(band: list[Band | None], height: int) -> list[Band | None]:
+    """Trim brief one-sided bleed past a well-supported pair of black bars."""
+    present = [b for b in band if b is not None]
+    if not present:
+        return band
+    top = Counter(b[0] for b in present).most_common(1)[0][0]
+    bottom = Counter(b[1] for b in present).most_common(1)[0][0]
+    # Allow mild border jitter while establishing the dominant frame. At 720p this
+    # is four rows, enough for small shifts at resampled or smeared cut edges.
+    slop = max(2, round(0.006 * height))
+    if top <= slop or height - bottom <= slop:
+        return band
+    if any(y1 <= top or y0 >= bottom for y0, y1 in present):
+        return band
+    steady = sum(abs(y0 - top) <= slop and abs(y1 - bottom) <= slop for y0, y1 in present)
+    if steady < 0.8 * len(present):
+        return band
+
+    # A held outward edge or an opening on both sides is layout evidence. Preserve
+    # the whole track so the approach and retreat from that layout stay intact.
+    outsides = [
+        (b is not None and b[0] < top - slop, b is not None and b[1] > bottom + slop) for b in band
+    ]
+    if any(up and down for up, down in outsides):
+        return band
+    if not any(up or down for up, down in outsides):
+        return band
+    for side in (0, 1):
+        runs = itertools.groupby(outside[side] for outside in outsides)
+        if any(on and sum(1 for _ in run) >= 3 for on, run in runs):
+            return band
+    return [(max(top, b[0]), min(bottom, b[1])) if b is not None else None for b in band]
 
 
 def episodes(band: list[Band | None], min_frames: int) -> list[tuple[int, int]]:

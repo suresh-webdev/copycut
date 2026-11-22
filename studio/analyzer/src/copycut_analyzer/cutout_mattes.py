@@ -90,7 +90,21 @@ class Sam2Video:
     def track(
         self, frames: list[torch.Tensor], prompt_index: int, prompt: torch.Tensor
     ) -> list[torch.Tensor]:
-        height, width = prompt.shape
+        return self._track(frames, prompt_index, [1], {"input_masks": prompt.to(torch.float32)})
+
+    def track_boxes(
+        self, frames: list[torch.Tensor], prompt_index: int, boxes: list[list[int]]
+    ) -> list[torch.Tensor]:
+        """Track each grounded person and return the union of their pixel mattes."""
+        return self._track(frames, prompt_index, list(range(1, len(boxes) + 1)), {
+            "input_boxes": [boxes],
+        })  # fmt: skip
+
+    def _track(
+        self, frames: list[torch.Tensor], prompt_index: int, objects: list[int],
+        prompts: dict[str, Any],
+    ) -> list[torch.Tensor]:  # fmt: skip
+        height, width = frames[0].shape[:2]
         session = self.processor.init_video_session(
             video=[f.numpy() for f in frames],
             inference_device=self.device,
@@ -102,8 +116,7 @@ class Sam2Video:
             processing_device="cpu",
         )
         self.processor.add_inputs_to_inference_session(
-            inference_session=session, frame_idx=prompt_index, obj_ids=1,
-            input_masks=prompt.to(torch.float32),
+            inference_session=session, frame_idx=prompt_index, obj_ids=objects, **prompts,
         )  # fmt: skip
         masks: dict[int, torch.Tensor] = {}
         with torch.no_grad():
@@ -115,7 +128,7 @@ class Sam2Video:
                     full = self.processor.post_process_masks(  # type: ignore[no-untyped-call]
                         [out.pred_masks], original_sizes=[[height, width]], binarize=True
                     )[0]
-                    masks[out.frame_idx] = full[0, 0].cpu().bool()
+                    masks[out.frame_idx] = full[:, 0].any(0).cpu().bool()
         del session  # each cut-out's session is freed, and the GPU cache with it (it grew per run)
         gc.collect()
         if self.device == "mps":

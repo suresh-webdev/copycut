@@ -41,7 +41,7 @@ from . import (
     text,
     transitions,
 )
-from .build import Measured, add_warm_flashes, build_template, footage_box, is_preview_watermark, ms
+from .build import Measured, add_warm_flashes, build_template, footage_box, ms
 from .config import AnalyzerConfig
 from .fonts import FontMatch, RefText, css_font, match_fonts
 from .ingest import ingest, reference_for_analysis
@@ -448,31 +448,6 @@ def describe_slots(src: Path, template: dict[str, Any], cfg: AnalyzerConfig, out
     print(f"signatures: {len(vectors)} embeddings in {time.monotonic() - began:.1f} s")
 
 
-def add_florence_text(src: Path, template: dict[str, Any], cfg: AnalyzerConfig) -> None:
-    """Florence-2 text layers (florence_text.py), each flagged: fill and font are not measured."""
-    info = ingest(src, MediaLimits.load())  # the file's own size (meta is the canvas)
-    if not info.width or not info.height:
-        return
-    fps = template["meta"]["fps"]
-    frames = round(template["meta"]["durationMs"] * fps / 1000)
-    numbers = [int(la["id"].rsplit("_", 1)[1]) for la in template["layers"]
-               if la["type"] == "text" and la["id"].rsplit("_", 1)[-1].isdigit()]  # fmt: skip
-    found = florence_text.florence_text_layers(
-        src, template, info.width, info.height, fps, frames,
-        cfg.florence_text, cfg.models, max(numbers, default=0) + 1,
-    )  # fmt: skip
-    found = [layer for layer in found if not is_preview_watermark(layer)]
-    template["layers"].extend(found)
-    for la in found:
-        template["warnings"].append({
-            "code": "UNSUPPORTED_EFFECT", "layerId": la["id"],
-            "message": "Stylised text found by the text model: its fill (image, translucency, "
-            "texture) and font are not reproduced; it renders as a solid colour in the default "
-            "family. It may also pass behind the subject, which is not detected yet.",
-        })  # fmt: skip
-    print(f"florence text: {len(found)} layers")
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description="Turn a reference Reel into a template JSON.")
     ap.add_argument("--reel", type=Path, required=True)
@@ -482,9 +457,9 @@ def main() -> None:
     cfg = AnalyzerConfig.load()
     with reference_for_analysis(args.reel) as reference:
         template = analyze(reference, args.id, cfg)
+        titles = florence_text.add_to_template(reference, template, cfg)
         args.out.mkdir(parents=True, exist_ok=True)
-        add_florence_text(reference, template, cfg)  # stylised text the pixel paths missed
-        cutouts.add_cutouts(reference, template, args.out)  # cut-out layers + SAM 2.1 mattes
+        cutouts.add_cutouts(reference, template, args.out, titles, cfg.models)
         expand_presets(template)
         validate_project(template)
         describe_slots(reference, template, cfg, args.out)

@@ -39,11 +39,15 @@ import torch.nn.functional as F
 
 from copycut_media import MediaLimits
 
+from . import title_mattes
 from .build import ms
 from .cutout_layout import Region as Region
+from .cutout_layout import frame_number as _frame
 from .cutout_layout import grid_cells
+from .cutout_layout import regions_of as regions_of
 from .cutout_mattes import Sam2Video, segment, write_matte
 from .ingest import ingest
+from .title_occlusion import TitleSeed
 
 TIMEOUT_S = 600
 MATTE_NAME = "cutout_mattes.mkv"  # next to template.json; read by the eval
@@ -66,6 +70,7 @@ class Cutout:
     continues: str | None  # slotId
     subject: str
     flash: Fade | None  # a white silhouette follows from `end` to `flash.zero`
+    min_z: int = 0
 
 
 def load_config() -> dict[str, Any]:
@@ -288,59 +293,6 @@ def detect(frames: torch.Tensor, regions: list[Region], cfg: dict[str, Any]) -> 
 # --- template ---------------------------------------------------------------------------------
 
 
-def _frame(ms_value: int, fps: int) -> int:
-    return (2 * ms_value * fps + 1000) // 2000
-
-
-def _mask_open(layer: dict[str, Any], fps: int, tolerance: float) -> list[bool]:
-    """Per frame of the layer: is its mask (if any) fully open, i.e. the geometry box?"""
-    start, end = _frame(layer["startMs"], fps), _frame(layer["endMs"], fps)
-    box = layer["geometry"]["keyframes"][0]
-    if "mask" not in layer:
-        return [True] * (end - start)
-    keys = [(_frame(k["tMs"], fps), k) for k in layer["mask"]["keyframes"]]
-    out = []
-    for f in range(end - start):
-        t, k = max((tk for tk in keys if tk[0] <= f), key=lambda tk: tk[0], default=keys[0])
-        nxt = next((tk for tk in keys if tk[0] > f), None)
-        y, h = k["y"], k["h"]
-        if nxt is not None and k.get("ease") != "hold" and f > t:
-            a = (f - t) / (nxt[0] - t)
-            y, h = y + a * (nxt[1]["y"] - y), h + a * (nxt[1]["h"] - h)
-        out.append(abs(y - box["y"]) <= tolerance and abs(h - box["h"]) <= tolerance)
-    return out
-
-
-def regions_of(template: dict[str, Any], width: int, ref_height: int) -> list[Region]:
-    """The template's footage layers on a proxy `width` columns wide."""
-    fps = template["meta"]["fps"]
-    layers = [
-        la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la
-    ]
-    boxes = [la["geometry"]["keyframes"][0] for la in layers]
-    top = min((b["y"] for b in boxes), default=0)
-    bottom = max((b["y"] + b["h"] for b in boxes), default=1)
-    out = []
-    for la in layers:
-        box = la["geometry"]["keyframes"][0]
-        start, end = _frame(la["startMs"], fps), _frame(la["endMs"], fps)
-        is_open = _mask_open(la, fps, 1 / ref_height)  # within one reference row
-        clip = la.get("clip", {})
-        grid = (clip.get("cols", 1), clip.get("rows", 1)) if clip.get("shape") == "tiles" else None
-        out.append(
-            Region(
-                slot_id=la["slot"]["slotId"], start=start, end=end,
-                x0=round(box["x"] * width), x1=round((box["x"] + box["w"]) * width),
-                z=la.get("zIndex", 0),
-                closed=frozenset(start + i for i, o in enumerate(is_open) if not o),
-                y0=(box["y"] - top) / (bottom - top),
-                y1=(box["y"] + box["h"] - top) / (bottom - top),
-                grid=grid,
-            )
-        )  # fmt: skip
-    return out
-
-
 def cutout_layers(
     cutouts: list[Cutout], regions: list[Region], rect: dict[str, float], fps: int, first_slot: int
 ) -> list[dict[str, Any]]:
@@ -349,7 +301,9 @@ def cutout_layers(
 
     def add(start: int, end: int, c: Cutout, flash: Fade | None) -> None:
         number = first_slot + len(layers)
-        z = 1 + max((r.z for r in regions if r.start < end and start < r.end), default=0)
+        z = max(
+            c.min_z, 1 + max((r.z for r in regions if r.start < end and start < r.end), default=0)
+        )
         length = ms(end, fps) - ms(start, fps)
         keys: list[dict[str, Any]] = [{"tMs": 0, **rect, "ease": "hold"}]
         if flash is not None:
@@ -416,7 +370,10 @@ def unreliable(found: list[Cutout], template: dict[str, Any], cfg: dict[str, Any
     return too_many or span / max(seconds * fps, 1.0) > float(cfg["max_span_ratio"])
 
 
-def add_cutouts(src: Path, template: dict[str, Any], out_dir: Path | None) -> None:
+def add_cutouts(
+    src: Path, template: dict[str, Any], out_dir: Path | None,
+    titles: list[TitleSeed] | None = None, models: dict[str, Any] | None = None,
+) -> None:  # fmt: skip
     """Detect cut-outs, append their layers to `template` (in place) and, when SAM 2.1 weights
     are installed and `out_dir` is given, write the subject mattes there."""
     began = time.monotonic()
@@ -448,7 +405,33 @@ def add_cutouts(src: Path, template: dict[str, Any], out_dir: Path | None) -> No
     first = 1 + max(
         (int(s.rsplit("_", 1)[1]) for s in slots if s.rsplit("_", 1)[1].isdigit()), default=0
     )
-    layers = cutout_layers(found, regions, rect, fps, first)
+    model_dir = Path(cfg["model_dir"])
+    sw = cfg["sam_width"]
+    sh = round(sw * crop[3] / crop[2] / 2) * 2
+    mattes: dict[int, torch.Tensor] = {}
+    title_layers: list[Cutout] = []
+    segmented = 0
+    if titles and models and out_dir is not None and (model_dir / "model.safetensors").is_file():
+        text_z = {
+            la["id"]: la.get("zIndex", 0) for la in template["layers"] if la["type"] == "text"
+        }
+        for title in titles:
+            if title.layer_id not in text_z:
+                continue
+            title_span = decode(src, crop_f, sw, sh, title.start, title.end - 1)
+            anchors, ran = title_mattes.detect(title_span, title, crop, regions, pw, models, cfg)
+            segmented += ran
+            for anchor in anchors:
+                if any(
+                    c.start < anchor.end and anchor.start < c.end for c in [*found, *title_layers]
+                ):
+                    continue
+                title_layers.append(Cutout(
+                    anchor.start, anchor.end, anchor.mattes[0], anchor.start,
+                    anchor.slot_id, "person", None, text_z[anchor.title_id] + 1,
+                ))  # fmt: skip
+                mattes.update(enumerate(anchor.mattes, anchor.start))
+    layers = cutout_layers([*found, *title_layers], regions, rect, fps, first)
     clips_end = max(i for i, la in enumerate(template["layers"]) if la["type"] == "video_region")
     template["layers"][clips_end + 1 : clips_end + 1] = layers
     for la in layers:
@@ -458,13 +441,8 @@ def add_cutouts(src: Path, template: dict[str, Any], out_dir: Path | None) -> No
                 "message": "Cut-out subject not identified ('object' is a placeholder): only a "
                 "matte spanning the band's bottom edge (foreground) is recognised from pixels.",
             })  # fmt: skip
-    segmented = 0  # frames that went through SAM
-    model_dir = Path(cfg["model_dir"])
     if found and out_dir is not None and (model_dir / "model.safetensors").is_file():
         sam = Sam2Video(model_dir)
-        sw = cfg["sam_width"]
-        sh = round(sw * crop[3] / crop[2] / 2) * 2
-        mattes: dict[int, torch.Tensor] = {}
         for c in found:
             end = c.flash.zero if c.flash is not None else c.end
             span = decode(src, crop_f, sw, sh, c.start, end - 1)
@@ -472,6 +450,7 @@ def add_cutouts(src: Path, template: dict[str, Any], out_dir: Path | None) -> No
             for i, m in enumerate(masks, start=c.start):
                 mattes[i] = mattes[i] | m if i in mattes else m
             segmented += ran
+    if mattes and out_dir is not None:
         frames = _frame(template["meta"]["durationMs"], fps)
         write_matte(out_dir / MATTE_NAME, mattes, frames, crop, (ref_w, ref_h), fps)
     print(

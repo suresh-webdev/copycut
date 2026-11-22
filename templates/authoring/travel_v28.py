@@ -11,7 +11,7 @@ from travel_v10 import video
 from copycut_schema import validate_project
 
 FPS = 24
-INSET = (0.0, 0.307, 1.0, 0.376)
+INSET = (0.0, 398 / 1280, 1.0, (882 - 398) / 1280)
 MONTAGE = (66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88)
 
 

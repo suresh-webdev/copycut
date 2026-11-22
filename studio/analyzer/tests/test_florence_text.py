@@ -35,6 +35,15 @@ def test_text_invented_on_a_dark_frame_is_dropped() -> None:
     assert ft.link(samples, 4, 1280, 0.08) == []
 
 
+def test_wide_repeated_word_can_be_a_display_title() -> None:
+    tall = (20, 20, 980, 470)
+    samples = [(1, [("JAPAN", tall)]), (7, [("JAPAN", tall)])]
+    assert ft.link(samples[:1], 4, 1000, 0.08, 1000) == []
+    [seen] = ft.link(samples, 4, 1000, 0.08, 1000)
+    assert seen.words == "JAPAN" and seen.count == 2
+    assert ft.link(samples, 4, 1000, 0.08, 1600) == []  # too narrow for a display title
+
+
 def test_small_steady_vending_machine_labels_stay_in_the_footage() -> None:
     button = (850, 470, 905, 493)
     readings = [(0, [("COLD", button)]), (12, [("COLD", button)]), (24, [("COLD", button)])]
