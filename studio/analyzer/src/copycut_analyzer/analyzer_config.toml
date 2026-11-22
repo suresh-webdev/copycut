@@ -11,6 +11,15 @@ dark_fix_tolerance_px = 6   # a band edge this far inside its neighbours' trend 
 still_edge_px = 2           # neighbours' edges this close on both sides of a clip: the layout is not moving there ...
 still_dark_fix_tolerance_px = 1  # ... so a clip edge more than this inside the trend is dark footage (1 px = row rounding)
 keyframe_tolerance_px = 2.0 # max deviation allowed when simplifying a band edge into keyframes
+strip_probe_width = 96      # low-resolution luma probe for independent horizontal strips
+strip_luma = 28             # luma above this is visible in a strip interior
+strip_active_share = 0.60   # visible interior share that marks a row active
+strip_filled_share = 0.80   # minimum coverage on the frame that opens a row
+strip_dark_share = 0.15     # maximum coverage in the rows still closed
+strip_max_seconds = 4       # a complete black-to-black strip run must be brief
+strip_cut_pixel = 30        # minimum luma step contributing to a row replacement
+strip_cut_share = 0.26      # minimum changed share inside the replacing row
+strip_outside_share = 0.10  # maximum changed share elsewhere on that frame
 
 [cuts]
 pixel_change = 12           # a pixel "changed" if it differs from the previous frame by more than this

@@ -1334,7 +1334,7 @@
       "id": "valley_path",
       "type": "video_region",
       "startMs": 1933,
-      "endMs": 3667,
+      "endMs": 3433,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1357,7 +1357,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "transition",
-          "minContinuousMs": 1734,
+          "minContinuousMs": 1500,
           "refFrames": [
             "emb:ref/valley_path_start",
             "emb:ref/valley_path_mid",
@@ -1376,14 +1376,13 @@
             "ease": "hold"
           }
         ]
-      },
-      "zIndex": 1
+      }
     },
     {
       "id": "road_in_snowfall",
       "type": "video_region",
       "startMs": 2067,
-      "endMs": 3667,
+      "endMs": 3300,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1406,7 +1405,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "transition",
-          "minContinuousMs": 1600,
+          "minContinuousMs": 1233,
           "refFrames": [
             "emb:ref/road_in_snowfall_start",
             "emb:ref/road_in_snowfall_mid",
@@ -1425,14 +1424,13 @@
             "ease": "hold"
           }
         ]
-      },
-      "zIndex": 1
+      }
     },
     {
       "id": "spring_foliage",
       "type": "video_region",
       "startMs": 2167,
-      "endMs": 3667,
+      "endMs": 3133,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1455,7 +1453,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "transition",
-          "minContinuousMs": 1500,
+          "minContinuousMs": 966,
           "refFrames": [
             "emb:ref/spring_foliage_start",
             "emb:ref/spring_foliage_mid",
@@ -1474,14 +1472,13 @@
             "ease": "hold"
           }
         ]
-      },
-      "zIndex": 1
+      }
     },
     {
       "id": "frosted_tree",
       "type": "video_region",
       "startMs": 2300,
-      "endMs": 3667,
+      "endMs": 3033,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1504,7 +1501,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "transition",
-          "minContinuousMs": 1367,
+          "minContinuousMs": 733,
           "refFrames": [
             "emb:ref/frosted_tree_start",
             "emb:ref/frosted_tree_mid",
@@ -1523,14 +1520,13 @@
             "ease": "hold"
           }
         ]
-      },
-      "zIndex": 1
+      }
     },
     {
       "id": "moody_snow",
       "type": "video_region",
       "startMs": 2400,
-      "endMs": 3667,
+      "endMs": 2967,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1553,7 +1549,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "transition",
-          "minContinuousMs": 1267,
+          "minContinuousMs": 567,
           "refFrames": [
             "emb:ref/moody_snow_start",
             "emb:ref/moody_snow_mid",
@@ -1572,14 +1568,13 @@
             "ease": "hold"
           }
         ]
-      },
-      "zIndex": 1
+      }
     },
     {
       "id": "grazing_horse",
       "type": "video_region",
       "startMs": 2500,
-      "endMs": 3667,
+      "endMs": 2867,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1602,7 +1597,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "transition",
-          "minContinuousMs": 1167,
+          "minContinuousMs": 367,
           "refFrames": [
             "emb:ref/grazing_horse_start",
             "emb:ref/grazing_horse_mid",
@@ -1621,14 +1616,13 @@
             "ease": "hold"
           }
         ]
-      },
-      "zIndex": 1
+      }
     },
     {
       "id": "winter_path",
       "type": "video_region",
       "startMs": 2600,
-      "endMs": 3667,
+      "endMs": 2800,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1651,7 +1645,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "transition",
-          "minContinuousMs": 1067,
+          "minContinuousMs": 200,
           "refFrames": [
             "emb:ref/winter_path_start",
             "emb:ref/winter_path_mid",
@@ -1670,11 +1664,154 @@
             "ease": "hold"
           }
         ]
-      },
-      "zIndex": 1
+      }
     },
     {
-      "id": "highway_through_hills",
+      "id": "road_and_sky",
+      "type": "video_region",
+      "startMs": 2800,
+      "endMs": 3667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "road_and_sky",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 867,
+          "refFrames": [
+            "emb:ref/road_and_sky_start",
+            "emb:ref/road_and_sky_mid",
+            "emb:ref/road_and_sky_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.8571428571428571,
+            "w": 1,
+            "h": 0.14285714285714285,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "green_cascade",
+      "type": "video_region",
+      "startMs": 2867,
+      "endMs": 3667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "green_cascade",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 800,
+          "refFrames": [
+            "emb:ref/green_cascade_start",
+            "emb:ref/green_cascade_mid",
+            "emb:ref/green_cascade_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.7142857142857143,
+            "w": 1,
+            "h": 0.14285714285714285,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "traveler_in_snow",
+      "type": "video_region",
+      "startMs": 2967,
+      "endMs": 3667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "traveler_in_snow",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 700,
+          "refFrames": [
+            "emb:ref/traveler_in_snow_start",
+            "emb:ref/traveler_in_snow_mid",
+            "emb:ref/traveler_in_snow_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.5714285714285714,
+            "w": 1,
+            "h": 0.14285714285714285,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "framed_snow",
       "type": "video_region",
       "startMs": 3033,
       "endMs": 3667,
@@ -1693,7 +1830,7 @@
         "sourceTurn": 90
       },
       "slot": {
-        "slotId": "highway_through_hills",
+        "slotId": "framed_snow",
         "source": null,
         "signature": {
           "shotType": "wide",
@@ -1702,9 +1839,9 @@
           "role": "transition",
           "minContinuousMs": 634,
           "refFrames": [
-            "emb:ref/highway_through_hills_start",
-            "emb:ref/highway_through_hills_mid",
-            "emb:ref/highway_through_hills_end"
+            "emb:ref/framed_snow_start",
+            "emb:ref/framed_snow_mid",
+            "emb:ref/framed_snow_end"
           ]
         }
       },
@@ -1713,63 +1850,13 @@
           {
             "tMs": 0,
             "x": 0,
-            "y": 0.0,
+            "y": 0.42857142857142855,
             "w": 1,
             "h": 0.14285714285714285,
             "ease": "hold"
           }
         ]
-      },
-      "zIndex": 2
-    },
-    {
-      "id": "cold_rocky_stream",
-      "type": "video_region",
-      "startMs": 3033,
-      "endMs": 3667,
-      "geometry": {
-        "fit": "cover",
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1,
-            "ease": "hold"
-          }
-        ],
-        "sourceTurn": 90
-      },
-      "slot": {
-        "slotId": "cold_rocky_stream",
-        "source": null,
-        "signature": {
-          "shotType": "wide",
-          "subject": "scenery",
-          "colorMood": "cool",
-          "role": "transition",
-          "minContinuousMs": 634,
-          "refFrames": [
-            "emb:ref/cold_rocky_stream_start",
-            "emb:ref/cold_rocky_stream_mid",
-            "emb:ref/cold_rocky_stream_end"
-          ]
-        }
-      },
-      "mask": {
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0.14285714285714285,
-            "w": 1,
-            "h": 0.14285714285714285,
-            "ease": "hold"
-          }
-        ]
-      },
-      "zIndex": 2
+      }
     },
     {
       "id": "hillside_animals",
@@ -1817,13 +1904,12 @@
             "ease": "hold"
           }
         ]
-      },
-      "zIndex": 5
+      }
     },
     {
-      "id": "framed_snow",
+      "id": "cold_rocky_stream",
       "type": "video_region",
-      "startMs": 3133,
+      "startMs": 3300,
       "endMs": 3667,
       "geometry": {
         "fit": "cover",
@@ -1840,214 +1926,18 @@
         "sourceTurn": 90
       },
       "slot": {
-        "slotId": "framed_snow",
+        "slotId": "cold_rocky_stream",
         "source": null,
         "signature": {
           "shotType": "wide",
           "subject": "scenery",
           "colorMood": "cool",
           "role": "transition",
-          "minContinuousMs": 534,
+          "minContinuousMs": 367,
           "refFrames": [
-            "emb:ref/framed_snow_start",
-            "emb:ref/framed_snow_mid",
-            "emb:ref/framed_snow_end"
-          ]
-        }
-      },
-      "mask": {
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0.42857142857142855,
-            "w": 1,
-            "h": 0.14285714285714285,
-            "ease": "hold"
-          }
-        ]
-      },
-      "zIndex": 5
-    },
-    {
-      "id": "traveler_in_snow",
-      "type": "video_region",
-      "startMs": 3133,
-      "endMs": 3667,
-      "geometry": {
-        "fit": "cover",
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1,
-            "ease": "hold"
-          }
-        ],
-        "sourceTurn": 90
-      },
-      "slot": {
-        "slotId": "traveler_in_snow",
-        "source": null,
-        "signature": {
-          "shotType": "wide",
-          "subject": "scenery",
-          "colorMood": "cool",
-          "role": "transition",
-          "minContinuousMs": 534,
-          "refFrames": [
-            "emb:ref/traveler_in_snow_start",
-            "emb:ref/traveler_in_snow_mid",
-            "emb:ref/traveler_in_snow_end"
-          ]
-        }
-      },
-      "mask": {
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0.5714285714285714,
-            "w": 1,
-            "h": 0.14285714285714285,
-            "ease": "hold"
-          }
-        ]
-      },
-      "zIndex": 5
-    },
-    {
-      "id": "green_cascade",
-      "type": "video_region",
-      "startMs": 3133,
-      "endMs": 3667,
-      "geometry": {
-        "fit": "cover",
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1,
-            "ease": "hold"
-          }
-        ],
-        "sourceTurn": 90
-      },
-      "slot": {
-        "slotId": "green_cascade",
-        "source": null,
-        "signature": {
-          "shotType": "wide",
-          "subject": "scenery",
-          "colorMood": "cool",
-          "role": "transition",
-          "minContinuousMs": 534,
-          "refFrames": [
-            "emb:ref/green_cascade_start",
-            "emb:ref/green_cascade_mid",
-            "emb:ref/green_cascade_end"
-          ]
-        }
-      },
-      "mask": {
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0.7142857142857143,
-            "w": 1,
-            "h": 0.14285714285714285,
-            "ease": "hold"
-          }
-        ]
-      },
-      "zIndex": 5
-    },
-    {
-      "id": "road_and_sky",
-      "type": "video_region",
-      "startMs": 3133,
-      "endMs": 3667,
-      "geometry": {
-        "fit": "cover",
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1,
-            "ease": "hold"
-          }
-        ],
-        "sourceTurn": 90
-      },
-      "slot": {
-        "slotId": "road_and_sky",
-        "source": null,
-        "signature": {
-          "shotType": "wide",
-          "subject": "scenery",
-          "colorMood": "cool",
-          "role": "transition",
-          "minContinuousMs": 534,
-          "refFrames": [
-            "emb:ref/road_and_sky_start",
-            "emb:ref/road_and_sky_mid",
-            "emb:ref/road_and_sky_end"
-          ]
-        }
-      },
-      "mask": {
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0.8571428571428571,
-            "w": 1,
-            "h": 0.14285714285714285,
-            "ease": "hold"
-          }
-        ]
-      },
-      "zIndex": 5
-    },
-    {
-      "id": "green_hills_reprise",
-      "type": "video_region",
-      "startMs": 3400,
-      "endMs": 3667,
-      "geometry": {
-        "fit": "cover",
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1,
-            "ease": "hold"
-          }
-        ],
-        "sourceTurn": 90
-      },
-      "slot": {
-        "slotId": "green_hills_reprise",
-        "source": null,
-        "signature": {
-          "shotType": "wide",
-          "subject": "scenery",
-          "colorMood": "cool",
-          "role": "transition",
-          "minContinuousMs": 267,
-          "refFrames": [
-            "emb:ref/green_hills_reprise_start",
-            "emb:ref/green_hills_reprise_mid",
-            "emb:ref/green_hills_reprise_end"
+            "emb:ref/cold_rocky_stream_start",
+            "emb:ref/cold_rocky_stream_mid",
+            "emb:ref/cold_rocky_stream_end"
           ]
         }
       },
@@ -2062,8 +1952,55 @@
             "ease": "hold"
           }
         ]
+      }
+    },
+    {
+      "id": "highway_through_hills",
+      "type": "video_region",
+      "startMs": 3433,
+      "endMs": 3667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
       },
-      "zIndex": 13
+      "slot": {
+        "slotId": "highway_through_hills",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 234,
+          "refFrames": [
+            "emb:ref/highway_through_hills_start",
+            "emb:ref/highway_through_hills_mid",
+            "emb:ref/highway_through_hills_end"
+          ]
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.0,
+            "w": 1,
+            "h": 0.14285714285714285,
+            "ease": "hold"
+          }
+        ]
+      }
     },
     {
       "id": "frost_on_hillside",

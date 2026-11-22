@@ -38,6 +38,7 @@ from . import (
     panel_intro,
     profiles,
     signatures,
+    strip_runs,
     text,
     transitions,
 )
@@ -411,6 +412,9 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
         side = panel_intro.PROXY_SIDE
         intro = torch.tensor(profiles.luma_grid(src, profiles.Box(0, 0, width, height), side, side))
         panel_intro.apply_panel_intro(template, intro, cut_frames, fps)
+    if mosaic is None and len(episodes) > 1:
+        strip_proxy = signatures.grey_proxy(src, width, height, cfg.layout["strip_probe_width"])
+        strip_runs.apply_runs(template, strip_runs.detect_runs(strip_proxy, fps, cfg.layout), fps)
     expand_presets(template)  # presets → tracks (ADR 0003)
     apply_reference_layout(src, template)
     validate_project(template)

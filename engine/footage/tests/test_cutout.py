@@ -54,6 +54,28 @@ def test_no_subject_of_the_kind_means_no_cut_out(project: dict[str, Any]) -> Non
     assert not jobs and {"hero_cut", "hero_flash"} <= set(unmade)
 
 
+@pytest.mark.parametrize(
+    ("subject", "label"), [("food", "steamed dumplings"), ("vehicle", "river boat")]
+)
+def test_generic_foreground_respects_its_anchors_object_class(
+    project: dict[str, Any], subject: str, label: str
+) -> None:
+    hero = next(la for la in project["layers"] if la["id"] == "hero")
+    cut = next(la for la in project["layers"] if la["id"] == "hero_cut")
+    hero["slot"]["signature"]["subject"] = subject
+    cut["cutout"]["subject"] = "foreground"
+    building = Box("train station building", 0.03, 0.04, 0.96, 0.95)
+    subject_box = Box(label, 0.3, 0.35, 0.6, 0.65)
+    candidates = [
+        Description(t, "A boat near a building", [building]) for t in range(10000, 12000, 500)
+    ]
+    assert plan(project, {"clip_01": candidates}, LAB)[1]["hero_cut"] == "no_subject"
+    for sample in candidates:
+        sample.boxes.append(subject_box)
+    jobs, _ = plan(project, {"clip_01": candidates}, LAB)
+    assert next(job for job in jobs if job.layer_id == "hero_cut").box == subject_box
+
+
 def test_sam_size_keeps_the_aspect() -> None:
     assert sam_size(1080, 1920, 1024) == (576, 1024)
     assert sam_size(3840, 2160, 1024) == (1024, 576)

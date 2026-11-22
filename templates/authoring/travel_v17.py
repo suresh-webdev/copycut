@@ -48,14 +48,13 @@ VERTICAL_PANELS = (
     (78, 6, "winter_path"),
 )
 LATER_PANELS = (
-    (91, 0, "highway_through_hills"),
-    (91, 1, "cold_rocky_stream"),
+    (84, 6, "road_and_sky"),
+    (86, 5, "green_cascade"),
+    (89, 4, "traveler_in_snow"),
+    (91, 3, "framed_snow"),
     (94, 2, "hillside_animals"),
-    (94, 3, "framed_snow"),
-    (94, 4, "traveler_in_snow"),
-    (94, 5, "green_cascade"),
-    (94, 6, "road_and_sky"),
-    (102, 1, "green_hills_reprise"),
+    (99, 1, "cold_rocky_stream"),
+    (103, 0, "highway_through_hills"),
 )
 DIAGONAL_SEQUENCES = (
     (
@@ -167,10 +166,12 @@ def template() -> dict[str, Any]:
         window(layer, start, ((start, (0, row / 3, 1, 1 / 3)),))
         layer["zIndex"] = 2
         layers.append(layer)
+    switches = {col: start for start, col, _ in LATER_PANELS}
     for start, col, name in VERTICAL_PANELS + LATER_PANELS:
-        layer = region(name, start, 110, role="transition")
+        layer = region(
+            name, start, switches[col] if start < switches[col] else 110, role="transition"
+        )
         window(layer, start, ((start, (col / 7, 0, 1 / 7, 1)),))
-        layer["zIndex"] = 1 if start < 91 else 2 + (start - 91)
         layers.append(layer)
     for end, sequence in DIAGONAL_SEQUENCES:
         for i, (start, name) in enumerate(sequence):

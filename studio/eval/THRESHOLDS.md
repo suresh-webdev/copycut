@@ -40,6 +40,11 @@ regresses below its threshold. Every change here needs a one-line reason and the
 
 Machine-readable copies live in `copycut_eval/thresholds.toml` and are enforced by `make eval`.
 
+- V17 strip-layout baseline `v17-structure` measured 25 exact regions. The black-to-black
+  buildup and two independent row replacements recovered all 14 measured row intervals in
+  `v17-strips`, bringing the full reference to 39/72 exact regions. The strip detector did
+  not fire on V7, V8, V10, V18, V25, V28, V32, or Himachal. Existing CI targets are unchanged.
+
 **Caveat on the analyzer baselines:** they come from ONE Reel, and the analyzer's settings were
 chosen while looking at that same Reel. They show the method works on this style; they do not
 show it generalises. Thresholds were set a little below the baseline for that reason. More
