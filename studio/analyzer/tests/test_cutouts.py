@@ -58,6 +58,14 @@ def test_pre_roll_of_other_footage_has_no_link() -> None:
     assert [(c.start, c.end, c.continues) for c in found] == [(14, 20, None)]
 
 
+def test_motion_before_an_invisible_boundary_is_not_a_pre_roll() -> None:
+    frames = _plain(40, (40, 60, 80))
+    frames[14:][(slice(None), *SUBJECT)] = torch.tensor([20, 200, 40], dtype=torch.uint8)
+    frames[20:, 0:2, 0:2] = 150
+    regions = [_region("a", 0, 20), _region("b", 20, 40)]
+    assert cutouts.detect(frames, regions, CFG) == []
+
+
 def test_white_silhouette_fade_is_fitted() -> None:
     frames = torch.cat([_plain(10, (40, 60, 80)), _plain(30, (150, 90, 30))])
     frames[:15][(slice(None), *SUBJECT)] = torch.tensor([60, 30, 30], dtype=torch.uint8)

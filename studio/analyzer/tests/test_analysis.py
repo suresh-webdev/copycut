@@ -111,6 +111,19 @@ def test_band_appearing_is_not_a_cut() -> None:
     assert cuts.full_cuts([0.0, 1.0, 0.0], band, CFG.cuts) == []
 
 
+def test_two_frame_montage_recovers_cuts_after_duplicates_and_flash_frames() -> None:
+    held_changes = (1.0, 0.08, 0.0, 0.95, 0.05, 0.03, 1.0, 0.05, 0.0, 0.08)
+    fraction = [0.0, 0.0, *(v for change in held_changes for v in (0.98, change))]
+    band = [(0, 20)] * len(fraction)
+    assert cuts.full_cuts(fraction, band, CFG.cuts) == list(range(2, len(fraction), 2))
+
+
+def test_motion_with_duplicated_frames_does_not_trigger_montage_recovery() -> None:
+    for between in (0.0, 0.85):
+        fraction = [0.0, 0.0, *([0.98, between] * 12)]
+        assert cuts.full_cuts(fraction, [(0, 20)] * len(fraction), CFG.cuts) == [2]
+
+
 def test_region_pop_is_a_rectangle_of_columns() -> None:
     width, band = 100, [(0, 50)] * 4
     still = bytes(width)

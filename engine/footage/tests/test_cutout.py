@@ -119,6 +119,66 @@ def test_subject_matte_cannot_grab_most_of_a_frame_edge() -> None:
     assert matte_ok([_mask(40, 28, 60, 100)], 0, person, RULES)
 
 
+@pytest.mark.parametrize(
+    ("foreground", "background", "mode", "rejected"),
+    [
+        ("Men standing on top of a building.", "A small town with mountains.", "natural", True),
+        ("People standing on a street.", "A view from the top of a skyscraper.", "natural", True),
+        ("People walking down a path.", "A view of a bridge over a river.", "natural", True),
+        ("People hiking along a trail.", "A view of a valley.", "natural", False),
+        ("People on top of a building.", "A view from an observation deck.", "natural", False),
+        ("People standing together.", "A view of a bridge over a river.", "natural", False),
+        ("People on top of a building.", "A view of the mountains.", "silhouette", False),
+        ("People on top of a building.", "A view of the mountains.", "same_source", False),
+        ("People on top of a building.", "A view of the mountains.", "partial_plate", False),
+        ("People on top of a building.", "A view of the mountains.", "stale_caption", False),
+    ],
+)
+def test_realistic_cutout_checks_the_plate_it_appears_over(
+    foreground: str,
+    background: str,
+    mode: str,
+    rejected: bool,
+) -> None:
+    def layer(layer_id: str, start: int, end: int, z: int) -> dict[str, Any]:
+        return {
+            "id": layer_id, "type": "video_region", "startMs": start, "endMs": end, "zIndex": z,
+            "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]},
+            "slot": {"slotId": layer_id, "source": {
+                "assetId": layer_id, "inMs": 1000 + start, "outMs": 1000 + end,
+            }},
+        }  # fmt: skip
+
+    plate = layer("plate", 0, 1000, 0)
+    plate["clip"] = {"shape": "ellipse"}
+    plate["tracks"] = {
+        "clipProgress": [
+            {"tMs": 0, "v": 0},
+            {"tMs": 300, "v": 0.5 if mode == "partial_plate" else 1},
+        ],
+    }
+    anchor = layer("anchor", 650 if mode == "same_source" else 1000, 2000, 1)
+    child = layer("child", 650, 1000, 2)
+    child["cutout"] = {"subject": "person", "continues": "anchor"}
+    if mode == "silhouette":
+        child["tracks"] = {
+            "brightness": [{"tMs": 0, "v": 0}],
+            "invert": [{"tMs": 0, "v": 1}],
+        }
+    project = {
+        "layers": [plate, anchor, child],
+        "assets": [{"id": aid, "durationMs": 6000} for aid in ("plate", "anchor")],
+    }
+    desc = {
+        "anchor": [Description(1800, foreground, [PERSON])],
+        "plate": [Description(4000 if mode == "stale_caption" else 1800, background, [])],
+    }
+    jobs, unmade = plan(project, desc, LAB)
+    assert (not jobs, unmade.get("child")) == (
+        (True, "context_mismatch") if rejected else (False, None)
+    )
+
+
 def test_a_person_is_not_cut_out_over_a_shot_that_already_has_one(
     project: dict[str, Any],
 ) -> None:

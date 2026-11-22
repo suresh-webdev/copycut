@@ -175,6 +175,7 @@ _WHY = {
     "doubled": "another shot on screen already shows a person, so it would look like the same "
     "person twice",
     "bad_matte": "the subject could not be separated cleanly from the background",
+    "context_mismatch": "the foreground subject and the background show incompatible settings",
 }
 
 

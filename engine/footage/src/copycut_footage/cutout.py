@@ -8,14 +8,13 @@ analyzer's pinned weights, offline), which tracks it both ways over the interval
 a VP9 WebM with alpha (the format the renderer plays for cut-outs) at the clip's own resolution:
 the original pixels, the matte scaled up. It is derived user media: it lives with the project's
 media and follows the same retention.
-
-People are segmented as a shape for compositing only: no face data, nothing identifying.
 """
 
 from __future__ import annotations
 
 import gc
 import os
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +30,22 @@ from .fit import Labels, in_window, subjects_of
 
 TIMEOUT_S = 900
 _KIND = {"person": "person", "people": "people", "object": "object", "foreground": "any"}
+_PLACE_PATTERNS = {
+    "raised": (
+        r"\b(?:on|from|at) (?:the )?(?:top of (?:a|the) (?:building|skyscraper|tower)"
+        r"|(?:an? )?(?:rooftop|observation deck))\b"
+    ),
+    "trail": (
+        r"\b(?:walking|hiking|running|standing) (?:down|along|on|through) "
+        r"(?:a |the )?(?:(?:forest|bamboo|wooded) )?(?:path|trail)\b"
+    ),
+    "street": r"\b(?:on|down|along|across) (?:a |the )?(?:street|crosswalk|sidewalk|pavement)\b",
+    "river": r"\b(?:view of|bridge (?:over|across)) (?:a |the )?(?:river|waterfall|ocean|sea)\b",
+    "landscape": r"\b(?:mountains|hills|valley|foothills)\b",
+}
+_PLACE_CLASHES = {
+    frozenset(pair) for pair in (("raised", "street"), ("raised", "landscape"), ("trail", "river"))
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,12 +80,56 @@ def _person_elsewhere(
     return False
 
 
+def _scene_place(samples: list[Description], start: int, end: int) -> str | None:
+    captions = [d.caption.lower() for d in in_window(samples, start, end)
+                if start - 800 <= d.t_ms <= end + 800]  # fmt: skip
+    places = {next((place for place, words in _PLACE_PATTERNS.items() if re.search(words, c)), None)
+              for c in captions}  # fmt: skip
+    return next(iter(places)) if len(places) == 1 else None
+
+
+def _context_mismatch(
+    project: dict[str, Any], child: dict[str, Any], anchor: dict[str, Any],
+    descriptions: dict[str, list[Description]], start: int, end: int,
+) -> bool:  # fmt: skip
+    """Check realistic foreground over an unrelated plate before spending time on the matte."""
+    a, b = child["startMs"], child["endMs"]
+    if anchor["startMs"] < b and a < anchor["endMs"]:
+        return False  # same-source layering such as text behind a traveler
+    if any(all(k["v"] == v for k in keys)
+           for name, v in (("brightness", 0), ("invert", 1))
+           if (keys := child.get("tracks", {}).get(name))):  # fmt: skip
+        return False  # an intentionally coloured silhouette or negative
+    plates = [la for la in project["layers"] if la["type"] == "video_region"
+              and not la.get("cutout") and la["startMs"] < b and a < la["endMs"]
+              and la.get("zIndex", 0) < child.get("zIndex", 0)]  # fmt: skip
+    plate = max(reversed(plates), key=lambda la: la.get("zIndex", 0), default=None)
+    if plate is None or plate["startMs"] > a or plate["endMs"] < b or plate.get("timeMap"):
+        return False
+    boxes = [child.get("geometry", {}).get("keyframes", []), plate["geometry"]["keyframes"]]
+    rects = {tuple(k[c] for c in "xywh") for keys in boxes for k in keys}
+    if not all(boxes) or len(rects) != 1 or plate.get("mask") or plate.get("blend"):
+        return False
+    keys = plate.get("tracks", {}).get("clipProgress", []) if plate.get("clip") else []
+    last_closed = max((k["tMs"] for k in keys if k["v"] < 1), default=-1)
+    open_at = next((k["tMs"] for k in keys if k["tMs"] > last_closed), 0)
+    if keys and (keys[-1]["v"] < 1 or a - plate["startMs"] < open_at):
+        return False
+    source, background = anchor["slot"]["source"], plate["slot"]["source"]
+    if background is None or source["assetId"] == background["assetId"]:
+        return False
+    offset = background["inMs"] - plate["startMs"]
+    fg = _scene_place(descriptions.get(source["assetId"], []), start, end)
+    bg = _scene_place(descriptions.get(background["assetId"], []), a + offset, b + offset)
+    return frozenset((fg, bg)) in _PLACE_CLASHES
+
+
 def plan(
     project: dict[str, Any], descriptions: dict[str, list[Description]], labels: Labels
 ) -> tuple[list[Job], dict[str, str]]:
     """(jobs, layer id → why it cannot be made): a cut-out needs its slot filled, the moment
     inside the clip, a described frame showing a subject of its kind, and no person already in
-    the other shots on screen with it. Reasons: unlinked, no_slot, no_subject, doubled."""
+    the other shots on screen with it, or firmly incompatible settings."""
     assets = {a["id"]: a for a in project["assets"]}
     by_slot = {
         la["slot"]["slotId"]: la for la in project["layers"]
@@ -98,11 +157,13 @@ def plan(
         if in_ms < 0 or out_ms > assets[src["assetId"]]["durationMs"] or best is None:
             unmade[la["id"]] = "no_subject"
             continue
-        if cut["subject"] in ("person", "people") and _person_elsewhere(
-            project, la, descriptions, labels
-        ):
-            unmade[la["id"]] = "doubled"
-            continue
+        if cut["subject"] in ("person", "people"):
+            if _person_elsewhere(project, la, descriptions, labels):
+                unmade[la["id"]] = "doubled"
+                continue
+            if _context_mismatch(project, la, target, descriptions, in_ms, out_ms):
+                unmade[la["id"]] = "context_mismatch"
+                continue
         prompt_ms = min(max(best[0], in_ms), out_ms - 1)
         jobs.append(Job(la["id"], src["assetId"], in_ms, out_ms, prompt_ms, best[1]))
     return jobs, unmade
@@ -252,8 +313,7 @@ def fill_cutouts(
     project: dict[str, Any], public: Path, descriptions: dict[str, list[Description]],
     labels: Labels, sam: Sam2Box, long_side: int, rules: MatteRules,
 ) -> tuple[int, dict[str, str]]:  # fmt: skip
-    """Make every plannable cut-out whose matte passes `matte_ok` and fill its layer; returns
-    (made, layer id → why not made: unlinked, no_slot, no_subject, doubled, bad_matte)."""
+    """Fill the plannable cut-outs that pass `matte_ok` and return counts and omission reasons."""
     jobs, unmade = plan(project, descriptions, labels)
     assets = {a["id"]: a for a in project["assets"]}
     fps = float(project["meta"]["fps"])

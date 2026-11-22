@@ -278,6 +278,8 @@ def detect(frames: torch.Tensor, regions: list[Region], cfg: dict[str, Any]) -> 
             continue
         inside = _share(diff[cut.start] > cfg["stay_change"], area)
         outside = _share(diff[cut.start] > cfg["stay_change"], ~area)
+        if outside < cfg["event_min_share"]:
+            continue  # a timeline boundary without a visible plate change is not a reveal
         same = inside <= cfg["preroll_continue_ratio"] * outside
         if not same and not _localized(area, cfg):
             continue

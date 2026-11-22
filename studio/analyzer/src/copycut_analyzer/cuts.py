@@ -9,6 +9,7 @@ for a cut (CLAUDE.md §5.1 step 3).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import groupby
 from statistics import median
 from typing import Any
 
@@ -36,6 +37,7 @@ def change_fraction(changed_rows: list[bytes], band: list[Band | None]) -> list[
 
 
 DUPLICATE = 0.002  # a frame changing less than this share is a repeat of the one before
+MIN_TWO_FRAME_CUTS = 8  # minimum sustained evidence for a two-frame montage
 
 
 def _previous(fraction: list[float], i: int) -> int:
@@ -63,7 +65,34 @@ def full_cuts(fraction: list[float], band: list[Band | None], cfg: dict[str, Any
         total = now >= cfg["total_change"] and now >= cfg["total_rise"] * before
         if spike or total:
             out.append(i)
-    return out
+    hard = set(out)
+    return sorted(hard | _two_frame_cadence(fraction, band, hard, cfg))
+
+
+def _two_frame_cadence(
+    fraction: list[float], band: list[Band | None], hard: set[int], cfg: dict[str, Any]
+) -> set[int]:
+    """Recover a sustained every-other-frame montage obscured by the duplicate guard."""
+    total = cfg["total_change"]
+    result: set[int] = set()
+
+    def possible(frame: int) -> bool:
+        return fraction[frame] >= total and band[frame] is not None and band[frame - 1] is not None
+
+    for first in (1, 2):
+        for strong, group in groupby(range(first, len(fraction), 2), key=possible):
+            if not strong:
+                continue
+            frames = list(group)
+            if len(frames) < MIN_TWO_FRAME_CUTS:
+                continue
+            quiet = sum(fraction[frame + 1] < cfg["cut_fraction"] for frame in frames[:-1])
+            anchors = sum(frame in hard for frame in frames)
+            # Quiet intermediate frames rule out a continuous transition. Independently
+            # detected cuts rule out steady motion in a clip with every frame duplicated.
+            if quiet * 2 >= len(frames) - 1 and anchors * 3 >= len(frames):
+                result.update(frames)
+    return result
 
 
 def boundaries(edge_cols: list[bytes], frames: range, edge_rows: float) -> list[int]:
