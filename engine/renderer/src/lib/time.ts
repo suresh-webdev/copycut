@@ -19,3 +19,6 @@ export function msToFrame(ms: number, fps: number): number {
   // integer arithmetic: frames = ms * num / (1000 * den), round half up
   return Math.floor((2 * ms * num + 1000 * den) / (2 * 1000 * den));
 }
+
+// A local key can subtract two independently rounded timeline times.
+export const FRAME_MS_SLACK = 1;

@@ -1,4 +1,5 @@
 import type { Ease, Keyframe } from "../../../../packages/schema/ts/project";
+import { FRAME_MS_SLACK } from "./time";
 
 export interface Box {
   x: number;
@@ -38,8 +39,9 @@ export function boxAt(keyframes: Keyframe[], tMs: number): Box {
   for (let i = 0; i < keyframes.length - 1; i++) {
     const a = keyframes[i]!;
     const b = keyframes[i + 1]!;
-    if (tMs < b.tMs) {
-      const p = applyEase(a.ease, (tMs - a.tMs) / (b.tMs - a.tMs));
+    const boundary = a.ease === "hold" ? b.tMs - FRAME_MS_SLACK : b.tMs;
+    if (tMs < boundary) {
+      const p = applyEase(a.ease, Math.max(0, (tMs - a.tMs) / (b.tMs - a.tMs)));
       return {
         x: lerp(a.x, b.x, p),
         y: lerp(a.y, b.y, p),

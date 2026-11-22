@@ -40,7 +40,17 @@ describe("boxAt", () => {
     expect(boxAt(kfs, 5000).x).toBe(0);
   });
   it("hold keeps value until next keyframe", () => {
-    expect(boxAt(kfs, 1999).x).toBe(1);
+    expect(boxAt(kfs, 1998).x).toBe(1);
+  });
+  it("applies a held mask on the intended frame after millisecond rounding", () => {
+    const widths = [
+      { tMs: 0, x: 0, y: 0, w: 0.20, h: 1, ease: "hold" as const },
+      { tMs: 233, x: 0, y: 0, w: 0.41, h: 1, ease: "hold" as const },
+      { tMs: 434, x: 0, y: 0, w: 0.62, h: 1 },
+    ];
+    expect(boxAt(widths, 6 * 1000 / 30).w).toBe(0.20);
+    expect(boxAt(widths, 7 * 1000 / 30).w).toBe(0.41);
+    expect(boxAt(widths, 13 * 1000 / 30).w).toBe(0.62);
   });
 });
 

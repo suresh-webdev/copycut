@@ -11,6 +11,7 @@ from travel_v10 import ms, video
 from copycut_schema import validate_project
 
 END = 536
+ROCK_STRIPS = ((350, 0.195), (357, 0.413), (363, 0.619), (369, 0.841), (376, 1))
 SHOTS = (
     (0, 107, "traveler_with_goggles", "medium", "person", "cool", "opener"),
     (107, 146, "open_highland_background", "extreme_wide", "scenery", "cool", "establishing"),
@@ -62,20 +63,21 @@ def template() -> dict[str, Any]:
             layer["mask"] = {
                 "keyframes": [
                     {"tMs": ms(f) - ms(start), "x": 0, "y": 0, "w": width, "h": 1, "ease": "hold"}
-                    for f, width in ((350, 0.20), (357, 0.41), (363, 0.62), (369, 0.84), (376, 1))
+                    for f, width in ROCK_STRIPS
                 ]
             }
             layer["clip"] = {
                 "shape": "polygon",
                 "points": [
-                    [0.218, 0],
-                    [0.695, 0],
-                    [0.777, 0.14],
-                    [0.822, 0.40],
-                    [0.839, 0.65],
-                    [0.832, 0.91],
-                    [0.788, 1],
-                    [0.212, 1],
+                    [0.203, 0],
+                    [0.703, 0],
+                    [0.744, 0.11],
+                    [0.803, 0.33],
+                    [0.825, 0.50],
+                    [0.834, 0.72],
+                    [0.819, 0.83],
+                    [0.775, 1],
+                    [0.216, 1],
                 ],
             }
             layer["tracks"] = {

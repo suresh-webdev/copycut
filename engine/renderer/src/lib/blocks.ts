@@ -1,5 +1,6 @@
 import type { Clip, Slices, TrackKey, Tracks } from "../../../../packages/schema/ts/project";
 import { applyEase } from "./geometry";
+import { FRAME_MS_SLACK } from "./time";
 import { hash01, shapeClip, tilesClip } from "./shapes";
 
 // ADR 0003: per-property keyframe tracks and the clip / slices / blend blocks, drawn the same
@@ -108,8 +109,6 @@ function seedOf(id: string): number {
   for (let i = 0; i < id.length; i++) s = (s * 31 + id.charCodeAt(i)) | 0;
   return s;
 }
-
-export const FRAME_MS_SLACK = 1;
 
 /** Everything the layer's blocks do at `tMs` (layer time) / `frame`, over a w x h box in an
  * outW x outH output. */
