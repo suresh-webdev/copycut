@@ -17,6 +17,7 @@ from .candidates import Shot, candidate_windows
 from .config import MatchConfig
 from .content import FrameEmbs, PictureInterest, PictureScore, Vectors, nearest, slot_refs
 from .cutout import subject_lead_ms
+from .cutout_context import mask_score, person_mask_fit
 from .describe import Description
 from .features import FrameFeat
 from .fit import (
@@ -28,7 +29,6 @@ from .fit import (
     size_fit,
     subject_crop,
     subject_fit,
-    subjects_of,
 )
 from .scoring import (
     activity_at,
@@ -133,6 +133,9 @@ def build_candidates(
     out: dict[str, list[Candidate]] = {}
     scale = energy_scale(frames)  # calm vs busy, judged against this footage
     music = template.get("music") or {}
+    asset_shots: dict[str, list[Shot]] = {}
+    for shot in shots:
+        asset_shots.setdefault(shot.asset_id, []).append(shot)
     person_mattes = [
         mask for mask in template["layers"]
         if mask.get("cutout", {}).get("subject") in ("person", "people")
@@ -142,13 +145,7 @@ def build_candidates(
         length = layer["endMs"] - layer["startMs"]
         signature = layer["slot"].get("signature", {})
         required_details = frozenset(word.lower() for word in signature.get("requiredDetails", []))
-        needs_clean_plate = signature.get("subject") == "scenery" and any(
-            mask["startMs"] < layer["endMs"]
-            and mask["endMs"] > layer["startMs"]
-            and mask.get("zIndex", 0) > layer.get("zIndex", 0)
-            and mask["cutout"].get("continues") != slot_id
-            for mask in person_mattes
-        )
+        clean, handles = person_mask_fit(layer, person_mattes)
         motion = signature.get("motion") or {}
         motion_kind = motion.get("type")
         tracks_motion = motion_kind in ("static", "pan", "tilt")
@@ -272,7 +269,6 @@ def build_candidates(
                         float(a @ b) for a, b in zip((start_look, look, end_look), ref, strict=True)
                     )
                     if chapter_ref is not None:
-                        # Wide shots should belong to the established location.
                         share = 0.3 if signature.get("subject") == "scenery" else 0.12
                         cosine = (1 - share) * cosine + share * float(look @ chapter_ref)
                     sim = min(1.0, max(0.0, (cosine - cfg.cos_low) / (cfg.cos_high - cfg.cos_low)))
@@ -407,10 +403,16 @@ def build_candidates(
                 score = min(1.0, score + 0.08)
             elif editorial_bin in ("transit", "texture"):
                 score = max(0.0, score - (0.08 if pace == "flash" else 0.18))
-            if needs_clean_plate and any(
-                subjects_of(d, "person", cfg.labels, cfg.labels.min_area) for d in seen
-            ):
-                score *= 0.65
+            if clean or handles:
+                score *= mask_score(
+                    window,
+                    seen,
+                    (descriptions or {}).get(asset, []),
+                    asset_shots[asset],
+                    clean,
+                    handles,
+                    cfg.labels,
+                )
             if obstructed:
                 score = max(0.0, score - cfg.obstruction_penalty)
             if layer["id"] in composed:
@@ -459,13 +461,11 @@ def build_candidates(
                 if destination_closer:
                     closer_views.append((sample_wide, candidate))
         if closer_views:
-            # The pool's clearest wides need extra margin.
             strongest = max(margin for margin, _ in closer_views)
             wide_passing = [
                 c for margin, c in closer_views if strongest - margin <= cfg.visual_margin / 4
             ]
         usable = [c for c in scored if c.motion_mismatch is None]
-        # Remove filler from holds with suitable alternatives.
         if pace != "flash":
             preferred_coverage = any(
                 c.editorial_bin in preferred and c.score >= cfg.good for c in usable

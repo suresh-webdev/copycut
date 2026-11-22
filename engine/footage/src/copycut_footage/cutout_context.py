@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .candidates import Shot, Window
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of
 
@@ -128,3 +129,42 @@ def foreground_boxes(
         for box in candidates
         if required.intersection(re.findall(r"[a-z]+", box.label.lower())[-1:])
     ]
+
+
+def person_mask_fit(
+    layer: dict[str, Any], masks: list[dict[str, Any]]
+) -> tuple[bool, list[tuple[int, int]]]:
+    """Find a background's clean-plate requirement and an anchor's mask handles."""
+    start, end = layer["startMs"], layer["endMs"]
+    slot = layer["slot"]["slotId"]
+    clean = False
+    handles = []
+    scenery = layer["slot"].get("signature", {}).get("subject") == "scenery"
+    for mask in masks:
+        if mask["cutout"].get("continues") == slot:
+            if mask["startMs"] < start or mask["endMs"] > end:
+                handles.append((mask["startMs"] - start, mask["endMs"] - start))
+        elif scenery and mask["startMs"] < end and start < mask["endMs"]:
+            clean |= mask.get("zIndex", 0) > layer.get("zIndex", 0)
+    return clean, handles
+
+
+def mask_score(
+    window: Window, seen: list[Description], descriptions: list[Description], shots: list[Shot],
+    clean: bool, handles: list[tuple[int, int]], labels: Labels,
+) -> float:  # fmt: skip
+    """Prefer an empty plate and continuous source handles with a separable person."""
+    if clean and any(subjects_of(d, "person", labels, labels.min_area) for d in seen):
+        return 0.65
+    for start, end in handles:
+        lo, hi = window.in_ms + start, window.in_ms + end
+        if not any(
+            s.start_ms <= min(lo, window.in_ms) and max(hi, window.out_ms) <= s.end_ms
+            for s in shots
+        ):
+            return 0.65
+        if descriptions and not any(
+            foreground_boxes(d, "person", None, labels) for d in in_window(descriptions, lo, hi)
+        ):
+            return 0.65
+    return 1.0

@@ -12,8 +12,10 @@ from typing import Any
 import pytest
 import torch
 
+from copycut_footage.candidates import Shot, Window
 from copycut_footage.config import MatchConfig
 from copycut_footage.cutout import matte_ok, plan, read_frames, sam_size, write_alpha
+from copycut_footage.cutout_context import mask_score
 from copycut_footage.describe import Box, Description
 
 REPO = Path(__file__).resolve().parents[3]
@@ -283,3 +285,15 @@ def test_brief_negative_uses_incoming_subject_or_clean_cut(subject: Box | None) 
     else:
         assert not jobs
     assert adapt_negative_flashes(project, desc, LAB, 400) == 0
+
+
+def test_matte_handle_must_keep_the_person_within_the_same_shot() -> None:
+    window = Window("clip", 1000, 2000)
+    person = Description(2100, "", [PERSON])
+    empty = Description(2100, "", [])
+    shot = Shot("clip", 0, 3000)
+    bounds = [(1000, 1500)]
+    assert mask_score(window, [], [person], [shot], False, bounds, LAB) == 1
+    assert mask_score(window, [], [empty], [shot], False, bounds, LAB) < 1
+    cut_shots = [Shot("clip", 0, 2000), Shot("clip", 2000, 3000)]
+    assert mask_score(window, [], [person], cut_shots, False, bounds, LAB) < 1
