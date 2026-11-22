@@ -236,6 +236,21 @@ export interface SlotSignature {
   pose?: string | null;
   notes?: string;
   /**
+   * Alternative single-word labels for a detail that must be visible. A candidate without description evidence is omitted.
+   *
+   * @minItems 1
+   * @maxItems 8
+   */
+  requiredDetails?:
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string];
+  /**
    * What this shot does in the Reel (ADR 0004); matching prefers footage that can play it.
    */
   role?: "opener" | "establishing" | "detail" | "people" | "action" | "transition" | "closer";

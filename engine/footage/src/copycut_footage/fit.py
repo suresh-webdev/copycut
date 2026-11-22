@@ -283,6 +283,16 @@ SIZE_LEVEL = {
 }
 
 
+def has_detail(seen: list[Description], terms: frozenset[str]) -> bool:
+    """Require a described detail in at least half of the sampled frames."""
+    supported = 0
+    for desc in seen:
+        content = " ".join([desc.caption, *(box.label for box in desc.boxes)])
+        words = re.findall(r"[a-z]+", content.lower())
+        supported += bool(terms.intersection(words))
+    return supported > 0 and 2 * supported >= len(seen)
+
+
 def size_fit(
     shot_type: str | None,
     seen: list[Description],

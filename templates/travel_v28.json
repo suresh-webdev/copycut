@@ -862,6 +862,10 @@
             "emb:ref/eye_mid",
             "emb:ref/eye_end"
           ],
+          "requiredDetails": [
+            "eye",
+            "eyes"
+          ],
           "notes": "A centered macro view of an eye opening, holding, then closing on the next cut."
         }
       }

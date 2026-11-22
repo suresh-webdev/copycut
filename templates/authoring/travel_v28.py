@@ -48,6 +48,7 @@ def template() -> dict[str, Any]:
         }
         layers.append(layer)
     eye = inset("eye", 91, 184, "extreme_close", "person", "warm", "detail")
+    eye["slot"]["signature"]["requiredDetails"] = ["eye", "eyes"]
     eye["slot"]["signature"]["notes"] = (
         "A centered macro view of an eye opening, holding, then closing on the next cut."
     )

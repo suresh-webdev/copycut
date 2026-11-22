@@ -7,7 +7,7 @@ import pytest
 
 from copycut_footage.config import MatchConfig
 from copycut_footage.describe import Box, Description
-from copycut_footage.fit import in_window, needs_fit, subject_fit, to_slot
+from copycut_footage.fit import has_detail, in_window, needs_fit, subject_fit, to_slot
 
 LAB = MatchConfig.load().labels
 PERSON_CENTRE = Box("person", 0.4, 0.3, 0.6, 0.9)  # 12 % of the frame, centred
@@ -25,6 +25,16 @@ def test_window_uses_its_own_frames_else_the_nearest() -> None:
     assert [d.t_ms for d in in_window(descs, 1500, 4500)] == [2000, 4000]
     assert [d.t_ms for d in in_window(descs, 2500, 2900)] == [2000]
     assert in_window([], 0, 1000) == []
+
+
+def test_required_detail_needs_evidence_through_the_window() -> None:
+    terms = frozenset({"eye", "eyes"})
+    crowd = Description(500, "A crowd on a street with a sign advertising eyeglasses", [])
+    eye = Description(0, "A close view of an Eye", [])
+    assert has_detail([eye, crowd], terms)
+    assert not has_detail([eye, crowd, Description(1000, "Street scene", [])], terms)
+    assert not has_detail([crowd], terms)
+    assert not has_detail([], terms)
 
 
 def test_a_cut_out_needs_a_big_enough_person() -> None:

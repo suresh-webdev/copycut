@@ -478,6 +478,17 @@
           "type": "string",
           "maxLength": 500
         },
+        "requiredDetails": {
+          "description": "Alternative single-word labels for a detail that must be visible. A candidate without description evidence is omitted.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z]+$",
+            "maxLength": 32
+          }
+        },
         "role": {
           "description": "What this shot does in the Reel (ADR 0004); matching prefers footage that can play it.",
           "type": "string",

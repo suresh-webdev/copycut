@@ -19,7 +19,16 @@ from .content import FrameEmbs, PictureInterest, PictureScore, Vectors, nearest,
 from .cutout import subject_lead_ms
 from .describe import Description
 from .features import FrameFeat
-from .fit import framing_fit, in_window, needs_fit, role_fit, size_fit, subject_crop, subject_fit
+from .fit import (
+    framing_fit,
+    has_detail,
+    in_window,
+    needs_fit,
+    role_fit,
+    size_fit,
+    subject_crop,
+    subject_fit,
+)
 from .scoring import (
     activity_at,
     beat_fit,
@@ -127,6 +136,7 @@ def build_candidates(
         slot_id = layer["slot"]["slotId"]
         length = layer["endMs"] - layer["startMs"]
         signature = layer["slot"].get("signature", {})
+        required_details = frozenset(word.lower() for word in signature.get("requiredDetails", []))
         motion = signature.get("motion") or {}
         motion_kind = motion.get("type")
         tracks_motion = motion_kind in ("static", "pan", "tilt")
@@ -273,6 +283,8 @@ def build_candidates(
                 )
             if requires_tight_person and fits_size != 1:
                 continue  # a group shot cannot replace a designated extreme close-up
+            if required_details and not has_detail(seen, required_details):
+                continue
             if scored_frames:
                 visual = fmean(row.interest for row in samples)
                 interest = (

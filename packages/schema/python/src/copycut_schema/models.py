@@ -269,6 +269,10 @@ class ColorMood(StrEnum):
     muted = "muted"
 
 
+class RequiredDetail(RootModel[str]):
+    root: Annotated[str, Field(max_length=32, pattern="^[A-Za-z]+$")]
+
+
 class Role(StrEnum):
     """
     What this shot does in the Reel (ADR 0004); matching prefers footage that can play it.
@@ -973,6 +977,14 @@ class SlotSignature(BaseModel):
     colorMood: ColorMood | None = None
     pose: str | None = None
     notes: Annotated[str | None, Field(max_length=500)] = None
+    requiredDetails: Annotated[
+        list[RequiredDetail] | None,
+        Field(
+            description="Alternative single-word labels for a detail that must be visible. A candidate without description evidence is omitted.",
+            max_length=8,
+            min_length=1,
+        ),
+    ] = None
     role: Annotated[
         Role | None,
         Field(

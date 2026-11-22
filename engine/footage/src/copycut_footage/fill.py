@@ -210,11 +210,13 @@ def continue_adjacent_shots(project: dict[str, Any], shots: Iterable[Shot]) -> i
     for previous, layer in pairwise(primary):
         source = previous["slot"]["source"]
         keys = layer["geometry"]["keyframes"]
+        signature = layer["slot"].get("signature", {})
         if (
             layer["slot"]["source"] is not None
             or source is None
             or previous["id"] in adapted
-            or layer["slot"].get("signature", {}).get("shotType") == "extreme_close"
+            or signature.get("shotType") == "extreme_close"
+            or signature.get("requiredDetails")
             or layer["slot"]["slotId"] in anchors
             or previous.get("zIndex", 0) != layer.get("zIndex", 0)
             or layer["geometry"] != previous["geometry"]
