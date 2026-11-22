@@ -42,6 +42,20 @@ def test_hold_over_continues_its_clip() -> None:
     assert bool(found[0].seed[SUBJECT].all()) and found[0].seed_frame == 14
 
 
+@pytest.mark.parametrize("changes_behind_subject", [False, True])
+def test_hold_over_ending_at_a_detected_cut(changes_behind_subject: bool) -> None:
+    frames = torch.cat([_plain(10, (40, 60, 80)), _plain(30, (150, 90, 30))])
+    frames[:15][(slice(None), *SUBJECT)] = torch.tensor([200, 30, 30], dtype=torch.uint8)
+    if changes_behind_subject:
+        frames[15:] = 255
+    regions = [_region("a", 0, 10), _region("b", 10, 15), _region("c", 15, 40)]
+    found = cutouts.detect(frames, regions, CFG)
+    if changes_behind_subject:
+        assert found == []
+    else:
+        assert [(c.start, c.end, c.continues, c.seed_frame) for c in found] == [(10, 15, "a", 14)]
+
+
 def test_pre_roll_continues_the_incoming_clip() -> None:
     # the subject of clip B (from 20) is already on screen from frame 14, over clip A
     frames = torch.cat([_plain(20, (40, 60, 80)), _plain(20, (150, 90, 30))])

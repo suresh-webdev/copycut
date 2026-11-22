@@ -13,8 +13,8 @@ from copycut_schema import validate_project
 END = 536
 SHOTS = (
     (0, 107, "traveler_with_goggles", "medium", "person", "cool", "opener"),
-    (107, 132, "open_highland_background", "extreme_wide", "scenery", "cool", "establishing"),
-    (132, 192, "figures_across_plateau", "wide", "people", "cool", "establishing"),
+    (107, 146, "open_highland_background", "extreme_wide", "scenery", "cool", "establishing"),
+    (146, 192, "figures_across_plateau", "wide", "people", "cool", "establishing"),
     (192, 237, "traveler_entering_dusk_ridge", "wide", "person", "dark", "action"),
     (237, 249, "peak_emerging_from_cloud", "wide", "scenery", "muted", "establishing"),
     (249, 311, "pair_at_misty_outlook", "medium", "people", "cool", "people"),
@@ -52,6 +52,11 @@ def template() -> dict[str, Any]:
                     {"tMs": ms(start + 1) - ms(start), "v": 0},
                 ]
             }
+        if name == "figures_across_plateau":
+            layer["timeMap"] = [
+                {"tMs": 0, "v": 0},
+                {"tMs": layer["endMs"] - layer["startMs"], "v": 0},
+            ]
         if name == "isolated_rock_peak":
             layer["zIndex"] = 2
             layer["mask"] = {
@@ -88,26 +93,31 @@ def template() -> dict[str, Any]:
             }
         layers.append(layer)
 
-    for anchor, start, end, white in (
-        ("traveler_with_goggles", 0, 2, True),
-        ("traveler_with_goggles", 107, 132, False),
-        ("traveler_entering_dusk_ridge", 237, 249, False),
+    for anchor, start, end, white, hold in (
+        ("traveler_with_goggles", 0, 2, True, False),
+        ("traveler_with_goggles", 107, 132, False, True),
+        ("traveler_entering_dusk_ridge", 237, 249, False, False),
+        ("pair_at_misty_outlook", 248, 249, True, False),
+        ("pair_at_misty_outlook", 310, 311, False, False),
     ):
         overlay = video(f"subject_{start}", start, end, "medium", "person", "muted", "transition")
         overlay.update(zIndex=4, cutout={"subject": "person", "continues": anchor})
         if white:
             overlay["tracks"] = {"brightness": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}]}
+        if hold:
+            overlay["timeMap"] = [
+                {"tMs": 0, "v": 0},
+                {"tMs": overlay["endMs"] - overlay["startMs"], "v": 0},
+            ]
         layers.append(overlay)
     layers.append(
         {
-            "id": "plateau_flash",
+            "id": "outlook_background_flash",
             "type": "shape",
-            "zIndex": 5,
-            "startMs": ms(170),
-            "endMs": ms(171),
-            "fill": {"kind": "solid", "color": "#FAECD0"},
-            "blend": "screen",
-            "tracks": {"opacity": [{"tMs": 0, "v": 0.5}]},
+            "zIndex": 3,
+            "startMs": ms(310),
+            "endMs": ms(311),
+            "fill": {"kind": "solid", "color": "#FFFDF8"},
         }
     )
     return {
@@ -119,7 +129,8 @@ def template() -> dict[str, Any]:
         "assets": [], "layers": layers,
         "warnings": [
             {"code": "UNSUPPORTED_EFFECT", "layerId": "figures_across_plateau",
-             "message": "A single well-staged source shot approximates the staggered figures."},
+             "message": ("The plateau holds one source frame. Five independently placed traveler "
+                         "mattes require separate usable source views.")},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "isolated_rock_peak",
              "message": "The tent-opening outline uses a fixed polygon at the measured cut."},
         ],

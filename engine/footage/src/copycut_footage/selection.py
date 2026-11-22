@@ -28,6 +28,7 @@ from .fit import (
     size_fit,
     subject_crop,
     subject_fit,
+    subjects_of,
 )
 from .scoring import (
     activity_at,
@@ -132,11 +133,22 @@ def build_candidates(
     out: dict[str, list[Candidate]] = {}
     scale = energy_scale(frames)  # calm vs busy, judged against this footage
     music = template.get("music") or {}
+    person_mattes = [
+        mask for mask in template["layers"]
+        if mask.get("cutout", {}).get("subject") in ("person", "people")
+    ]  # fmt: skip
     for layer in regions:
         slot_id = layer["slot"]["slotId"]
         length = layer["endMs"] - layer["startMs"]
         signature = layer["slot"].get("signature", {})
         required_details = frozenset(word.lower() for word in signature.get("requiredDetails", []))
+        needs_clean_plate = signature.get("subject") == "scenery" and any(
+            mask["startMs"] < layer["endMs"]
+            and mask["endMs"] > layer["startMs"]
+            and mask.get("zIndex", 0) > layer.get("zIndex", 0)
+            and mask["cutout"].get("continues") != slot_id
+            for mask in person_mattes
+        )
         motion = signature.get("motion") or {}
         motion_kind = motion.get("type")
         tracks_motion = motion_kind in ("static", "pan", "tilt")
@@ -260,8 +272,7 @@ def build_candidates(
                         float(a @ b) for a, b in zip((start_look, look, end_look), ref, strict=True)
                     )
                     if chapter_ref is not None:
-                        # Let detail/action shots keep their own motif. Wide shots should
-                        # also belong to the location established around them.
+                        # Wide shots should belong to the established location.
                         share = 0.3 if signature.get("subject") == "scenery" else 0.12
                         cosine = (1 - share) * cosine + share * float(look @ chapter_ref)
                     sim = min(1.0, max(0.0, (cosine - cfg.cos_low) / (cfg.cos_high - cfg.cos_low)))
@@ -338,7 +349,6 @@ def build_candidates(
                     if not compatible or (needs_steady and stabilization is None):
                         mismatch = "Selected one of the steadiest available shots. "
                     elif stabilization is not None:
-                        # Preserve a preference for native steadiness, especially in a held shot.
                         stats = replace(
                             stats, shake=camera.shake * cfg.shake_max / cfg.correctable_shake_max
                         )
@@ -387,8 +397,7 @@ def build_candidates(
                 interest,
                 framing,
             )
-            # Low interest is weak evidence about subject matter, not a technical defect.
-            # Keep these alternatives available when several independent panels compete.
+            # Keep low-interest options when independent panels compete.
             if interest is not None and not supports_person:
                 score = max(0.0, score - max(0.0, cfg.min_interest - interest) / 3)
             editorial_bin = window_bin(bins[asset][d.t_ms] for d in seen)
@@ -398,6 +407,10 @@ def build_candidates(
                 score = min(1.0, score + 0.08)
             elif editorial_bin in ("transit", "texture"):
                 score = max(0.0, score - (0.08 if pace == "flash" else 0.18))
+            if needs_clean_plate and any(
+                subjects_of(d, "person", cfg.labels, cfg.labels.min_area) for d in seen
+            ):
+                score *= 0.65
             if obstructed:
                 score = max(0.0, score - cfg.obstruction_penalty)
             if layer["id"] in composed:
@@ -446,15 +459,13 @@ def build_candidates(
                 if destination_closer:
                     closer_views.append((sample_wide, candidate))
         if closer_views:
-            # These margins are model-relative. A barely positive view can still be a
-            # tank, a tight interior or a crowd. Prefer the pool's clearest wides.
+            # The pool's clearest wides need extra margin.
             strongest = max(margin for margin, _ in closer_views)
             wide_passing = [
                 c for margin, c in closer_views if strongest - margin <= cfg.visual_margin / 4
             ]
         usable = [c for c in scored if c.motion_mismatch is None]
-        # If a held slot has suitable coverage, remove pure filler before the global search.
-        # A sparse source pool can still use these shots for a fast transition.
+        # Remove filler from holds with suitable alternatives.
         if pace != "flash":
             preferred_coverage = any(
                 c.editorial_bin in preferred and c.score >= cfg.good for c in usable

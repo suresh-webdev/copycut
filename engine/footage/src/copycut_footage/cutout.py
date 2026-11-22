@@ -88,7 +88,9 @@ def plan(
             continue
         offset = src["inMs"] - target["startMs"]
         in_ms, out_ms = la["startMs"] + offset, la["endMs"] + offset
-        seen = in_window(descriptions.get(src["assetId"], []), in_ms, out_ms)
+        # The first frame is the only frame visible during a held matte.
+        sample_end = in_ms + 1 if la.get("timeMap") else out_ms
+        seen = in_window(descriptions.get(src["assetId"], []), in_ms, sample_end)
         anchor_subject = target["slot"].get("signature", {}).get("subject")
         best = max(
             ((d.t_ms, b) for d in seen
@@ -105,7 +107,7 @@ def plan(
             if context_mismatch(project, la, target, descriptions, in_ms, out_ms):
                 unmade[la["id"]] = "context_mismatch"
                 continue
-        prompt_ms = min(max(best[0], in_ms), out_ms - 1)
+        prompt_ms = min(max(best[0], in_ms), sample_end - 1)
         jobs.append(Job(la["id"], src["assetId"], in_ms, out_ms, prompt_ms, best[1]))
     return jobs, unmade
 

@@ -257,8 +257,13 @@ class TestCutout:
         assert "CUTOUT_LINK" in _codes(template)
 
     def test_linked_cutout_uses_the_same_source_clock(self, template: dict[str, Any]) -> None:
-        self._linked(template)["timeMap"] = [{"tMs": 0, "v": 0}, {"tMs": 1, "v": 0}]
+        self._linked(template)["timeMap"] = [{"tMs": 0, "v": 0}, {"tMs": 1, "v": 1}]
         assert "CUTOUT_LINK" in _codes(template)
+
+    def test_linked_cutout_can_hold_its_first_source_frame(self, template: dict[str, Any]) -> None:
+        doc = _fill(template)
+        self._linked(doc)["timeMap"] = [{"tMs": 0, "v": 0}, {"tMs": 1, "v": 0}]
+        validate_project(doc)
 
     def test_linked_cutout_must_be_the_same_moment(self, template: dict[str, Any]) -> None:
         doc = _fill(template)

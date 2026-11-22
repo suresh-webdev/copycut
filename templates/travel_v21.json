@@ -59,7 +59,7 @@
       "id": "open_highland_background",
       "type": "video_region",
       "startMs": 3567,
-      "endMs": 4400,
+      "endMs": 4867,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -81,7 +81,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 833,
+          "minContinuousMs": 1300,
           "refFrames": [
             "emb:ref/open_highland_background_start",
             "emb:ref/open_highland_background_mid",
@@ -106,7 +106,7 @@
     {
       "id": "figures_across_plateau",
       "type": "video_region",
-      "startMs": 4400,
+      "startMs": 4867,
       "endMs": 6400,
       "geometry": {
         "fit": "cover",
@@ -129,7 +129,7 @@
           "subject": "people",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 2000,
+          "minContinuousMs": 1533,
           "refFrames": [
             "emb:ref/figures_across_plateau_start",
             "emb:ref/figures_across_plateau_mid",
@@ -137,7 +137,17 @@
           ],
           "notes": "People small in frame on an open ground plane. Different depths read clearly in one shot."
         }
-      }
+      },
+      "timeMap": [
+        {
+          "tMs": 0,
+          "v": 0
+        },
+        {
+          "tMs": 1533,
+          "v": 0
+        }
+      ]
     },
     {
       "id": "traveler_entering_dusk_ridge",
@@ -576,7 +586,17 @@
       "cutout": {
         "subject": "person",
         "continues": "traveler_with_goggles"
-      }
+      },
+      "timeMap": [
+        {
+          "tMs": 0,
+          "v": 0
+        },
+        {
+          "tMs": 833,
+          "v": 0
+        }
+      ]
     },
     {
       "id": "subject_237",
@@ -619,23 +639,108 @@
       }
     },
     {
-      "id": "plateau_flash",
-      "type": "shape",
-      "zIndex": 5,
-      "startMs": 5667,
-      "endMs": 5700,
-      "fill": {
-        "kind": "solid",
-        "color": "#FAECD0"
-      },
-      "blend": "screen",
-      "tracks": {
-        "opacity": [
+      "id": "subject_248",
+      "type": "video_region",
+      "startMs": 8267,
+      "endMs": 8300,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
           {
             "tMs": 0,
-            "v": 0.5
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
           }
         ]
+      },
+      "slot": {
+        "slotId": "subject_248",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 33,
+          "refFrames": [
+            "emb:ref/subject_248_start",
+            "emb:ref/subject_248_mid",
+            "emb:ref/subject_248_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "cutout": {
+        "subject": "person",
+        "continues": "pair_at_misty_outlook"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "subject_310",
+      "type": "video_region",
+      "startMs": 10333,
+      "endMs": 10367,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_310",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 34,
+          "refFrames": [
+            "emb:ref/subject_310_start",
+            "emb:ref/subject_310_mid",
+            "emb:ref/subject_310_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "cutout": {
+        "subject": "person",
+        "continues": "pair_at_misty_outlook"
+      }
+    },
+    {
+      "id": "outlook_background_flash",
+      "type": "shape",
+      "zIndex": 3,
+      "startMs": 10333,
+      "endMs": 10367,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFDF8"
       }
     }
   ],
@@ -643,7 +748,7 @@
     {
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "figures_across_plateau",
-      "message": "A single well-staged source shot approximates the staggered figures."
+      "message": "The plateau holds one source frame. Five independently placed traveler mattes require separate usable source views."
     },
     {
       "code": "UNSUPPORTED_EFFECT",

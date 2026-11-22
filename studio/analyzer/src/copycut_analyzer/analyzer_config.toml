@@ -277,6 +277,7 @@ event_rise = 2.0             # ... and is this many times the share that changed
 layout_fill_share = 0.85     # an independent panel or tile switch fills its declared footprint and explains this share of the change
 hold_min_overlap = 0.2       # a cut/pop takes part in a hold-over when its footprint covers this share of the subject's area ...
 hold_stay_share = 0.8        # ... and this share of what it covered stayed (below it: the subject changed there, the walk back stops)
+boundary_hold_max_frames = 30 # longest short hold to recover across three consecutive plain footage regions
 continue_change_max = 0.05   # a hold-over continues its parent clip unless this share of the subject's area changed where the layer starts
 preroll_max_frames = 30      # an early subject must reach its own cut within this many frames (1 s at 30 fps)
 preroll_continue_ratio = 0.5 # a pre-roll continues the incoming clip when its area changes at most this share of what the rest of the band changes at the cut

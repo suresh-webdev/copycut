@@ -82,9 +82,6 @@ def load_config() -> dict[str, Any]:
     return cfg
 
 
-# --- measurement on the proxy (pure) -----------------------------------------------------------
-
-
 def change_maps(frames: torch.Tensor) -> torch.Tensor:
     """(T, H, W) largest colour-channel difference to the previous frame (frame 0: none)."""
     f = frames.to(torch.int16)
@@ -224,6 +221,51 @@ def _held_at(
     return holds
 
 
+def _holds_ending_at_cuts(
+    frames: torch.Tensor, diff: torch.Tensor, regions: list[Region], cfg: dict[str, Any]
+) -> list[Cutout]:
+    """Recover short hold-overs whose removal was classified as a new full-band region."""
+    width = frames.shape[2]
+    starts: dict[int, Region] = {}
+    ends: dict[int, Region] = {}
+    visible = torch.zeros(len(frames), dtype=torch.int16)
+    for region in regions:
+        visible[region.start : region.end] += 1
+        if (
+            region.x0 == 0 and region.x1 == width and not region.is_panel()
+            and not region.shaped and region.grid is None and not region.closed
+        ):  # fmt: skip
+            starts[region.start] = region
+            ends[region.end] = region
+    threshold = cfg["stay_change"]
+    found = []
+    for end in starts:
+        plate = ends.get(end)
+        if plate is None or not 1 < end < len(frames) - 1:
+            continue
+        start = plate.start
+        parent = ends.get(start)
+        if parent is None or not 1 < end - start <= cfg["boundary_hold_max_frames"]:
+            continue
+        if not bool((visible[start - 1 : end + 1] == 1).all()):
+            continue
+        area = _open(diff[end] > threshold)
+        if not cfg["event_min_share"] <= float(area.float().mean()) <= cfg["event_max_share"]:
+            continue
+        surrounding_change = _share(diff[end] > threshold, ~area)
+        if not _localized(area, cfg) or surrounding_change >= cfg["event_min_share"]:
+            continue
+        if _share(diff[start] > threshold, ~area) < cfg["event_max_share"]:
+            continue
+        held = (frames[end - 1].to(torch.int16) - frames[start - 1].to(torch.int16)).abs().amax(-1)
+        stay = min(_share(diff[start] < threshold, area), _share(held < threshold, area))
+        if stay >= cfg["hold_stay_share"]:
+            found.append(
+                Cutout(start, end, area, end - 1, parent.slot_id, subject_of(area, cfg), None)
+            )
+    return found
+
+
 def detect(frames: torch.Tensor, regions: list[Region], cfg: dict[str, Any]) -> list[Cutout]:
     """Cut-outs on the proxy frames (T, H, W, 3), given the template's regions. Hold-overs are
     resolved first: they claim the events at their start and during their white fade, which
@@ -289,10 +331,10 @@ def detect(frames: torch.Tensor, regions: list[Region], cfg: dict[str, Any]) -> 
                 continues=cut.slot_id if same else None, subject=subject_of(area, cfg), flash=None,
             )
         )  # fmt: skip
+    for hold in _holds_ending_at_cuts(frames, diff, regions, cfg):
+        if not any(c.start < hold.end and hold.start < c.end for c in out):
+            out.append(hold)
     return sorted(out, key=lambda c: c.start)
-
-
-# --- template ---------------------------------------------------------------------------------
 
 
 def cutout_layers(
@@ -342,9 +384,6 @@ def cutout_layers(
         if c.flash is not None and c.flash.zero > c.end:
             add(c.end, c.flash.zero, c, c.flash)
     return layers
-
-
-# --- media + pipeline -------------------------------------------------------------------------
 
 
 def decode(

@@ -175,9 +175,16 @@ def _check_cutouts(
         if target is None or target is layer or "cutout" in target:
             issues.append(Issue("CUTOUT_LINK", f"{lp}/cutout/continues", "unknown or invalid slot"))
             continue
-        if "timeMap" in layer or "timeMap" in target:
+        # A matte can hold the first frame of its linked interval. Its source offset
+        # is checked below just like a moving matte.
+        child_has_retime = any(key["v"] != 0 for key in layer.get("timeMap", []))
+        if child_has_retime or "timeMap" in target:
             issues.append(
-                Issue("CUTOUT_LINK", f"{lp}/cutout/continues", "linked layers need linear playback")
+                Issue(
+                    "CUTOUT_LINK",
+                    f"{lp}/cutout/continues",
+                    "linked source must be linear and its matte linear or held at the first frame",
+                )
             )
         t_src = target["slot"]["source"]
         t_asset = assets.get(t_src["assetId"]) if t_src else None
