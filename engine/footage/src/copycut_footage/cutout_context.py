@@ -131,6 +131,14 @@ def foreground_boxes(
     ]
 
 
+def person_handle_boxes(desc: Description, labels: Labels) -> list[Box]:
+    """A carried traveler needs their head and both sides present in the source."""
+    return [
+        box for box in foreground_boxes(desc, "person", None, labels)
+        if box.x0 > 0.025 and box.x1 < 0.975 and box.y0 > 0.025
+    ]  # fmt: skip
+
+
 def person_mask_fit(
     layer: dict[str, Any], masks: list[dict[str, Any]]
 ) -> tuple[bool, list[tuple[int, int]]]:
@@ -164,7 +172,7 @@ def mask_score(
         ):
             return 0.65
         if descriptions and not any(
-            foreground_boxes(d, "person", None, labels) for d in in_window(descriptions, lo, hi)
+            person_handle_boxes(d, labels) for d in in_window(descriptions, lo, hi)
         ):
             return 0.65
     return 1.0

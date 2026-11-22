@@ -24,7 +24,7 @@ import torch
 from copycut_schema.presets import expand_layer
 from copycut_schema.stabilization import trim_stabilization
 
-from .cutout_context import context_mismatch, foreground_boxes
+from .cutout_context import context_mismatch, foreground_boxes, person_handle_boxes
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of
 
@@ -92,9 +92,15 @@ def plan(
         sample_end = in_ms + 1 if la.get("timeMap") else out_ms
         seen = in_window(descriptions.get(src["assetId"], []), in_ms, sample_end)
         anchor_subject = target["slot"].get("signature", {}).get("subject")
+        carried_person = cut["subject"] == "person" and la["endMs"] > target["endMs"]
+        boxes = (
+            (d.t_ms, b) for d in seen for b in (
+                person_handle_boxes(d, labels) if carried_person
+                else foreground_boxes(d, _KIND[cut["subject"]], anchor_subject, labels)
+            )
+        )  # fmt: skip
         best = max(
-            ((d.t_ms, b) for d in seen
-             for b in foreground_boxes(d, _KIND[cut["subject"]], anchor_subject, labels)),
+            boxes,
             key=lambda tb: (tb[1].x1 - tb[1].x0) * (tb[1].y1 - tb[1].y0), default=None,
         )  # fmt: skip
         if in_ms < 0 or out_ms > assets[src["assetId"]]["durationMs"] or best is None:
@@ -270,7 +276,12 @@ def fill_cutouts(
             continue
         at = min(len(frames) - 1, round((job.prompt_ms - job.in_ms) * fps / 1000))
         masks = sam.track(frames, at, job.box)
-        if not matte_ok(masks, at, job.box, rules):
+        held = layers[job.layer_id].get("timeMap")
+        clipped_hold = held and any(
+            float(edge.float().mean()) > 0.025
+            for edge in (masks[0][0, :], masks[0][:, 0], masks[0][:, -1])
+        )
+        if clipped_hold or not matte_ok(masks, at, job.box, rules):
             unmade[job.layer_id] = "bad_matte"
             continue
         alpha_id = f"{job.layer_id}_alpha"

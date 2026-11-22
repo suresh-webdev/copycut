@@ -291,9 +291,11 @@ def test_matte_handle_must_keep_the_person_within_the_same_shot() -> None:
     window = Window("clip", 1000, 2000)
     person = Description(2100, "", [PERSON])
     empty = Description(2100, "", [])
+    cropped = Description(2100, "", [Box("person", 0, 0.2, 0.7, 0.95)])
     shot = Shot("clip", 0, 3000)
     bounds = [(1000, 1500)]
     assert mask_score(window, [], [person], [shot], False, bounds, LAB) == 1
     assert mask_score(window, [], [empty], [shot], False, bounds, LAB) < 1
+    assert mask_score(window, [], [cropped], [shot], False, bounds, LAB) < 1
     cut_shots = [Shot("clip", 0, 2000), Shot("clip", 2000, 3000)]
     assert mask_score(window, [], [person], cut_shots, False, bounds, LAB) < 1
