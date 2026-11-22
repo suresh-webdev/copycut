@@ -24,7 +24,12 @@ import torch
 from copycut_schema.presets import expand_layer
 from copycut_schema.stabilization import trim_stabilization
 
-from .cutout_context import context_mismatch, foreground_boxes, person_handle_boxes
+from .cutout_context import (
+    context_mismatch,
+    foreground_boxes,
+    invisible_region,
+    person_handle_boxes,
+)
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of
 
@@ -52,7 +57,7 @@ def _person_elsewhere(
     own = cut["cutout"].get("continues")
     for la in project["layers"]:
         src = la.get("slot", {}).get("source") if la["type"] == "video_region" else None
-        if src is None or "cutout" in la or la["slot"]["slotId"] == own:
+        if src is None or "cutout" in la or la["slot"]["slotId"] == own or invisible_region(la):
             continue
         start, end = max(la["startMs"], cut["startMs"]), min(la["endMs"], cut["endMs"])
         if start >= end:

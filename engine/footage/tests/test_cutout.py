@@ -156,6 +156,7 @@ def test_subject_matte_cannot_grab_most_of_a_frame_edge() -> None:
         ("People on top of a building.", "A view of the mountains.", "same_source", False),
         ("People on top of a building.", "A view of the mountains.", "partial_plate", False),
         ("People on top of a building.", "A view of the mountains.", "stale_caption", False),
+        ("People on top of a building.", "A view of the mountains.", "hidden_plate", True),
     ],
 )
 def test_realistic_cutout_checks_the_plate_it_appears_over(
@@ -197,6 +198,12 @@ def test_realistic_cutout_checks_the_plate_it_appears_over(
         "anchor": [Description(1800, foreground, [PERSON])],
         "plate": [Description(4000 if mode == "stale_caption" else 1800, background, [])],
     }
+    if mode == "hidden_plate":
+        hidden = layer("hidden", 0, 1000, 1)
+        hidden["tracks"] = {"opacity": [{"tMs": 0, "v": 0}]}
+        project["layers"].append(hidden)
+        project["assets"].append({"id": "hidden", "durationMs": 6000})
+        desc["hidden"] = [Description(1800, "A view from an observation deck.", [])]
     jobs, unmade = plan(project, desc, LAB)
     assert (not jobs, unmade.get("child")) == (
         (True, "context_mismatch") if rejected else (False, None)
@@ -226,6 +233,15 @@ def test_a_person_is_not_cut_out_over_a_shot_that_already_has_one(
     _, unmade = plan(project, descs, LAB)
     assert pre["id"] not in unmade  # nobody else on screen: it can be made
     descs["clip_02"] = [Description(t, "", [PERSON]) for t in range(0, 60_000, 500)]
+    _, unmade = plan(project, descs, LAB)
+    assert unmade[pre["id"]] == "doubled"
+
+    under["tracks"] = {"opacity": [{"tMs": 0, "v": 0}]}
+    jobs, unmade = plan(project, descs, LAB)
+    assert any(job.layer_id == pre["id"] for job in jobs)
+    assert pre["id"] not in unmade
+
+    under["tracks"]["opacity"].append({"tMs": 1, "v": 1})
     _, unmade = plan(project, descs, LAB)
     assert unmade[pre["id"]] == "doubled"
 

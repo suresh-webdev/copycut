@@ -30,6 +30,8 @@ The previous render showed a flat white frame at 10.333 s when the foreground ma
 
 The following V21 pass measured the rock reveal boundaries and the tent opening from native reference frames. The renderer now applies held geometry and mask keys on the intended frame despite integer-millisecond rounding. V21's five rock strips begin at frames 350, 357, 363, 369, and 376. The rock view fits inside a measured fixed opening from frame 404 until the interior cut at 413. A dedicated moving tent-border plate remains open. The 536-frame `revised-tent.mp4` decoded cleanly. Frame 404 changed mostly at the sides, and frame 413 changed at the center. The renderer regression suite now has 54 passing tests.
 
+The matcher now excludes fully transparent source regions from the duplicate-person and background checks. Hidden source regions can supply independently placed mattes without being mistaken for visible people or scenery. Visible regions still participate in both checks. This is a prerequisite for the staggered V21 plateau figures. The next step is to select and position five viable held subjects against one clean plate, then verify their cutouts in a local render.
+
 ## Where to resume
 
 | Path | Purpose |

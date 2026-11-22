@@ -35,6 +35,15 @@ def _scene_place(samples: list[Description], start: int, end: int) -> str | None
     return next(iter(places)) if len(places) == 1 else None
 
 
+def invisible_region(layer: dict[str, Any]) -> bool:
+    """A source-only region has zero opacity for its entire timeline."""
+    opacity = layer.get("tracks", {}).get("opacity", [])
+    geometry = layer.get("geometry", {}).get("keyframes", [])
+    return bool(opacity and all(key["v"] == 0 for key in opacity)) or bool(
+        geometry and all(key.get("opacity", 1) == 0 for key in geometry)
+    )
+
+
 def context_mismatch(
     project: dict[str, Any], child: dict[str, Any], anchor: dict[str, Any],
     descriptions: dict[str, list[Description]], start: int, end: int,
@@ -48,7 +57,8 @@ def context_mismatch(
            if (keys := child.get("tracks", {}).get(name))):  # fmt: skip
         return False  # an intentionally coloured silhouette or negative
     plates = [la for la in project["layers"] if la["type"] == "video_region"
-              and not la.get("cutout") and la["startMs"] < b and a < la["endMs"]
+              and not la.get("cutout") and not invisible_region(la)
+              and la["startMs"] < b and a < la["endMs"]
               and la.get("zIndex", 0) < child.get("zIndex", 0)]  # fmt: skip
     plate = max(reversed(plates), key=lambda la: la.get("zIndex", 0), default=None)
     if plate is None or plate["startMs"] > a or plate["endMs"] < b or plate.get("timeMap"):
