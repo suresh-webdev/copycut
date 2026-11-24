@@ -54,7 +54,7 @@ docs/               Architecture notes, ADRs, flowcharts.
 - Async jobs via a queue (Cloud Tasks or Redis + RQ). API never does heavy work inline.
 - Media processing workers run in **sandboxed containers with no outbound internet** (untrusted media files are parsed by FFmpeg — see §10).
 - Storage (ADR 0005): user media and its analysis stay on the user's phone. The server keeps
-  accounts and project JSON only (Postgres); media passes through short-lived transfer storage
+  accounts and project JSON only (Firestore, free tier; ADR 0008 §1a); media passes through short-lived transfer storage
   (GCS, signed URLs) for a job and is deleted when it ends (hard cap 1 hour).
 - Models: **free, open-source models only — no paid or hosted model APIs.** Self-hosted, quantised where possible (e.g. SigLIP 2 / MobileCLIP for similarity, SAM 2 for cut-outs, PaddleOCR or Tesseract for text, MediaPipe for pose/detection, a Qwen-class model for the assistant). Small models run on device, heavy ones in the sandboxed workers. The LLM/VLM lives behind `engine/assistant` only. Check the licence of each model's WEIGHTS for commercial use before integrating; every model is a dependency approved in `guardrails.toml`.
 

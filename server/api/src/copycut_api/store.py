@@ -1,4 +1,4 @@
-"""Project storage. In-memory for now; replace with Postgres behind the same interface."""
+"""Project storage. In-memory for now; Firestore later behind the same interface (ADR 0008)."""
 
 from __future__ import annotations
 
