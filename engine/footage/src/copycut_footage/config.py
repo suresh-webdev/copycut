@@ -91,6 +91,7 @@ class MatchConfig:
     shortlist_diversity: float
     penalty_repeat_overlap: float
     penalty_color_jump: float
+    penalty_context: float
     penalty_asset_share: float
     penalty_similar_look: float
     look_from: float
@@ -230,6 +231,7 @@ class MatchConfig:
             shortlist_diversity=float(c["assign"]["shortlist_diversity"]),
             penalty_repeat_overlap=float(c["assign"]["penalty_repeat_overlap"]),
             penalty_color_jump=float(c["assign"]["penalty_color_jump"]),
+            penalty_context=float(c["assign"]["penalty_context"]),
             penalty_asset_share=float(c["assign"]["penalty_asset_share"]),
             penalty_similar_look=float(c["assign"]["penalty_similar_look"]),
             look_from=float(c["assign"]["look_from"]),

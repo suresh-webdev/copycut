@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from typing import Any
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any
 
 from .candidates import Shot, Window
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of, to_slot
+
+if TYPE_CHECKING:
+    from .assign import Candidate, SlotSpec
 
 _PLACE_PATTERNS = {
     "raised": (
@@ -45,41 +49,95 @@ def invisible_region(layer: dict[str, Any]) -> bool:
     )
 
 
+def context_pair(
+    layers: list[dict[str, Any]], child: dict[str, Any], anchor: dict[str, Any]
+) -> dict[str, Any] | None:
+    """The plate a realistic cut-out `child` of `anchor`'s footage is set over (another shot in
+    the same box, fully open), whose setting must suit the subject's; None when the pairing
+    cannot clash (layered with its own shot, a silhouette or negative, a masked plate...).
+    From the template alone, so the matcher and the planner see the same pairs."""
+    a, b = child["startMs"], child["endMs"]
+    if anchor["startMs"] < b and a < anchor["endMs"]:
+        return None  # same-source layering such as text behind a traveler
+    if any(all(k["v"] == v for k in keys)
+           for name, v in (("brightness", 0), ("invert", 1))
+           if (keys := child.get("tracks", {}).get(name))):  # fmt: skip
+        return None  # an intentionally coloured silhouette or negative
+    plates: list[dict[str, Any]] = [la for la in layers if la["type"] == "video_region"
+              and not la.get("cutout") and not invisible_region(la)
+              and la["startMs"] < b and a < la["endMs"]
+              and la.get("zIndex", 0) < child.get("zIndex", 0)]  # fmt: skip
+    plate: dict[str, Any] | None = max(
+        reversed(plates), key=lambda la: la.get("zIndex", 0), default=None
+    )
+    if plate is None or plate["startMs"] > a or plate["endMs"] < b or plate.get("timeMap"):
+        return None
+    boxes = [child.get("geometry", {}).get("keyframes", []), plate["geometry"]["keyframes"]]
+    rects = {tuple(k[c] for c in "xywh") for keys in boxes for k in keys}
+    if not all(boxes) or len(rects) != 1 or plate.get("mask") or plate.get("blend"):
+        return None
+    keys = plate.get("tracks", {}).get("clipProgress", []) if plate.get("clip") else []
+    last_closed = max((k["tMs"] for k in keys if k["v"] < 1), default=-1)
+    open_at = next((k["tMs"] for k in keys if k["tMs"] > last_closed), 0)
+    if keys and (keys[-1]["v"] < 1 or a - plate["startMs"] < open_at):
+        return None
+    return plate
+
+
+def places_clash(subject: str | None, plate: str | None) -> bool:
+    """A rooftop subject over a street plate, a trail walker over a river view..."""
+    return frozenset((subject, plate)) in _PLACE_CLASHES
+
+
 def context_mismatch(
     project: dict[str, Any], child: dict[str, Any], anchor: dict[str, Any],
     descriptions: dict[str, list[Description]], start: int, end: int,
 ) -> bool:  # fmt: skip
     """Check realistic foreground over an unrelated plate before spending time on the matte."""
-    a, b = child["startMs"], child["endMs"]
-    if anchor["startMs"] < b and a < anchor["endMs"]:
-        return False  # same-source layering such as text behind a traveler
-    if any(all(k["v"] == v for k in keys)
-           for name, v in (("brightness", 0), ("invert", 1))
-           if (keys := child.get("tracks", {}).get(name))):  # fmt: skip
-        return False  # an intentionally coloured silhouette or negative
-    plates = [la for la in project["layers"] if la["type"] == "video_region"
-              and not la.get("cutout") and not invisible_region(la)
-              and la["startMs"] < b and a < la["endMs"]
-              and la.get("zIndex", 0) < child.get("zIndex", 0)]  # fmt: skip
-    plate = max(reversed(plates), key=lambda la: la.get("zIndex", 0), default=None)
-    if plate is None or plate["startMs"] > a or plate["endMs"] < b or plate.get("timeMap"):
-        return False
-    boxes = [child.get("geometry", {}).get("keyframes", []), plate["geometry"]["keyframes"]]
-    rects = {tuple(k[c] for c in "xywh") for keys in boxes for k in keys}
-    if not all(boxes) or len(rects) != 1 or plate.get("mask") or plate.get("blend"):
-        return False
-    keys = plate.get("tracks", {}).get("clipProgress", []) if plate.get("clip") else []
-    last_closed = max((k["tMs"] for k in keys if k["v"] < 1), default=-1)
-    open_at = next((k["tMs"] for k in keys if k["tMs"] > last_closed), 0)
-    if keys and (keys[-1]["v"] < 1 or a - plate["startMs"] < open_at):
+    plate = context_pair(project["layers"], child, anchor)
+    if plate is None:
         return False
     source, background = anchor["slot"]["source"], plate["slot"]["source"]
     if background is None or source["assetId"] == background["assetId"]:
         return False
     offset = background["inMs"] - plate["startMs"]
+    a, b = child["startMs"], child["endMs"]
     fg = _scene_place(descriptions.get(source["assetId"], []), start, end)
     bg = _scene_place(descriptions.get(background["assetId"], []), a + offset, b + offset)
-    return frozenset((fg, bg)) in _PLACE_CLASHES
+    return places_clash(fg, bg)
+
+
+def tag_settings(
+    template: dict[str, Any], slots: list[SlotSpec], candidates: dict[str, list[Candidate]],
+    descriptions: dict[str, list[Description]],
+) -> tuple[list[SlotSpec], dict[str, list[Candidate]]]:  # fmt: skip
+    """Give the global search what `context_mismatch` will judge: each candidate of a person
+    cut-out's own slot and of the plate under it gets its setting over the cut-out's time
+    (keyed by the cut-out's id), and both slots name each other, so the beam can avoid a pair
+    whose cut-out would be dropped (v26's cliff walker over a river view)."""
+    regions = {la["slot"]["slotId"]: la for la in template["layers"]
+               if la["type"] == "video_region" and "cutout" not in la}  # fmt: skip
+    clashes: dict[str, list[tuple[str, str]]] = {}
+    for child in template["layers"]:
+        cut = child.get("cutout") if child["type"] == "video_region" else None
+        anchor = regions.get(cut.get("continues", "")) if cut else None
+        if cut is None or anchor is None or cut["subject"] not in PEOPLE:
+            continue
+        plate = context_pair(template["layers"], child, anchor)
+        if plate is None:
+            continue
+        for layer, other in ((anchor, plate), (plate, anchor)):
+            sid, shift = layer["slot"]["slotId"], child["startMs"] - layer["startMs"]
+            span = child["endMs"] - child["startMs"]
+            candidates[sid] = [
+                replace(c, places=(*c.places, (child["id"], _scene_place(
+                    descriptions.get(c.window.asset_id, []),
+                    c.window.in_ms + shift, c.window.in_ms + shift + span))))
+                for c in candidates.get(sid, [])
+            ]  # fmt: skip
+            clashes.setdefault(sid, []).append((other["slot"]["slotId"], child["id"]))
+    tagged = [replace(s, clashes=tuple(clashes.get(s.slot_id, ()))) for s in slots]
+    return tagged, candidates
 
 
 _SUBJECT_LABELS = {

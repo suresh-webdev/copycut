@@ -42,6 +42,7 @@ from .content import (
     read_npz,
 )
 from .cutout import Sam2Box, adapt_negative_flashes, fill_cutouts
+from .cutout_context import tag_settings
 from .describe import Description, Florence
 from .describe import model_dir as florence_dir
 from .features import FrameFeat, decode, split_shots
@@ -301,6 +302,7 @@ def profile_candidates(
         template, shots, frames, cfg, embeddings, refs, descriptions, aspects, sizes, capture,
         soundtrack,
     )  # fmt: skip
+    slots, candidates = tag_settings(template, slots, candidates, descriptions)
     return slots, candidates, [asset for asset, _ in clips], descriptions
 
 

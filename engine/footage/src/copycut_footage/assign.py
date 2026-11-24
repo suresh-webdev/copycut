@@ -17,6 +17,7 @@ import torch
 from .camera import Stabilization
 from .candidates import Window
 from .config import MatchConfig
+from .cutout_context import places_clash
 from .scoring import WindowStats
 
 
@@ -38,6 +39,7 @@ class Candidate:
     entry_activity: float | None = None
     exit_activity: float | None = None
     editorial_bin: str | None = None
+    places: tuple[tuple[str, str | None], ...] = ()  # cut-out id -> setting (tag_settings)
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +54,7 @@ class SlotSpec:
     cut_accent: float | None = None
     panel: bool = False
     reference_look: torch.Tensor | None = None
+    clashes: tuple[tuple[str, str], ...] = ()  # (other slot, cut-out id): settings must suit
 
 
 def _overlap_fraction(a: Window, b: Window, margin_ms: int = 0) -> float:
@@ -393,6 +396,14 @@ def assign(
                             * (1 - cut.cut_accent)
                             * abs(a.exit_activity - b.entry_activity)
                         )
+                for paired, key in slot.clashes:
+                    beside = picks[steps[paired]] if steps.get(paired, step) < step else None
+                    if (
+                        beside is not None
+                        and beside.window.asset_id != option.window.asset_id
+                        and places_clash(dict(option.places).get(key), dict(beside.places).get(key))
+                    ):
+                        value -= cfg.penalty_context  # that cut-out would be dropped
                 grown.append((total + slot.importance * value, (*picks, option)))
         grown.sort(key=lambda entry: -entry[0])
         beam = grown[: cfg.beam_width]

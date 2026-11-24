@@ -12,6 +12,7 @@ from typing import Any, cast
 import pytest
 import torch
 
+from copycut_footage.assign import Candidate, SlotSpec, assign
 from copycut_footage.candidates import Shot, Window
 from copycut_footage.config import MatchConfig
 from copycut_footage.cutout import (
@@ -23,11 +24,18 @@ from copycut_footage.cutout import (
     sam_size,
     write_alpha,
 )
-from copycut_footage.cutout_context import mask_score, person_mask_fit, subject_height
+from copycut_footage.cutout_context import (
+    mask_score,
+    person_mask_fit,
+    subject_height,
+    tag_settings,
+)
 from copycut_footage.describe import Box, Description
+from copycut_footage.scoring import WindowStats
 
 REPO = Path(__file__).resolve().parents[3]
-LAB = MatchConfig.load().labels
+CFG = MatchConfig.load()
+LAB = CFG.labels
 PERSON = Box("person", 0.3, 0.2, 0.7, 0.95)
 
 
@@ -447,3 +455,37 @@ def test_the_subject_is_chosen_on_the_frame_the_cut_out_shows(
     fill_cutouts(project, tmp_path, stale, LAB, cast(Any, sam), 192, RULES,
                  lambda t, rgb: Description(t, "", [near]))  # fmt: skip
     assert sam.prompts == [near]  # the fresh box, not the stored one
+
+
+def test_the_search_avoids_a_plate_whose_setting_clashes_with_the_cut_out() -> None:
+    """A rooftop traveler cut out over a street plate is dropped by the planner, so the global
+    search should rather take a slightly weaker plate that suits them."""
+    full = {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]}
+
+    def region(slot: str, start: int, end: int, **extra: Any) -> dict[str, Any]:
+        return {"id": slot, "type": "video_region", "startMs": start, "endMs": end,
+                "geometry": full, "slot": {"slotId": slot, "signature": {}, "source": None},
+                **extra}  # fmt: skip
+
+    template = {"layers": [
+        region("plate", 0, 2000), region("hero", 2000, 4000),
+        region("lead", 1500, 2000, zIndex=5,
+               cutout={"subject": "person", "continues": "hero"}),
+    ]}  # fmt: skip
+    stats = WindowStats(motion_spread=0.0, **{f: 0.5 for f in WindowStats.__dataclass_fields__
+                                              if f != "motion_spread"})  # fmt: skip
+    rooftop = Candidate(Window("roof", 0, 2000), 0.8, stats)
+    street = Candidate(Window("street", 0, 2000), 0.9, stats)
+    river = Candidate(Window("river", 0, 2000), 0.85, stats)
+    seen = {
+        "roof": [Description(t, "a man standing on the top of a building", []) for t in (0, 2000)],
+        "street": [Description(t, "people walking down the street", []) for t in (0, 2000)],
+        "river": [Description(t, "a view of a river in a city", []) for t in (0, 2000)],
+    }
+    slots = [SlotSpec("plate", 2000, 0), SlotSpec("hero", 2000, 2000)]
+    candidates = {"plate": [street, river], "hero": [rooftop]}
+    assert assign(slots, candidates, CFG)["plate"] == street  # blind: the better score wins
+    slots, candidates = tag_settings(template, slots, candidates, seen)
+    assert slots[1].clashes == (("plate", "lead"),)
+    picked = assign(slots, candidates, CFG)
+    assert picked["plate"] is not None and picked["plate"].window.asset_id == "river"
