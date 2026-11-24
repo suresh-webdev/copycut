@@ -288,6 +288,50 @@ Checkpoints:
 - [ ] **Human step:** root `CLAUDE.md` §8 phase 3 is done only when 10 testers finish a Reel
       without help.
 
+### 8a. Fix a wrong cut-out: tap to choose the subject (agreed 2026-11-24)
+
+The matcher can matte the wrong subject (another person, the sky instead of the mountain). The
+user fixes it by tapping the right one, or later by text ("10-14 s: cut out the person in the
+red and blue shirt"). Schema change approved by the owner; additive optional field, no version
+bump.
+
+1. **Schema:** optional `cutout.target` = what the user picked: `{sourceMs, point: {x, y}}` or
+   `{sourceMs, box}` in the SOURCE frame's 0-1 units (not output units, so a crop change does
+   not move it). `validate.py`: `sourceMs` inside the cut-out's source interval.
+2. **Operation** `set_cutout_target {layerId, target}` (`operations.py`, pure, re-validated):
+   stores the target and marks the matte stale (the cut-out's alpha asset is regenerated);
+   `{layerId, target: null}` goes back to automatic. Several cut-outs on screen at the tapped
+   time and no `layerId` → error `AMBIGUOUS_CUTOUT` (the editor asks which).
+3. **Re-matte with the target:** `engine/footage/cutout.py` `plan` uses `target` as the SAM
+   prompt (point or box at `sourceMs`) instead of the biggest described box, and skips the
+   kind/size checks the user overrode; `matte_ok` still runs and a failed matte keeps the old
+   one with a plain-language warning.
+4. **Attribute picking on existing person boxes:** `pick_subject(frame, boxes, wanted)` (pure):
+   for each stored person box, measure the dominant colours of the upper-body band from the
+   pixels (named colours from a fixed palette in config, e.g. red, blue, green, yellow, white,
+   black), score against the wanted colours, return the best box, or several candidates when
+   the scores are close (the editor highlights them and asks). Colour only: no face crops,
+   no identity, nothing stored (root `CLAUDE.md` §10). Turns "person in the red and blue
+   shirt" into a `target` box.
+5. **Android:** in the editor, pause on a frame, "Fix cut-out", tap the subject → the operation
+   → re-matte. Where the matte runs: today's SAM 2.1 path (server job / desktop); on the phone
+   only once a phone segmenter (EdgeTAM, ADR 0006) is approved as a dependency (licence of code
+   AND weights checked) and the phone renderer draws cut-outs.
+6. Text ("10-14 s, the mountain") maps to the same operation in §9; "the mountain" is a region,
+   not an object: use a point prompt from the tap, or open-vocabulary grounding on the server.
+
+Start after the in-progress cut-out work in `engine/footage` and the `Cutout` schema
+(`subjectBox`) is committed: steps 1-4 touch the same definition and `plan`.
+
+Checkpoints:
+- [ ] Schema + operation tests: target stored, out-of-interval `sourceMs` rejected, `null`
+      restores automatic, `AMBIGUOUS_CUTOUT`.
+- [ ] `pick_subject` tests on synthetic frames (two people, different shirt colours; a tie
+      returns both).
+- [ ] On one real wrong matte from the Japan/trip audit, the target produces the right subject
+      (`matte_ok` passes, checked by eye on stills kept out of git).
+- [ ] Emulator: tap → re-matte → preview shows the new subject; undo restores the old one.
+
 ## 9. Text commands (assistant)
 
 Free, self-hosted model only (e.g. a quantised Qwen-class model; weight licence checked). It
