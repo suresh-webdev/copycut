@@ -117,6 +117,7 @@ class MatchConfig:
     good: float
     min_quality: float
     needs_met: float
+    cutout_unmade: float
 
     @classmethod
     def load(cls, path: Path | None = None) -> MatchConfig:
@@ -254,4 +255,5 @@ class MatchConfig:
             good=float(c["outcome"]["good"]),
             min_quality=float(c["outcome"]["min_quality"]),
             needs_met=float(c["outcome"]["needs_met"]),
+            cutout_unmade=float(c["outcome"]["cutout_unmade"]),
         )

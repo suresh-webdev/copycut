@@ -149,6 +149,29 @@ def person_handle_boxes(desc: Description, labels: Labels) -> list[Box]:
     ]  # fmt: skip
 
 
+CUTOUT_KIND = {"person": "person", "people": "people", "object": "object", "foreground": "any"}
+
+
+def lead_span(cut: dict[str, Any], anchor: dict[str, Any]) -> tuple[int, int]:
+    """Where cut-out `cut` takes its subject from, in ms from its anchor slot's start: its own
+    time, or only its first frame when held (a held matte shows that frame throughout)."""
+    start = cut["startMs"] - anchor["startMs"]
+    return start, start + 1 if cut.get("timeMap") else cut["endMs"] - anchor["startMs"]
+
+
+def lead_boxes(
+    desc: Description, cut: dict[str, Any], anchor: dict[str, Any], labels: Labels
+) -> list[Box]:
+    """Subjects cut-out `cut` can be made from in one described frame of its anchor's clip: a
+    person carried past the shot needs head and both sides in view; a generic matte over a
+    typed shot (a plate, a train) needs a box of that type."""
+    kind = cut["cutout"]["subject"]
+    if kind == "person" and cut["endMs"] > anchor["endMs"]:
+        return person_handle_boxes(desc, labels)
+    subject = anchor["slot"].get("signature", {}).get("subject")
+    return foreground_boxes(desc, CUTOUT_KIND[kind], subject, labels)
+
+
 PEOPLE = frozenset({"person", "people"})
 
 
@@ -173,43 +196,55 @@ def needs_no_person(background: dict[str, Any], mask: dict[str, Any]) -> tuple[i
 
 
 def person_mask_fit(
-    layer: dict[str, Any], masks: list[dict[str, Any]]
-) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
-    """(spans that must show no person, an anchor's mask handles), both in ms from the slot's
-    start. The spans are exactly where `cutout._person_elsewhere` would drop the cut-out, so
-    choosing a clean plate there keeps the edit."""
+    layer: dict[str, Any], cutouts: list[dict[str, Any]]
+) -> tuple[list[tuple[int, int]], list[tuple[int, int]], list[dict[str, Any]]]:
+    """What the slot's window must give the cut-outs around it: spans with no person (exactly
+    where `cutout._person_elsewhere` would drop a cut-out), a continuing person matte's handles
+    (ms from the slot's start), and the cut-outs continuing it (`leads`)."""
     start, end = layer["startMs"], layer["endMs"]
     slot = layer["slot"]["slotId"]
     clean: list[tuple[int, int]] = []
     handles = []
-    for mask in masks:
+    leads = []
+    for mask in cutouts:
         if mask["cutout"].get("continues") == slot:
-            if mask["startMs"] < start or mask["endMs"] > end:
+            leads.append(mask)
+            person = mask["cutout"].get("subject") in PEOPLE
+            if person and (mask["startMs"] < start or mask["endMs"] > end):
                 handles.append((mask["startMs"] - start, mask["endMs"] - start))
         elif (span := needs_no_person(layer, mask)) is not None:
             clean.append((span[0] - start, span[1] - start))
-    return clean, handles
+    return clean, handles, leads
 
 
 def mask_score(
-    window: Window, seen: list[Description], descriptions: list[Description], shots: list[Shot],
-    clean: list[tuple[int, int]], handles: list[tuple[int, int]], labels: Labels,
+    window: Window, descriptions: list[Description], shots: list[Shot],
+    needs: tuple[list[tuple[int, int]], list[tuple[int, int]], list[dict[str, Any]]],
+    anchor: dict[str, Any], labels: Labels, unmade: float,
 ) -> float:  # fmt: skip
-    """Prefer an empty plate where a person cut-out shows over it, and continuous source
-    handles with a separable person."""
+    """`unmade` (a score factor) when a cut-out would not be made on this window, else 1: a
+    person on the plate where a person cut-out shows over it, a continuing person matte
+    without continuous source handles, or a continuing cut-out whose subject is missing at its
+    own moment (`lead_span`, `lead_boxes`: what the planner will look for)."""
+    clean, handles, leads = needs
     for start, end in clean:
         plate = in_window(descriptions, window.in_ms + start, window.in_ms + end)
         if any(subjects_of(d, "person", labels, labels.min_area) for d in plate):
-            return 0.65
+            return unmade
     for start, end in handles:
         lo, hi = window.in_ms + start, window.in_ms + end
         if not any(
             s.start_ms <= min(lo, window.in_ms) and max(hi, window.out_ms) <= s.end_ms
             for s in shots
         ):
-            return 0.65
+            return unmade
         if descriptions and not any(
             person_handle_boxes(d, labels) for d in in_window(descriptions, lo, hi)
         ):
-            return 0.65
+            return unmade
+    for cut in leads if descriptions else []:
+        lo, hi = lead_span(cut, anchor)
+        seen_lead = in_window(descriptions, window.in_ms + lo, window.in_ms + hi)
+        if not any(lead_boxes(d, cut, anchor, labels) for d in seen_lead):
+            return unmade
     return 1.0

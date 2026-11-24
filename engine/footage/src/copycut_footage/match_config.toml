@@ -251,6 +251,8 @@ penalty_reverse = 0.15   # prefer moving forward in capture order when changing 
 
 [outcome]               # per-slot outcome (§5.2 step 7)
 needs_met = 0.5         # a pick's needs score (fit.needs_fit) below this: the edit that needed
+cutout_unmade = 0.65     # a window on which a cut-out around the slot would not be made (cutout_context.mask_score:
+                        # its subject missing at its moment, a person on the plate under it, no source handles): score x this
                         # it adapts (fill.py, EDIT_ADAPTED), e.g. no clear person to cut out
 good = 0.70
 min_quality = 0.2       # basic quality gate, equivalent to blur under ~7.8. Static/pan slots

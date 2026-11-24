@@ -26,15 +26,14 @@ from copycut_schema.stabilization import trim_stabilization
 
 from .cutout_context import (
     context_mismatch,
-    foreground_boxes,
+    lead_boxes,
+    lead_span,
     needs_no_person,
-    person_handle_boxes,
 )
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of
 
 TIMEOUT_S = 900
-_KIND = {"person": "person", "people": "people", "object": "object", "foreground": "any"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,17 +90,10 @@ def plan(
             continue
         offset = src["inMs"] - target["startMs"]
         in_ms, out_ms = la["startMs"] + offset, la["endMs"] + offset
-        # The first frame is the only frame visible during a held matte.
-        sample_end = in_ms + 1 if la.get("timeMap") else out_ms
-        seen = in_window(descriptions.get(src["assetId"], []), in_ms, sample_end)
-        anchor_subject = target["slot"].get("signature", {}).get("subject")
-        carried_person = cut["subject"] == "person" and la["endMs"] > target["endMs"]
-        boxes = (
-            (d.t_ms, b) for d in seen for b in (
-                person_handle_boxes(d, labels) if carried_person
-                else foreground_boxes(d, _KIND[cut["subject"]], anchor_subject, labels)
-            )
-        )  # fmt: skip
+        lo, hi = lead_span(la, target)  # the same moment the matcher checked
+        sample_end = src["inMs"] + hi
+        seen = in_window(descriptions.get(src["assetId"], []), src["inMs"] + lo, sample_end)
+        boxes = ((d.t_ms, b) for d in seen for b in lead_boxes(d, la, target, labels))
         best = max(
             boxes,
             key=lambda tb: (tb[1].x1 - tb[1].x0) * (tb[1].y1 - tb[1].y0), default=None,

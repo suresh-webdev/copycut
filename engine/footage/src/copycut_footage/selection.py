@@ -136,16 +136,13 @@ def build_candidates(
     asset_shots: dict[str, list[Shot]] = {}
     for shot in shots:
         asset_shots.setdefault(shot.asset_id, []).append(shot)
-    person_mattes = [
-        mask for mask in template["layers"]
-        if mask.get("cutout", {}).get("subject") in ("person", "people")
-    ]  # fmt: skip
+    cutouts = [la for la in template["layers"] if la["type"] == "video_region" and "cutout" in la]
     for layer in regions:
         slot_id = layer["slot"]["slotId"]
         length = layer["endMs"] - layer["startMs"]
         signature = layer["slot"].get("signature", {})
         required_details = frozenset(word.lower() for word in signature.get("requiredDetails", []))
-        clean, handles = person_mask_fit(layer, person_mattes)
+        clean, handles, leads = person_mask_fit(layer, cutouts)
         motion = signature.get("motion") or {}
         motion_kind = motion.get("type")
         tracks_motion = motion_kind in ("static", "pan", "tilt")
@@ -403,15 +400,15 @@ def build_candidates(
                 score = min(1.0, score + 0.08)
             elif editorial_bin in ("transit", "texture"):
                 score = max(0.0, score - (0.08 if pace == "flash" else 0.18))
-            if clean or handles:
+            if clean or handles or leads:
                 score *= mask_score(
                     window,
-                    seen,
                     (descriptions or {}).get(asset, []),
                     asset_shots[asset],
-                    clean,
-                    handles,
+                    (clean, handles, leads),
+                    layer,
                     cfg.labels,
+                    cfg.cutout_unmade,
                 )
             if obstructed:
                 score = max(0.0, score - cfg.obstruction_penalty)

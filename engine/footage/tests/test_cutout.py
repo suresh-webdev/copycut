@@ -265,16 +265,16 @@ def test_a_plate_under_a_person_cut_out_is_kept_clean_only_while_they_meet() -> 
     }
     lead = {"id": "lead", "type": "video_region", "startMs": 3000, "endMs": 5000,
             "cutout": {"subject": "person", "continues": "next"}}  # fmt: skip
-    clean, handles = person_mask_fit(plate, [lead])
-    assert (clean, handles) == ([(2000, 3000)], [])
+    clean, handles, leads = person_mask_fit(plate, [lead])
+    assert (clean, handles, leads) == ([(2000, 3000)], [], [])
     window, shot = Window("clip", 10_000, 13_000), Shot("clip", 0, 20_000)
     nobody = Description(12_500, "", [])  # while the cut-out shows
     early = [Description(10_500, "", [PERSON]), nobody]  # a person, but before it shows
     late = [Description(10_500, "", []), Description(12_500, "", [PERSON])]
-    assert mask_score(window, [], early, [shot], clean, [], LAB) == 1
-    assert mask_score(window, [], late, [shot], clean, [], LAB) < 1
+    assert mask_score(window, early, [shot], (clean, [], []), {}, LAB, 0.65) == 1
+    assert mask_score(window, late, [shot], (clean, [], []), {}, LAB, 0.65) < 1
     plate["slot"]["signature"]["subject"] = "people"  # people in the reference too: no need
-    assert person_mask_fit(plate, [lead]) == ([], [])
+    assert person_mask_fit(plate, [lead]) == ([], [], [])
 
 
 def test_cut_outs_not_made_leave_the_project_and_say_why(project: dict[str, Any]) -> None:
@@ -341,8 +341,32 @@ def test_matte_handle_must_keep_the_person_within_the_same_shot() -> None:
     cropped = Description(2100, "", [Box("person", 0, 0.2, 0.7, 0.95)])
     shot = Shot("clip", 0, 3000)
     bounds = [(1000, 1500)]
-    assert mask_score(window, [], [person], [shot], [], bounds, LAB) == 1
-    assert mask_score(window, [], [empty], [shot], [], bounds, LAB) < 1
-    assert mask_score(window, [], [cropped], [shot], [], bounds, LAB) < 1
+    assert mask_score(window, [person], [shot], ([], bounds, []), {}, LAB, 0.65) == 1
+    assert mask_score(window, [empty], [shot], ([], bounds, []), {}, LAB, 0.65) < 1
+    assert mask_score(window, [cropped], [shot], ([], bounds, []), {}, LAB, 0.65) < 1
     cut_shots = [Shot("clip", 0, 2000), Shot("clip", 2000, 3000)]
-    assert mask_score(window, [], [person], cut_shots, [], bounds, LAB) < 1
+    assert mask_score(window, [person], cut_shots, ([], bounds, []), {}, LAB, 0.65) < 1
+
+
+def test_a_slot_is_scored_on_its_cut_outs_subject_at_that_cut_outs_moment() -> None:
+    """The matcher asks what the planner will: v24's grill lead had its pot only earlier in the
+    window, and a generic matte over a food shot needs food, not just any foreground."""
+    grill = {
+        "id": "grill",
+        "type": "video_region",
+        "startMs": 0,
+        "endMs": 3000,
+        "slot": {"slotId": "grill", "signature": {"subject": "food"}, "source": None},
+    }
+    lead = {"id": "lead", "type": "video_region", "startMs": 2000, "endMs": 3000,
+            "cutout": {"subject": "foreground", "continues": "grill"}}  # fmt: skip
+    needs = person_mask_fit(grill, [lead])
+    assert needs == ([], [], [lead])
+    window, shot = Window("clip", 10_000, 13_000), Shot("clip", 0, 20_000)
+    bread = Box("bread", 0.2, 0.3, 0.8, 0.9)
+    late = [Description(10_500, "", []), Description(12_500, "", [bread])]
+    early = [Description(10_500, "", [bread]), Description(12_500, "", [])]
+    wrong_kind = [Description(10_500, "", []), Description(12_500, "", [PERSON])]
+    for descs, ok in ((late, True), (early, False), (wrong_kind, False)):
+        score = mask_score(window, descs, [shot], needs, grill, LAB, 0.65)
+        assert (score == 1) is ok
