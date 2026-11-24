@@ -149,31 +149,58 @@ def person_handle_boxes(desc: Description, labels: Labels) -> list[Box]:
     ]  # fmt: skip
 
 
+PEOPLE = frozenset({"person", "people"})
+
+
+def needs_no_person(background: dict[str, Any], mask: dict[str, Any]) -> tuple[int, int] | None:
+    """Timeline (start, end) where the person cut-out `mask` shows together with `background`,
+    a visible shot of another slot that had no person in the reference; there a person in the
+    user's shot reads as the same person twice. None otherwise: over a shot the reference itself
+    filled with people, the pairing IS the edit (v26: the hikers cut out over the hikers)."""
+    if mask.get("cutout", {}).get("subject") not in PEOPLE:
+        return None
+    if background["type"] != "video_region" or "cutout" in background:
+        return None
+    if background["slot"]["slotId"] == mask["cutout"].get("continues") or invisible_region(
+        background
+    ):
+        return None
+    if background["slot"].get("signature", {}).get("subject") in PEOPLE:
+        return None
+    start = max(background["startMs"], mask["startMs"])
+    end = min(background["endMs"], mask["endMs"])
+    return (start, end) if start < end else None
+
+
 def person_mask_fit(
     layer: dict[str, Any], masks: list[dict[str, Any]]
-) -> tuple[bool, list[tuple[int, int]]]:
-    """Find a background's clean-plate requirement and an anchor's mask handles."""
+) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    """(spans that must show no person, an anchor's mask handles), both in ms from the slot's
+    start. The spans are exactly where `cutout._person_elsewhere` would drop the cut-out, so
+    choosing a clean plate there keeps the edit."""
     start, end = layer["startMs"], layer["endMs"]
     slot = layer["slot"]["slotId"]
-    clean = False
+    clean: list[tuple[int, int]] = []
     handles = []
-    scenery = layer["slot"].get("signature", {}).get("subject") == "scenery"
     for mask in masks:
         if mask["cutout"].get("continues") == slot:
             if mask["startMs"] < start or mask["endMs"] > end:
                 handles.append((mask["startMs"] - start, mask["endMs"] - start))
-        elif scenery and mask["startMs"] < end and start < mask["endMs"]:
-            clean |= mask.get("zIndex", 0) > layer.get("zIndex", 0)
+        elif (span := needs_no_person(layer, mask)) is not None:
+            clean.append((span[0] - start, span[1] - start))
     return clean, handles
 
 
 def mask_score(
     window: Window, seen: list[Description], descriptions: list[Description], shots: list[Shot],
-    clean: bool, handles: list[tuple[int, int]], labels: Labels,
+    clean: list[tuple[int, int]], handles: list[tuple[int, int]], labels: Labels,
 ) -> float:  # fmt: skip
-    """Prefer an empty plate and continuous source handles with a separable person."""
-    if clean and any(subjects_of(d, "person", labels, labels.min_area) for d in seen):
-        return 0.65
+    """Prefer an empty plate where a person cut-out shows over it, and continuous source
+    handles with a separable person."""
+    for start, end in clean:
+        plate = in_window(descriptions, window.in_ms + start, window.in_ms + end)
+        if any(subjects_of(d, "person", labels, labels.min_area) for d in plate):
+            return 0.65
     for start, end in handles:
         lo, hi = window.in_ms + start, window.in_ms + end
         if not any(

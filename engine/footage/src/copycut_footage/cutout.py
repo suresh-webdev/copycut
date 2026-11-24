@@ -27,7 +27,7 @@ from copycut_schema.stabilization import trim_stabilization
 from .cutout_context import (
     context_mismatch,
     foreground_boxes,
-    invisible_region,
+    needs_no_person,
     person_handle_boxes,
 )
 from .describe import Box, Description
@@ -51,19 +51,17 @@ def _person_elsewhere(
     project: dict[str, Any], cut: dict[str, Any], descriptions: dict[str, list[Description]],
     labels: Labels,
 ) -> bool:  # fmt: skip
-    """Another shot on screen while the cut-out shows (not its own slot) already has a person:
-    a cut-out person over it reads as the same person twice (a pre-roll over another snorkel
-    shot did). Boxes labelled "person" only; nothing identifies who."""
-    own = cut["cutout"].get("continues")
+    """A shot on screen with the cut-out that had no person in the reference shows one in the
+    user's footage: a cut-out person over it reads as the same person twice (a pre-roll over
+    another snorkel shot did). Boxes labelled "person" only; nothing identifies who. The same
+    rule as the matcher's clean-plate preference (`needs_no_person`)."""
     for la in project["layers"]:
-        src = la.get("slot", {}).get("source") if la["type"] == "video_region" else None
-        if src is None or "cutout" in la or la["slot"]["slotId"] == own or invisible_region(la):
-            continue
-        start, end = max(la["startMs"], cut["startMs"]), min(la["endMs"], cut["endMs"])
-        if start >= end:
+        span = needs_no_person(la, cut)
+        src = la["slot"].get("source") if span is not None else None
+        if span is None or src is None:
             continue
         shift = src["inMs"] - la["startMs"]
-        seen = in_window(descriptions.get(src["assetId"], []), start + shift, end + shift)
+        seen = in_window(descriptions.get(src["assetId"], []), span[0] + shift, span[1] + shift)
         if any(subjects_of(d, "person", labels, labels.min_area) for d in seen):
             return True
     return False

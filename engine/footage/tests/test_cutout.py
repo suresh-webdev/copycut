@@ -15,7 +15,7 @@ import torch
 from copycut_footage.candidates import Shot, Window
 from copycut_footage.config import MatchConfig
 from copycut_footage.cutout import matte_ok, plan, read_frames, sam_size, write_alpha
-from copycut_footage.cutout_context import mask_score
+from copycut_footage.cutout_context import mask_score, person_mask_fit
 from copycut_footage.describe import Box, Description
 
 REPO = Path(__file__).resolve().parents[3]
@@ -220,6 +220,7 @@ def test_a_person_is_not_cut_out_over_a_shot_that_already_has_one(
     under = next(la for la in project["layers"] if la["type"] == "video_region"
                  and "cutout" not in la and la["startMs"] < pre["endMs"]
                  and pre["startMs"] < la["endMs"] and la is not slot)  # fmt: skip
+    under["slot"]["signature"]["subject"] = "scenery"  # the reference showed nobody there
     project["assets"].append({"id": "clip_02", "kind": "video", "durationMs": 60_000,
                               "width": 1080, "height": 1920, "uri": "clip_02.mp4"})  # fmt: skip
     slot["slot"]["source"] = {"assetId": "clip_01", "inMs": 10_000,
@@ -244,6 +245,36 @@ def test_a_person_is_not_cut_out_over_a_shot_that_already_has_one(
     under["tracks"]["opacity"].append({"tMs": 1, "v": 1})
     _, unmade = plan(project, descs, LAB)
     assert unmade[pre["id"]] == "doubled"
+
+    # over a shot the reference itself filled with people, the pairing is the edit (v26's
+    # hikers cut out over the hikers): kept
+    under["slot"]["signature"]["subject"] = "people"
+    _, unmade = plan(project, descs, LAB)
+    assert pre["id"] not in unmade
+
+
+def test_a_plate_under_a_person_cut_out_is_kept_clean_only_while_they_meet() -> None:
+    """The matcher asks for no person exactly where the planner would drop the cut-out."""
+    plate = {
+        "id": "plate",
+        "type": "video_region",
+        "startMs": 1000,
+        "endMs": 4000,
+        "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]},
+        "slot": {"slotId": "plate", "signature": {"subject": "vehicle"}, "source": None},
+    }
+    lead = {"id": "lead", "type": "video_region", "startMs": 3000, "endMs": 5000,
+            "cutout": {"subject": "person", "continues": "next"}}  # fmt: skip
+    clean, handles = person_mask_fit(plate, [lead])
+    assert (clean, handles) == ([(2000, 3000)], [])
+    window, shot = Window("clip", 10_000, 13_000), Shot("clip", 0, 20_000)
+    nobody = Description(12_500, "", [])  # while the cut-out shows
+    early = [Description(10_500, "", [PERSON]), nobody]  # a person, but before it shows
+    late = [Description(10_500, "", []), Description(12_500, "", [PERSON])]
+    assert mask_score(window, [], early, [shot], clean, [], LAB) == 1
+    assert mask_score(window, [], late, [shot], clean, [], LAB) < 1
+    plate["slot"]["signature"]["subject"] = "people"  # people in the reference too: no need
+    assert person_mask_fit(plate, [lead]) == ([], [])
 
 
 def test_cut_outs_not_made_leave_the_project_and_say_why(project: dict[str, Any]) -> None:
@@ -310,8 +341,8 @@ def test_matte_handle_must_keep_the_person_within_the_same_shot() -> None:
     cropped = Description(2100, "", [Box("person", 0, 0.2, 0.7, 0.95)])
     shot = Shot("clip", 0, 3000)
     bounds = [(1000, 1500)]
-    assert mask_score(window, [], [person], [shot], False, bounds, LAB) == 1
-    assert mask_score(window, [], [empty], [shot], False, bounds, LAB) < 1
-    assert mask_score(window, [], [cropped], [shot], False, bounds, LAB) < 1
+    assert mask_score(window, [], [person], [shot], [], bounds, LAB) == 1
+    assert mask_score(window, [], [empty], [shot], [], bounds, LAB) < 1
+    assert mask_score(window, [], [cropped], [shot], [], bounds, LAB) < 1
     cut_shots = [Shot("clip", 0, 2000), Shot("clip", 2000, 3000)]
-    assert mask_score(window, [], [person], cut_shots, False, bounds, LAB) < 1
+    assert mask_score(window, [], [person], cut_shots, [], bounds, LAB) < 1
