@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from .candidates import Shot, Window
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of, to_slot
+from .matte import cut_off, open_edges
 
 if TYPE_CHECKING:
     from .assign import Candidate, SlotSpec
@@ -245,7 +246,8 @@ def lead_boxes(
     person carried past the shot needs head and both sides in view; a generic matte over a
     typed shot (a plate, a train) needs a box of that type; with the reference subject's box
     (`subjectBox`) and the on-screen `height`, it must be about as prominent, or the effect
-    does not read (a distant figure inside v26's panel window)."""
+    does not read (a distant figure inside v26's panel window), and not cut off by a side or
+    the top the reference's subject stays clear of (v26's ridge cut out only an arm)."""
     kind = cut["cutout"]["subject"]
     if kind == "person" and cut["endMs"] > anchor["endMs"]:
         boxes = person_handle_boxes(desc, labels)
@@ -255,7 +257,12 @@ def lead_boxes(
     ref = cut["cutout"].get("subjectBox")
     if ref is None or height is None:
         return boxes
-    return [b for b in boxes if height(b) >= labels.subject_scale_min * ref["h"]]
+    allowed = open_edges(ref) | {
+        "bottom"
+    }  # framing at the waist is ordinary; a cut side or head is not
+    return [b for b in boxes
+            if height(b) >= labels.subject_scale_min * ref["h"]
+            and not cut_off(b) - allowed]  # fmt: skip
 
 
 PEOPLE = frozenset({"person", "people"})

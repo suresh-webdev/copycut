@@ -34,6 +34,13 @@ def open_edges(subject_box: dict[str, float] | None, reach: float = 0.02) -> fro
     return frozenset(edge for edge, touches in sides.items() if touches)
 
 
+def cut_off(box: Box, reach: float = 0.02) -> frozenset[str]:
+    """Frame edges a subject box runs off."""
+    sides = {"top": box.y0 <= reach, "bottom": box.y1 >= 1 - reach,
+             "left": box.x0 <= reach, "right": box.x1 >= 1 - reach}  # fmt: skip
+    return frozenset(edge for edge, touches in sides.items() if touches)
+
+
 def matte_ok(
     masks: list[torch.Tensor], at: int, box: Box, rules: MatteRules,
     edges_open: frozenset[str] = frozenset(),

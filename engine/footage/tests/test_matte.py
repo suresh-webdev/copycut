@@ -10,7 +10,7 @@ import torch
 from copycut_footage.config import MatchConfig
 from copycut_footage.cutout_context import subject_height
 from copycut_footage.describe import Box
-from copycut_footage.matte import matte_height, matte_ok, open_edges
+from copycut_footage.matte import cut_off, matte_height, matte_ok, open_edges
 
 RULES = MatchConfig.load().matte
 
@@ -67,3 +67,24 @@ def test_an_edge_the_reference_subject_runs_off_may_be_covered() -> None:
     assert open_edges(reference) == {"top", "bottom"}
     assert matte_ok(selfie, 0, box, strict, open_edges(reference))
     assert open_edges(None) == frozenset()
+
+
+def test_a_subject_cut_off_where_the_references_is_not_is_refused() -> None:
+    """v26's ridge cut out only an arm holding a phone: its person ran off the left edge."""
+    from copycut_footage.config import MatchConfig as Config
+    from copycut_footage.cutout_context import lead_boxes
+    from copycut_footage.describe import Description
+
+    labels = Config.load().labels
+    centred = {"x": 0.39, "y": 0.44, "w": 0.19, "h": 0.52}  # v26 ridge's reference subject
+    cut = {"endMs": 1000, "cutout": {"subject": "person", "subjectBox": centred}}
+    anchor = {"endMs": 2000, "slot": {"signature": {}}}
+    arm = Box("person", 0.0, 0.4, 0.25, 1.0)
+    walker = Box("man", 0.4, 0.3, 0.6, 1.0)  # cut by the bottom only: ordinary framing
+    seen = Description(0, "", [arm, walker])
+    assert lead_boxes(seen, cut, anchor, labels, lambda b: b.y1 - b.y0) == [walker]
+    assert cut_off(arm) == {"left", "bottom"}
+    selfie = {"x": 0.33, "y": 0.0, "w": 0.47, "h": 0.997}  # runs off the top: a head may be cut
+    cut["cutout"]["subjectBox"] = selfie
+    face = Box("man", 0.3, 0.0, 0.7, 1.0)
+    assert lead_boxes(Description(0, "", [face]), cut, anchor, labels, lambda b: 1.0) == [face]
