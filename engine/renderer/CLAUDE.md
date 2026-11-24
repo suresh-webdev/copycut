@@ -10,7 +10,8 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/Root.tsx` | Registers the `Project` composition; reads size/fps/duration from `meta`; refuses to render undeclared unsupported features. |
 | `src/ProjectComposition.tsx` | Sorts layers by `zIndex`, wraps each in a `<Sequence>` from `startMs`/`endMs`. |
 | `src/layers/VideoRegion.tsx` | Video slot: geometry box, optional mask clip, fades, empty-slot placeholder. A stalled frame of a video is retried (`FRAME_RETRIES` = 2, `FRAME_TIMEOUT_MS` = 120 s) instead of failing the render. |
-| `src/layers/TextLayer.tsx` | Text layer and its in/out animations. |
+| `src/layers/TextLayer.tsx` | Text layer; its in/out animations come from `lib/textAnim.ts`. |
+| `src/lib/textAnim.ts` | `textLook`: a text layer's in/out animation at a frame. Shared by the drawn text and a text matte so both move identically. |
 | `src/lib/geometry.ts` | `boxAt` (keyframe interpolation + easing), `clipInset` (mask → CSS clip-path). |
 | `src/lib/media.ts` | `mediaSrc`: asset uri → loadable source (URL or public-dir file). |
 | `src/lib/scramble.ts` | Deterministic "scramble" text decode (hash based, no `Math.random`). |
@@ -20,7 +21,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/lib/blocks.ts` | ADR 0003 blocks: `trackValue` (per-property keyframes, same easing as geometry), `clipAt` (clip shape at a progress; tiles show their first tile at 0), `blockLook` (tracks → transform/opacity/filter CSS, clip path, seeded slices). `NEUTRAL` MUST match `presets.py`. Tracks are read 1 ms late (`FRAME_MS_SLACK`): stored times are frame starts rounded half up (frame 2 at 30 fps = 67 ms) while frames are exact (66.67 ms), so without it a hold ending on a frame covered that frame too. Pure. |
 | `src/layers/Blocks.tsx` | Wraps any layer's content in its block look (+ `blend` as mix-blend-mode); used by text (frame-sized box) and shape layers. VideoRegion merges the same look into its inner box. |
 | `src/layers/ShapeLayer.tsx` | `shape` layers: solid, gradient or grid lines inside an optional box. |
-| `src/lib/mattes.ts` | Mattes (ADR 0003): a text or shape layer drawn as an inline SVG data image (pure, no network) used as the target's CSS mask (alpha; `inverse` cuts the source out); `maskStyle` lines the frame-sized mask up with the element's box. A layer used as a matte is not drawn itself. A video or animating matte source is declared unsupported. |
+| `src/lib/mattes.ts` | Mattes (ADR 0003): a text or shape layer drawn as an inline SVG data image (pure, no network) used as the target's CSS mask (alpha; `inverse` cuts the source out), redrawn every frame at the source's own time: text animations, shape geometry keyframes, transform/opacity tracks. `maskStyle` lines the frame-sized mask up with the element's box. A layer used as a matte is not drawn itself. A video source, or one with other blocks (filter tracks, clip, slices, blend, `sourceTurn`), is declared unsupported (`drawableMatte`). |
 | `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. Also the effects → CSS filter mapping (`colorGradeFilter`, `colorCorrectParams`, `effectsFilter`). |
 | `src/lib/lib.test.ts` | Vitest unit tests (uses `templates/himachal_v1.json`). |
 
@@ -62,8 +63,10 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   only (tracks, clip, slices, blend, shape layers); presets are expanded into tracks in Python
   (`copycut_schema.presets.expand_presets`) before the JSON gets here. A new edit is a preset
   file, never new code here. Mattes from text and shape layers are drawn (checked on real
-  footage: image-filled text, its inverse, a shape window). Not drawn yet (declared as
-  unsupported): a matte from a video or an animating layer, and `path` clips. Checked on real footage with every registry preset and an
+  footage: image-filled text, its inverse, a shape window), animating ones too (a scale_in +
+  rotate text matte, rendered: white through the matte vs the drawn text SSIM 0.9985 mid-animation).
+  Not drawn yet (declared as unsupported): a matte from a video, a matte source with filter /
+  clip / slice / blend blocks, and `path` clips. Checked on real footage with every registry preset and an
   inline preset from the project itself (a spin-in), unit tested in `lib/blocks.test.ts`.
   A clip with any block is baked into the export overlay (`exportsAsClip`).
 - Assets with `alpha: true` (cut-out elements, e.g. VP9 WebM with alpha) render transparent.

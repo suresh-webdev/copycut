@@ -43,6 +43,7 @@ const Matte: React.FC<{ project: Project }> = ({ project }) => {
 /** Pure function of the project JSON (CLAUDE.md §9). No network, no randomness, no clock. */
 export const ProjectComposition: React.FC<ProjectProps> = ({ project, overlay = false }) => {
   const { fps, width, height } = useVideoConfig();
+  const frame = useCurrentFrame(); // animating matte sources are drawn at this frame
   const assets = useMemo(() => new Map<string, Asset>((project.assets ?? []).map((a) => [a.id, a])), [project.assets]);
   const layers = useMemo(
     () => project.layers.map((l, i) => ({ l, i })).sort((a, b) => (a.l.zIndex ?? 0) - (b.l.zIndex ?? 0) || a.i - b.i),
@@ -54,7 +55,7 @@ export const ProjectComposition: React.FC<ProjectProps> = ({ project, overlay = 
   const matteSources = useMemo(() => new Set(project.layers.flatMap((l) => (l.matte ? [l.matte.layerId] : []))), [project.layers]);
   const maskOf = (l: Layer): string | undefined => {
     const src = l.matte ? byId.get(l.matte.layerId) : undefined;
-    return src ? (matteMask(src, l.matte?.mode === "inverse", width, height) ?? undefined) : undefined;
+    return src ? (matteMask(src, l.matte?.mode === "inverse", width, height, frame, fps) ?? undefined) : undefined;
   };
 
   const musicId = project.music?.assetId;

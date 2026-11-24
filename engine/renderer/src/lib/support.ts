@@ -127,7 +127,8 @@ export interface Unsupported {
 }
 
 // ADR 0003 blocks are drawn by lib/blocks.ts and lib/mattes.ts, except a matte from a video or
-// an animating layer, and path clips; those must be declared like any other gap.
+// from a layer with blocks a matte cannot draw (drawableMatte), and path clips; those must be
+// declared like any other gap.
 
 export function findUnsupported(project: Project): Unsupported[] {
   const out: Unsupported[] = [];
