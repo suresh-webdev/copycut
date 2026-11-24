@@ -298,6 +298,46 @@ Checkpoints:
       produce valid, correct operations, with a threshold.
 - [ ] Ambiguous instructions produce a question, not a guess (tests).
 
+## 10. Auto mode: the user's own music, no reference Reel (agreed 2026-11-24)
+
+Root `CLAUDE.md` §5.5, phase 6. The user uploads footage and **their own music**; we supply no
+music. The app builds a template JSON from the music, then the normal matcher → renderer runs.
+Target: the whole loop runs on the phone, offline (ADR 0006).
+
+1. **Style knowledge base** (built by us in `studio/`, from reference templates only): per music
+   moment (tempo, section type, energy level/change, beat strength, mood) → the edits used
+   (cut rate, which beats get cuts, preset ids + parameters, colour look, text style, shot-type
+   order). Stored as preset ids + beat indices, never pixels; only high-confidence or
+   human-reviewed templates. Shipped to the phone as data, like templates.
+2. **Music analysis on the phone:** beats, downbeats, sections, energy curve, beat-tracking
+   confidence. librosa does not run on Android → on-device beat tracker or a short server job
+   (dependency decision, ask first). Low confidence → cut on sections/onsets and tell the user.
+3. **Pick the music window:** auto-suggest the strongest section (chorus/drop) for the Reel
+   length; the user slides it.
+4. **Generator:** retrieval (nearest music moments in the knowledge base) + hard rules: cuts on
+   beats, slot lengths fit the user's real continuous shots (footage-first, continuity rule),
+   only full-quality presets, variety limits. Output is a normal validated template JSON; 2–3
+   variants (Cinematic / Energetic / Calm).
+5. **Matcher, footage-first mode:** generated slots have no `refFrames`; score on shot type,
+   quality, motion, variety and story order (wide → details → people → closing).
+
+Privacy and rights: the user's music is user media (§10 of root `CLAUDE.md`): analysed on the
+phone, probed by `packages/media`, uploaded only for a job and deleted after, never used to
+build the knowledge base. Upload screen states the user needs the rights; warn that platforms
+may mute copyrighted tracks; never redistribute it.
+
+**Can start now (in parallel, small):** make sure every analyzed and hand-made template records
+the beat index and preset id of each cut/edit, so the knowledge base is a query over existing
+templates later. Everything else waits for phase 6 and an ADR (§12: no speculative code), and
+needs dozens of templates per style family before the patterns mean anything.
+
+Checkpoints:
+- [ ] ADR accepted (knowledge base format, on-device music analysis choice).
+- [ ] Leave-one-out eval: give the generator only a template's music; beat-alignment, cut-rate
+      error and preset overlap vs the real edit, with thresholds in `studio/eval/THRESHOLDS.md`.
+- [ ] Full loop (music + footage → MP4) runs on a real mid-range phone with no network.
+- [ ] Testers rate the variants ≥ baseline (root `CLAUDE.md` §8 phase 6).
+
 ---
 
 ## Known limits to keep visible
