@@ -50,8 +50,10 @@ from .fill import (
     FootageAsset,
     MatchSummary,
     continue_adjacent_shots,
+    drop_unmade_cutouts,
     fill_project,
     preroll_warm_flashes,
+    refused_at_the_cut,
 )
 from .fit import sideways
 from .grade import GradeConfig, grade_from_profiles
@@ -168,52 +170,13 @@ class Models:
         return self._florence
 
 
-_WHY = {
-    "unlinked": "in the original it shows a subject that is not from any of the template's "
-    "shots, so there is nothing of yours to cut out",
-    "no_slot": "its shot was left empty",
-    "no_subject": "the clip has no clear subject to cut out at that moment",
-    "small_subject": "the subject is much smaller in the chosen clip than in the original, so "
-    "the cut-out would not stand out; a closer shot where the person fills most of the frame "
-    "would",
-    "doubled": "another shot on screen already shows a person, so it would look like the same "
-    "person twice",
-    "bad_matte": "the subject could not be separated cleanly from the background",
-    "context_mismatch": "the foreground subject and the background show incompatible settings",
-}
-
-
-def drop_unmade_cutouts(project: dict[str, Any], unmade: dict[str, str]) -> int:
-    """Cut-outs that were not made leave the project (an empty layer would render as a
-    placeholder); the slot they continue says why, in plain words (EDIT_ADAPTED)."""
-    layers = {la["id"]: la for la in project["layers"]}
-    by_slot = {la["slot"]["slotId"]: la["id"] for la in project["layers"]
-               if la["type"] == "video_region" and "cutout" not in la}  # fmt: skip
-    for layer_id, why in unmade.items():
-        cut = layers[layer_id]
-        anchor = by_slot.get(cut["cutout"].get("continues", ""), layer_id)
-        project["warnings"].append({
-            "code": "EDIT_ADAPTED", "layerId": anchor,
-            "message": f"A cut-out was left out here: {_WHY[why]}.",
-        })  # fmt: skip
-    project["layers"] = [la for la in project["layers"] if la["id"] not in unmade]
-    resolved = set(unmade) | {
-        la["id"] for la in project["layers"]
-        if la.get("cutout") and la["slot"].get("source") is not None
-    }  # fmt: skip
-    project["warnings"] = [
-        w for w in project["warnings"]
-        if not (w["code"] == "FOOTAGE_MISSING" and w.get("layerId") in resolved)
-    ]  # fmt: skip
-    return len(unmade)
-
-
 def match_profiles(
     template: dict[str, Any],
     clips: list[tuple[FootageAsset, Profile]],
     cfg: MatchConfig,
     refs: Vectors | None = None,
     soundtrack: Soundtrack | None = None,
+    avoid: dict[str, list[tuple[str, int, int]]] | None = None,
 ) -> tuple[dict[str, Any], MatchSummary, dict[str, list[Description]]]:
     """Fill the template from the clips' stored profiles alone — no media is read (ADR 0005:
     the phone keeps the videos and sends only each clip's facts and profile). Returns the
@@ -223,6 +186,12 @@ def match_profiles(
     slots, candidates, assets, descriptions = profile_candidates(
         template, clips, cfg, refs, soundtrack
     )
+    for slot_id, spans in (avoid or {}).items():  # windows whose cut-out failed at the cut
+        candidates[slot_id] = [
+            c for c in candidates.get(slot_id, []) if not any(
+                c.window.asset_id == asset and c.window.in_ms < out_ms and in_ms < c.window.out_ms
+                for asset, in_ms, out_ms in spans)
+        ]  # fmt: skip
     picks = assign(slots, candidates, cfg)
     project, summary = fill_project(template, assets, picks, cfg)
     if summary.missing or any(
@@ -362,21 +331,43 @@ def match(
         print(f"{asset_id}: {info.duration_ms / 1000:.1f} s, {how}")
     if not clips:
         raise SystemExit("no usable video files found")
-    project, summary, descriptions = match_profiles(template, clips, cfg, refs, soundtrack)
     sam_dir = Path(os.environ.get("COPYCUT_MODELS_DIR") or cfg.models_dir).expanduser() / "sam2"
-    if summary.cutouts_waiting and descriptions and (sam_dir / "model.safetensors").is_file():
-        made, unmade = fill_cutouts(
-            project, public, descriptions, cfg.labels, Sam2Box(sam_dir), cfg.cutout_long_side,
-            cfg.matte, models.florence().describe if models.florence_ok else None,
-        )  # fmt: skip
-        adapted = drop_unmade_cutouts(project, unmade)
-        if made:
-            project = grade_from_profiles(
-                project, {asset.id: profile for asset, profile in clips}, preserve_look=True
-            )
-        summary = replace(
-            summary, cutouts_waiting=0, cutouts_made=made, adapted=summary.adapted + adapted
+    sam = Sam2Box(sam_dir) if (sam_dir / "model.safetensors").is_file() else None
+    describe = models.florence().describe if models.florence_ok and sam else None
+    avoid: dict[str, list[tuple[str, int, int]]] = {}
+    written: set[str] = set()
+    best: tuple[int, dict[str, Any], MatchSummary, dict[str, str]] | None = None
+    for attempt in range(cfg.cutout_retries + 1):
+        project, summary, descriptions = match_profiles(
+            template, clips, cfg, refs, soundtrack, avoid
         )
+        if not (summary.cutouts_waiting and descriptions and sam):
+            return project, summary
+        made, unmade = fill_cutouts(
+            project, public, descriptions, cfg.labels, sam, cfg.cutout_long_side, cfg.matte,
+            describe, written,
+        )  # fmt: skip
+        if best is None or made > best[0]:
+            best = (made, project, summary, unmade)
+        refused = refused_at_the_cut(project, unmade)
+        if not refused or attempt == cfg.cutout_retries:
+            break
+        for slot_id, span in refused.items():
+            avoid.setdefault(slot_id, []).append(span)
+        print(f"cut-outs: {len(refused)} refused at the cut; picking their shots again")
+    assert best is not None  # noqa: S101 - the loop runs at least once with a SAM model
+    made, project, summary, unmade = best
+    used = {a.get("uri") for a in project["assets"]}
+    for stale in written - used:  # mattes of attempts not kept
+        (public / stale).unlink(missing_ok=True)
+    adapted = drop_unmade_cutouts(project, unmade)
+    if made:
+        project = grade_from_profiles(
+            project, {asset.id: profile for asset, profile in clips}, preserve_look=True
+        )
+    summary = replace(
+        summary, cutouts_waiting=0, cutouts_made=made, adapted=summary.adapted + adapted
+    )
     return project, summary
 
 

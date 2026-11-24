@@ -312,3 +312,60 @@ def preroll_warm_flashes(project: dict[str, Any], shots: list[Shot]) -> int:
             key["v"] = min(key["v"], 0.85)
         count += 1
     return count
+
+
+_WHY = {
+    "unlinked": "in the original it shows a subject that is not from any of the template's "
+    "shots, so there is nothing of yours to cut out",
+    "no_slot": "its shot was left empty",
+    "no_subject": "the clip has no clear subject to cut out at that moment",
+    "small_subject": "the subject is much smaller in the chosen clip than in the original, so "
+    "the cut-out would not stand out; a closer shot where the person fills most of the frame "
+    "would",
+    "doubled": "another shot on screen already shows a person, so it would look like the same "
+    "person twice",
+    "bad_matte": "the subject could not be separated cleanly from the background",
+    "context_mismatch": "the foreground subject and the background show incompatible settings",
+}
+
+
+def refused_at_the_cut(
+    project: dict[str, Any], unmade: dict[str, str]
+) -> dict[str, tuple[str, int, int]]:
+    """Slot id → its source window, for cut-outs refused on the frames themselves (too small,
+    no clean matte): the search can do better without that window."""
+    layers = {la["id"]: la for la in project["layers"]}
+    slots = {la["slot"]["slotId"]: la for la in project["layers"]
+             if la["type"] == "video_region" and "cutout" not in la}  # fmt: skip
+    out = {}
+    for layer_id, why in unmade.items():
+        anchor = slots.get(layers[layer_id]["cutout"].get("continues", ""))
+        src = anchor["slot"]["source"] if anchor else None
+        if why in ("small_subject", "bad_matte", "no_subject") and src and anchor:
+            out[anchor["slot"]["slotId"]] = (src["assetId"], src["inMs"], src["outMs"])
+    return out
+
+
+def drop_unmade_cutouts(project: dict[str, Any], unmade: dict[str, str]) -> int:
+    """Cut-outs that were not made leave the project (an empty layer would render as a
+    placeholder); the slot they continue says why, in plain words (EDIT_ADAPTED)."""
+    layers = {la["id"]: la for la in project["layers"]}
+    by_slot = {la["slot"]["slotId"]: la["id"] for la in project["layers"]
+               if la["type"] == "video_region" and "cutout" not in la}  # fmt: skip
+    for layer_id, why in unmade.items():
+        cut = layers[layer_id]
+        anchor = by_slot.get(cut["cutout"].get("continues", ""), layer_id)
+        project["warnings"].append({
+            "code": "EDIT_ADAPTED", "layerId": anchor,
+            "message": f"A cut-out was left out here: {_WHY[why]}.",
+        })  # fmt: skip
+    project["layers"] = [la for la in project["layers"] if la["id"] not in unmade]
+    resolved = set(unmade) | {
+        la["id"] for la in project["layers"]
+        if la.get("cutout") and la["slot"].get("source") is not None
+    }  # fmt: skip
+    project["warnings"] = [
+        w for w in project["warnings"]
+        if not (w["code"] == "FOOTAGE_MISSING" and w.get("layerId") in resolved)
+    ]  # fmt: skip
+    return len(unmade)

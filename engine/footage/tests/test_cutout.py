@@ -258,8 +258,13 @@ def test_a_plate_under_a_person_cut_out_is_kept_clean_only_while_they_meet() -> 
     assert person_mask_fit(plate, [lead]) == ([], [], [])
 
 
+def hero_len(project: dict[str, Any]) -> int:
+    hero = next(la for la in project["layers"] if la["id"] == "hero")
+    return int(hero["endMs"] - hero["startMs"])
+
+
 def test_cut_outs_not_made_leave_the_project_and_say_why(project: dict[str, Any]) -> None:
-    from copycut_footage.match import drop_unmade_cutouts
+    from copycut_footage.fill import drop_unmade_cutouts, refused_at_the_cut
 
     cutout = next(la for la in project["layers"] if la.get("cutout") and la["id"] not in {
         "hero_cut", "fg_cut"
@@ -269,6 +274,8 @@ def test_cut_outs_not_made_leave_the_project_and_say_why(project: dict[str, Any]
         {"code": "FOOTAGE_MISSING", "layerId": layer_id, "message": "x"}
         for layer_id in ("hero_cut", cutout["id"])
     )
+    refused = refused_at_the_cut(project, {"hero_cut": "bad_matte", "fg_cut": "no_slot"})
+    assert refused == {"shot_01": ("clip_01", 10_000, 10_000 + hero_len(project))}
     n = drop_unmade_cutouts(project, {"hero_cut": "bad_matte", "fg_cut": "no_slot"})
     ids = {la["id"] for la in project["layers"]}
     assert n == 2 and "hero_cut" not in ids and "fg_cut" not in ids and "hero" in ids

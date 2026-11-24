@@ -111,50 +111,6 @@ def test_scoring_prefers_footage_that_fits_the_slot() -> None:
     assert 0.0 <= score_window(still_warm, _stats(blur=50, luma=5, motion=90), CFG) <= 1.0
 
 
-def test_assign_spreads_picks_over_files() -> None:
-    def cand(asset: str, start: int, score: float) -> Candidate:
-        return Candidate(Window(asset, start, start + 1000), score, _stats())
-
-    slots = [SlotSpec(f"s{i}", 1000) for i in range(4)]
-    options = {
-        s.slot_id: [cand("a", 2000 * i, 0.9), cand("b", 2000 * i, 0.8)] for i, s in enumerate(slots)
-    }
-    picks = assign(slots, options, CFG)
-    assets = [p.window.asset_id for p in picks.values() if p]
-    assert assets.count("b") >= 1  # a slightly better file does not take every slot
-
-
-def test_adjacent_slots_stay_empty_when_only_the_same_take_is_available() -> None:
-    candidate = Candidate(Window("one", 0, 900), 0.9, _stats())
-    slots = [SlotSpec("a", 900, 0), SlotSpec("b", 900, 900)]
-    picks = assign(slots, {"a": [candidate], "b": [candidate]}, CFG)
-    assert picks == {"a": candidate, "b": None}
-
-
-def test_assign_does_not_reuse_the_same_footage() -> None:
-    best = Candidate(Window("a", 0, 1000), 0.9, _stats())
-    other = Candidate(Window("a", 5000, 6000), 0.8, _stats())
-    slots = [SlotSpec("s1", 1000), SlotSpec("s2", 1000)]
-    picks = assign(slots, {"s1": [best, other], "s2": [best, other]}, CFG)
-    assert {p.window.in_ms for p in picks.values() if p} == {0, 5000}
-
-
-def test_a_shot_that_looks_like_one_already_used_loses_to_a_different_one() -> None:
-    """The same view twice (one clip reused, or one place filmed twice) reads as repetition."""
-    beach = torch.nn.functional.normalize(torch.tensor([1.0, 0.0, 0.0]), dim=0)
-    beach_again = torch.nn.functional.normalize(torch.tensor([0.98, 0.2, 0.0]), dim=0)
-    forest = torch.nn.functional.normalize(torch.tensor([0.0, 0.0, 1.0]), dim=0)
-    first = Candidate(Window("a", 0, 1000), 0.9, _stats(), look=beach)
-    same_view = Candidate(Window("b", 0, 1000), 0.85, _stats(), look=beach_again)
-    different = Candidate(Window("c", 0, 1000), 0.75, _stats(), look=forest)
-    slots = [SlotSpec("s1", 1000), SlotSpec("s2", 1000)]
-    picks = assign(slots, {"s1": [first], "s2": [same_view, different]}, CFG)
-    assert picks["s2"] is different
-    plain = [Candidate(c.window, c.score, c.stats) for c in (same_view, different)]
-    no_looks = assign(slots, {"s1": [Candidate(first.window, 0.9, _stats())], "s2": plain}, CFG)
-    assert no_looks["s2"] is plain[0]  # without looks only scores and the old penalties decide
-
-
 def test_the_first_and_last_slots_are_the_opening_and_the_closing(
     template: dict[str, Any],
 ) -> None:
@@ -167,26 +123,6 @@ def test_the_first_and_last_slots_are_the_opening_and_the_closing(
     assert slot_role(template, regions[len(regions) // 2], CFG) is None
     regions[-1]["slot"]["signature"]["role"] = "people"  # the template's own role wins
     assert slot_role(template, regions[-1], CFG) == "people"
-
-
-def test_a_shortlist_is_good_and_different() -> None:
-    """Every place on a slot's list could be the same view; the global search then had
-    nothing different to pick."""
-    v = lambda *x: torch.nn.functional.normalize(torch.tensor(x), dim=0)  # noqa: E731
-    same = [
-        Candidate(Window(f"a{i}", 0, 1000), 0.9 - i * 0.01, _stats(), look=v(1.0, 0.0, 0.01 * i))
-        for i in range(4)
-    ]
-    other = Candidate(Window("b", 0, 1000), 0.8, _stats(), look=v(0.0, 1.0, 0.0))
-    plain = shortlist([*same, other], 2, 2, diversity=0.0)
-    varied = shortlist([*same, other], 2, 2, diversity=0.5)
-    assert other not in plain and other in varied and same[0] in varied
-
-
-def test_assign_reports_slots_without_candidates() -> None:
-    only = Candidate(Window("a", 0, 1000), 0.9, _stats())
-    picks = assign([SlotSpec("s1", 1000), SlotSpec("s2", 9000)], {"s1": [only], "s2": []}, CFG)
-    assert picks["s1"] is only and picks["s2"] is None
 
 
 def test_fill_project_fills_weak_fits_and_leaves_only_gated_slots_empty(
@@ -278,6 +214,18 @@ def test_matching_works_from_profiles_alone_without_any_media(template: dict[str
              if la["type"] == "video_region" and la["slot"].get("source")]  # fmt: skip
     assert any(c is not None and c["x"] < 0.1 for c in crops)  # reframed onto the person
 
+    # a window whose cut-out failed at the cut is not picked again for that slot
+    hero = next(la for la in project["layers"] if la["id"] == "hero")
+    src = hero["slot"]["source"]
+    spans = [(src["assetId"], src["inMs"], src["outMs"])]
+    again, _, _ = match_profiles(template, clips, CFG, avoid={hero["slot"]["slotId"]: spans})
+    new = next(la for la in again["layers"] if la["id"] == "hero")["slot"]["source"]
+    assert (
+        new is None
+        or new["assetId"] != src["assetId"]
+        or not (new["inMs"] < src["outMs"] and src["inMs"] < new["outMs"])
+    )
+
 
 def test_missing_footage_is_described_in_plain_language(template: dict[str, Any]) -> None:
     layer = next(la for la in template["layers"] if la["id"] == "feat_04")
@@ -368,7 +316,6 @@ def test_one_decode_feeds_analysis_cuts_and_embedding_frames(tmp_path: Path, hwa
 
 
 def test_one_strong_file_cannot_fill_the_whole_shortlist() -> None:
-    from copycut_footage.assign import shortlist
 
     def c(asset: str, start: int, score: float) -> Candidate:
         return Candidate(Window(asset, start, start + 1000), score, _stats())

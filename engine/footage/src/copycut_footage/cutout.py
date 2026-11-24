@@ -220,64 +220,98 @@ def sam_size(width: int, height: int, long_side: int) -> tuple[int, int]:
     return max(2, round(width * s / 2) * 2), max(2, round(height * s / 2) * 2)
 
 
+def _segment(
+    job: Job, clip: dict[str, Any], layer: dict[str, Any], anchor: dict[str, Any] | None,
+    project: dict[str, Any], public: Path, labels: Labels, sam: Sam2Box, long_side: int,
+    rules: MatteRules, describe: Callable[[int, torch.Tensor], Description] | None, uri: str,
+    unmade: dict[str, str],
+) -> bool:  # fmt: skip
+    """Segment one cut-out's subject and write its matte to `public / uri`; False (with the
+    reason in `unmade`) when no clean, big enough subject is found."""
+    fps = float(project["meta"]["fps"])
+    w, h = sam_size(clip["width"], clip["height"], long_side)
+    frames = read_frames(public / clip["uri"], job.in_ms, job.out_ms, fps, w, h)
+    if not frames:
+        unmade[job.layer_id] = "no_subject"
+        return False
+    anchor_source = anchor["slot"]["source"] if anchor else None
+    on_screen = subject_height(
+        layer, project["meta"]["width"] / project["meta"]["height"],
+        clip["width"] / clip["height"], (anchor_source or {}).get("crop"),
+    )  # fmt: skip
+    at, boxes = min(len(frames) - 1, round((job.prompt_ms - job.in_ms) * fps / 1000)), [job.box]
+    if describe is not None and anchor is not None:
+        at = min(1, len(frames) - 1)  # as the reference's subjectBox was measured
+        seen = describe(job.in_ms, frames[at])
+        boxes = sorted(lead_boxes(seen, layer, anchor, labels, on_screen),
+                       key=lambda b: -(b.x1 - b.x0) * (b.y1 - b.y0))  # fmt: skip
+        if not boxes:
+            small = bool(lead_boxes(seen, layer, anchor, labels))
+            unmade[job.layer_id] = "small_subject" if small else "no_subject"
+            return False
+    ref = layer["cutout"].get("subjectBox")
+    why = "bad_matte"
+    for box in boxes[: rules.prompts]:
+        masks = sam.track(frames, at, box)
+        clipped_hold = layer.get("timeMap") and any(
+            float(edge.float().mean()) > 0.025
+            for edge in (masks[0][0, :], masks[0][:, 0], masks[0][:, -1])
+        )
+        if clipped_hold or not matte_ok(masks, at, box, rules, open_edges(ref)):
+            why = "bad_matte"
+        elif ref and matte_height(masks, on_screen) < labels.subject_scale_min * ref["h"]:
+            why = "small_subject"
+        else:
+            break
+    else:
+        unmade[job.layer_id] = why
+        return False
+    write_alpha(public / clip["uri"], job.in_ms, job.out_ms, masks, fps, public / uri)
+    return True
+
+
 def fill_cutouts(
     project: dict[str, Any], public: Path, descriptions: dict[str, list[Description]],
     labels: Labels, sam: Sam2Box, long_side: int, rules: MatteRules,
     describe: Callable[[int, torch.Tensor], Description] | None = None,
+    written: set[str] | None = None,
 ) -> tuple[int, dict[str, str]]:  # fmt: skip
     """Fill the plannable cut-outs that pass `matte_ok` and return counts and omission reasons.
     With `describe`, the subject is chosen on the first frame the cut-out shows: the stored
-    descriptions are 2 s apart, and a box from another moment prompted SAM onto a bush (v26)."""
+    descriptions are 2 s apart, and a box from another moment prompted SAM onto a bush (v26).
+    `written` holds the matte files made earlier in this run (named by layer, clip and interval):
+    one for the same interval is reused, so a re-pick only segments the cut-outs it changed."""
     jobs, unmade = plan(project, descriptions, labels)
     assets = {a["id"]: a for a in project["assets"]}
     fps = float(project["meta"]["fps"])
     layers = {la["id"]: la for la in project["layers"]}
+    written = set() if written is None else written
     for job in jobs:
         clip = assets[job.asset_id]
-        w, h = sam_size(clip["width"], clip["height"], long_side)
-        frames = read_frames(public / clip["uri"], job.in_ms, job.out_ms, fps, w, h)
-        if not frames:
-            unmade[job.layer_id] = "no_subject"
-            continue
         layer = layers[job.layer_id]
         anchor = next((la for la in layers.values()
                        if la.get("slot", {}).get("slotId") == layer["cutout"].get("continues")),
                       None)  # fmt: skip
         anchor_source = anchor["slot"]["source"] if anchor else None
-        on_screen = subject_height(
-            layer, project["meta"]["width"] / project["meta"]["height"],
-            clip["width"] / clip["height"], (anchor_source or {}).get("crop"),
-        )  # fmt: skip
-        at, boxes = min(len(frames) - 1, round((job.prompt_ms - job.in_ms) * fps / 1000)), [job.box]
-        if describe is not None and anchor is not None:
-            at = min(1, len(frames) - 1)  # as the reference's subjectBox was measured
-            seen = describe(job.in_ms, frames[at])
-            boxes = sorted(lead_boxes(seen, layer, anchor, labels, on_screen),
-                           key=lambda b: -(b.x1 - b.x0) * (b.y1 - b.y0))  # fmt: skip
-            if not boxes:
-                small = bool(lead_boxes(seen, layer, anchor, labels))
-                unmade[job.layer_id] = "small_subject" if small else "no_subject"
-                continue
-        ref = layer["cutout"].get("subjectBox")
-        why = "bad_matte"
-        for box in boxes[: rules.prompts]:
-            masks = sam.track(frames, at, box)
-            clipped_hold = layer.get("timeMap") and any(
-                float(edge.float().mean()) > 0.025
-                for edge in (masks[0][0, :], masks[0][:, 0], masks[0][:, -1])
-            )
-            if clipped_hold or not matte_ok(masks, at, box, rules, open_edges(ref)):
-                why = "bad_matte"
-            elif ref and matte_height(masks, on_screen) < labels.subject_scale_min * ref["h"]:
-                why = "small_subject"
-            else:
-                break
-        else:
-            unmade[job.layer_id] = why
-            continue
+        uri = f"{job.layer_id}_{job.asset_id}_{job.in_ms}_{job.out_ms}.webm"
+        if uri not in written and not _segment(
+            job,
+            clip,
+            layer,
+            anchor,
+            project,
+            public,
+            labels,
+            sam,
+            long_side,
+            rules,
+            describe,
+            uri,
+            unmade,
+        ):
+            continue  # fmt: skip
+        written.add(uri)
         alpha_id = f"{job.layer_id}_alpha"
-        uri = f"{alpha_id}.webm"
-        write_alpha(public / clip["uri"], job.in_ms, job.out_ms, masks, fps, public / uri)
         project["assets"].append({
             "id": alpha_id, "kind": "video", "durationMs": job.out_ms - job.in_ms,
             "width": clip["width"], "height": clip["height"], "fps": fps, "uri": uri,

@@ -50,6 +50,7 @@ class MatchConfig:
     describe_beams: int
     labels: Labels
     cutout_long_side: int
+    cutout_retries: int
     matte: MatteRules
     crop_min_shift: float
     sideways_min_people: int
@@ -169,6 +170,7 @@ class MatchConfig:
             describe_height=int(c["describe"]["height"]),
             describe_beams=int(c["describe"]["num_beams"]),
             cutout_long_side=int(c["cutout"]["long_side"]),
+            cutout_retries=int(c["cutout"]["retries"]),
             matte=MatteRules(
                 min_inside_share=float(c["cutout"]["min_inside_share"]),
                 box_margin=float(c["cutout"]["box_margin"]),

@@ -77,6 +77,8 @@ box_margin = 0.15       # the box widened by this share of its size on each side
 min_box_fill = 0.15     # mask area / box area: a person fills ~30-70% of their box
 max_box_fill = 1.1
 stable_share = 0.8      # share of frames whose mask area stays within 0.3x-3x of the prompt frame's
+retries = 2             # times the footage is picked again without a window whose cut-out was refused at the cut
+                        # (v32's opener: 2 s apart descriptions promised a big person, the frame had a crowd)
 prompts = 3             # subject boxes tried (largest first) when a matte fails: v26's ridge had a broken
                         # full-width box first and a clean one second
 max_border_share = 0.55 # reject mats grabbing the ground or a cropped crowd across a frame edge
