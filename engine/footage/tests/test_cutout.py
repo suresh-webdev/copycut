@@ -17,8 +17,6 @@ from copycut_footage.candidates import Shot, Window
 from copycut_footage.config import MatchConfig
 from copycut_footage.cutout import (
     fill_cutouts,
-    matte_height,
-    matte_ok,
     plan,
     read_frames,
     sam_size,
@@ -124,39 +122,6 @@ def test_alpha_video_keeps_the_clips_pixels_inside_the_matte(tmp_path: Path) -> 
 
 
 RULES = MatchConfig.load().matte
-
-
-def _mask(x0: int, y0: int, x1: int, y1: int, size: int = 100) -> torch.Tensor:
-    m = torch.zeros(size, size, dtype=torch.bool)
-    m[y0:y1, x0:x1] = True
-    return m
-
-
-def test_a_mask_that_looks_like_the_subject_passes() -> None:
-    box = Box("person", 0.3, 0.2, 0.7, 0.95)  # 40 x 75 px of 100 x 100
-    person = _mask(38, 25, 62, 95)  # inside the box, ~55% of it
-    assert matte_ok([person] * 10, 0, box, RULES)
-
-
-def test_a_mask_that_spills_or_jumps_is_refused() -> None:
-    """The trip boat clip: SAM took sea, hull and sky; a snorkel cut-out took the waves."""
-    box = Box("person", 0.3, 0.2, 0.7, 0.95)
-    spill = _mask(0, 0, 100, 100)  # the whole frame
-    assert not matte_ok([spill] * 10, 0, box, RULES)
-    sliver = _mask(48, 50, 52, 54)  # a speck, not a person
-    assert not matte_ok([sliver] * 10, 0, box, RULES)
-    person = _mask(38, 25, 62, 95)
-    jumping = [person] + [_mask(0, 0, 100, 100)] * 9  # good on the prompt frame only
-    assert not matte_ok(jumping, 0, box, RULES)
-    assert not matte_ok([torch.zeros(100, 100, dtype=torch.bool)] * 3, 0, box, RULES)
-
-
-def test_subject_matte_cannot_grab_most_of_a_frame_edge() -> None:
-    crowd = Box("people", 0.08, 0.82, 0.94, 1.0)
-    assert not matte_ok([_mask(8, 83, 94, 100)], 0, crowd, RULES)
-
-    person = Box("person", 0.38, 0.25, 0.62, 1.0)
-    assert matte_ok([_mask(40, 28, 60, 100)], 0, person, RULES)
 
 
 @pytest.mark.parametrize(
@@ -412,15 +377,6 @@ def test_a_subject_much_smaller_than_the_references_is_not_cut_out(
     assert any(job.layer_id == "hero_cut" for job in jobs)
 
 
-def test_the_real_matte_decides_how_big_the_subject_is_on_screen() -> None:
-    full = {"geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]}}
-    on_screen = subject_height(full, 1.0, 1.0, None)
-    tall, short, empty = _mask(40, 10, 60, 90), _mask(40, 70, 60, 90), torch.zeros(100, 100)
-    assert matte_height([tall, tall, short], on_screen) == pytest.approx(0.8)  # median
-    assert matte_height([short, short, tall], on_screen) == pytest.approx(0.2)
-    assert matte_height([empty, empty, tall], on_screen) == 0.0
-
-
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 def test_the_subject_is_chosen_on_the_frame_the_cut_out_shows(
     project: dict[str, Any], tmp_path: Path
@@ -489,3 +445,37 @@ def test_the_search_avoids_a_plate_whose_setting_clashes_with_the_cut_out() -> N
     assert slots[1].clashes == (("plate", "lead"),)
     picked = assign(slots, candidates, CFG)
     assert picked["plate"] is not None and picked["plate"].window.asset_id == "river"
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_a_failed_matte_tries_the_next_subject_box(project: dict[str, Any], tmp_path: Path) -> None:
+    """v26's ridge: the largest box was a broken full-width one, the next a clean person."""
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=0x30a050:s=108x192:d=13:r=30",
+         "-pix_fmt", "yuv420p", str(tmp_path / "clip_01.mp4")],
+        check=True, timeout=60,
+    )  # fmt: skip
+    project["assets"][0]["uri"] = "clip_01.mp4"
+    for la in project["layers"]:
+        if la.get("cutout") and la["id"] != "hero_cut":
+            la["cutout"].pop("continues", None)
+    broken, person = Box("person", 0.05, 0.25, 0.95, 0.95), Box("man", 0.35, 0.3, 0.65, 0.9)
+
+    class FakeSam:
+        def __init__(self) -> None:
+            self.prompts: list[Box] = []
+
+        def track(self, frames: list[torch.Tensor], at: int, box: Box) -> list[torch.Tensor]:
+            self.prompts.append(box)
+            h, w = frames[0].shape[:2]
+            m = torch.zeros(h, w, dtype=torch.bool)
+            if box is person:  # a clean matte of the person; nothing for the broken box
+                m[int(0.35 * h) : int(0.85 * h), int(0.4 * w) : int(0.6 * w)] = True
+            return [m] * len(frames)
+
+    sam = FakeSam()
+    stored = {"clip_01": [Description(t, "", [PERSON]) for t in range(10_000, 12_000, 500)]}
+    made, unmade = fill_cutouts(project, tmp_path, stored, LAB, cast(Any, sam), 192, RULES,
+                                lambda t, rgb: Description(t, "", [broken, person]))  # fmt: skip
+    assert sam.prompts == [broken, person]
+    assert made == 1 and "hero_cut" not in unmade

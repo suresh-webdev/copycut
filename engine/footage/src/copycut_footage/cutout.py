@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import gc
 import os
-import statistics
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -35,6 +34,7 @@ from .cutout_context import (
 )
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of
+from .matte import MatteRules, matte_height, matte_ok, open_edges
 
 TIMEOUT_S = 900
 
@@ -178,67 +178,6 @@ class Sam2Box:
         return [masks[i] for i in range(len(frames))]
 
 
-@dataclass(frozen=True, slots=True)
-class MatteRules:
-    min_inside_share: float  # share of the mask inside the subject's (widened) box
-    box_margin: float  # the box widened by this share of its size on each side
-    min_box_fill: float  # mask area / box area, at least ...
-    max_box_fill: float  # ... and at most
-    stable_share: float  # share of frames whose area stays within 0.3x-3x of the prompt frame's
-    max_border_share: float  # maximum fraction of one frame edge taken by the subject
-
-
-def matte_ok(masks: list[torch.Tensor], at: int, box: Box, rules: MatteRules) -> bool:
-    """Pure: does the tracked mask look like the subject? On the prompt frame it must sit mostly
-    inside the subject's box and fill a sensible share of it, and its size must not jump around
-    from frame to frame. A trip boat clip gave a mask of sea, hull and sky that became a white
-    blob over the opening; a snorkel cut-out took waves with it."""
-    m = masks[at]
-    h, w = m.shape
-    area = float(m.sum())
-    bw, bh = (box.x1 - box.x0) * w, (box.y1 - box.y0) * h
-    if area == 0 or bw <= 0 or bh <= 0:
-        return False
-    x0, x1 = (
-        max(0, int((box.x0 * w) - rules.box_margin * bw)),
-        min(w, int(box.x1 * w + rules.box_margin * bw) + 1),
-    )
-    y0, y1 = (
-        max(0, int((box.y0 * h) - rules.box_margin * bh)),
-        min(h, int(box.y1 * h + rules.box_margin * bh) + 1),
-    )
-    inside = float(m[y0:y1, x0:x1].sum()) / area
-    fill = area / (bw * bh)
-    steady = sum(1 for k in masks if 0.3 * area <= float(k.sum()) <= 3 * area) / len(masks)
-    border = max(
-        float(edge.float().mean()) for k in masks for edge in (k[0, :], k[-1, :], k[:, 0], k[:, -1])
-    )
-    return (
-        inside >= rules.min_inside_share
-        and rules.min_box_fill <= fill <= rules.max_box_fill
-        and steady >= rules.stable_share
-        and border <= rules.max_border_share
-    )
-
-
-def matte_height(masks: list[torch.Tensor], height: Callable[[Box], float]) -> float:
-    """Pure: the subject's median on-screen height over the cut-out's frames, from each mask's
-    bounding box (an empty frame counts as 0). The stored descriptions are sparse (v26's trail
-    sample was 1.7 s from the cut-out), the masks are the frames actually shown."""
-    heights = []
-    for m in masks:
-        rows = torch.nonzero(m.any(dim=1)).flatten()
-        cols = torch.nonzero(m.any(dim=0)).flatten()
-        if len(rows) == 0:
-            heights.append(0.0)
-            continue
-        h, w = m.shape
-        box = Box("mask", int(cols[0]) / w, int(rows[0]) / h, (int(cols[-1]) + 1) / w,
-                  (int(rows[-1]) + 1) / h)  # fmt: skip
-        heights.append(height(box))
-    return float(statistics.median(heights)) if heights else 0.0
-
-
 def read_frames(
     src: Path, in_ms: int, out_ms: int, fps: float, width: int, height: int
 ) -> list[torch.Tensor]:
@@ -309,28 +248,32 @@ def fill_cutouts(
             layer, project["meta"]["width"] / project["meta"]["height"],
             clip["width"] / clip["height"], (anchor_source or {}).get("crop"),
         )  # fmt: skip
-        at, box = min(len(frames) - 1, round((job.prompt_ms - job.in_ms) * fps / 1000)), job.box
+        at, boxes = min(len(frames) - 1, round((job.prompt_ms - job.in_ms) * fps / 1000)), [job.box]
         if describe is not None and anchor is not None:
             at = min(1, len(frames) - 1)  # as the reference's subjectBox was measured
             seen = describe(job.in_ms, frames[at])
-            fresh = lead_boxes(seen, layer, anchor, labels, on_screen)
-            if not fresh:
+            boxes = sorted(lead_boxes(seen, layer, anchor, labels, on_screen),
+                           key=lambda b: -(b.x1 - b.x0) * (b.y1 - b.y0))  # fmt: skip
+            if not boxes:
                 small = bool(lead_boxes(seen, layer, anchor, labels))
                 unmade[job.layer_id] = "small_subject" if small else "no_subject"
                 continue
-            box = max(fresh, key=lambda b: (b.x1 - b.x0) * (b.y1 - b.y0))
-        masks = sam.track(frames, at, box)
-        held = layer.get("timeMap")
-        clipped_hold = held and any(
-            float(edge.float().mean()) > 0.025
-            for edge in (masks[0][0, :], masks[0][:, 0], masks[0][:, -1])
-        )
-        if clipped_hold or not matte_ok(masks, at, box, rules):
-            unmade[job.layer_id] = "bad_matte"
-            continue
         ref = layer["cutout"].get("subjectBox")
-        if ref is not None and matte_height(masks, on_screen) < labels.subject_scale_min * ref["h"]:
-            unmade[job.layer_id] = "small_subject"
+        why = "bad_matte"
+        for box in boxes[: rules.prompts]:
+            masks = sam.track(frames, at, box)
+            clipped_hold = layer.get("timeMap") and any(
+                float(edge.float().mean()) > 0.025
+                for edge in (masks[0][0, :], masks[0][:, 0], masks[0][:, -1])
+            )
+            if clipped_hold or not matte_ok(masks, at, box, rules, open_edges(ref)):
+                why = "bad_matte"
+            elif ref and matte_height(masks, on_screen) < labels.subject_scale_min * ref["h"]:
+                why = "small_subject"
+            else:
+                break
+        else:
+            unmade[job.layer_id] = why
             continue
         alpha_id = f"{job.layer_id}_alpha"
         uri = f"{alpha_id}.webm"

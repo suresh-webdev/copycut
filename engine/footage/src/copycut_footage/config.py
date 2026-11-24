@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
-from .cutout import MatteRules
 from .fit import Labels, RoleWords
+from .matte import MatteRules
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,6 +176,7 @@ class MatchConfig:
                 max_box_fill=float(c["cutout"]["max_box_fill"]),
                 stable_share=float(c["cutout"]["stable_share"]),
                 max_border_share=float(c["cutout"].get("max_border_share", 0.55)),
+                prompts=int(c["cutout"]["prompts"]),
             ),
             crop_min_shift=float(c["crop"]["min_shift"]),
             sideways_min_people=int(c["orientation"]["min_people"]),
