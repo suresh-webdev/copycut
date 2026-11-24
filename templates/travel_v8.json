@@ -1337,7 +1337,13 @@
       "zIndex": 45,
       "cutout": {
         "subject": "person",
-        "continues": "jeep_stop"
+        "continues": "jeep_stop",
+        "subjectBox": {
+          "x": 0.432,
+          "y": 0.487,
+          "w": 0.111,
+          "h": 0.376
+        }
       },
       "tracks": {
         "brightness": [
@@ -1391,7 +1397,13 @@
       "zIndex": 45,
       "cutout": {
         "subject": "person",
-        "continues": "walker_by_ridge"
+        "continues": "walker_by_ridge",
+        "subjectBox": {
+          "x": 0.481,
+          "y": 0.556,
+          "w": 0.125,
+          "h": 0.442
+        }
       },
       "tracks": {
         "brightness": [
@@ -1445,7 +1457,13 @@
       "zIndex": 45,
       "cutout": {
         "subject": "person",
-        "continues": "roadside_friends"
+        "continues": "roadside_friends",
+        "subjectBox": {
+          "x": 0.505,
+          "y": 0.006,
+          "w": 0.397,
+          "h": 0.992
+        }
       },
       "tracks": {
         "brightness": [

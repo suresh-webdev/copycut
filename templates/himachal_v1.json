@@ -4851,7 +4851,13 @@
       "effects": [],
       "cutout": {
         "subject": "person",
-        "continues": "shot_01"
+        "continues": "shot_01",
+        "subjectBox": {
+          "x": 0.422,
+          "y": 0.464,
+          "w": 0.156,
+          "h": 0.247
+        }
       }
     },
     {
@@ -4907,7 +4913,13 @@
       "effects": [],
       "cutout": {
         "subject": "person",
-        "continues": "shot_01"
+        "continues": "shot_01",
+        "subjectBox": {
+          "x": 0.399,
+          "y": 0.454,
+          "w": 0.174,
+          "h": 0.259
+        }
       },
       "presets": [
         {
@@ -5030,7 +5042,13 @@
       "effects": [],
       "cutout": {
         "subject": "people",
-        "continues": "shot_69"
+        "continues": "shot_69",
+        "subjectBox": {
+          "x": 0.376,
+          "y": 0.412,
+          "w": 0.182,
+          "h": 0.25
+        }
       }
     },
     {

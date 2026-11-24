@@ -12,6 +12,10 @@ against (§2.4, §7).
 | `authoring/himachal_v1.py` | The measured numbers (cut frames, band rows, text boxes, beats, labels) and the builder. Edit here. |
 | `videos/` | Local reference Reels. Git-ignored and never committed (creator content, §11). |
 
+Cut-out subject boxes (`cutout.subjectBox`) come from `authoring/subject_boxes.json`, applied
+by `authoring/subject_boxes.py` in each generator: measured with the matcher's own detector on
+the reference and checked by eye (what was left out and why is in that module's docstring).
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

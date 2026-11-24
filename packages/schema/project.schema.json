@@ -740,6 +740,18 @@
         "continues": {
           "$ref": "#/$defs/Id",
           "description": "slotId of the slot whose footage this cut-out belongs to (the subject appears before that slot cuts in, or stays after it is covered). When both are filled, the cut-out must be derived from that slot's asset at the same source-to-timeline offset, so the subject moves continuously."
+        },
+        "subjectBox": {
+          "description": "Where the reference's subject was on screen at the cut-out's start: its box in OUTPUT-relative units, measured from the reference. The footage matcher only cuts out a subject about as prominent (engine/footage cutout_context.lead_boxes), so the effect reads as in the original; absent means no size is required.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "w", "h"],
+          "properties": {
+            "x": { "type": "number", "minimum": 0, "maximum": 1 },
+            "y": { "type": "number", "minimum": 0, "maximum": 1 },
+            "w": { "type": "number", "minimum": 0, "maximum": 1 },
+            "h": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
         }
       }
     },

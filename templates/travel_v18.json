@@ -1483,7 +1483,13 @@
       "zIndex": 8,
       "cutout": {
         "subject": "person",
-        "continues": "riverside_traveler"
+        "continues": "riverside_traveler",
+        "subjectBox": {
+          "x": 0.312,
+          "y": 0.384,
+          "w": 0.317,
+          "h": 0.279
+        }
       },
       "tracks": {
         "brightness": [
@@ -1537,7 +1543,13 @@
       "zIndex": 8,
       "cutout": {
         "subject": "person",
-        "continues": "riverside_traveler"
+        "continues": "riverside_traveler",
+        "subjectBox": {
+          "x": 0.247,
+          "y": 0.383,
+          "w": 0.397,
+          "h": 0.286
+        }
       }
     },
     {
@@ -1577,7 +1589,13 @@
       "zIndex": 8,
       "cutout": {
         "subject": "person",
-        "continues": "front_of_temple"
+        "continues": "front_of_temple",
+        "subjectBox": {
+          "x": 0.312,
+          "y": 0.367,
+          "w": 0.217,
+          "h": 0.163
+        }
       },
       "tracks": {
         "brightness": [

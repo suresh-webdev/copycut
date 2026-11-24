@@ -614,6 +614,15 @@ export interface Cutout {
    * slotId of the slot whose footage this cut-out belongs to (the subject appears before that slot cuts in, or stays after it is covered). When both are filled, the cut-out must be derived from that slot's asset at the same source-to-timeline offset, so the subject moves continuously.
    */
   continues?: string;
+  /**
+   * Where the reference's subject was on screen at the cut-out's start: its box in OUTPUT-relative units, measured from the reference. The footage matcher only cuts out a subject about as prominent (engine/footage cutout_context.lead_boxes), so the effect reads as in the original; absent means no size is required.
+   */
+  subjectBox?: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  };
 }
 /**
  * One keyframe track per property (ADR 0003). Neutral values hold where a property has no track; before the first and after the last key a track holds that key's value. Ranges are checked in validate.py.

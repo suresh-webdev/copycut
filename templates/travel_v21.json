@@ -535,7 +535,13 @@
       "zIndex": 4,
       "cutout": {
         "subject": "person",
-        "continues": "traveler_with_goggles"
+        "continues": "traveler_with_goggles",
+        "subjectBox": {
+          "x": 0.246,
+          "y": 0.0,
+          "w": 0.585,
+          "h": 0.997
+        }
       },
       "tracks": {
         "brightness": [
@@ -589,7 +595,13 @@
       "zIndex": 4,
       "cutout": {
         "subject": "person",
-        "continues": "traveler_with_goggles"
+        "continues": "traveler_with_goggles",
+        "subjectBox": {
+          "x": 0.215,
+          "y": 0.118,
+          "w": 0.556,
+          "h": 0.879
+        }
       },
       "timeMap": [
         {
@@ -639,7 +651,13 @@
       "zIndex": 4,
       "cutout": {
         "subject": "person",
-        "continues": "traveler_entering_dusk_ridge"
+        "continues": "traveler_entering_dusk_ridge",
+        "subjectBox": {
+          "x": 0.288,
+          "y": 0.269,
+          "w": 0.332,
+          "h": 0.728
+        }
       }
     },
     {
@@ -679,7 +697,13 @@
       "zIndex": 4,
       "cutout": {
         "subject": "person",
-        "continues": "pair_at_misty_outlook"
+        "continues": "pair_at_misty_outlook",
+        "subjectBox": {
+          "x": 0.459,
+          "y": 0.136,
+          "w": 0.342,
+          "h": 0.861
+        }
       },
       "tracks": {
         "brightness": [
@@ -733,7 +757,13 @@
       "zIndex": 4,
       "cutout": {
         "subject": "person",
-        "continues": "pair_at_misty_outlook"
+        "continues": "pair_at_misty_outlook",
+        "subjectBox": {
+          "x": 0.53,
+          "y": 0.146,
+          "w": 0.343,
+          "h": 0.851
+        }
       }
     },
     {

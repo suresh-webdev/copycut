@@ -1067,7 +1067,13 @@
       "zIndex": 11,
       "cutout": {
         "subject": "person",
-        "continues": "night_platform_opener"
+        "continues": "night_platform_opener",
+        "subjectBox": {
+          "x": 0.29,
+          "y": 0.226,
+          "w": 0.256,
+          "h": 0.772
+        }
       },
       "tracks": {
         "brightness": [
@@ -1158,7 +1164,13 @@
       "zIndex": 11,
       "cutout": {
         "subject": "person",
-        "continues": "night_platform_opener"
+        "continues": "night_platform_opener",
+        "subjectBox": {
+          "x": 0.282,
+          "y": 0.235,
+          "w": 0.256,
+          "h": 0.762
+        }
       }
     },
     {
@@ -1252,7 +1264,13 @@
       "zIndex": 11,
       "cutout": {
         "subject": "person",
-        "continues": "outfit_change"
+        "continues": "outfit_change",
+        "subjectBox": {
+          "x": 0.333,
+          "y": 0.224,
+          "w": 0.252,
+          "h": 0.773
+        }
       },
       "tracks": {
         "brightness": [

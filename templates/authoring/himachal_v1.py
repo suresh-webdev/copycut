@@ -35,6 +35,8 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from subject_boxes import apply as apply_subject_boxes
+
 from copycut_schema.presets import expand_presets
 
 OUT = Path(__file__).resolve().parents[1] / "himachal_v1.json"
@@ -463,6 +465,7 @@ def build() -> dict[str, Any]:
 
 if __name__ == "__main__":
     doc = build()
+    apply_subject_boxes(doc, "himachal_v1")
     expand_presets(doc)  # presets → tracks (copycut_schema, ADR 0003)
     OUT.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {OUT}")

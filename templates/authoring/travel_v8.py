@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from subject_boxes import apply as apply_subject_boxes
 from travel_v10 import video
 
 from copycut_schema import validate_project
@@ -191,6 +192,7 @@ def template() -> dict[str, Any]:
 
 if __name__ == "__main__":
     doc = template()
+    apply_subject_boxes(doc, "travel_v8")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v8.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

@@ -1205,7 +1205,13 @@
       "zIndex": 7,
       "cutout": {
         "subject": "person",
-        "continues": "traveler_at_car"
+        "continues": "traveler_at_car",
+        "subjectBox": {
+          "x": 0.0,
+          "y": 0.331,
+          "w": 0.998,
+          "h": 0.666
+        }
       },
       "tracks": {
         "brightness": [
@@ -1259,7 +1265,13 @@
       "zIndex": 7,
       "cutout": {
         "subject": "person",
-        "continues": "traveler_at_car"
+        "continues": "traveler_at_car",
+        "subjectBox": {
+          "x": 0.13,
+          "y": 0.312,
+          "w": 0.709,
+          "h": 0.306
+        }
       }
     },
     {

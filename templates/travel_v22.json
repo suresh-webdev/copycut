@@ -1110,7 +1110,13 @@
       "zIndex": 6,
       "cutout": {
         "subject": "person",
-        "continues": "title_entrance"
+        "continues": "title_entrance",
+        "subjectBox": {
+          "x": 0.248,
+          "y": 0.245,
+          "w": 0.303,
+          "h": 0.752
+        }
       }
     },
     {

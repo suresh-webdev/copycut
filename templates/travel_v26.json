@@ -283,7 +283,13 @@
       "zIndex": 12,
       "cutout": {
         "subject": "people",
-        "continues": "trail_entrance"
+        "continues": "trail_entrance",
+        "subjectBox": {
+          "x": 0.745,
+          "y": 0.415,
+          "w": 0.253,
+          "h": 0.582
+        }
       }
     },
     {
@@ -323,7 +329,13 @@
       "zIndex": 12,
       "cutout": {
         "subject": "person",
-        "continues": "forest_gesture"
+        "continues": "forest_gesture",
+        "subjectBox": {
+          "x": 0.383,
+          "y": 0.258,
+          "w": 0.471,
+          "h": 0.739
+        }
       }
     },
     {
@@ -693,7 +705,13 @@
       "zIndex": 12,
       "cutout": {
         "subject": "people",
-        "continues": "climbing_the_trail"
+        "continues": "climbing_the_trail",
+        "subjectBox": {
+          "x": 0.667,
+          "y": 0.0,
+          "w": 0.332,
+          "h": 0.997
+        }
       }
     },
     {
@@ -773,7 +791,13 @@
       "zIndex": 12,
       "cutout": {
         "subject": "person",
-        "continues": "sunlit_path"
+        "continues": "sunlit_path",
+        "subjectBox": {
+          "x": 0.364,
+          "y": 0.135,
+          "w": 0.299,
+          "h": 0.863
+        }
       }
     },
     {
@@ -813,7 +837,13 @@
       "zIndex": 12,
       "cutout": {
         "subject": "person",
-        "continues": "trail_portrait"
+        "continues": "trail_portrait",
+        "subjectBox": {
+          "x": 0.326,
+          "y": 0.0,
+          "w": 0.466,
+          "h": 0.997
+        }
       }
     },
     {
@@ -853,7 +883,13 @@
       "zIndex": 12,
       "cutout": {
         "subject": "person",
-        "continues": "rocky_rest_stop"
+        "continues": "rocky_rest_stop",
+        "subjectBox": {
+          "x": 0.345,
+          "y": 0.222,
+          "w": 0.361,
+          "h": 0.775
+        }
       }
     },
     {
@@ -1026,7 +1062,13 @@
       "zIndex": 12,
       "cutout": {
         "subject": "person",
-        "continues": "ridge_walk"
+        "continues": "ridge_walk",
+        "subjectBox": {
+          "x": 0.394,
+          "y": 0.44,
+          "w": 0.185,
+          "h": 0.522
+        }
       }
     },
     {

@@ -1710,7 +1710,13 @@
       "zIndex": 4,
       "cutout": {
         "subject": "person",
-        "continues": "forest_inset_traveler"
+        "continues": "forest_inset_traveler",
+        "subjectBox": {
+          "x": 0.268,
+          "y": 0.376,
+          "w": 0.298,
+          "h": 0.485
+        }
       },
       "tracks": {
         "brightness": [

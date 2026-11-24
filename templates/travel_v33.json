@@ -998,7 +998,13 @@
       "zIndex": 25,
       "cutout": {
         "subject": "person",
-        "continues": "person_photographing_valley"
+        "continues": "person_photographing_valley",
+        "subjectBox": {
+          "x": 0.188,
+          "y": 0.218,
+          "w": 0.459,
+          "h": 0.779
+        }
       },
       "tracks": {
         "brightness": [
@@ -1052,7 +1058,13 @@
       "zIndex": 25,
       "cutout": {
         "subject": "person",
-        "continues": "sunset_portrait_closer"
+        "continues": "sunset_portrait_closer",
+        "subjectBox": {
+          "x": 0.47,
+          "y": 0.335,
+          "w": 0.133,
+          "h": 0.29
+        }
       },
       "tracks": {
         "brightness": [

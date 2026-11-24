@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from enum import Enum, IntEnum, StrEnum
 from typing import Annotated, Any, Literal
-
 from pydantic import BaseModel, ConfigDict, Field, RootModel, StringConstraints, constr
 from typing_extensions import TypeAliasType
 
@@ -338,6 +337,20 @@ class Subject1(StrEnum):
     foreground = "foreground"
 
 
+class SubjectBox(BaseModel):
+    """
+    Where the reference's subject was on screen at the cut-out's start: its box in OUTPUT-relative units, measured from the reference. The footage matcher only cuts out a subject about as prominent (engine/footage cutout_context.lead_boxes), so the effect reads as in the original; absent means no size is required.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    x: Annotated[float, Field(ge=0.0, le=1.0)]
+    y: Annotated[float, Field(ge=0.0, le=1.0)]
+    w: Annotated[float, Field(ge=0.0, le=1.0)]
+    h: Annotated[float, Field(ge=0.0, le=1.0)]
+
+
 class Cutout(BaseModel):
     """
     This layer draws only a matted part of its footage (the subject, with everything else transparent), normally above other layers. Its source must be an asset with `alpha: true`. The continuity rule still holds: one asset, one continuous interval.
@@ -351,6 +364,12 @@ class Cutout(BaseModel):
         Id | None,
         Field(
             description="slotId of the slot whose footage this cut-out belongs to (the subject appears before that slot cuts in, or stays after it is covered). When both are filled, the cut-out must be derived from that slot's asset at the same source-to-timeline offset, so the subject moves continuously."
+        ),
+    ] = None
+    subjectBox: Annotated[
+        SubjectBox | None,
+        Field(
+            description="Where the reference's subject was on screen at the cut-out's start: its box in OUTPUT-relative units, measured from the reference. The footage matcher only cuts out a subject about as prominent (engine/footage cutout_context.lead_boxes), so the effect reads as in the original; absent means no size is required."
         ),
     ] = None
 
@@ -545,10 +564,10 @@ class Dir1(StrEnum):
     up = "up"
     down = "down"
     center = "center"
-    top_left = "topLeft"
-    top_right = "topRight"
-    bottom_left = "bottomLeft"
-    bottom_right = "bottomRight"
+    topLeft = "topLeft"
+    topRight = "topRight"
+    bottomLeft = "bottomLeft"
+    bottomRight = "bottomRight"
 
 
 class Point(RootModel[list[float]]):

@@ -649,7 +649,13 @@
       "zIndex": 10,
       "cutout": {
         "subject": "people",
-        "continues": "friends_on_rocks"
+        "continues": "friends_on_rocks",
+        "subjectBox": {
+          "x": 0.064,
+          "y": 0.646,
+          "w": 0.194,
+          "h": 0.302
+        }
       },
       "tracks": {
         "brightness": [

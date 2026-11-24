@@ -45,7 +45,10 @@ existing field needs a version bump plus a migration for stored projects.
   must be an asset with `alpha: true`. `cutout.continues` names the slot whose footage it
   belongs to; when both are filled, `validate.py` requires the same original footage
   (`asset.derivedFrom`) at the same source-to-timeline offset (`CUTOUT_CONTINUITY`), so a
-  cut-out can never be stitched from another clip.
+  cut-out can never be stitched from another clip. Optional `cutout.subjectBox` `{x, y, w, h}`
+  (output-relative, added 2026-11-24, additive: no version bump) is where the reference's
+  subject was on screen at the cut-out's start; the footage matcher only cuts out a subject
+  about as tall (`[describe.labels] subject_scale_min`), so the effect reads as in the original.
 - **Relative units** are fractions of output width/height, so output resolution can change.
 - **Canvas is locked.** `meta.width/height` take the reference's aspect ratio (short side 1080)
   when the template is made. No operation may change them — `apply_operation` rejects it with

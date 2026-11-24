@@ -1,0 +1,27 @@
+"""Measured reference subject boxes for cut-outs (`cutout.subjectBox`, output-relative).
+
+Measured 2026-11-24 with the footage matcher's own Florence-2 detector on each reference, one
+frame after the cut-out starts (largest person box), then checked by eye on a contact sheet.
+Left out: sideways sources (v12, v17), boxes not on the subject (v13 inset_subject_flash, v30
+walker_negative on the handlebars, v32 concourse_silhouette over the crowd), frames with no
+detection, and object/foreground cut-outs (the detector boxes the background, not the object).
+A cut-out without a box has no size requirement.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+BOXES: dict[str, dict[str, dict[str, float]]] = json.loads(
+    (Path(__file__).with_name("subject_boxes.json")).read_text("utf-8")
+)
+
+
+def apply(document: dict[str, Any], name: str) -> None:
+    """Set each measured cut-out's `subjectBox` (in place)."""
+    for layer in document["layers"]:
+        box = BOXES.get(name, {}).get(layer["id"])
+        if box is not None and "cutout" in layer:
+            layer["cutout"]["subjectBox"] = dict(box)
