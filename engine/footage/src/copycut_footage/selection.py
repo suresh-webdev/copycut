@@ -409,6 +409,7 @@ def build_candidates(
                     layer,
                     cfg.labels,
                     cfg.cutout_unmade,
+                    (width / height, aspects[asset]) if aspects else None,
                 )
             if obstructed:
                 score = max(0.0, score - cfg.obstruction_penalty)

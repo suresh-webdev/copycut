@@ -64,6 +64,8 @@ ignored = ["human face", "human head", "human hair", "human eye", "human nose", 
 min_area = 0.02         # share of the frame: smaller boxes are background detail
 separable_area = 0.06   # a subject to cut out (cut-out, text behind it) must be this big
 scenery_max_person = 0.05 # "scenery" shots: no person bigger than this
+subject_scale_min = 0.6   # a cut-out with a measured reference subject (cutout.subjectBox): the user's subject must be at
+                          # least this x its on-screen height, or the effect does not read (v26: refs 0.56-0.97 high)
 
 [cutout]                # cut-outs from the user's footage (cutout.py, SAM 2.1)
 long_side = 1024        # px the frames are segmented at (the model's input size); the matte is

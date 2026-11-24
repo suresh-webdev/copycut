@@ -7,15 +7,23 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 import torch
 
 from copycut_footage.candidates import Shot, Window
 from copycut_footage.config import MatchConfig
-from copycut_footage.cutout import matte_ok, plan, read_frames, sam_size, write_alpha
-from copycut_footage.cutout_context import mask_score, person_mask_fit
+from copycut_footage.cutout import (
+    fill_cutouts,
+    matte_height,
+    matte_ok,
+    plan,
+    read_frames,
+    sam_size,
+    write_alpha,
+)
+from copycut_footage.cutout_context import mask_score, person_mask_fit, subject_height
 from copycut_footage.describe import Box, Description
 
 REPO = Path(__file__).resolve().parents[3]
@@ -370,3 +378,72 @@ def test_a_slot_is_scored_on_its_cut_outs_subject_at_that_cut_outs_moment() -> N
     for descs, ok in ((late, True), (early, False), (wrong_kind, False)):
         score = mask_score(window, descs, [shot], needs, grill, LAB, 0.65)
         assert (score == 1) is ok
+
+
+def test_on_screen_height_follows_the_crop_and_cover_fit() -> None:
+    cut = {"geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]}}
+    height = subject_height(cut, 16 / 9, 16 / 9, None)
+    assert height(Box("person", 0.2, 0.25, 0.4, 0.75)) == pytest.approx(0.5)
+    zoomed = subject_height(cut, 16 / 9, 16 / 9, {"x": 0.0, "y": 0.0, "w": 0.5, "h": 0.5})
+    assert zoomed(Box("person", 0.1, 0.0, 0.2, 0.25)) == pytest.approx(0.5)  # 2x on screen
+    band = {"geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0.3, "w": 1, "h": 0.4}]}}
+    assert subject_height(band, 16 / 9, 16 / 9, None)(Box("p", 0, 0, 1, 1)) == pytest.approx(0.4)
+
+
+def test_a_subject_much_smaller_than_the_references_is_not_cut_out(
+    project: dict[str, Any],
+) -> None:
+    """v26: a distant figure inside the panel window made the effect invisible."""
+    far = Box("person", 0.1, 0.48, 0.9, 0.56)  # separable area, but short on screen
+    descs = {"clip_01": [Description(t, "", [far]) for t in range(10_000, 12_000, 500)]}
+    _, unmade = plan(project, descs, LAB)
+    assert unmade["hero_cut"] == "small_subject"
+    for la in project["layers"]:
+        la.get("cutout", {}).pop("subjectBox", None)  # no measured reference: no size rule
+    jobs, _ = plan(project, descs, LAB)
+    assert any(job.layer_id == "hero_cut" for job in jobs)
+
+
+def test_the_real_matte_decides_how_big_the_subject_is_on_screen() -> None:
+    full = {"geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]}}
+    on_screen = subject_height(full, 1.0, 1.0, None)
+    tall, short, empty = _mask(40, 10, 60, 90), _mask(40, 70, 60, 90), torch.zeros(100, 100)
+    assert matte_height([tall, tall, short], on_screen) == pytest.approx(0.8)  # median
+    assert matte_height([short, short, tall], on_screen) == pytest.approx(0.2)
+    assert matte_height([empty, empty, tall], on_screen) == 0.0
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_the_subject_is_chosen_on_the_frame_the_cut_out_shows(
+    project: dict[str, Any], tmp_path: Path
+) -> None:
+    """v26: a box from a description 1.7 s away prompted SAM onto a bush. The shown frame is
+    described again; a figure too small there is refused before SAM runs."""
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=0x30a050:s=108x192:d=13:r=30",
+         "-pix_fmt", "yuv420p", str(tmp_path / "clip_01.mp4")],
+        check=True, timeout=60,
+    )  # fmt: skip
+    project["assets"][0]["uri"] = "clip_01.mp4"
+    for la in project["layers"]:  # keep hero_cut only, so one job runs
+        if la.get("cutout") and la["id"] != "hero_cut":
+            la["cutout"].pop("continues", None)
+    stale = {"clip_01": [Description(t, "", [PERSON]) for t in range(10_000, 12_000, 500)]}
+
+    class FakeSam:
+        def __init__(self) -> None:
+            self.prompts: list[Box] = []
+
+        def track(self, frames: list[torch.Tensor], at: int, box: Box) -> list[torch.Tensor]:
+            self.prompts.append(box)
+            return [torch.zeros(frames[0].shape[:2], dtype=torch.bool)] * len(frames)
+
+    sam = FakeSam()
+    far = Box("person", 0.1, 0.48, 0.9, 0.56)
+    _, unmade = fill_cutouts(project, tmp_path, stale, LAB, cast(Any, sam), 192, RULES,
+                             lambda t, rgb: Description(t, "", [far]))  # fmt: skip
+    assert unmade["hero_cut"] == "small_subject" and not sam.prompts
+    near = Box("person", 0.35, 0.3, 0.65, 0.9)
+    fill_cutouts(project, tmp_path, stale, LAB, cast(Any, sam), 192, RULES,
+                 lambda t, rgb: Description(t, "", [near]))  # fmt: skip
+    assert sam.prompts == [near]  # the fresh box, not the stored one

@@ -33,6 +33,7 @@ class Labels:
     min_area: float  # a box smaller than this share of the frame is background detail
     separable_area: float  # a subject to cut out must be at least this big
     scenery_max_person: float  # scenery: no person bigger than this
+    subject_scale_min: float  # a cut-out subject: on-screen height >= this x the reference's
 
 
 def _area(b: Box) -> float:

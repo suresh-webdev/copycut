@@ -172,6 +172,9 @@ _WHY = {
     "shots, so there is nothing of yours to cut out",
     "no_slot": "its shot was left empty",
     "no_subject": "the clip has no clear subject to cut out at that moment",
+    "small_subject": "the subject is much smaller in the chosen clip than in the original, so "
+    "the cut-out would not stand out; a closer shot where the person fills most of the frame "
+    "would",
     "doubled": "another shot on screen already shows a person, so it would look like the same "
     "person twice",
     "bad_matte": "the subject could not be separated cleanly from the background",
@@ -362,7 +365,7 @@ def match(
     if summary.cutouts_waiting and descriptions and (sam_dir / "model.safetensors").is_file():
         made, unmade = fill_cutouts(
             project, public, descriptions, cfg.labels, Sam2Box(sam_dir), cfg.cutout_long_side,
-            cfg.matte,
+            cfg.matte, models.florence().describe if models.florence_ok else None,
         )  # fmt: skip
         adapted = drop_unmade_cutouts(project, unmade)
         if made:

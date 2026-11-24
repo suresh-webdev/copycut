@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import gc
 import os
+import statistics
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -29,6 +31,7 @@ from .cutout_context import (
     lead_boxes,
     lead_span,
     needs_no_person,
+    subject_height,
 )
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of
@@ -93,13 +96,20 @@ def plan(
         lo, hi = lead_span(la, target)  # the same moment the matcher checked
         sample_end = src["inMs"] + hi
         seen = in_window(descriptions.get(src["assetId"], []), src["inMs"] + lo, sample_end)
-        boxes = ((d.t_ms, b) for d in seen for b in lead_boxes(d, la, target, labels))
+        asset = assets[src["assetId"]]
+        sized = asset.get("width") and asset.get("height")  # optional in the schema
+        height = subject_height(
+            la, project["meta"]["width"] / project["meta"]["height"],
+            asset["width"] / asset["height"], src.get("crop"),
+        ) if sized else None  # fmt: skip
+        boxes = [(d.t_ms, b) for d in seen for b in lead_boxes(d, la, target, labels, height)]
         best = max(
             boxes,
             key=lambda tb: (tb[1].x1 - tb[1].x0) * (tb[1].y1 - tb[1].y0), default=None,
         )  # fmt: skip
-        if in_ms < 0 or out_ms > assets[src["assetId"]]["durationMs"] or best is None:
-            unmade[la["id"]] = "no_subject"
+        if in_ms < 0 or out_ms > asset["durationMs"] or best is None:
+            small = best is None and any(lead_boxes(d, la, target, labels) for d in seen)
+            unmade[la["id"]] = "small_subject" if small else "no_subject"
             continue
         if cut["subject"] in ("person", "people"):
             if _person_elsewhere(project, la, descriptions, labels):
@@ -211,6 +221,24 @@ def matte_ok(masks: list[torch.Tensor], at: int, box: Box, rules: MatteRules) ->
     )
 
 
+def matte_height(masks: list[torch.Tensor], height: Callable[[Box], float]) -> float:
+    """Pure: the subject's median on-screen height over the cut-out's frames, from each mask's
+    bounding box (an empty frame counts as 0). The stored descriptions are sparse (v26's trail
+    sample was 1.7 s from the cut-out), the masks are the frames actually shown."""
+    heights = []
+    for m in masks:
+        rows = torch.nonzero(m.any(dim=1)).flatten()
+        cols = torch.nonzero(m.any(dim=0)).flatten()
+        if len(rows) == 0:
+            heights.append(0.0)
+            continue
+        h, w = m.shape
+        box = Box("mask", int(cols[0]) / w, int(rows[0]) / h, (int(cols[-1]) + 1) / w,
+                  (int(rows[-1]) + 1) / h)  # fmt: skip
+        heights.append(height(box))
+    return float(statistics.median(heights)) if heights else 0.0
+
+
 def read_frames(
     src: Path, in_ms: int, out_ms: int, fps: float, width: int, height: int
 ) -> list[torch.Tensor]:
@@ -256,8 +284,11 @@ def sam_size(width: int, height: int, long_side: int) -> tuple[int, int]:
 def fill_cutouts(
     project: dict[str, Any], public: Path, descriptions: dict[str, list[Description]],
     labels: Labels, sam: Sam2Box, long_side: int, rules: MatteRules,
+    describe: Callable[[int, torch.Tensor], Description] | None = None,
 ) -> tuple[int, dict[str, str]]:  # fmt: skip
-    """Fill the plannable cut-outs that pass `matte_ok` and return counts and omission reasons."""
+    """Fill the plannable cut-outs that pass `matte_ok` and return counts and omission reasons.
+    With `describe`, the subject is chosen on the first frame the cut-out shows: the stored
+    descriptions are 2 s apart, and a box from another moment prompted SAM onto a bush (v26)."""
     jobs, unmade = plan(project, descriptions, labels)
     assets = {a["id"]: a for a in project["assets"]}
     fps = float(project["meta"]["fps"])
@@ -269,15 +300,37 @@ def fill_cutouts(
         if not frames:
             unmade[job.layer_id] = "no_subject"
             continue
-        at = min(len(frames) - 1, round((job.prompt_ms - job.in_ms) * fps / 1000))
-        masks = sam.track(frames, at, job.box)
-        held = layers[job.layer_id].get("timeMap")
+        layer = layers[job.layer_id]
+        anchor = next((la for la in layers.values()
+                       if la.get("slot", {}).get("slotId") == layer["cutout"].get("continues")),
+                      None)  # fmt: skip
+        anchor_source = anchor["slot"]["source"] if anchor else None
+        on_screen = subject_height(
+            layer, project["meta"]["width"] / project["meta"]["height"],
+            clip["width"] / clip["height"], (anchor_source or {}).get("crop"),
+        )  # fmt: skip
+        at, box = min(len(frames) - 1, round((job.prompt_ms - job.in_ms) * fps / 1000)), job.box
+        if describe is not None and anchor is not None:
+            at = min(1, len(frames) - 1)  # as the reference's subjectBox was measured
+            seen = describe(job.in_ms, frames[at])
+            fresh = lead_boxes(seen, layer, anchor, labels, on_screen)
+            if not fresh:
+                small = bool(lead_boxes(seen, layer, anchor, labels))
+                unmade[job.layer_id] = "small_subject" if small else "no_subject"
+                continue
+            box = max(fresh, key=lambda b: (b.x1 - b.x0) * (b.y1 - b.y0))
+        masks = sam.track(frames, at, box)
+        held = layer.get("timeMap")
         clipped_hold = held and any(
             float(edge.float().mean()) > 0.025
             for edge in (masks[0][0, :], masks[0][:, 0], masks[0][:, -1])
         )
-        if clipped_hold or not matte_ok(masks, at, job.box, rules):
+        if clipped_hold or not matte_ok(masks, at, box, rules):
             unmade[job.layer_id] = "bad_matte"
+            continue
+        ref = layer["cutout"].get("subjectBox")
+        if ref is not None and matte_height(masks, on_screen) < labels.subject_scale_min * ref["h"]:
+            unmade[job.layer_id] = "small_subject"
             continue
         alpha_id = f"{job.layer_id}_alpha"
         uri = f"{alpha_id}.webm"
@@ -287,21 +340,11 @@ def fill_cutouts(
             "width": clip["width"], "height": clip["height"], "fps": fps, "uri": uri,
             "alpha": True, "derivedFrom": {"assetId": job.asset_id, "offsetMs": job.in_ms},
         })  # fmt: skip
-        layer = layers[job.layer_id]
         layer["slot"]["source"] = {
             "assetId": alpha_id,
             "inMs": 0,
             "outMs": job.out_ms - job.in_ms,
         }
-        anchor = next(
-            (
-                la
-                for la in layers.values()
-                if la.get("slot", {}).get("slotId") == layer["cutout"].get("continues")
-            ),
-            None,
-        )
-        anchor_source = anchor["slot"]["source"] if anchor else None
         if anchor is not None and anchor["geometry"].get("sourceTurn"):
             layer["geometry"].setdefault("sourceTurn", anchor["geometry"]["sourceTurn"])
         if (

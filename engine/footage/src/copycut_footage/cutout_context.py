@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 from .candidates import Shot, Window
 from .describe import Box, Description
-from .fit import Labels, in_window, subjects_of
+from .fit import Labels, in_window, subjects_of, to_slot
 
 _PLACE_PATTERNS = {
     "raised": (
@@ -159,17 +160,44 @@ def lead_span(cut: dict[str, Any], anchor: dict[str, Any]) -> tuple[int, int]:
     return start, start + 1 if cut.get("timeMap") else cut["endMs"] - anchor["startMs"]
 
 
+def subject_height(
+    cut: dict[str, Any], out_aspect: float, footage_aspect: float, crop: dict[str, float] | None
+) -> Callable[[Box], float]:
+    """A source box's visible height on screen (0-1 of the output) when drawn in cut-out
+    `cut`'s box: cover fit of the `crop` (whole frame when None), as the renderer does."""
+    k = max(cut["geometry"]["keyframes"], key=lambda k: k["w"] * k["h"])
+    slot_aspect = k["w"] * out_aspect / max(k["h"], 1e-6)
+    c = crop or {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}
+    aspect = footage_aspect * c["w"] / c["h"]
+
+    def height(b: Box) -> float:
+        inner = Box(b.label, (b.x0 - c["x"]) / c["w"], (b.y0 - c["y"]) / c["h"],
+                    (b.x1 - c["x"]) / c["w"], (b.y1 - c["y"]) / c["h"])  # fmt: skip
+        s = to_slot(inner, slot_aspect, aspect)
+        return max(0.0, min(1.0, s.y1) - max(0.0, s.y0)) * float(k["h"])
+
+    return height
+
+
 def lead_boxes(
-    desc: Description, cut: dict[str, Any], anchor: dict[str, Any], labels: Labels
-) -> list[Box]:
+    desc: Description, cut: dict[str, Any], anchor: dict[str, Any], labels: Labels,
+    height: Callable[[Box], float] | None = None,
+) -> list[Box]:  # fmt: skip
     """Subjects cut-out `cut` can be made from in one described frame of its anchor's clip: a
     person carried past the shot needs head and both sides in view; a generic matte over a
-    typed shot (a plate, a train) needs a box of that type."""
+    typed shot (a plate, a train) needs a box of that type; with the reference subject's box
+    (`subjectBox`) and the on-screen `height`, it must be about as prominent, or the effect
+    does not read (a distant figure inside v26's panel window)."""
     kind = cut["cutout"]["subject"]
     if kind == "person" and cut["endMs"] > anchor["endMs"]:
-        return person_handle_boxes(desc, labels)
-    subject = anchor["slot"].get("signature", {}).get("subject")
-    return foreground_boxes(desc, CUTOUT_KIND[kind], subject, labels)
+        boxes = person_handle_boxes(desc, labels)
+    else:
+        subject = anchor["slot"].get("signature", {}).get("subject")
+        boxes = foreground_boxes(desc, CUTOUT_KIND[kind], subject, labels)
+    ref = cut["cutout"].get("subjectBox")
+    if ref is None or height is None:
+        return boxes
+    return [b for b in boxes if height(b) >= labels.subject_scale_min * ref["h"]]
 
 
 PEOPLE = frozenset({"person", "people"})
@@ -221,6 +249,7 @@ def mask_score(
     window: Window, descriptions: list[Description], shots: list[Shot],
     needs: tuple[list[tuple[int, int]], list[tuple[int, int]], list[dict[str, Any]]],
     anchor: dict[str, Any], labels: Labels, unmade: float,
+    aspects: tuple[float, float] | None = None,
 ) -> float:  # fmt: skip
     """`unmade` (a score factor) when a cut-out would not be made on this window, else 1: a
     person on the plate where a person cut-out shows over it, a continuing person matte
@@ -245,6 +274,8 @@ def mask_score(
     for cut in leads if descriptions else []:
         lo, hi = lead_span(cut, anchor)
         seen_lead = in_window(descriptions, window.in_ms + lo, window.in_ms + hi)
-        if not any(lead_boxes(d, cut, anchor, labels) for d in seen_lead):
+        # `aspects` (output, footage): sized against the reference subject, centre crop assumed
+        height = subject_height(cut, *aspects, None) if aspects else None
+        if not any(lead_boxes(d, cut, anchor, labels, height) for d in seen_lead):
             return unmade
     return 1.0
