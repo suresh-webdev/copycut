@@ -62,6 +62,40 @@ def _clamp01(v: float) -> float:
     return min(1.0, max(0.0, v))
 
 
+def split_held_boxes(layers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A footage box that jumps between held keyframes (v14's inset that becomes full frame at
+    288) has no single crop on the plate: one crop stretched the inset to full frame. Each held
+    box is replayed as its own layer with its own crop. Rebuild only; left alone when anything
+    else animates on the layer or a cut-out continues it."""
+    continued = {la["cutout"].get("continues") for la in layers if la.get("cutout")}
+    out: list[dict[str, Any]] = []
+    for la in layers:
+        keys = la["geometry"]["keyframes"] if la["type"] == "video_region" else []
+        simple = not any(la.get(k) for k in ("cutout", "mask", "clip", "tracks", "presets"))
+        held = len(keys) > 1 and all(k.get("ease") == "hold" for k in keys[:-1])
+        if not (held and simple) or la["slot"]["slotId"] in continued:
+            out.append(la)
+            continue
+        bounds = [la["startMs"] + k["tMs"] for k in keys] + [la["endMs"]]
+        for i, key in enumerate(keys):
+            if bounds[i] >= bounds[i + 1]:
+                continue
+            part = copy.deepcopy(la)
+            part.update(id=f"{la['id']}__{i}", startMs=bounds[i], endMs=bounds[i + 1])
+            part["geometry"] = {**la["geometry"], "keyframes": [{**key, "tMs": 0}]}
+            signature = {
+                **la["slot"].get("signature", {}),
+                "minContinuousMs": bounds[i + 1] - bounds[i],
+            }
+            part["slot"] = {
+                **la["slot"],
+                "slotId": f"{la['slot']['slotId']}__{i}",
+                "signature": signature,
+            }
+            out.append(part)
+    return out
+
+
 def build_recreation_project(
     template: dict[str, Any], ref: RefInfo, font_family: str | None = None
 ) -> dict[str, Any]:
@@ -74,6 +108,7 @@ def build_recreation_project(
     Output size is set to the reference size to compare pixel for pixel without scaling.
     """
     project = copy.deepcopy(template)
+    project["layers"] = split_held_boxes(project["layers"])
     project["kind"] = "project"
     project["id"] = f"{template['id']}_recreate"
     project["meta"] = {**project["meta"], "width": ref.width, "height": ref.height}

@@ -173,3 +173,19 @@ def test_the_plate_covers_every_frame_it_holds() -> None:
     assert plate_ms(11.466, 344, 30.0) == 11467  # v34: the stream rounds its duration down
     assert plate_ms(11.466, 344, 30.001744) == 11467  # ... and averages its rate a hair high
     assert plate_ms(10.0, 0, 30.0) == 10000  # no frame count: the stream's duration
+
+
+def test_a_box_that_jumps_between_held_sizes_is_replayed_box_by_box() -> None:
+    """v14's inset became full frame at 288; one crop for both stretched the inset."""
+    from copycut_eval.reconstruction import split_held_boxes
+
+    inset = {"tMs": 0, "x": 0.11, "y": 0.14, "w": 0.79, "h": 0.72, "ease": "hold"}
+    full = {"tMs": 417, "x": 0, "y": 0, "w": 1, "h": 1}
+    layer = {"id": "bridge", "type": "video_region", "startMs": 11583, "endMs": 12542,
+             "geometry": {"keyframes": [inset, full]},
+             "slot": {"slotId": "bridge", "signature": {}, "source": None}}  # fmt: skip
+    parts = split_held_boxes([layer])
+    assert [(p["startMs"], p["endMs"]) for p in parts] == [(11583, 12000), (12000, 12542)]
+    assert [p["geometry"]["keyframes"][0]["w"] for p in parts] == [0.79, 1]
+    moving = {**layer, "geometry": {"keyframes": [{**inset, "ease": "linear"}, full]}}
+    assert split_held_boxes([moving]) == [moving]  # a moving box keeps one layer
