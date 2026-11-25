@@ -56,29 +56,33 @@ LATER_PANELS = (
     (99, 1, "cold_rocky_stream"),
     (103, 0, "highway_through_hills"),
 )
+# Diagonal strips: each covers x = c + y for c in (c_lo, c_hi), frame-relative. Measured on the
+# reference from the frame each pixel first changes along three rows (onset runs share a strip):
+# the strips are wider than an even 0.238 and reach the bottom-left corner (c = -1), which the
+# old even spacing left black.
 DIAGONAL_SEQUENCES = (
     (
         163,
         (
-            (110, "frost_on_hillside"),
-            (112, "green_sheep_pasture"),
-            (115, "calm_upland_water"),
-            (119, "snowy_pines"),
-            (123, "upland_horses"),
-            (126, "traveler_in_valley"),
-            (131, "sunny_meadow"),
+            (110, "frost_on_hillside", 0.70, 1.0),
+            (112, "green_sheep_pasture", 0.44, 0.70),
+            (115, "calm_upland_water", 0.175, 0.44),
+            (119, "snowy_pines", -0.177, 0.175),
+            (123, "upland_horses", -0.46, -0.177),
+            (126, "traveler_in_valley", -0.72, -0.46),
+            (131, "sunny_meadow", -1.0, -0.72),
         ),
     ),
     (
         349,
         (
-            (297, "sun_in_cloud"),
-            (300, "cold_sky"),
-            (303, "blue_lake"),
-            (306, "sunlit_trees"),
-            (309, "boats_in_motion"),
-            (315, "winter_hillside"),
-            (321, "woods_from_road"),
+            (297, "sun_in_cloud", 0.70, 1.0),
+            (300, "cold_sky", 0.46, 0.70),
+            (303, "blue_lake", 0.145, 0.46),
+            (306, "sunlit_trees", -0.17, 0.145),
+            (309, "boats_in_motion", -0.485, -0.17),
+            (312, "winter_hillside", -0.67, -0.485),
+            (316, "woods_from_road", -1.0, -0.67),
         ),
     ),
 )
@@ -174,9 +178,9 @@ def template() -> dict[str, Any]:
         window(layer, start, ((start, (col / 7, 0, 1 / 7, 1)),))
         layers.append(layer)
     for end, sequence in DIAGONAL_SEQUENCES:
-        for i, (start, name) in enumerate(sequence):
+        for start, name, c_lo, c_hi in sequence:
             layer = region(name, start, end, role="transition")
-            strip(layer, i * 0.238, 0.24, -1.0)
+            strip(layer, 1 - c_hi, c_hi - c_lo + 0.004, -1.0)  # 0.004 overlap: no seam
             layers.append(layer)
     for i, (start, name) in enumerate(
         (

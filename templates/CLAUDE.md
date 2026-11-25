@@ -20,6 +20,11 @@ v24's whips smear the background on BOTH sides of each lead's cut (measured: ver
 falls from 6-15 to 1-2 from 2-3 frames before the cut), so the outgoing shot carries a smear
 tail (`TAIL`) and the incoming one the existing smear-in; leads float sharp over both.
 
+Strip and panel geometry is best measured from ONSETS: for each pixel along a few rows, the frame
+it first changes during a build; runs with one onset are one strip, their ends the boundaries.
+v17's diagonal strips were rebuilt this way (wider than an even 0.238, reaching the bottom-left
+corner); its two montages went 0.949 -> 0.994 and 0.903 -> 0.993 on the reconstruction.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 
