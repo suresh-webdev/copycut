@@ -191,6 +191,7 @@ class MatchConfig:
                 scenery_max_person=float(c["describe"]["labels"]["scenery_max_person"]),
                 subject_scale_min=float(c["describe"]["labels"]["subject_scale_min"]),
                 cover_share=float(c["describe"]["labels"]["cover_share"]),
+                shape_ratio_max=float(c["describe"]["labels"]["shape_ratio_max"]),
             ),
             weight_needs=float(weights["needs"]) / total,
             weight_role=float(weights["role"]) / total,

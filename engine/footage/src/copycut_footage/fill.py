@@ -319,6 +319,8 @@ _WHY = {
     "shots, so there is nothing of yours to cut out",
     "no_slot": "its shot was left empty",
     "no_subject": "the clip has no clear subject to cut out at that moment",
+    "wrong_shape": "the only subjects in the chosen clip are cut off by the frame or are not the "
+    "shape of the original's (a row of rooftops for a lamppost)",
     "off_title": "the subject in the chosen clip does not stand in front of the title as in the "
     "original, so the title would not appear behind them",
     "small_subject": "the subject is much smaller in the chosen clip than in the original, so "
@@ -343,7 +345,11 @@ def refused_at_the_cut(
     for layer_id, why in unmade.items():
         anchor = slots.get(layers[layer_id]["cutout"].get("continues", ""))
         src = anchor["slot"]["source"] if anchor else None
-        if why in ("small_subject", "off_title", "bad_matte", "no_subject") and src and anchor:
+        if (
+            why in ("small_subject", "off_title", "wrong_shape", "bad_matte", "no_subject")
+            and src
+            and anchor
+        ):
             out[anchor["slot"]["slotId"]] = (src["assetId"], src["inMs"], src["outMs"])
     return out
 
@@ -373,7 +379,15 @@ def drop_unmade_cutouts(project: dict[str, Any], unmade: dict[str, str]) -> int:
     return len(unmade)
 
 
-TELLING = ("off_title", "small_subject", "bad_matte", "context_mismatch", "doubled", "no_subject")
+TELLING = (
+    "off_title",
+    "wrong_shape",
+    "small_subject",
+    "bad_matte",
+    "context_mismatch",
+    "doubled",
+    "no_subject",
+)
 
 
 def telling_reason(seen: set[str], kept: str) -> str:

@@ -317,30 +317,48 @@ def title_fit(
 
 def lead_boxes(
     desc: Description, cut: dict[str, Any], anchor: dict[str, Any], labels: Labels,
-    height: Callable[[Box], float] | None = None, fits_title: Callable[[Box], bool] | None = None,
+    place: Callable[[Box], Box] | None = None, fits_title: Callable[[Box], bool] | None = None,
 ) -> list[Box]:  # fmt: skip
     """Subjects cut-out `cut` can be made from in one described frame of its anchor's clip: a
     person carried past the shot needs head and both sides in view; a generic matte over a
-    typed shot (a plate, a train) needs a box of that type; with the reference subject's box
-    (`subjectBox`) and the on-screen `height`, it must be about as prominent, or the effect
-    does not read (a distant figure inside v26's panel window), and not cut off by a side or
-    the top the reference's subject stays clear of (v26's ridge cut out only an arm)."""
+    typed shot (a plate, a train) needs a box of that type, and over a shot of no people never
+    a person (v24's stall lead cut out a man for hands holding food). With the reference
+    subject's box (`subjectBox`) and `place` (a box → where it shows on screen) it must also be
+    about as tall (a distant figure inside v26's panel window does not read), not cut off by a
+    side or the top the reference's subject stays clear of (v26's ridge cut out only an arm),
+    and a prop about the reference's shape (v24's balloon and lamppost leads took a row of
+    rooftops and a block of building)."""
     kind = cut["cutout"]["subject"]
+    subject = anchor["slot"].get("signature", {}).get("subject")
     if kind == "person" and cut["endMs"] > anchor["endMs"]:
         boxes = person_handle_boxes(desc, labels)
     else:
-        subject = anchor["slot"].get("signature", {}).get("subject")
         boxes = foreground_boxes(desc, CUTOUT_KIND[kind], subject, labels)
+    prop = kind in ("object", "foreground") and subject not in PEOPLE
+    if prop:
+        boxes = [b for b in boxes if b.label.lower() not in labels.person]
     ref = cut["cutout"].get("subjectBox")
-    if ref is None or height is None:
+    if ref is None or place is None:
         return boxes
-    allowed = open_edges(ref) | {
-        "bottom"
-    }  # framing at the waist is ordinary; a cut side or head is not
-    return [b for b in boxes
-            if height(b) >= labels.subject_scale_min * ref["h"]
-            and not cut_off(b) - allowed
-            and (fits_title is None or fits_title(b))]  # fmt: skip
+    allowed = open_edges(ref) | {"bottom"}  # cut at the waist is ordinary framing
+    shape = ref["w"] / max(ref["h"], 1e-6)
+    out = []
+    for b in boxes:
+        p = place(b)
+        w, h = p.x1 - p.x0, p.y1 - p.y0
+        if h < labels.subject_scale_min * ref["h"] or cut_off(b) - allowed:
+            continue
+        if fits_title is not None and not fits_title(b):
+            continue
+        if (
+            prop
+            and not 1 / labels.shape_ratio_max
+            <= (w / max(h, 1e-6)) / shape
+            <= labels.shape_ratio_max
+        ):
+            continue
+        out.append(b)
+    return out
 
 
 PEOPLE = frozenset({"person", "people"})
@@ -420,8 +438,7 @@ def mask_score(
         seen_lead = in_window(descriptions, window.in_ms + lo, window.in_ms + hi)
         # `aspects` (output, footage): sized and placed against the reference, centre crop assumed
         place = on_screen(cut, *aspects, None) if aspects else None
-        height = subject_height(cut, *aspects, None) if aspects else None
         fits = title_fit(title, place, labels.cover_share) if place else None
-        if not any(lead_boxes(d, cut, anchor, labels, height, fits) for d in seen_lead):
+        if not any(lead_boxes(d, cut, anchor, labels, place, fits) for d in seen_lead):
             return unmade
     return 1.0

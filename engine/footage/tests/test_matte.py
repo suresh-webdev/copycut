@@ -82,9 +82,9 @@ def test_a_subject_cut_off_where_the_references_is_not_is_refused() -> None:
     arm = Box("person", 0.0, 0.4, 0.25, 1.0)
     walker = Box("man", 0.4, 0.3, 0.6, 1.0)  # cut by the bottom only: ordinary framing
     seen = Description(0, "", [arm, walker])
-    assert lead_boxes(seen, cut, anchor, labels, lambda b: b.y1 - b.y0) == [walker]
+    assert lead_boxes(seen, cut, anchor, labels, lambda b: b) == [walker]
     assert cut_off(arm) == {"left", "bottom"}
     selfie = {"x": 0.33, "y": 0.0, "w": 0.47, "h": 0.997}  # runs off the top: a head may be cut
     cut["cutout"]["subjectBox"] = selfie
     face = Box("man", 0.3, 0.0, 0.7, 1.0)
-    assert lead_boxes(Description(0, "", [face]), cut, anchor, labels, lambda b: 1.0) == [face]
+    assert lead_boxes(Description(0, "", [face]), cut, anchor, labels, lambda b: b) == [face]

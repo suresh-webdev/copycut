@@ -35,6 +35,9 @@ class Labels:
     scenery_max_person: float  # scenery: no person bigger than this
     subject_scale_min: float  # a cut-out subject: on-screen height >= this x the reference's
     cover_share: float  # ... and covering >= this x the reference's share of a title behind it
+    shape_ratio_max: (
+        float  # a prop: its on-screen width/height within this factor of the reference's
+    )
 
 
 def _area(b: Box) -> float:

@@ -101,23 +101,18 @@ def plan(
         seen = in_window(descriptions.get(src["assetId"], []), src["inMs"] + lo, sample_end)
         asset = assets[src["assetId"]]
         sized = asset.get("width") and asset.get("height")  # optional in the schema
-        height = fits = None
+        place = fits = None
         if sized:  # a cut-out with a measured reference subject: as big, in front of its title
-            frame = (project["meta"]["width"] / project["meta"]["height"],
-                     asset["width"] / asset["height"], src.get("crop"))  # fmt: skip
-            height = subject_height(la, *frame)
-            fits = title_fit(covered_title(project, la), on_screen(la, *frame), labels.cover_share)
-        boxes = [
-            (d.t_ms, b)
-            for d in seen
-            for b in lead_boxes(d, la, target, labels, height, fits if sized else None)
-        ]
+            place = on_screen(la, project["meta"]["width"] / project["meta"]["height"],
+                              asset["width"] / asset["height"], src.get("crop"))  # fmt: skip
+            fits = title_fit(covered_title(project, la), place, labels.cover_share)
+        boxes = [(d.t_ms, b) for d in seen for b in lead_boxes(d, la, target, labels, place, fits)]
         best = max(
             boxes,
             key=lambda tb: (tb[1].x1 - tb[1].x0) * (tb[1].y1 - tb[1].y0), default=None,
         )  # fmt: skip
         if in_ms < 0 or out_ms > asset["durationMs"] or best is None:
-            unmade[la["id"]] = _why_none(seen, la, target, labels, height)
+            unmade[la["id"]] = _why_none(seen, la, target, labels, place)
             continue
         if cut["subject"] in ("person", "people"):
             if _person_elsewhere(project, la, descriptions, labels):
@@ -233,14 +228,18 @@ def _why_none(
     cut: dict[str, Any],
     anchor: dict[str, Any],
     labels: Labels,
-    height: Callable[[Box], float] | None,
+    place: Callable[[Box], Box] | None,
 ) -> str:
-    """Why no subject box qualified: none big enough, or big enough but not in front of the
-    title the reference subject covers."""
-    if any(lead_boxes(d, cut, anchor, labels, height) for d in seen):
+    """Why no subject box qualified: none of its kind; none big enough; big enough but not in
+    front of the title the reference subject covers; or the wrong shape / cut off by the frame."""
+    if any(lead_boxes(d, cut, anchor, labels, place) for d in seen):
         return "off_title"
-    small = any(lead_boxes(d, cut, anchor, labels) for d in seen)
-    return "small_subject" if small else "no_subject"
+    plain = [b for d in seen for b in lead_boxes(d, cut, anchor, labels)]
+    ref = cut["cutout"].get("subjectBox")
+    if not plain or place is None or ref is None:
+        return "small_subject" if plain else "no_subject"
+    tall = any(place(b).y1 - place(b).y0 >= labels.subject_scale_min * ref["h"] for b in plain)
+    return "wrong_shape" if tall else "small_subject"
 
 
 def _segment(
@@ -260,16 +259,16 @@ def _segment(
     anchor_source = anchor["slot"]["source"] if anchor else None
     frame = (project["meta"]["width"] / project["meta"]["height"],
              clip["width"] / clip["height"], (anchor_source or {}).get("crop"))  # fmt: skip
-    height = subject_height(layer, *frame)
-    fits = title_fit(covered_title(project, layer), on_screen(layer, *frame), labels.cover_share)
+    height, place = subject_height(layer, *frame), on_screen(layer, *frame)
+    fits = title_fit(covered_title(project, layer), place, labels.cover_share)
     at, boxes = min(len(frames) - 1, round((job.prompt_ms - job.in_ms) * fps / 1000)), [job.box]
     if describe is not None and anchor is not None:
         at = min(1, len(frames) - 1)  # as the reference's subjectBox was measured
         seen = describe(job.in_ms, frames[at])
-        boxes = sorted(lead_boxes(seen, layer, anchor, labels, height, fits),
+        boxes = sorted(lead_boxes(seen, layer, anchor, labels, place, fits),
                        key=lambda b: -(b.x1 - b.x0) * (b.y1 - b.y0))  # fmt: skip
         if not boxes:
-            unmade[job.layer_id] = _why_none([seen], layer, anchor, labels, height)
+            unmade[job.layer_id] = _why_none([seen], layer, anchor, labels, place)
             return False
     ref = layer["cutout"].get("subjectBox")
     why = "bad_matte"
