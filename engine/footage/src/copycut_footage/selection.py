@@ -142,7 +142,7 @@ def build_candidates(
         length = layer["endMs"] - layer["startMs"]
         signature = layer["slot"].get("signature", {})
         required_details = frozenset(word.lower() for word in signature.get("requiredDetails", []))
-        clean, handles, leads = person_mask_fit(layer, cutouts)
+        clean, handles, leads = person_mask_fit(layer, cutouts, template)
         motion = signature.get("motion") or {}
         motion_kind = motion.get("type")
         tracks_motion = motion_kind in ("static", "pan", "tilt")

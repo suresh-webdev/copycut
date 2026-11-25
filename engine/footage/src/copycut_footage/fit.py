@@ -34,6 +34,7 @@ class Labels:
     separable_area: float  # a subject to cut out must be at least this big
     scenery_max_person: float  # scenery: no person bigger than this
     subject_scale_min: float  # a cut-out subject: on-screen height >= this x the reference's
+    cover_share: float  # ... and covering >= this x the reference's share of a title behind it
 
 
 def _area(b: Box) -> float:

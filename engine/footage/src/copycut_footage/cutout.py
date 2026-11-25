@@ -27,10 +27,13 @@ from copycut_schema.stabilization import trim_stabilization
 
 from .cutout_context import (
     context_mismatch,
+    covered_title,
     lead_boxes,
     lead_span,
     needs_no_person,
+    on_screen,
     subject_height,
+    title_fit,
 )
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of
@@ -98,18 +101,23 @@ def plan(
         seen = in_window(descriptions.get(src["assetId"], []), src["inMs"] + lo, sample_end)
         asset = assets[src["assetId"]]
         sized = asset.get("width") and asset.get("height")  # optional in the schema
-        height = subject_height(
-            la, project["meta"]["width"] / project["meta"]["height"],
-            asset["width"] / asset["height"], src.get("crop"),
-        ) if sized else None  # fmt: skip
-        boxes = [(d.t_ms, b) for d in seen for b in lead_boxes(d, la, target, labels, height)]
+        height = fits = None
+        if sized:  # a cut-out with a measured reference subject: as big, in front of its title
+            frame = (project["meta"]["width"] / project["meta"]["height"],
+                     asset["width"] / asset["height"], src.get("crop"))  # fmt: skip
+            height = subject_height(la, *frame)
+            fits = title_fit(covered_title(project, la), on_screen(la, *frame), labels.cover_share)
+        boxes = [
+            (d.t_ms, b)
+            for d in seen
+            for b in lead_boxes(d, la, target, labels, height, fits if sized else None)
+        ]
         best = max(
             boxes,
             key=lambda tb: (tb[1].x1 - tb[1].x0) * (tb[1].y1 - tb[1].y0), default=None,
         )  # fmt: skip
         if in_ms < 0 or out_ms > asset["durationMs"] or best is None:
-            small = best is None and any(lead_boxes(d, la, target, labels) for d in seen)
-            unmade[la["id"]] = "small_subject" if small else "no_subject"
+            unmade[la["id"]] = _why_none(seen, la, target, labels, height)
             continue
         if cut["subject"] in ("person", "people"):
             if _person_elsewhere(project, la, descriptions, labels):
@@ -220,6 +228,21 @@ def sam_size(width: int, height: int, long_side: int) -> tuple[int, int]:
     return max(2, round(width * s / 2) * 2), max(2, round(height * s / 2) * 2)
 
 
+def _why_none(
+    seen: list[Description],
+    cut: dict[str, Any],
+    anchor: dict[str, Any],
+    labels: Labels,
+    height: Callable[[Box], float] | None,
+) -> str:
+    """Why no subject box qualified: none big enough, or big enough but not in front of the
+    title the reference subject covers."""
+    if any(lead_boxes(d, cut, anchor, labels, height) for d in seen):
+        return "off_title"
+    small = any(lead_boxes(d, cut, anchor, labels) for d in seen)
+    return "small_subject" if small else "no_subject"
+
+
 def _segment(
     job: Job, clip: dict[str, Any], layer: dict[str, Any], anchor: dict[str, Any] | None,
     project: dict[str, Any], public: Path, labels: Labels, sam: Sam2Box, long_side: int,
@@ -235,19 +258,18 @@ def _segment(
         unmade[job.layer_id] = "no_subject"
         return False
     anchor_source = anchor["slot"]["source"] if anchor else None
-    on_screen = subject_height(
-        layer, project["meta"]["width"] / project["meta"]["height"],
-        clip["width"] / clip["height"], (anchor_source or {}).get("crop"),
-    )  # fmt: skip
+    frame = (project["meta"]["width"] / project["meta"]["height"],
+             clip["width"] / clip["height"], (anchor_source or {}).get("crop"))  # fmt: skip
+    height = subject_height(layer, *frame)
+    fits = title_fit(covered_title(project, layer), on_screen(layer, *frame), labels.cover_share)
     at, boxes = min(len(frames) - 1, round((job.prompt_ms - job.in_ms) * fps / 1000)), [job.box]
     if describe is not None and anchor is not None:
         at = min(1, len(frames) - 1)  # as the reference's subjectBox was measured
         seen = describe(job.in_ms, frames[at])
-        boxes = sorted(lead_boxes(seen, layer, anchor, labels, on_screen),
+        boxes = sorted(lead_boxes(seen, layer, anchor, labels, height, fits),
                        key=lambda b: -(b.x1 - b.x0) * (b.y1 - b.y0))  # fmt: skip
         if not boxes:
-            small = bool(lead_boxes(seen, layer, anchor, labels))
-            unmade[job.layer_id] = "small_subject" if small else "no_subject"
+            unmade[job.layer_id] = _why_none([seen], layer, anchor, labels, height)
             return False
     ref = layer["cutout"].get("subjectBox")
     why = "bad_matte"
@@ -259,7 +281,7 @@ def _segment(
         )
         if clipped_hold or not matte_ok(masks, at, box, rules, open_edges(ref)):
             why = "bad_matte"
-        elif ref and matte_height(masks, on_screen) < labels.subject_scale_min * ref["h"]:
+        elif ref and matte_height(masks, height) < labels.subject_scale_min * ref["h"]:
             why = "small_subject"
         else:
             break

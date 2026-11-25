@@ -7,6 +7,8 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
+from copycut_schema.needs import text_box
+
 from .candidates import Shot, Window
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of, to_slot
@@ -219,28 +221,90 @@ def lead_span(cut: dict[str, Any], anchor: dict[str, Any]) -> tuple[int, int]:
     return start, start + 1 if cut.get("timeMap") else cut["endMs"] - anchor["startMs"]
 
 
-def subject_height(
+def on_screen(
     cut: dict[str, Any], out_aspect: float, footage_aspect: float, crop: dict[str, float] | None
-) -> Callable[[Box], float]:
-    """A source box's visible height on screen (0-1 of the output) when drawn in cut-out
-    `cut`'s box: cover fit of the `crop` (whole frame when None), as the renderer does."""
+) -> Callable[[Box], Box]:
+    """Where a source box shows on screen (0-1 of the output, clipped to the cut-out's box) when
+    drawn in cut-out `cut`'s box: cover fit of the `crop` (whole frame when None), as the
+    renderer does."""
     k = max(cut["geometry"]["keyframes"], key=lambda k: k["w"] * k["h"])
     slot_aspect = k["w"] * out_aspect / max(k["h"], 1e-6)
     c = crop or {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}
     aspect = footage_aspect * c["w"] / c["h"]
 
-    def height(b: Box) -> float:
+    def place(b: Box) -> Box:
         inner = Box(b.label, (b.x0 - c["x"]) / c["w"], (b.y0 - c["y"]) / c["h"],
                     (b.x1 - c["x"]) / c["w"], (b.y1 - c["y"]) / c["h"])  # fmt: skip
         s = to_slot(inner, slot_aspect, aspect)
-        return max(0.0, min(1.0, s.y1) - max(0.0, s.y0)) * float(k["h"])
+        x0, x1 = max(0.0, s.x0), max(max(0.0, s.x0), min(1.0, s.x1))
+        y0, y1 = max(0.0, s.y0), max(max(0.0, s.y0), min(1.0, s.y1))
+        return Box(b.label, k["x"] + x0 * k["w"], k["y"] + y0 * k["h"],
+                   k["x"] + x1 * k["w"], k["y"] + y1 * k["h"])  # fmt: skip
 
-    return height
+    return place
+
+
+def subject_height(
+    cut: dict[str, Any], out_aspect: float, footage_aspect: float, crop: dict[str, float] | None
+) -> Callable[[Box], float]:
+    """A source box's visible height on screen (0-1 of the output), see `on_screen`."""
+    place = on_screen(cut, out_aspect, footage_aspect, crop)
+    return lambda b: (lambda p: p.y1 - p.y0)(place(b))
+
+
+def _covers(a: Box, b: Box) -> float:
+    """Share of box `b` that box `a` covers."""
+    w = max(0.0, min(a.x1, b.x1) - max(a.x0, b.x0))
+    h = max(0.0, min(a.y1, b.y1) - max(a.y0, b.y0))
+    area = (b.x1 - b.x0) * (b.y1 - b.y0)
+    return w * h / area if area > 0 else 0.0
+
+
+def covered_title(doc: dict[str, Any], cut: dict[str, Any]) -> tuple[Box, float] | None:
+    """The title a cut-out's subject stands in front of in the reference (text drawn between
+    its shot and it, while it shows, that `subjectBox` overlaps), and how much of the title's
+    box the reference subject covers; None when it covers none (v8's corner labels)."""
+    ref = cut["cutout"].get("subjectBox")
+    if ref is None:
+        return None
+    order = {la["id"]: i for i, la in enumerate(doc["layers"])}
+
+    def z(la: dict[str, Any]) -> tuple[int, int]:  # paint order, as the renderer
+        return int(la.get("zIndex", 0)), order[la["id"]]
+
+    anchor = next((la for la in doc["layers"] if la["type"] == "video_region" and "cutout" not in la
+                   and la["slot"]["slotId"] == cut["cutout"].get("continues")), None)  # fmt: skip
+    subject = Box("ref", ref["x"], ref["y"], ref["x"] + ref["w"], ref["y"] + ref["h"])
+    best: tuple[Box, float] | None = None
+    for text in doc["layers"]:
+        meets = text["startMs"] < cut["endMs"] and cut["startMs"] < text["endMs"]
+        if text["type"] != "text" or not meets:
+            continue
+        if not z(text) < z(cut) or (anchor is not None and not z(anchor) < z(text)):
+            continue
+        x, y, w, h = text_box(text, doc["meta"]["width"], doc["meta"]["height"])
+        title = Box(text["id"], x, y, x + w, y + h)
+        share = _covers(subject, title)
+        if share > 0 and (best is None or share > best[1]):
+            best = (title, share)
+    return best
+
+
+def title_fit(
+    target: tuple[Box, float] | None, place: Callable[[Box], Box], share_min: float
+) -> Callable[[Box], bool] | None:
+    """Whether a subject box, placed on screen, covers the title about as the reference's did
+    (at least `share_min` x its share): v32's opener stood below "VLOG 002", so the title-behind
+    effect never showed."""
+    if target is None:
+        return None
+    title, share = target
+    return lambda b: _covers(place(b), title) >= share_min * share
 
 
 def lead_boxes(
     desc: Description, cut: dict[str, Any], anchor: dict[str, Any], labels: Labels,
-    height: Callable[[Box], float] | None = None,
+    height: Callable[[Box], float] | None = None, fits_title: Callable[[Box], bool] | None = None,
 ) -> list[Box]:  # fmt: skip
     """Subjects cut-out `cut` can be made from in one described frame of its anchor's clip: a
     person carried past the shot needs head and both sides in view; a generic matte over a
@@ -262,10 +326,12 @@ def lead_boxes(
     }  # framing at the waist is ordinary; a cut side or head is not
     return [b for b in boxes
             if height(b) >= labels.subject_scale_min * ref["h"]
-            and not cut_off(b) - allowed]  # fmt: skip
+            and not cut_off(b) - allowed
+            and (fits_title is None or fits_title(b))]  # fmt: skip
 
 
 PEOPLE = frozenset({"person", "people"})
+Lead = tuple[dict[str, Any], tuple[Box, float] | None]  # a cut-out and the title it covers
 
 
 def needs_no_person(background: dict[str, Any], mask: dict[str, Any]) -> tuple[int, int] | None:
@@ -289,8 +355,8 @@ def needs_no_person(background: dict[str, Any], mask: dict[str, Any]) -> tuple[i
 
 
 def person_mask_fit(
-    layer: dict[str, Any], cutouts: list[dict[str, Any]]
-) -> tuple[list[tuple[int, int]], list[tuple[int, int]], list[dict[str, Any]]]:
+    layer: dict[str, Any], cutouts: list[dict[str, Any]], doc: dict[str, Any] | None = None
+) -> tuple[list[tuple[int, int]], list[tuple[int, int]], list[Lead]]:
     """What the slot's window must give the cut-outs around it: spans with no person (exactly
     where `cutout._person_elsewhere` would drop a cut-out), a continuing person matte's handles
     (ms from the slot's start), and the cut-outs continuing it (`leads`)."""
@@ -298,10 +364,10 @@ def person_mask_fit(
     slot = layer["slot"]["slotId"]
     clean: list[tuple[int, int]] = []
     handles = []
-    leads = []
+    leads: list[Lead] = []
     for mask in cutouts:
         if mask["cutout"].get("continues") == slot:
-            leads.append(mask)
+            leads.append((mask, covered_title(doc, mask) if doc else None))
             person = mask["cutout"].get("subject") in PEOPLE
             if person and (mask["startMs"] < start or mask["endMs"] > end):
                 handles.append((mask["startMs"] - start, mask["endMs"] - start))
@@ -312,7 +378,7 @@ def person_mask_fit(
 
 def mask_score(
     window: Window, descriptions: list[Description], shots: list[Shot],
-    needs: tuple[list[tuple[int, int]], list[tuple[int, int]], list[dict[str, Any]]],
+    needs: tuple[list[tuple[int, int]], list[tuple[int, int]], list[Lead]],
     anchor: dict[str, Any], labels: Labels, unmade: float,
     aspects: tuple[float, float] | None = None,
 ) -> float:  # fmt: skip
@@ -336,11 +402,13 @@ def mask_score(
             person_handle_boxes(d, labels) for d in in_window(descriptions, lo, hi)
         ):
             return unmade
-    for cut in leads if descriptions else []:
+    for cut, title in leads if descriptions else []:
         lo, hi = lead_span(cut, anchor)
         seen_lead = in_window(descriptions, window.in_ms + lo, window.in_ms + hi)
-        # `aspects` (output, footage): sized against the reference subject, centre crop assumed
+        # `aspects` (output, footage): sized and placed against the reference, centre crop assumed
+        place = on_screen(cut, *aspects, None) if aspects else None
         height = subject_height(cut, *aspects, None) if aspects else None
-        if not any(lead_boxes(d, cut, anchor, labels, height) for d in seen_lead):
+        fits = title_fit(title, place, labels.cover_share) if place else None
+        if not any(lead_boxes(d, cut, anchor, labels, height, fits) for d in seen_lead):
             return unmade
     return 1.0

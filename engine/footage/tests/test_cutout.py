@@ -349,7 +349,7 @@ def test_a_slot_is_scored_on_its_cut_outs_subject_at_that_cut_outs_moment() -> N
     lead = {"id": "lead", "type": "video_region", "startMs": 2000, "endMs": 3000,
             "cutout": {"subject": "foreground", "continues": "grill"}}  # fmt: skip
     needs = person_mask_fit(grill, [lead])
-    assert needs == ([], [], [lead])
+    assert needs == ([], [], [(lead, None)])
     window, shot = Window("clip", 10_000, 13_000), Shot("clip", 0, 20_000)
     bread = Box("bread", 0.2, 0.3, 0.8, 0.9)
     late = [Description(10_500, "", []), Description(12_500, "", [bread])]

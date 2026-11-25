@@ -319,6 +319,8 @@ _WHY = {
     "shots, so there is nothing of yours to cut out",
     "no_slot": "its shot was left empty",
     "no_subject": "the clip has no clear subject to cut out at that moment",
+    "off_title": "the subject in the chosen clip does not stand in front of the title as in the "
+    "original, so the title would not appear behind them",
     "small_subject": "the subject is much smaller in the chosen clip than in the original, so "
     "the cut-out would not stand out; a closer shot where the person fills most of the frame "
     "would",
@@ -341,7 +343,7 @@ def refused_at_the_cut(
     for layer_id, why in unmade.items():
         anchor = slots.get(layers[layer_id]["cutout"].get("continues", ""))
         src = anchor["slot"]["source"] if anchor else None
-        if why in ("small_subject", "bad_matte", "no_subject") and src and anchor:
+        if why in ("small_subject", "off_title", "bad_matte", "no_subject") and src and anchor:
             out[anchor["slot"]["slotId"]] = (src["assetId"], src["inMs"], src["outMs"])
     return out
 
