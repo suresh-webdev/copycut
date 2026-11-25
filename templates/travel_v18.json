@@ -1661,12 +1661,12 @@
       "startMs": 3300,
       "endMs": 3767,
       "position": {
-        "x": 0.5,
-        "y": 0.48
+        "x": 0.4935,
+        "y": 0.494
       },
       "style": {
         "fontFamily": "Arial Black",
-        "sizeRel": 0.165,
+        "sizeRel": 0.1503,
         "weight": 900,
         "color": "#E61E16",
         "align": "center"

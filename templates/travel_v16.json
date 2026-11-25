@@ -2240,11 +2240,11 @@
       "endMs": 5400,
       "position": {
         "x": 0.5,
-        "y": 0.5
+        "y": 0.5145
       },
       "style": {
         "fontFamily": "Impact",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1434,
         "weight": 700,
         "color": "#FFCB23",
         "align": "center"
@@ -2259,12 +2259,12 @@
       "startMs": 5400,
       "endMs": 5533,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.503,
+        "y": 0.5095
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1316,
         "weight": 400,
         "color": "#FFCB23",
         "align": "center"
@@ -2280,11 +2280,11 @@
       "endMs": 5667,
       "position": {
         "x": 0.5,
-        "y": 0.5
+        "y": 0.491
       },
       "style": {
         "fontFamily": "Arial",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1372,
         "weight": 400,
         "color": "#FFCB23",
         "align": "center"
@@ -2299,12 +2299,12 @@
       "startMs": 5667,
       "endMs": 5800,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.4995,
+        "y": 0.4915
       },
       "style": {
         "fontFamily": "Trebuchet MS",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1336,
         "weight": 400,
         "color": "#FFCB23",
         "align": "center"
@@ -2339,12 +2339,12 @@
       "startMs": 5933,
       "endMs": 6067,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.4995,
+        "y": 0.484
       },
       "style": {
         "fontFamily": "Arial Black",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1404,
         "weight": 900,
         "color": "#FFCB23",
         "align": "center"
@@ -2360,11 +2360,11 @@
       "endMs": 6200,
       "position": {
         "x": 0.5,
-        "y": 0.5
+        "y": 0.5145
       },
       "style": {
         "fontFamily": "Impact",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1434,
         "weight": 400,
         "color": "#FFCB23",
         "align": "center"
@@ -2440,11 +2440,11 @@
       "endMs": 6767,
       "position": {
         "x": 0.5,
-        "y": 0.5
+        "y": 0.5145
       },
       "style": {
         "fontFamily": "Impact",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1434,
         "weight": 700,
         "color": "#FFCB23",
         "align": "center"
@@ -2459,12 +2459,12 @@
       "startMs": 6767,
       "endMs": 6867,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.503,
+        "y": 0.5095
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1316,
         "weight": 400,
         "color": "#FFCB23",
         "align": "center"
@@ -2519,12 +2519,12 @@
       "startMs": 7267,
       "endMs": 7400,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.501,
+        "y": 0.51
       },
       "style": {
         "fontFamily": "Marker Felt",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1528,
         "weight": 900,
         "color": "#FFCB23",
         "align": "center"
@@ -2660,12 +2660,12 @@
       "startMs": 8233,
       "endMs": 8367,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.503,
+        "y": 0.5095
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1316,
         "weight": 400,
         "color": "#FFCB23",
         "align": "center"
@@ -2680,12 +2680,12 @@
       "startMs": 8367,
       "endMs": 8467,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.501,
+        "y": 0.5005
       },
       "style": {
         "fontFamily": "Arial",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1126,
         "weight": 400,
         "color": "#FFCB23",
         "align": "center"
@@ -2700,12 +2700,12 @@
       "startMs": 8467,
       "endMs": 8633,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.4995,
+        "y": 0.51
       },
       "style": {
         "fontFamily": "Impact",
-        "sizeRel": 0.18,
+        "sizeRel": 0.0826,
         "weight": 700,
         "color": "#FFCB23",
         "align": "center"
@@ -2720,12 +2720,12 @@
       "startMs": 8633,
       "endMs": 8733,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.5025,
+        "y": 0.5045
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1073,
         "weight": 400,
         "color": "#FFCB23",
         "align": "center"
@@ -2740,12 +2740,12 @@
       "startMs": 8733,
       "endMs": 8900,
       "position": {
-        "x": 0.5,
+        "x": 0.5015,
         "y": 0.5
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1099,
         "weight": 900,
         "color": "#FFCB23",
         "align": "center",
@@ -2841,12 +2841,12 @@
       "startMs": 9433,
       "endMs": 9700,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.5035,
+        "y": 0.5125
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.18,
+        "sizeRel": 0.097,
         "weight": 400,
         "color": "#FFCB23",
         "align": "center"
@@ -2862,11 +2862,11 @@
       "endMs": 9800,
       "position": {
         "x": 0.5,
-        "y": 0.5
+        "y": 0.4865
       },
       "style": {
         "fontFamily": "Arial",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1179,
         "weight": 400,
         "color": "#FFCB23",
         "align": "center"
@@ -2881,12 +2881,12 @@
       "startMs": 9800,
       "endMs": 9967,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.51,
+        "y": 0.513
       },
       "style": {
         "fontFamily": "Snell Roundhand",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1088,
         "weight": 700,
         "color": "#FFCB23",
         "align": "center"
@@ -2941,12 +2941,12 @@
       "startMs": 10200,
       "endMs": 10300,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.4995,
+        "y": 0.51
       },
       "style": {
         "fontFamily": "Impact",
-        "sizeRel": 0.18,
+        "sizeRel": 0.0826,
         "weight": 700,
         "color": "#FFCB23",
         "align": "center"
@@ -2961,12 +2961,12 @@
       "startMs": 10300,
       "endMs": 10433,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.499,
+        "y": 0.4885
       },
       "style": {
         "fontFamily": "Arial Black",
-        "sizeRel": 0.18,
+        "sizeRel": 0.1033,
         "weight": 900,
         "color": "#FFCB23",
         "align": "center"
@@ -2981,12 +2981,12 @@
       "startMs": 10433,
       "endMs": 10533,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.503,
+        "y": 0.501
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.18,
+        "sizeRel": 0.0674,
         "weight": 700,
         "color": "#FFCB23",
         "align": "center"

@@ -1406,12 +1406,12 @@
       "text": "JAPAN",
       "editable": true,
       "position": {
-        "x": 0.5,
-        "y": 0.49
+        "x": 0.5045,
+        "y": 0.523
       },
       "style": {
         "fontFamily": "Arial",
-        "sizeRel": 0.16,
+        "sizeRel": 0.1116,
         "weight": 900,
         "color": "#C60000",
         "align": "center"
