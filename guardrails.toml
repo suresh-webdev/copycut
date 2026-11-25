@@ -77,6 +77,10 @@ typescript = { where = ["engine/renderer"], why = "strict type checking" }
 "@types/node" = { where = ["engine/renderer"], why = "type definitions" }
 "@types/react" = { where = ["engine/renderer"], why = "type definitions" }
 vitest = { where = ["engine/renderer"], why = "unit tests" }
+# Bundled font, approved by the owner 2026-11-25 (no npm package: loaded with the browser's
+# FontFace API from the render bundle, offline). League Gothic, SIL Open Font License 1.1, from
+# github.com/google/fonts (main, ofl/leaguegothic), sha256 3b0e998c…d0, licence next to the file in
+# engine/renderer/src/fonts. Why: v19/v25 titles are extra-condensed; every installed font spilled.
 
 [imports]
 # Hosted AI SDKs: only engine/assistant may talk to an AI provider (CLAUDE.md §3, §10).

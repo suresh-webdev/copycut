@@ -23,7 +23,7 @@ export const TextLayer: React.FC<{ layer: TextLayerT; mask?: string }> = ({ laye
         whiteSpace: "pre",
         opacity,
         color: s.color,
-        // TODO(phase-0): load curated fonts (incl. Noto for Indic scripts) via @remotion/fonts.
+        // Bundled faces come from lib/fonts.ts. TODO(phase-0): bundle Noto for Indic scripts.
         fontFamily: `"${s.fontFamily}", "Noto Sans", sans-serif`,
         fontWeight: s.weight ?? 400,
         fontStyle: s.italic ? "italic" : "normal",

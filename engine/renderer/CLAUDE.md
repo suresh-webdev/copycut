@@ -70,8 +70,13 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   inline preset from the project itself (a spin-in), unit tested in `lib/blocks.test.ts`.
   A clip with any block is baked into the export overlay (`exportsAsClip`).
 - Assets with `alpha: true` (cut-out elements, e.g. VP9 WebM with alpha) render transparent.
-- Fonts are not bundled yet (TODO in `TextLayer.tsx`): a family renders only if installed on the
-  render machine, otherwise it falls back to Noto Sans / sans-serif.
+- Fonts: `src/lib/fonts.ts` bundles League Gothic (SIL OFL, `src/fonts/` with its licence),
+  loaded with the browser's `FontFace` from the render bundle (offline, `delayRender` until ready).
+  Its narrow widths are families of their own, because the schema has no width field: "League
+  Gothic Condensed" (75%) and "League Gothic Semi Condensed" (87.5%), checked on renders (ink
+  width/height 2.30 and 2.91). Any other family renders only if installed on the render machine,
+  else Noto Sans / sans-serif. Noto for Indic scripts is not bundled yet (TODO in `TextLayer.tsx`).
+  The Android renderer does not have these fonts yet.
 - Adding a schema feature: implement it here AND add a test, or list it in `support.ts` so it
   must be declared as `UNSUPPORTED_EFFECT`.
 - Quality bar for final renders is root CLAUDE.md §6 (originals only, tone-map HDR first,

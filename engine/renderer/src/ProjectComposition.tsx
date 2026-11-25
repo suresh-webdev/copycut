@@ -7,6 +7,9 @@ import { TextLayer } from "./layers/TextLayer";
 import { VideoRegion } from "./layers/VideoRegion";
 import { exportsAsClip, holesAt } from "./lib/matte";
 import { matteMask } from "./lib/mattes";
+import { loadBundledFonts } from "./lib/fonts";
+
+loadBundledFonts();
 import { mediaSrc } from "./lib/media";
 import { msToFrame } from "./lib/time";
 
