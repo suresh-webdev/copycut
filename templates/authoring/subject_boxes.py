@@ -4,7 +4,10 @@ Measured 2026-11-24 with the footage matcher's own Florence-2 detector on each r
 frame after the cut-out starts (largest person box), then checked by eye on a contact sheet.
 Left out: sideways sources (v12, v17), boxes not on the subject (v13 inset_subject_flash, v30
 walker_negative on the handlebars, v32 concourse_silhouette over the crowd), frames with no
-detection, and object/foreground cut-outs (the detector boxes the background, not the object).
+detection, and untyped object/foreground cut-outs (the detector boxes the background, not the
+object). v24's typed leads (2026-11-25): boats and train from the detector restricted to the
+anchor's type (vehicle; the train read as "boat" but boxed the train), pot, toast and plate by
+eye from the reference frames, as the rest of the hand key (the detector sees no food in them).
 A cut-out without a box has no size requirement.
 """
 

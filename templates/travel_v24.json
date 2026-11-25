@@ -984,7 +984,13 @@
       "zIndex": 20,
       "cutout": {
         "subject": "foreground",
-        "continues": "street_grill"
+        "continues": "street_grill",
+        "subjectBox": {
+          "x": 0.53,
+          "y": 0.78,
+          "w": 0.47,
+          "h": 0.22
+        }
       }
     },
     {
@@ -1024,7 +1030,13 @@
       "zIndex": 20,
       "cutout": {
         "subject": "foreground",
-        "continues": "toast_detail"
+        "continues": "toast_detail",
+        "subjectBox": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 0.4,
+          "h": 0.3
+        }
       }
     },
     {
@@ -1104,7 +1116,13 @@
       "zIndex": 20,
       "cutout": {
         "subject": "foreground",
-        "continues": "food_served"
+        "continues": "food_served",
+        "subjectBox": {
+          "x": 0.6,
+          "y": 0.7,
+          "w": 0.4,
+          "h": 0.3
+        }
       }
     },
     {
@@ -1304,7 +1322,13 @@
       "zIndex": 20,
       "cutout": {
         "subject": "foreground",
-        "continues": "boats_at_ghat"
+        "continues": "boats_at_ghat",
+        "subjectBox": {
+          "x": 0.679,
+          "y": 0.481,
+          "w": 0.32,
+          "h": 0.415
+        }
       }
     },
     {
@@ -1344,7 +1368,13 @@
       "zIndex": 20,
       "cutout": {
         "subject": "foreground",
-        "continues": "train_departure"
+        "continues": "train_departure",
+        "subjectBox": {
+          "x": 0.0,
+          "y": 0.762,
+          "w": 0.69,
+          "h": 0.235
+        }
       }
     },
     {
