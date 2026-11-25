@@ -84,7 +84,14 @@ def template() -> dict[str, Any]:
                 "The land stays prominent as the departure finishes the sequence."
             )
         layers.append(layer)
-    title_layer = title("place", 77, 110, "VAGAMON", "#EB1306", 0.43, "Impact", 900)
+    # An extra-condensed face: the reference's ink is 2.70x as wide as tall (0.674 x 0.332 of the
+    # frame); bundled League Gothic at 87.5% width is 2.91, Impact was 4.7 and spilled out.
+    title_layer = title(
+        "place", 77, 110, "VAGAMON", "#EB1306", 0.443, "League Gothic Semi Condensed", 400
+    )
+    # fitted on a render to the reference's ink box; 400 as the font has no bold (900 was faked,
+    # heavier than the reference's strokes)
+    title_layer["style"]["letterSpacing"] = -0.025
     title_layer["tracks"] = {"opacity": keys(77, (77, 0.3), (80, 1))}
     layers.extend(
         [

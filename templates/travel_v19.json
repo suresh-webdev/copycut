@@ -793,11 +793,12 @@
         "y": 0.5
       },
       "style": {
-        "fontFamily": "Impact",
-        "sizeRel": 0.43,
-        "weight": 900,
+        "fontFamily": "League Gothic Semi Condensed",
+        "sizeRel": 0.443,
+        "weight": 400,
         "color": "#EB1306",
-        "align": "center"
+        "align": "center",
+        "letterSpacing": -0.025
       },
       "tracks": {
         "opacity": [

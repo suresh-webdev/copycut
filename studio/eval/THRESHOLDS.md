@@ -181,7 +181,8 @@ is drawn twice (v19, v25 titles); references with an irregular frame rate dip on
 | v31 | 0.9941 | 0.9880 | 0.9144 |
 | v20 | 0.9949 | 0.9925 | 0.9863 |
 
-Open key errors found this way: v19 and v25 titles are an extra-condensed face (ink 2.7x as
-wide as tall); the narrowest installed font (DIN Condensed) is 4.1x and Impact 4.7x, so the
-titles spill across the frame. Needs a bundled open-licence condensed font or a text width
-scale (both need approval).
+Key errors found this way: v19 and v25 titles are an extra-condensed face that every installed
+font drew half again too wide. Fixed 2026-11-25 with the bundled League Gothic (owner-approved),
+fitted to the reference's ink box on a render: v19 title frames 0.848 -> 0.921 (Reel 0.9817 ->
+0.9876), v25 0.803 -> 0.900 (Reel 0.9732 -> 0.9808). v25's letters are also stretched 1.5x
+vertically, beyond any font; matching that needs a text scale in the schema.

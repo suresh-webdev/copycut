@@ -117,9 +117,13 @@ def words(
     return {
         "id": identifier, "type": "text", "text": text, "editable": True, "zIndex": 15,
         "startMs": ms(97), "endMs": ms(121), "position": {"x": x, "y": y},
-        "style": {"fontFamily": "Impact" if main else "Arial", "sizeRel": size,
-                  "color": "#F00000" if main else "#FAF5EA", "weight": 900,
-                  "letterSpacing": -0.13 if main else 0.16, "align": "center"},
+        # The title's ink is 1.76x as wide as tall (0.778 x 0.59 of the frame), stretched beyond
+        # any font: the narrowest bundled face (League Gothic at 75% width) matches its width and
+        # centre and stays legible (tighter spacing or a faked bold merged the letters); its
+        # height is 0.39, the rest needs a vertical stretch the schema does not have.
+        "style": {"fontFamily": "League Gothic Condensed" if main else "Arial", "sizeRel": size,
+                  "color": "#F00000" if main else "#FAF5EA", "weight": 400 if main else 900,
+                  "letterSpacing": -0.03 if main else 0.16, "align": "center"},
     }  # fmt: skip
 
 
@@ -162,7 +166,8 @@ def template() -> dict[str, Any]:
         layers.append(layer)
     layers.extend(burn(frame) for frame in BURNS)
     layers.extend([
-        words("destination", "ANNAPURNA", 0.5, 0.51, 0.55, True),
+        # fitted on a render: ink x 0.110-0.881 y 0.353-0.739 (reference 0.110-0.889 0.250-0.840)
+        words("destination", "ANNAPURNA", 0.49, 0.545, 0.52, True),
         words("heading_the", "THE", 0.10, 0.17, 0.067, False),
         words("heading_art", "ART", 0.49, 0.17, 0.067, False),
         words("heading_of", "OF", 0.90, 0.17, 0.067, False),
