@@ -67,3 +67,34 @@ The following bounds were measured on the largest connected white silhouette at 
 | 170 | 1 | 129, 83, 216, 180 |
 
 To resume, use five hidden source slots and held linked mattes over one consistent terrain plate. Use the actual alpha bounds to fit each subject into its placement box without stretching. Reject source-edge clipping and check setting and ground contact in the render. A prototype passed automated checks for alpha cropping but was never validated on the Japan output. Verify the white-to-natural switch and held poses through frame 191 before promoting a preview.
+
+## Cut-outs on suitable subjects (24-25 November 2026)
+
+Goal from the owner: effects made in After Effects or DaVinci (cut-outs, text behind a subject,
+pop-outs, silhouettes) must land on a suitable person or object in the user's footage, never
+"randomly". The approach that worked: the footage search, the cut-out planner and the cut itself
+share ONE rule set (`engine/footage/cutout_context.py`, `matte.py`), and every claim is checked
+on a real render against the reference, not on planner counts.
+
+Rules now in place, in order of the commits: a person over a shot the reference filled with
+people is kept; the subject must be there at the cut-out's own moment and of the shot's type; it
+must be about as tall as the reference's (`cutout.subjectBox`, schema field added with approval,
+46 hand-key boxes in `templates/authoring/subject_boxes.json`); person and background in settings
+that suit each other; up to 3 subject boxes tried; never a person cut off by the frame; a
+refused cut-out re-picks its shot (`[cutout] retries`); a subject in front of the title it should
+cover (measured on the letters); props never a person and about the reference's shape; mattes
+always hold their frames. `docs` for each live in `engine/footage/CLAUDE.md`.
+
+Measured with the Japan library, real matching with segmentation: 40 of 56 cut-outs made across
+the 15 templates that have them (71%; 37 of 46 without v24, whose food shots the library lacks).
+Every one left out carries a plain note. By eye on v8, v18, v22, v26, v32: whole people at a
+similar size in the reference's role; v22's title cover is real but weaker than the reference's.
+
+Reconstruction baseline of all 29 hand keys (`studio/eval/THRESHOLDS.md`): mean SSIM 0.9832.
+Key errors found and fixed: v24's whips now smear both sides of each cut. Open: v19 and v25
+titles need an extra-condensed font (bundled open-licence font or a text width scale; both need
+approval). Eval fixes: smears are baked into reference plates; plates cover every frame.
+
+Next useful steps: decide the condensed-font route; denser footage descriptions (2 s apart now)
+would let the search judge subject size before the cut; content matching stays off until a
+human-picked footage set exists (it picked worse shots on v26).
