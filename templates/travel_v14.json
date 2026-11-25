@@ -1899,13 +1899,13 @@
       "startMs": 1292,
       "endMs": 2125,
       "position": {
-        "x": 0.5,
-        "y": 0.155
+        "x": 0.499,
+        "y": 0.188
       },
       "style": {
-        "fontFamily": "Impact",
-        "sizeRel": 0.27,
-        "weight": 900,
+        "fontFamily": "League Gothic Semi Condensed",
+        "sizeRel": 0.335,
+        "weight": 400,
         "color": "#BC1200",
         "align": "center"
       }
@@ -1979,15 +1979,16 @@
       "startMs": 11125,
       "endMs": 11333,
       "position": {
-        "x": 0.5,
-        "y": 0.51
+        "x": 0.492,
+        "y": 0.507
       },
       "style": {
-        "fontFamily": "Impact",
-        "sizeRel": 0.36,
-        "weight": 900,
+        "fontFamily": "League Gothic Condensed",
+        "sizeRel": 0.395,
+        "weight": 400,
         "color": "#F6E9D1",
-        "align": "center"
+        "align": "center",
+        "letterSpacing": -0.05
       }
     },
     {

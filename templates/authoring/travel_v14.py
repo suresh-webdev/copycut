@@ -167,13 +167,25 @@ def template() -> dict[str, Any]:
             "opacity": [{"tMs": 0, "v": 0.8}, {"tMs": ms(end) - ms(start), "v": 0.12}]
         }
         layers.append(flash)
+    # Extra-condensed titles in the bundled League Gothic, regular weight (it has no bold), fitted
+    # on a render to the reference's ink: NEW YORK CITY 0.057-0.945 x 0.061-0.312 (reference
+    # 0.056-0.945 x 0.061-0.312); BROOKLYN 0.274-0.724 x 0.359-0.655 (reference 0.273-0.725 x
+    # 0.326-0.688: stretched taller than any font, legible spacing kept).
+    title = text_layer(
+        "title", 31, 51, "NEW YORK CITY", 0.499, 0.188, 0.335, RED, "League Gothic Semi Condensed"
+    )
+    brooklyn = text_layer(
+        "brooklyn", 267, 272, "BROOKLYN", 0.492, 0.507, 0.395, "#F6E9D1", "League Gothic Condensed"
+    )
+    title["style"]["weight"] = brooklyn["style"]["weight"] = 400
+    brooklyn["style"]["letterSpacing"] = -0.05
     layers.extend(
         [
-            text_layer("title", 31, 51, "NEW YORK CITY", 0.5, 0.155, 0.27, RED),
+            title,
             text_layer("day_count", 31, 51, "02 DAYS", 0.12, 0.48, 0.058, RED, "Arial"),
             text_layer("filmed", 31, 51, "FILMED", 0.87, 0.48, 0.058, RED, "Arial"),
             text_layer("manhattan", 187, 201, "MANHATTAN", 0.84, 0.51, 0.045, "#F6E9D1", "Arial"),
-            text_layer("brooklyn", 267, 272, "BROOKLYN", 0.5, 0.51, 0.36, "#F6E9D1"),
+            brooklyn,
         ]
     )
     monitor = plate("monitor_grid", 38, 41, 3, "#827258", FULL)
