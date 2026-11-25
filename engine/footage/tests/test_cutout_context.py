@@ -39,3 +39,13 @@ def test_a_subject_standing_below_the_title_does_not_count() -> None:
     assert fits(Box("man", 0.35, 0.25, 0.6, 1.0))  # in front of the title, like the reference
     assert not fits(Box("man", 0.55, 0.62, 0.75, 1.0))  # below it
     assert title_fit(None, place, 0.5) is None
+
+
+def test_covering_means_the_letters_not_the_padding_around_them() -> None:
+    """v22: a head just under "JAPAN" overlapped its padded box but no letter."""
+    v22 = _template("travel_v22")
+    cut = _layer(v22, "title_foreground")
+    fits = title_fit(covered_title(v22, cut), on_screen(cut, 16 / 9, 16 / 9, None), 0.5)
+    assert fits is not None
+    assert not fits(Box("woman", 0.2, 0.42, 0.45, 1.0))  # the render's subject
+    assert fits(Box("woman", 0.25, 0.25, 0.55, 1.0))  # where the reference's stands

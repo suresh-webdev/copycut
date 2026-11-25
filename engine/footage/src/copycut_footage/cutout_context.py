@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
-from copycut_schema.needs import text_box
+from copycut_schema.needs import TEXT_MARGIN, text_box
 
 from .candidates import Shot, Window
 from .describe import Box, Description
@@ -260,6 +260,20 @@ def _covers(a: Box, b: Box) -> float:
     return w * h / area if area > 0 else 0.0
 
 
+CAP_HEIGHT = 0.72  # capital letters' ink height / font size (Reel titles are caps-heavy)
+
+
+def _ink_box(text: dict[str, Any], width: int, height: int) -> Box:
+    """Where a title's letters are: `text_box`'s width without its margin, the cap height
+    centred on the text's position. `text_box` pads for line height and a margin (it keeps
+    footage clear of text); v22's padded "JAPAN" reached the frame top and 0.57 down while
+    its letters span 0.11-0.45, so a head below the letters counted as covering them."""
+    x, _, w, _ = text_box(text, width, height)
+    half = CAP_HEIGHT * text.get("style", {}).get("sizeRel", 0.05) / 2
+    cy = text["position"]["y"]
+    return Box(text["id"], x + TEXT_MARGIN, cy - half, x + w - TEXT_MARGIN, cy + half)
+
+
 def covered_title(doc: dict[str, Any], cut: dict[str, Any]) -> tuple[Box, float] | None:
     """The title a cut-out's subject stands in front of in the reference (text drawn between
     its shot and it, while it shows, that `subjectBox` overlaps), and how much of the title's
@@ -282,8 +296,7 @@ def covered_title(doc: dict[str, Any], cut: dict[str, Any]) -> tuple[Box, float]
             continue
         if not z(text) < z(cut) or (anchor is not None and not z(anchor) < z(text)):
             continue
-        x, y, w, h = text_box(text, doc["meta"]["width"], doc["meta"]["height"])
-        title = Box(text["id"], x, y, x + w, y + h)
+        title = _ink_box(text, doc["meta"]["width"], doc["meta"]["height"])
         share = _covers(subject, title)
         if share > 0 and (best is None or share > best[1]):
             best = (title, share)
