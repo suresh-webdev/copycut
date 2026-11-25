@@ -129,7 +129,9 @@ def build_recreation_project(
 # the plate instead (reference_plates.negative_undos) and stays checked.
 BAKED = frozenset({"x", "y", "scale", "rotate", "anchorX", "anchorY", "blur", "brightness",
                    "contrast", "saturate", "hue", "sepia", "grayscale", "sliceAmount",
-                   "radialSmear"})  # fmt: skip
+                   "radialSmear", "motionSmear", "smearAngle", "edgeStreak"})  # fmt: skip
+# motion smears are blur too: re-applied on the plate they blurred it twice (v24's whips
+# scored 0.9875 with them vs 0.9879 without, for a key that measured them right)
 
 
 def strip_baked_edits(project: dict[str, Any]) -> int:

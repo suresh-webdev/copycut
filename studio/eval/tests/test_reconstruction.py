@@ -153,3 +153,7 @@ def test_edits_already_in_the_plate_are_undone_or_left_out(template: dict[str, A
     assert set(rebuilt["tracks"]) == {"invert"}
     expand_presets(project)
     assert check_project(project) == []
+    hero = next(la for la in project["layers"] if la["id"] == "hero")
+    hero["tracks"]["motionSmear"] = [{"tMs": 0, "v": 44}]  # a whip, already in the plate
+    hero["tracks"]["smearAngle"] = [{"tMs": 0, "v": 90}]
+    assert strip_baked_edits(project) == 2 and set(hero.get("tracks", {})) == {"invert"}
