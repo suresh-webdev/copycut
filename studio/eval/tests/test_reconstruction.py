@@ -157,3 +157,11 @@ def test_edits_already_in_the_plate_are_undone_or_left_out(template: dict[str, A
     hero["tracks"]["motionSmear"] = [{"tMs": 0, "v": 44}]  # a whip, already in the plate
     hero["tracks"]["smearAngle"] = [{"tMs": 0, "v": 90}]
     assert strip_baked_edits(project) == 2 and set(hero.get("tracks", {})) == {"invert"}
+
+
+def test_the_plate_covers_every_frame_it_holds() -> None:
+    from copycut_eval.reconstruction import plate_ms
+
+    assert plate_ms(11.466, 344, 30.0) == 11467  # v34: the stream rounds its duration down
+    assert plate_ms(11.466, 344, 30.001744) == 11467  # ... and averages its rate a hair high
+    assert plate_ms(10.0, 0, 30.0) == 10000  # no frame count: the stream's duration

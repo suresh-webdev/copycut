@@ -189,6 +189,15 @@ def parse_ssim_stats(text: str) -> SsimSummary:
     )
 
 
+def plate_ms(seconds: float, frames: int, fps: float) -> int:
+    """The plate's length in ms, covering every frame it holds by the timeline's own rule (frame
+    n starts at round-half-up(n * 1000 / fps)): v34's 344 frames end at 11467 ms while the
+    stream says 11.466 s, and the last shot failed validation as running past its asset."""
+    rate = round(fps) if abs(fps - round(fps)) < 0.01 else fps  # v34 reads 30.0017 for 30 fps
+    by_frames = int(frames * 1000 / rate + 0.5) if frames and rate else 0
+    return max(round(seconds * 1000), by_frames)
+
+
 def probe_reference(path: Path) -> RefInfo:
     cmd = ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams"]
     out = subprocess.run([*cmd, str(path)], capture_output=True, check=True, timeout=30)
@@ -198,7 +207,11 @@ def probe_reference(path: Path) -> RefInfo:
         width=int(video["width"]),
         height=int(video["height"]),
         fps=float(Fraction(video["avg_frame_rate"])),
-        duration_ms=round(float(video.get("duration") or data["format"]["duration"]) * 1000),
+        duration_ms=plate_ms(
+            float(video.get("duration") or data["format"]["duration"]),
+            int(video.get("nb_frames") or 0),
+            float(Fraction(video["avg_frame_rate"])),
+        ),
         has_audio=any(s["codec_type"] == "audio" for s in data["streams"]),
     )
 
