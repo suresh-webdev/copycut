@@ -67,18 +67,26 @@ SHOTS = (
     (344, 347, "busy_sidewalk", "medium", "people", "cool", "action", FULL),
     (347, 353, "car_in_city_closer", "wide", "vehicle", "dark", "closer", FULL),
 )
+# Measured on the reference (luma > 190 in the top, middle and lower bands, frame by frame):
+# every flash is two fully bright frames, most one frame after the cut they mark; three light
+# only the red bands (TOP, LOW) while the picture between them stays.
+TOP, LOW = (0, 0, 1, 0.23), (0, 0.72, 1, 0.28)
 FLASHES = (
-    (2, 4),
-    (13, 15),
-    (18, 22),
-    (50, 53),
-    (69, 72),
-    (111, 114),
-    (161, 164),
-    (245, 248),
-    (285, 288),
-    (329, 332),
-    (349, 353),
+    (2, 3, TOP),
+    (3, 5, FULL),
+    (13, 15, FULL),
+    (18, 20, TOP),
+    (18, 20, LOW),
+    (20, 22, FULL),
+    (50, 52, FULL),
+    (70, 72, FULL),
+    (112, 114, FULL),
+    (162, 164, LOW),
+    (167, 169, TOP),
+    (246, 248, FULL),
+    (286, 288, FULL),
+    (330, 332, FULL),
+    (350, 352, FULL),
 )
 NEGATIVES = {
     "train_opener": ((0, 0), (2, 1)),
@@ -153,19 +161,18 @@ def template() -> dict[str, Any]:
         ("red_half", 4, 8, 3, (0.5, 0, 0.5, 1)),
         ("red_square", 17, 20, 3, (0.25, 0.25, 0.5, 0.5)),
         ("walking_street_backing", 98, 114, 0, FULL),
-        ("vendor_upper", 157, 166, 3, (0, 0, 1, 0.23)),
-        ("vendor_lower", 157, 166, 3, (0, 0.72, 1, 0.28)),
+        ("vendor_upper", 157, 167, 3, TOP),  # red until its flash at 167-168, then the picture
+        ("vendor_lower", 157, 162, 3, LOW),  # red until its flash at 162-163
         ("manhattan_backing", 187, 201, 0, FULL),
         ("brooklyn_backing", 267, 288, 0, FULL),
         ("roof_bar", 335, 338, 3, (0, 0, 1, 0.5)),
         ("red_closer", 353, END, 3, FULL),
     ):
         layers.append(plate(name, start, end, z, RED, box))
-    for start, end in FLASHES:
-        flash = plate(f"flash_{start}", start, end, 9, "#FFF7E8", FULL)
-        flash["tracks"] = {
-            "opacity": [{"tMs": 0, "v": 0.8}, {"tMs": ms(end) - ms(start), "v": 0.12}]
-        }
+    for start, end, box in FLASHES:
+        part = "" if box == FULL else ("_top" if box == TOP else "_low")
+        flash = plate(f"flash_{start}{part}", start, end, 9, "#FFF7E8", box)
+        flash["tracks"] = {"opacity": [{"tMs": 0, "v": 0.85}]}  # both frames read near white
         layers.append(flash)
     # Extra-condensed titles in the bundled League Gothic, regular weight (it has no bold), fitted
     # on a render to the reference's ink: NEW YORK CITY 0.057-0.945 x 0.061-0.312 (reference
