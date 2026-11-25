@@ -137,8 +137,8 @@ def template() -> dict[str, Any]:
     for start, end, col in (
         (230, 232, 0),
         (242, 244, 2),
-        (254, 257, 1),
-        (278, 281, -1),
+        (254, 256, 1),  # bright on the reference 254-255 (box mean luma > 190)
+        (278, 282, -1),  # ... and 278-281
     ):
         box = INSET if col < 0 else (col / 3, Y, 1 / 3, HEIGHT)
         layers.append({

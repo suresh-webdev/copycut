@@ -106,10 +106,11 @@ def template() -> dict[str, Any]:
     eyes = title("eyes", 100, 110, "EYES", "#A90E0C", 0.37, "Arial Black", 900, y=0.42)
     eyes["tracks"] = {"opacity": movement(100, (100, 0.15), (103, 1))}
     layers.append(eyes)
+    # bright on the reference (box mean luma > 190): 230-231, 242-244, 254-256, 278-280
     for start, end, x, w in (
-        (231, 232, 0, 1 / 3),
-        (241, 245, 2 / 3, 1 / 3),
-        (253, 257, 1 / 3, 1 / 3),
+        (230, 232, 0, 1 / 3),
+        (242, 245, 2 / 3, 1 / 3),
+        (254, 257, 1 / 3, 1 / 3),
         (278, 281, 0, 1),
     ):
         layers.append({

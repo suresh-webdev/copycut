@@ -1440,9 +1440,9 @@
       }
     },
     {
-      "id": "light_231",
+      "id": "light_230",
       "type": "shape",
-      "startMs": 7700,
+      "startMs": 7667,
       "endMs": 7733,
       "zIndex": 5,
       "fill": {
@@ -1463,9 +1463,9 @@
       }
     },
     {
-      "id": "light_241",
+      "id": "light_242",
       "type": "shape",
-      "startMs": 8033,
+      "startMs": 8067,
       "endMs": 8167,
       "zIndex": 5,
       "fill": {
@@ -1486,9 +1486,9 @@
       }
     },
     {
-      "id": "light_253",
+      "id": "light_254",
       "type": "shape",
-      "startMs": 8433,
+      "startMs": 8467,
       "endMs": 8567,
       "zIndex": 5,
       "fill": {

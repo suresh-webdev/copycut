@@ -1380,7 +1380,7 @@
       "id": "flash_254",
       "type": "shape",
       "startMs": 8467,
-      "endMs": 8567,
+      "endMs": 8533,
       "zIndex": 7,
       "fill": {
         "kind": "solid",
@@ -1405,7 +1405,7 @@
             "v": 0.92
           },
           {
-            "tMs": 100,
+            "tMs": 66,
             "v": 0.4
           }
         ]
@@ -1415,7 +1415,7 @@
       "id": "flash_278",
       "type": "shape",
       "startMs": 9267,
-      "endMs": 9367,
+      "endMs": 9400,
       "zIndex": 7,
       "fill": {
         "kind": "solid",
@@ -1440,7 +1440,7 @@
             "v": 0.92
           },
           {
-            "tMs": 100,
+            "tMs": 133,
             "v": 0.4
           }
         ]
