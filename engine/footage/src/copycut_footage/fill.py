@@ -371,3 +371,12 @@ def drop_unmade_cutouts(project: dict[str, Any], unmade: dict[str, str]) -> int:
         if not (w["code"] == "FOOTAGE_MISSING" and w.get("layerId") in resolved)
     ]  # fmt: skip
     return len(unmade)
+
+
+TELLING = ("off_title", "small_subject", "bad_matte", "context_mismatch", "doubled", "no_subject")
+
+
+def telling_reason(seen: set[str], kept: str) -> str:
+    """The reason to tell the user, from every attempt's refusal: a person big enough but
+    beside the title (v32's opener) says more than "too small" from the attempt that was kept."""
+    return next((why for why in TELLING if why in seen), kept)

@@ -54,6 +54,7 @@ from .fill import (
     fill_project,
     preroll_warm_flashes,
     refused_at_the_cut,
+    telling_reason,
 )
 from .fit import sideways
 from .grade import GradeConfig, grade_from_profiles
@@ -337,6 +338,7 @@ def match(
     avoid: dict[str, list[tuple[str, int, int]]] = {}
     written: set[str] = set()
     best: tuple[int, dict[str, Any], MatchSummary, dict[str, str]] | None = None
+    reasons: dict[str, set[str]] = {}  # every reason a cut-out was refused, over all attempts
     for attempt in range(cfg.cutout_retries + 1):
         project, summary, descriptions = match_profiles(
             template, clips, cfg, refs, soundtrack, avoid
@@ -347,6 +349,8 @@ def match(
             project, public, descriptions, cfg.labels, sam, cfg.cutout_long_side, cfg.matte,
             describe, written,
         )  # fmt: skip
+        for layer_id, why in unmade.items():
+            reasons.setdefault(layer_id, set()).add(why)
         if best is None or made > best[0]:
             best = (made, project, summary, unmade)
         refused = refused_at_the_cut(project, unmade)
@@ -357,6 +361,9 @@ def match(
         print(f"cut-outs: {len(refused)} refused at the cut; picking their shots again")
     assert best is not None  # noqa: S101 - the loop runs at least once with a SAM model
     made, project, summary, unmade = best
+    # say the most telling reason any attempt found: a person big enough but beside the title
+    # says more than "too small" from the attempt that was kept
+    unmade = {k: telling_reason(reasons.get(k, set()), v) for k, v in unmade.items()}
     used = {a.get("uri") for a in project["assets"]}
     for stale in written - used:  # mattes of attempts not kept
         (public / stale).unlink(missing_ok=True)

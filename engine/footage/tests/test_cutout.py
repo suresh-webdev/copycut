@@ -486,3 +486,11 @@ def test_a_failed_matte_tries_the_next_subject_box(project: dict[str, Any], tmp_
                                 lambda t, rgb: Description(t, "", [broken, person]))  # fmt: skip
     assert sam.prompts == [broken, person]
     assert made == 1 and "hero_cut" not in unmade
+
+
+def test_the_note_gives_the_most_telling_reason_of_all_attempts() -> None:
+    from copycut_footage.fill import telling_reason
+
+    assert telling_reason({"small_subject", "off_title"}, "small_subject") == "off_title"
+    assert telling_reason({"no_subject"}, "no_subject") == "no_subject"
+    assert telling_reason(set(), "unlinked") == "unlinked"
