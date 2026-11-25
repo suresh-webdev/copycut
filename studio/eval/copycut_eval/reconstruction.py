@@ -130,16 +130,21 @@ def build_recreation_project(
 BAKED = frozenset({"x", "y", "scale", "rotate", "anchorX", "anchorY", "blur", "brightness",
                    "contrast", "saturate", "hue", "sepia", "grayscale", "sliceAmount",
                    "radialSmear", "motionSmear", "smearAngle", "edgeStreak"})  # fmt: skip
+LIGHT_BLENDS = frozenset({"screen", "add", "lighten"})  # light on top of the picture: baked
 # motion smears are blur too: re-applied on the plate they blurred it twice (v24's whips
 # scored 0.9875 with them vs 0.9879 without, for a key that measured them right)
 
 
 def strip_baked_edits(project: dict[str, Any]) -> int:
-    """Remove BAKED tracks (and the presets that write only those) from footage layers; returns
-    how many preset uses or hand tracks went."""
+    """Remove BAKED tracks (and the presets that write only those) from footage layers, and the
+    light overlays (shape layers that ADD light: screen, add, lighten) the plate already shows;
+    returns how many went. v12's light leaks were drawn twice and washed the picture out."""
     from copycut_schema.presets import PresetError, preset_def
 
-    gone = 0
+    lights = {la["id"] for la in project["layers"]
+              if la["type"] == "shape" and la.get("blend") in LIGHT_BLENDS}  # fmt: skip
+    project["layers"] = [la for la in project["layers"] if la["id"] not in lights]
+    gone = len(lights)
     for la in project["layers"]:
         if la["type"] != "video_region":
             continue

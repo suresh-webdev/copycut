@@ -157,6 +157,14 @@ def test_edits_already_in_the_plate_are_undone_or_left_out(template: dict[str, A
     hero["tracks"]["motionSmear"] = [{"tMs": 0, "v": 44}]  # a whip, already in the plate
     hero["tracks"]["smearAngle"] = [{"tMs": 0, "v": 90}]
     assert strip_baked_edits(project) == 2 and set(hero.get("tracks", {})) == {"invert"}
+    leak = {"id": "leak", "type": "shape", "startMs": 0, "endMs": 500, "blend": "screen",
+            "fill": {"kind": "gradient", "colors": ["#000000", "#FFE4AE"]}}  # fmt: skip
+    flash = {**leak, "id": "flash", "blend": "normal", "fill": {"kind": "solid", "color": "#FFF"}}
+    project["layers"] += [leak, flash]
+    assert strip_baked_edits(project) == 1  # the light leak is in the plate; the flash replaces it
+    assert {la["id"] for la in project["layers"]} >= {"flash"} and all(
+        la["id"] != "leak" for la in project["layers"]
+    )
 
 
 def test_the_plate_covers_every_frame_it_holds() -> None:
