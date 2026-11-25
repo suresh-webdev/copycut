@@ -131,13 +131,17 @@ def template() -> dict[str, Any]:
                 ]
             }
         layers.append(layer)
-    for start, end, color in (
-        (0, 14, "#EF180B"),
-        (14, 25, "#101010"),
-        (25, 36, "#FCFCF7"),
-        (36, 43, "#EF180B"),
+    # fitted on a render to the reference's red ink (vlog_0: x 0.223-0.772, y 0.384-0.625;
+    # vlog_36 sits a little left and lower): narrower than plain Impact, so spacing -0.055
+    for start, end, color, x, y in (
+        (0, 14, "#EF180B", 0.495, 0.504),
+        (14, 25, "#101010", 0.495, 0.504),
+        (25, 36, "#FCFCF7", 0.495, 0.504),
+        (36, 43, "#EF180B", 0.487, 0.517),
     ):
-        layers.append(caption(f"vlog_{start}", start, end, "VLOG 002", color, 0.32, "Impact"))
+        vlog = caption(f"vlog_{start}", start, end, "VLOG 002", color, 0.293, "Impact", x=x, y=y)
+        vlog["style"]["letterSpacing"] = -0.055
+        layers.append(vlog)
     layers.extend(
         [
             caption("location", 0, 43, "LONDON", "#F4F3EF", 0.046, "Arial", x=0.114),

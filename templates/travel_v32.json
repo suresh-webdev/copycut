@@ -803,15 +803,16 @@
       "startMs": 0,
       "endMs": 583,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.495,
+        "y": 0.504
       },
       "style": {
         "fontFamily": "Impact",
-        "sizeRel": 0.32,
+        "sizeRel": 0.293,
         "weight": 900,
         "color": "#EF180B",
-        "align": "center"
+        "align": "center",
+        "letterSpacing": -0.055
       }
     },
     {
@@ -823,15 +824,16 @@
       "startMs": 583,
       "endMs": 1042,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.495,
+        "y": 0.504
       },
       "style": {
         "fontFamily": "Impact",
-        "sizeRel": 0.32,
+        "sizeRel": 0.293,
         "weight": 900,
         "color": "#101010",
-        "align": "center"
+        "align": "center",
+        "letterSpacing": -0.055
       }
     },
     {
@@ -843,15 +845,16 @@
       "startMs": 1042,
       "endMs": 1500,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.495,
+        "y": 0.504
       },
       "style": {
         "fontFamily": "Impact",
-        "sizeRel": 0.32,
+        "sizeRel": 0.293,
         "weight": 900,
         "color": "#FCFCF7",
-        "align": "center"
+        "align": "center",
+        "letterSpacing": -0.055
       }
     },
     {
@@ -863,15 +866,16 @@
       "startMs": 1500,
       "endMs": 1792,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.487,
+        "y": 0.517
       },
       "style": {
         "fontFamily": "Impact",
-        "sizeRel": 0.32,
+        "sizeRel": 0.293,
         "weight": 900,
         "color": "#EF180B",
-        "align": "center"
+        "align": "center",
+        "letterSpacing": -0.055
       }
     },
     {
