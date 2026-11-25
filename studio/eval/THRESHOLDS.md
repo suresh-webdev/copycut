@@ -137,3 +137,51 @@ The zero-shake target remains open. Eight of 38 measurable stabilized shots stil
 limit in the final render. The [footage benchmark](footage/README.md) also has 30 blind cut
 comparisons with audio. Its owner-rated flow target is 21 of 30. The top-3 hit rate needs human
 picks from three to five footage sets.
+
+## Reconstruction of the hand keys (baseline 2026-11-25)
+
+Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction
+--template templates/travel_vN.json --reference templates/videos/vN.mp4`), SSIM per frame vs
+the original. Diagnostic, no threshold yet: it bounds what a user render can reach, and its
+low stretches point at key errors. Known artefacts, not key errors: text the plate cannot erase
+is drawn twice (v19, v25 titles); references with an irregular frame rate dip on fast motion
+(v34, 30.0017 fps); baked zoom, blur and smears are left out and not checked.
+
+29 keys: mean of means 0.9832; 7 at >= 0.99, 14 at 0.98-0.99, 8 below 0.98.
+
+| Key | Mean | 5th percentile | Worst |
+|---|---:|---:|---:|
+| v14 | 0.9575 | 0.6841 | 0.4813 |
+| v13 | 0.9645 | 0.9523 | 0.4368 |
+| v6 | 0.9671 | 0.9458 | 0.3773 |
+| v25 | 0.9732 | 0.8024 | 0.7962 |
+| v34 | 0.9774 | 0.8759 | 0.4746 |
+| v8 | 0.9775 | 0.9822 | 0.5071 |
+| v32 | 0.9798 | 0.9177 | 0.7474 |
+| v17 | 0.9799 | 0.9113 | 0.8119 |
+| v26 | 0.9805 | 0.9672 | 0.6475 |
+| v19 | 0.9817 | 0.8428 | 0.8350 |
+| v22 | 0.9819 | 0.9655 | 0.9037 |
+| v11 | 0.9831 | 0.9590 | 0.9577 |
+| v33 | 0.9835 | 0.9660 | 0.0262 |
+| v15 | 0.9843 | 0.9544 | 0.5482 |
+| v18 | 0.9843 | 0.9640 | 0.5565 |
+| v30 | 0.9846 | 0.9230 | 0.4236 |
+| v9 | 0.9852 | 0.9735 | 0.7955 |
+| v27 | 0.9868 | 0.9790 | 0.8212 |
+| v12 | 0.9871 | 0.9361 | 0.8019 |
+| v10 | 0.9875 | 0.9775 | 0.5866 |
+| v24 | 0.9882 | 0.9696 | 0.9490 |
+| v7 | 0.9892 | 0.9725 | 0.7061 |
+| v16 | 0.9901 | 0.9652 | 0.9540 |
+| v21 | 0.9911 | 0.9543 | 0.7962 |
+| v29 | 0.9912 | 0.9543 | 0.9543 |
+| v28 | 0.9937 | 0.9869 | 0.9866 |
+| v23 | 0.9939 | 0.9913 | 0.9897 |
+| v31 | 0.9941 | 0.9880 | 0.9144 |
+| v20 | 0.9949 | 0.9925 | 0.9863 |
+
+Open key errors found this way: v19 and v25 titles are an extra-condensed face (ink 2.7x as
+wide as tall); the narrowest installed font (DIN Condensed) is 4.1x and Impact 4.7x, so the
+titles spill across the frame. Needs a bundled open-licence condensed font or a text width
+scale (both need approval).
