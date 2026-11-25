@@ -147,11 +147,11 @@ low stretches point at key errors. Known artefacts, not key errors: text the pla
 is drawn twice (v19, v25 titles); references with an irregular frame rate dip on fast motion
 (v34, 30.0017 fps); baked zoom, blur and smears are left out and not checked.
 
-29 keys: mean of means 0.9849; 8 at >= 0.99, 15 at 0.98-0.99, 6 below 0.98 (after the font, smear, flash and light-overlay fixes and the held-box rebuild; first run 0.9832).
+29 keys: mean of means 0.9849; 8 at >= 0.99, 15 at 0.98-0.99, 6 below 0.98 (after the font, smear, flash, title and light-overlay fixes and the held-box rebuild; first run 0.9832).
 
 | Key | Mean | 5th percentile | Worst |
 |---|---:|---:|---:|
-| v13 | 0.9645 | 0.9523 | 0.4368 |
+| v13 | 0.9655 | 0.9523 | 0.4368 |
 | v6 | 0.9671 | 0.9458 | 0.3773 |
 | v34 | 0.9774 | 0.8759 | 0.4746 |
 | v8 | 0.9775 | 0.9822 | 0.5071 |
