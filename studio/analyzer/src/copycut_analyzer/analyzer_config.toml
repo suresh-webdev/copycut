@@ -195,6 +195,13 @@ invert_toggle = 0.5          # a frame anti-correlated with the one before by at
 invert_max_ms = 500          # ... and the toggle back must follow within this (a lone toggle is a cut)
 whip_reach_ms = 200          # a whip is the soft frames at most this far from the cut ...
 whip_drop = 0.5              # ... under this share of the sharpness of the clips either side
+flash_max_ms = 120           # white flash: at most this long (v14's are two frames at 24 fps) ...
+flash_bright = 190           # ... its frames' mean luma (0-255) over the frame or a top/bottom band above this ...
+flash_rise = 50              # ... and the frames either side at least this much darker
+flash_spread = 20            # ... and flat: luma std over its grid cells below this (v14's flash bands ~0;
+                             # bright sky and white captions are textured)
+flash_same_shot = 0.8        # grid correlation across a flash at which it sits inside one shot (its cuts go)
+flash_opacity = 0.85         # the drawn flash (v14's flash frames read ~85% white over the picture)
 
 [overlay_text]               # text drawn over moving footage (overlay_text.py): full-frame Reels
 proxy_width = 480            # grey proxy for finding candidates (the box is then read at full size)

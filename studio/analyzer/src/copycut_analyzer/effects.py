@@ -140,3 +140,61 @@ def _invert(layer: dict[str, Any], start_ms: int, end_ms: int) -> None:
 def _use(layer: dict[str, Any], name: str, frm: int, to: int) -> None:
     """A registry preset over [frm, to] of the layer (ADR 0003)."""
     layer.setdefault("presets", []).append({"name": name, "fromMs": frm, "toMs": to})
+
+
+# White flashes (v9, v14, v15, v18): one to three near-white frames on a cut. A flash changes the
+# whole frame, so the cut detector reads its on and off frames as cuts; and nothing drew it.
+# Full-frame only: on v14/v15 every band (top/bottom quarter) detection was a false positive and
+# the real partial flashes are column- or inset-shaped, which this does not model.
+
+
+def white_flashes(
+    grid: torch.Tensor, max_frames: int, bright: float, rise: float, spread: float
+) -> list[tuple[int, int]]:
+    """Pure: (start, end) for each flash: a run of at most `max_frames` frames whose luma is
+    bright (mean above `bright`) and flat (cell std below `spread`: a wash of light, not a
+    bright sky or white text) while the frames either side are at least `rise` darker.
+    `grid`: (frames, rows, cols) luma."""
+    cells = grid.flatten(1)
+    level = torch.where(cells.std(dim=1) < spread, cells.mean(dim=1), torch.zeros(len(cells)))
+    out: list[tuple[int, int]] = []
+    f = 1
+    while f < len(level) - 1:
+        if level[f] <= bright:
+            f += 1
+            continue
+        end = f
+        while end < len(level) and level[end] > bright:
+            end += 1
+        if end < len(level) and end - f <= max_frames:
+            outside = max(float(level[f - 1]), float(level[end]))
+            if float(level[f:end].min()) - outside >= rise:
+                out.append((f, end))
+        f = end
+    return out
+
+
+def drop_flash_cuts(
+    cuts: list[int], flashes: list[tuple[int, int]], grid: torch.Tensor, same: float
+) -> list[int]:
+    """Pure: remove the cuts a flash made at its first frame and the frame after it when the
+    picture either side is one shot (grid correlation at least `same`); a real shot change
+    under the flash keeps its cut."""
+    gone: set[int] = set()
+    for start, end in flashes:
+        if _corr(grid[start - 1].flatten(), grid[end].flatten()) >= same:
+            gone.update((start, end))
+    return [c for c in cuts if c not in gone]
+
+
+def add_flash_layers(
+    template: dict[str, Any], flashes: list[tuple[int, int]], fps: int, opacity: float
+) -> None:
+    """A near-white full-frame shape over each flash (measured on v14: both frames ~85%)."""
+    for start, end in flashes:
+        template["layers"].append({
+            "id": f"flash_{start}", "type": "shape", "zIndex": 30,
+            "startMs": ms(start, fps), "endMs": ms(end, fps),
+            "fill": {"kind": "solid", "color": "#FFF7E8"},
+            "tracks": {"opacity": [{"tMs": 0, "v": opacity}]},
+        })  # fmt: skip
