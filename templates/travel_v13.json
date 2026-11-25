@@ -1338,11 +1338,11 @@
       "endMs": 1133,
       "position": {
         "x": 0.5,
-        "y": 0.5
+        "y": 0.534
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.27,
+        "sizeRel": 0.23,
         "weight": 700,
         "color": "#DF0909",
         "align": "center"

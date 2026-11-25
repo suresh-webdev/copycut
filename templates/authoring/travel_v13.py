@@ -126,7 +126,8 @@ def template() -> dict[str, Any]:
         layers.append(overlay)
     layers.extend(
         [
-            title("take", 14, 34, "TAKE", RED, 0.27, "Georgia"),
+            # fitted on a render to the reference's ink (x 0.310-0.687, y 0.453-0.614)
+            title("take", 14, 34, "TAKE", RED, 0.23, "Georgia", y=0.534),
             title("me", 34, 56, "ME", WHITE, 0.26, "Georgia", y=0.36),
             title("to", 56, 104, "TO", WHITE, 0.23, "Georgia", y=0.56),
             title("the", 115, 131, "THE", RED, 0.23, "Georgia"),
