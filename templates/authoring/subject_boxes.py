@@ -6,8 +6,9 @@ Left out: sideways sources (v12, v17), boxes not on the subject (v13 inset_subje
 walker_negative on the handlebars, v32 concourse_silhouette over the crowd), frames with no
 detection, and untyped object/foreground cut-outs (the detector boxes the background, not the
 object). v24's typed leads (2026-11-25): boats and train from the detector restricted to the
-anchor's type (vehicle; the train read as "boat" but boxed the train), pot, toast and plate by
-eye from the reference frames, as the rest of the hand key (the detector sees no food in them).
+anchor's type (vehicle; the train read as "boat" but boxed the train); pot, toast, plate and
+the five untyped leads (stall, balloon, relief, lamppost, temple) by eye from the reference frames
+on a 10% grid, as the rest of the hand key (the detector sees no food and boxes the background).
 A cut-out without a box has no size requirement.
 """
 

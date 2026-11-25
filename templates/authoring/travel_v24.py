@@ -74,6 +74,12 @@ BEATS = (
 )
 
 
+# Measured on the reference (vertical edge energy per frame): the background is already smeared
+# 2-3 frames BEFORE each of these cuts (gy 6-15 falls to 1-2), so the outgoing shot whips out as
+# the incoming one whips in, and the leads float sharp over both.
+TAIL = 3
+
+
 def smear(start: int, at: int, end: int) -> dict[str, Any]:
     return {
         "motionSmear": [
@@ -105,6 +111,15 @@ def template() -> dict[str, Any]:
         elif start in by_start or start == 269:
             last = by_start.get(start, 272)
             layer["tracks"] = smear(start, start, last)
+        if next_start in by_start or next_start == 269:  # whips out into that cut
+            tracks = layer.setdefault("tracks", {})
+            tracks.setdefault("motionSmear", []).extend(
+                [
+                    {"tMs": ms(end - TAIL) - ms(start), "v": 0},
+                    {"tMs": ms(end - 1) - ms(start), "v": 44},
+                ]
+            )
+            tracks["smearAngle"] = [{"tMs": 0, "v": 90}]
         layers.append(layer)
     for name, anchor, start, end in FOREGROUNDS:
         lead = video(name, start, end, "detail", "object", "warm", "transition")

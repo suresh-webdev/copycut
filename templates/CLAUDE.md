@@ -16,6 +16,10 @@ Cut-out subject boxes (`cutout.subjectBox`) come from `authoring/subject_boxes.j
 by `authoring/subject_boxes.py` in each generator: measured with the matcher's own detector on
 the reference and checked by eye (what was left out and why is in that module's docstring).
 
+v24's whips smear the background on BOTH sides of each lead's cut (measured: vertical gradient
+falls from 6-15 to 1-2 from 2-3 frames before the cut), so the outgoing shot carries a smear
+tail (`TAIL`) and the incoming one the existing smear-in; leads float sharp over both.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

@@ -208,6 +208,22 @@
             "tMs": 133,
             "v": 1
           }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 700,
+            "v": 0
+          },
+          {
+            "tMs": 767,
+            "v": 44
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
         ]
       }
     },
@@ -260,6 +276,22 @@
             "tMs": 100,
             "v": 1
           }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 700,
+            "v": 0
+          },
+          {
+            "tMs": 767,
+            "v": 44
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
+          }
         ]
       }
     },
@@ -311,6 +343,14 @@
           {
             "tMs": 133,
             "v": 0
+          },
+          {
+            "tMs": 633,
+            "v": 0
+          },
+          {
+            "tMs": 700,
+            "v": 44
           }
         ],
         "smearAngle": [
@@ -369,6 +409,14 @@
           {
             "tMs": 100,
             "v": 0
+          },
+          {
+            "tMs": 567,
+            "v": 0
+          },
+          {
+            "tMs": 634,
+            "v": 44
           }
         ],
         "smearAngle": [
@@ -427,6 +475,14 @@
           {
             "tMs": 100,
             "v": 0
+          },
+          {
+            "tMs": 600,
+            "v": 0
+          },
+          {
+            "tMs": 667,
+            "v": 44
           }
         ],
         "smearAngle": [
@@ -485,6 +541,14 @@
           {
             "tMs": 133,
             "v": 0
+          },
+          {
+            "tMs": 633,
+            "v": 0
+          },
+          {
+            "tMs": 700,
+            "v": 44
           }
         ],
         "smearAngle": [
@@ -543,6 +607,14 @@
           {
             "tMs": 134,
             "v": 0
+          },
+          {
+            "tMs": 600,
+            "v": 0
+          },
+          {
+            "tMs": 667,
+            "v": 44
           }
         ],
         "smearAngle": [
@@ -601,6 +673,14 @@
           {
             "tMs": 67,
             "v": 0
+          },
+          {
+            "tMs": 634,
+            "v": 0
+          },
+          {
+            "tMs": 700,
+            "v": 44
           }
         ],
         "smearAngle": [
@@ -659,6 +739,14 @@
           {
             "tMs": 100,
             "v": 0
+          },
+          {
+            "tMs": 600,
+            "v": 0
+          },
+          {
+            "tMs": 666,
+            "v": 44
           }
         ],
         "smearAngle": [
@@ -717,6 +805,14 @@
           {
             "tMs": 66,
             "v": 0
+          },
+          {
+            "tMs": 600,
+            "v": 0
+          },
+          {
+            "tMs": 666,
+            "v": 44
           }
         ],
         "smearAngle": [
@@ -885,6 +981,22 @@
           {
             "tMs": 267,
             "v": 1
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 833,
+            "v": 0
+          },
+          {
+            "tMs": 900,
+            "v": 44
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90
           }
         ]
       }
@@ -1076,7 +1188,13 @@
       "zIndex": 20,
       "cutout": {
         "subject": "foreground",
-        "continues": "food_stall"
+        "continues": "food_stall",
+        "subjectBox": {
+          "x": 0.05,
+          "y": 0.35,
+          "w": 0.6,
+          "h": 0.5
+        }
       }
     },
     {
@@ -1162,7 +1280,13 @@
       "zIndex": 20,
       "cutout": {
         "subject": "foreground",
-        "continues": "balloon_street"
+        "continues": "balloon_street",
+        "subjectBox": {
+          "x": 0.75,
+          "y": 0.5,
+          "w": 0.25,
+          "h": 0.4
+        }
       }
     },
     {
@@ -1202,7 +1326,13 @@
       "zIndex": 20,
       "cutout": {
         "subject": "foreground",
-        "continues": "horse_relief"
+        "continues": "horse_relief",
+        "subjectBox": {
+          "x": 0.35,
+          "y": 0.85,
+          "w": 0.55,
+          "h": 0.15
+        }
       }
     },
     {
@@ -1242,7 +1372,13 @@
       "zIndex": 20,
       "cutout": {
         "subject": "foreground",
-        "continues": "river_overlook"
+        "continues": "river_overlook",
+        "subjectBox": {
+          "x": 0.6,
+          "y": 0.05,
+          "w": 0.08,
+          "h": 0.85
+        }
       }
     },
     {
@@ -1282,7 +1418,13 @@
       "zIndex": 20,
       "cutout": {
         "subject": "foreground",
-        "continues": "temple_ghat"
+        "continues": "temple_ghat",
+        "subjectBox": {
+          "x": 0.85,
+          "y": 0.0,
+          "w": 0.15,
+          "h": 0.85
+        }
       }
     },
     {
