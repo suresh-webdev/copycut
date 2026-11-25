@@ -37,7 +37,7 @@ from .cutout_context import (
 )
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of
-from .matte import MatteRules, matte_height, matte_ok, open_edges
+from .matte import MatteError, MatteRules, matte_height, matte_ok, open_edges, write_alpha
 
 TIMEOUT_S = 900
 
@@ -197,26 +197,6 @@ def read_frames(
     ]
 
 
-def write_alpha(
-    src: Path, in_ms: int, out_ms: int, masks: list[torch.Tensor], fps: float, out: Path
-) -> None:
-    """The clip's own pixels over the interval with the matte (scaled up) as alpha → VP9 WebM."""
-    mh, mw = masks[0].shape
-    raw = b"".join(bytes((m.to(torch.uint8) * 255).flatten().tolist()) for m in masks)
-    dur = f"{(out_ms - in_ms) / 1000:.3f}"
-    graph = (
-        f"[0:v]fps={fps},format=yuva420p[v];[1:v]format=gray[m0];"
-        "[m0][v]scale2ref=flags=bilinear[m][v2];[v2][m]alphamerge,format=yuva420p[out]"
-    )
-    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-y",
-           "-ss", f"{in_ms / 1000:.3f}", "-t", dur, "-i", str(src),
-           "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{mw}x{mh}", "-r", str(fps), "-i", "-",
-           "-filter_complex", graph, "-map", "[out]", "-an", "-t", dur,
-           "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-crf", "12", "-b:v", "0",
-           "-auto-alt-ref", "0", str(out)]  # fmt: skip
-    subprocess.run(cmd, input=raw, check=True, timeout=TIMEOUT_S)
-
-
 def sam_size(width: int, height: int, long_side: int) -> tuple[int, int]:
     """Even (w, h) with the longer side `long_side`, aspect kept."""
     s = long_side / max(width, height)
@@ -287,7 +267,11 @@ def _segment(
     else:
         unmade[job.layer_id] = why
         return False
-    write_alpha(public / clip["uri"], job.in_ms, job.out_ms, masks, fps, public / uri)
+    try:
+        write_alpha(public / clip["uri"], job.in_ms, job.out_ms, masks, fps, public / uri)
+    except MatteError:
+        unmade[job.layer_id] = "bad_matte"
+        return False
     return True
 
 

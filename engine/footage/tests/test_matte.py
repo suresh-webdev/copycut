@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 import torch
@@ -88,3 +89,29 @@ def test_a_subject_cut_off_where_the_references_is_not_is_refused() -> None:
     cut["cutout"]["subjectBox"] = selfie
     face = Box("man", 0.3, 0.0, 0.7, 1.0)
     assert lead_boxes(Description(0, "", [face]), cut, anchor, labels, lambda b: b) == [face]
+
+
+def test_a_one_frame_matte_still_holds_its_frame(tmp_path: Path) -> None:
+    """v21's 33 ms white flash came out as a 622-byte WebM with no frame, and the render failed."""
+    import shutil
+    import subprocess
+
+    from copycut_footage.cutout import write_alpha
+
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("needs ffmpeg")
+    clip = tmp_path / "c.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+         "color=c=0x30a050:s=320x180:d=2:r=30000/1001", "-pix_fmt", "yuv420p", str(clip)],
+        check=True, timeout=60,
+    )  # fmt: skip
+    for start in range(667, 1000, 33):  # a phone's 29.97 fps resampled to the Reel's 30
+        out = tmp_path / f"a{start}.webm"
+        write_alpha(clip, start, start + 33, [torch.ones(90, 160, dtype=torch.bool)], 30.0, out)
+        frames = subprocess.run(
+            ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
+             "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", str(out)],
+            capture_output=True, text=True, check=True, timeout=60,
+        ).stdout.strip()  # fmt: skip
+        assert frames == "1", start

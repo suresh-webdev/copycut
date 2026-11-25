@@ -1,11 +1,13 @@
-"""Pure checks on a tracked subject matte (cutout.py): does it look like the subject, and how
-big is it on screen."""
+"""A tracked subject matte (cutout.py): pure checks (does it look like the subject, how big is it
+on screen) and writing it as an alpha video."""
 
 from __future__ import annotations
 
 import statistics
+import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 import torch
 
@@ -99,3 +101,41 @@ def matte_height(masks: list[torch.Tensor], height: Callable[[Box], float]) -> f
                   (int(rows[-1]) + 1) / h)  # fmt: skip
         heights.append(height(box))
     return float(statistics.median(heights)) if heights else 0.0
+
+
+TIMEOUT_S = 900  # one matte encode, as cutout.TIMEOUT_S
+
+
+def write_alpha(
+    src: Path, in_ms: int, out_ms: int, masks: list[torch.Tensor], fps: float, out: Path
+) -> None:
+    """The clip's own pixels over the interval with the matte (scaled up) as alpha → VP9 WebM,
+    one frame per mask. The source is read two frames long and the output capped by frame count:
+    v21's 33 ms flash from a 29.97 fps phone clip resampled to 30 came out with NO frame (a
+    622-byte WebM the renderer could not open). Raises MatteError unless every frame is there."""
+    mh, mw = masks[0].shape
+    raw = b"".join(bytes((m.to(torch.uint8) * 255).flatten().tolist()) for m in masks)
+    dur = f"{(out_ms - in_ms) / 1000 + 2 / fps:.3f}"
+    graph = (
+        f"[0:v]fps={fps},format=yuva420p[v];[1:v]format=gray[m0];"
+        "[m0][v]scale2ref=flags=bilinear[m][v2];[v2][m]alphamerge,format=yuva420p[out]"
+    )
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-y",
+           "-ss", f"{in_ms / 1000:.3f}", "-t", dur, "-i", str(src),
+           "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{mw}x{mh}", "-r", str(fps), "-i", "-",
+           "-filter_complex", graph, "-map", "[out]", "-an", "-frames:v", str(len(masks)),
+           "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-crf", "12", "-b:v", "0",
+           "-auto-alt-ref", "0", str(out)]  # fmt: skip
+    subprocess.run(cmd, input=raw, check=True, timeout=TIMEOUT_S)
+    count = subprocess.run(
+        ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
+         "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", str(out)],
+        capture_output=True, text=True, timeout=TIMEOUT_S,
+    ).stdout.strip()  # fmt: skip
+    if count != str(len(masks)):
+        out.unlink(missing_ok=True)
+        raise MatteError(f"matte has {count or 'no'} of {len(masks)} frames")
+
+
+class MatteError(RuntimeError):
+    """A matte file came out incomplete; the cut-out is left out rather than break the render."""
