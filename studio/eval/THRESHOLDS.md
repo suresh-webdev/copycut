@@ -147,11 +147,10 @@ low stretches point at key errors. Known artefacts, not key errors: text the pla
 is drawn twice (v19, v25 titles); references with an irregular frame rate dip on fast motion
 (v34, 30.0017 fps); baked zoom, blur and smears are left out and not checked.
 
-29 keys: mean of means 0.9841; 8 at >= 0.99, 14 at 0.98-0.99, 7 below 0.98 (updated after the font, smear and light-overlay fixes; first run 0.9832).
+29 keys: mean of means 0.9849; 8 at >= 0.99, 15 at 0.98-0.99, 6 below 0.98 (after the font, smear, flash and light-overlay fixes and the held-box rebuild; first run 0.9832).
 
 | Key | Mean | 5th percentile | Worst |
 |---|---:|---:|---:|
-| v14 | 0.9600 | 0.6841 | 0.4813 |
 | v13 | 0.9645 | 0.9523 | 0.4368 |
 | v6 | 0.9671 | 0.9458 | 0.3773 |
 | v34 | 0.9774 | 0.8759 | 0.4746 |
@@ -160,11 +159,12 @@ is drawn twice (v19, v25 titles); references with an irregular frame rate dip on
 | v17 | 0.9799 | 0.9113 | 0.8119 |
 | v26 | 0.9805 | 0.9672 | 0.6475 |
 | v25 | 0.9808 | 0.9021 | 0.8322 |
+| v14 | 0.9820 | 0.9550 | 0.6072 |
 | v11 | 0.9831 | 0.9590 | 0.9577 |
 | v22 | 0.9837 | 0.9697 | 0.9653 |
-| v15 | 0.9843 | 0.9544 | 0.5482 |
 | v18 | 0.9843 | 0.9640 | 0.5565 |
 | v30 | 0.9846 | 0.9230 | 0.4236 |
+| v15 | 0.9847 | 0.9570 | 0.5481 |
 | v9 | 0.9852 | 0.9735 | 0.7955 |
 | v33 | 0.9866 | 0.9825 | 0.0262 |
 | v27 | 0.9868 | 0.9790 | 0.8212 |
