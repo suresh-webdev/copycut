@@ -75,7 +75,10 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   Its narrow widths are families of their own, because the schema has no width field: "League
   Gothic Condensed" (75%) and "League Gothic Semi Condensed" (87.5%), checked on renders (ink
   width/height 2.30 and 2.91). Any other family renders only if installed on the render machine,
-  else Noto Sans / sans-serif. Noto for Indic scripts is not bundled yet (TODO in `TextLayer.tsx`).
+  else Noto Sans / sans-serif. Also bundled (approved 2026-11-26): "Noto Serif Display Condensed",
+  one static 62.5%-width SemiBold face subset to Latin-1 (43 KB), registered for weights 100-900
+  so no faux bold; v6's lyric titles use it (fitted to the reference's ink width, see
+  `templates/authoring/text_fits.py`). Noto for Indic scripts is not bundled yet (TODO in `TextLayer.tsx`).
   The Android renderer does not have these fonts yet.
 - Adding a schema feature: implement it here AND add a test, or list it in `support.ts` so it
   must be declared as `UNSUPPORTED_EFFECT`.

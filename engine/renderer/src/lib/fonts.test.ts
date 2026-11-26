@@ -13,4 +13,9 @@ describe("bundled fonts", () => {
     expect(stretch["League Gothic Condensed"]).toBe("75%");
     expect(stretch["League Gothic Semi Condensed"]).toBe("87.5%");
   });
+
+  it("serve the condensed serif at any weight from its one face (no faux bold)", () => {
+    const serif = BUNDLED_FONTS.find((f) => f.family === "Noto Serif Display Condensed");
+    expect(serif?.descriptors.weight).toBe("100 900");
+  });
 });

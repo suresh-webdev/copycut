@@ -81,6 +81,10 @@ vitest = { where = ["engine/renderer"], why = "unit tests" }
 # FontFace API from the render bundle, offline). League Gothic, SIL Open Font License 1.1, from
 # github.com/google/fonts (main, ofl/leaguegothic), sha256 3b0e998c…d0, licence next to the file in
 # engine/renderer/src/fonts. Why: v19/v25 titles are extra-condensed; every installed font spilled.
+# Bundled font, approved by the owner 2026-11-26 (same route, no package). Noto Serif Display,
+# SIL Open Font License 1.1, from github.com/google/fonts (main, ofl/notoserifdisplay, variable
+# NotoSerifDisplay[wdth,wght].ttf sha256 4b661adc…f9), instanced at wdth 62.5 / wght 600 and
+# subset to Latin-1 (sha256 03cbc9a6…e7, 43 KB). Why: v6/v13 lyric titles are a condensed serif.
 
 [imports]
 # Hosted AI SDKs: only engine/assistant may talk to an AI provider (CLAUDE.md §3, §10).

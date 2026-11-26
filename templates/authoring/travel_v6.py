@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from subject_boxes import apply as apply_subject_boxes
+from text_fits import apply as apply_text_fits
 from travel_v10 import ms, video
 
 from copycut_schema import validate_project
@@ -215,6 +216,7 @@ def template() -> dict[str, Any]:
 
 if __name__ == "__main__":
     doc = template()
+    apply_text_fits(doc, "travel_v6")
     apply_subject_boxes(doc, "travel_v6")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v6.json"
