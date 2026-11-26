@@ -800,8 +800,8 @@
       "startMs": 400,
       "endMs": 4967,
       "position": {
-        "x": 0.43,
-        "y": 0.48
+        "x": 0.4284,
+        "y": 0.3751
       },
       "style": {
         "fontFamily": "Chalkboard SE",
@@ -843,8 +843,8 @@
       "startMs": 700,
       "endMs": 4967,
       "position": {
-        "x": 0.6,
-        "y": 0.45
+        "x": 0.6145,
+        "y": 0.3597
       },
       "style": {
         "fontFamily": "Chalkboard SE",
@@ -886,8 +886,8 @@
       "startMs": 1000,
       "endMs": 4967,
       "position": {
-        "x": 0.345,
-        "y": 0.65
+        "x": 0.3411,
+        "y": 0.5292
       },
       "style": {
         "fontFamily": "Chalkboard SE",
@@ -929,8 +929,8 @@
       "startMs": 1300,
       "endMs": 4967,
       "position": {
-        "x": 0.475,
-        "y": 0.625
+        "x": 0.4836,
+        "y": 0.5125
       },
       "style": {
         "fontFamily": "Chalkboard SE",
@@ -973,7 +973,7 @@
       "endMs": 4967,
       "position": {
         "x": 0.623,
-        "y": 0.61
+        "y": 0.5107
       },
       "style": {
         "fontFamily": "Chalkboard SE",
@@ -1015,8 +1015,8 @@
       "startMs": 3167,
       "endMs": 4967,
       "position": {
-        "x": 0.51,
-        "y": 0.79
+        "x": 0.5026,
+        "y": 0.6824
       },
       "style": {
         "fontFamily": "Chalkboard SE",

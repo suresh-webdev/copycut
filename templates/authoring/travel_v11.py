@@ -37,12 +37,14 @@ CUTS = (
 )
 
 WRITING = (
-    (12, 16, "cant", "Can't", 0.43, 0.48),
-    (21, 25, "take", "take", 0.60, 0.45),
-    (30, 34, "my", "my", 0.345, 0.65),
-    (39, 45, "eyes", "Eyes", 0.475, 0.625),
-    (57, 62, "off", "off", 0.623, 0.61),
-    (95, 101, "you", "You", 0.51, 0.79),
+    # Positions moved by each word's ink-box centre on frame 120 vs the key's own render (sizes
+    # already matched: "Can't" 202 px wide in both); every word had sat ~0.1 too low.
+    (12, 16, "cant", "Can't", 0.4284, 0.3751),
+    (21, 25, "take", "take", 0.6145, 0.3597),
+    (30, 34, "my", "my", 0.3411, 0.5292),
+    (39, 45, "eyes", "Eyes", 0.4836, 0.5125),
+    (57, 62, "off", "off", 0.623, 0.5107),
+    (95, 101, "you", "You", 0.5026, 0.6824),
 )
 
 
