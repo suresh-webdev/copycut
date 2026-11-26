@@ -62,34 +62,53 @@ def _clamp01(v: float) -> float:
     return min(1.0, max(0.0, v))
 
 
+def _held_span(keys: list[dict[str, Any]], frm: int, to: int) -> list[dict[str, Any]]:
+    """Held keys over [frm, to) of the layer, re-based to start at `frm`."""
+    active = [k for k in keys if k["tMs"] <= frm][-1:] or keys[:1]
+    inside = [k for k in keys if frm < k["tMs"] < to]
+    return [{**k, "tMs": max(0, k["tMs"] - frm)} for k in active + inside]
+
+
 def split_held_boxes(layers: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """A footage box that jumps between held keyframes (v14's inset that becomes full frame at
     288) has no single crop on the plate: one crop stretched the inset to full frame. Each held
-    box is replayed as its own layer with its own crop. Rebuild only; left alone when anything
-    else animates on the layer or a cut-out continues it."""
-    continued = {la["cutout"].get("continues") for la in layers if la.get("cutout")}
+    box is replayed as its own layer with its own crop. A held mask (v26's opening band, then
+    two stepped shrinks) is split with it: each part keeps the mask keys inside its span. Rebuild
+    only; left alone when anything else animates on the layer, or when a cut-out continuing it
+    reaches past the first box (the first part keeps the slot id, so the link still holds)."""
+    reach: dict[str, int] = {}  # slot id -> latest end of a cut-out that continues it
+    for la in layers:
+        if la.get("cutout", {}).get("continues"):
+            slot = la["cutout"]["continues"]
+            reach[slot] = max(reach.get(slot, 0), la["endMs"])
     out: list[dict[str, Any]] = []
     for la in layers:
         keys = la["geometry"]["keyframes"] if la["type"] == "video_region" else []
-        simple = not any(la.get(k) for k in ("cutout", "mask", "clip", "tracks", "presets"))
-        held = len(keys) > 1 and all(k.get("ease") == "hold" for k in keys[:-1])
-        if not (held and simple) or la["slot"]["slotId"] in continued:
+        simple = not any(la.get(k) for k in ("cutout", "clip", "tracks", "presets"))
+        mask = la.get("mask", {}).get("keyframes", [])
+        held = len(keys) > 1 and all(k.get("ease") == "hold" for k in keys[:-1] + mask[:-1])
+        bounds = [la["startMs"] + k["tMs"] for k in keys] + [la["endMs"]] if keys else []
+        if not (held and simple) or reach.get(la["slot"]["slotId"], 0) > bounds[1]:
             out.append(la)
             continue
-        bounds = [la["startMs"] + k["tMs"] for k in keys] + [la["endMs"]]
         for i, key in enumerate(keys):
             if bounds[i] >= bounds[i + 1]:
                 continue
             part = copy.deepcopy(la)
             part.update(id=f"{la['id']}__{i}", startMs=bounds[i], endMs=bounds[i + 1])
             part["geometry"] = {**la["geometry"], "keyframes": [{**key, "tMs": 0}]}
+            if mask:
+                part["mask"] = {
+                    **la["mask"],
+                    "keyframes": _held_span(mask, key["tMs"], bounds[i + 1] - la["startMs"]),
+                }
             signature = {
                 **la["slot"].get("signature", {}),
                 "minContinuousMs": bounds[i + 1] - bounds[i],
             }
             part["slot"] = {
                 **la["slot"],
-                "slotId": f"{la['slot']['slotId']}__{i}",
+                "slotId": la["slot"]["slotId"] if i == 0 else f"{la['slot']['slotId']}__{i}",
                 "signature": signature,
             }
             out.append(part)

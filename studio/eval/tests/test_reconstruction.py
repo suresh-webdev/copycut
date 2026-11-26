@@ -189,3 +189,17 @@ def test_a_box_that_jumps_between_held_sizes_is_replayed_box_by_box() -> None:
     assert [p["geometry"]["keyframes"][0]["w"] for p in parts] == [0.79, 1]
     moving = {**layer, "geometry": {"keyframes": [{**inset, "ease": "linear"}, full]}}
     assert split_held_boxes([moving]) == [moving]  # a moving box keeps one layer
+    band = {"tMs": 0, "x": 0, "y": 0.34, "w": 1, "h": 0.33, "ease": "hold"}
+    opened = {"tMs": 200, "x": 0, "y": 0, "w": 1, "h": 1, "ease": "hold"}
+    masked = {**layer, "mask": {"keyframes": [band, opened, {**inset, "tMs": 417}]}}
+    first, second = split_held_boxes([masked])  # v26: the band opens, then the box shrinks
+    assert [k["tMs"] for k in first["mask"]["keyframes"]] == [0, 200]
+    assert second["mask"]["keyframes"] == [{**inset, "tMs": 0}]
+    cut = {"id": "c", "type": "video_region", "startMs": 11583, "endMs": 11900,
+           "geometry": {"keyframes": [{**full, "tMs": 0}]},
+           "cutout": {"subject": "person", "continues": "bridge"},
+           "slot": {"slotId": "c", "signature": {}, "source": None}}  # fmt: skip
+    first, _, _ = split_held_boxes([masked, cut])  # a cut-out inside the first box: split
+    assert first["slot"]["slotId"] == "bridge"
+    late = {**cut, "endMs": 12100}
+    assert split_held_boxes([masked, late])[0] is masked  # it reaches the second box: kept

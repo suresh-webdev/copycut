@@ -145,9 +145,9 @@ Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstr
 the original. Diagnostic, no threshold yet: it bounds what a user render can reach, and its
 low stretches point at key errors. Known artefacts, not key errors: text the plate cannot erase
 is drawn twice (v19, v25 titles); references with an irregular frame rate dip on fast motion
-(v34, 30.0017 fps); baked zoom, blur and smears are left out and not checked.
+(v34, 30.0017 fps); a box that steps between held sizes is replayed box by box with its held mask (`split_held_boxes`); baked zoom, blur and smears are left out and not checked.
 
-29 keys: mean of means 0.9857 (2026-11-26: v30's missing flash at 337, found by the analyzer's flash sweep, 0.9846 -> 0.9854; v25's dog iris as a band-clipped circle and its THE/ART/OF headings measured, 0.9808 -> 0.9838); 9 at >= 0.99, 16 at 0.98-0.99, 4 below 0.98 (after the font, smear, flash, title, strip and light-overlay fixes and the held-box rebuild; first run 0.9832).
+29 keys: mean of means 0.9861 (2026-11-26: v30's missing flash at 337, found by the analyzer's flash sweep, 0.9846 -> 0.9854; v25's dog iris as a band-clipped circle and its THE/ART/OF headings measured, 0.9808 -> 0.9838; v26's opener rebuilt box by box with its held mask, an eval fix, 0.9805 -> 0.9902); 10 at >= 0.99, 15 at 0.98-0.99, 4 below 0.98 (after the font, smear, flash, title, strip and light-overlay fixes and the held-box rebuild; first run 0.9832).
 
 | Key | Mean | 5th percentile | Worst |
 |---|---:|---:|---:|
@@ -155,7 +155,6 @@ is drawn twice (v19, v25 titles); references with an irregular frame rate dip on
 | v6 | 0.9671 | 0.9458 | 0.3773 |
 | v34 | 0.9774 | 0.8759 | 0.4746 |
 | v8 | 0.9775 | 0.9822 | 0.5071 |
-| v26 | 0.9805 | 0.9672 | 0.6475 |
 | v14 | 0.9820 | 0.9550 | 0.6072 |
 | v11 | 0.9831 | 0.9590 | 0.9577 |
 | v32 | 0.9835 | 0.9397 | 0.7474 |
@@ -171,6 +170,7 @@ is drawn twice (v19, v25 titles); references with an irregular frame rate dip on
 | v19 | 0.9877 | 0.9185 | 0.9126 |
 | v24 | 0.9882 | 0.9696 | 0.9490 |
 | v7 | 0.9892 | 0.9725 | 0.7061 |
+| v26 | 0.9902 | 0.9707 | 0.9544 |
 | v21 | 0.9911 | 0.9543 | 0.7962 |
 | v29 | 0.9912 | 0.9543 | 0.9543 |
 | v17 | 0.9914 | 0.9773 | 0.9216 |
