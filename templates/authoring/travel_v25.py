@@ -13,6 +13,9 @@ from copycut_schema import validate_project
 FPS = 25
 END_FRAME = 307
 BAND = (0.0, 86 / 720, 1.0, (634 - 86) / 720)
+# The dog shot's iris: a circle of radius 340 px (of 960x720) centred at (480, 371), measured
+# from its row widths on frame 224; the band cuts off its top and bottom.
+IRIS = (140 / 960, 31 / 720, 680 / 960, 680 / 720)
 SHOTS = (
     (0, "sunrise_peak", "wide", "scenery", "cool", "opener"),
     (4, "flight_approach", "wide", "vehicle", "dark", "transition"),
@@ -88,7 +91,7 @@ def ms(frame: int) -> int:
 def field(
     name: str, start: int, end: int, scale: str, subject: str, mood: str, role: str
 ) -> dict[str, Any]:
-    box = (0.272, BAND[1], 0.456, BAND[3]) if start == 220 else BAND
+    box = IRIS if start == 220 else BAND
     layer = video(name, start, end, scale, subject, mood, role, box)
     layer.update(startMs=ms(start), endMs=ms(end))
     layer["slot"]["signature"]["minContinuousMs"] = ms(end - start)
@@ -123,7 +126,7 @@ def words(
         # height is 0.39, the rest needs a vertical stretch the schema does not have.
         "style": {"fontFamily": "League Gothic Condensed" if main else "Arial", "sizeRel": size,
                   "color": "#F00000" if main else "#FAF5EA", "weight": 400 if main else 900,
-                  "letterSpacing": -0.03 if main else 0.16, "align": "center"},
+                  "letterSpacing": -0.03 if main else 0.0, "align": "center"},
     }  # fmt: skip
 
 
@@ -162,15 +165,19 @@ def template() -> dict[str, Any]:
             layer["tracks"] = tracks
         if start == 220:
             layer.update(clip={"shape": "ellipse"})
+            x, y, w, h = BAND
+            layer["mask"] = {"keyframes": [{"tMs": 0, "x": x, "y": y, "w": w, "h": h}]}
             layer.setdefault("tracks", {})["clipProgress"] = [{"tMs": 0, "v": 0.9999}]
         layers.append(layer)
     layers.extend(burn(frame) for frame in BURNS)
     layers.extend([
         # fitted on a render: ink x 0.110-0.881 y 0.353-0.739 (reference 0.110-0.889 0.250-0.840)
         words("destination", "ANNAPURNA", 0.49, 0.545, 0.52, True),
-        words("heading_the", "THE", 0.10, 0.17, 0.067, False),
-        words("heading_art", "ART", 0.49, 0.17, 0.067, False),
-        words("heading_of", "OF", 0.90, 0.17, 0.067, False),
+        # ink boxes on frame 110 vs the key's own render: cap height 31 px of 720 (ours 35 at
+        # 0.067), widths 84/86 px fit untracked Arial Black; centres x 179.5, 479.5, 791.5, y 151
+        words("heading_the", "THE", 0.187, 0.211, 0.0594, False),
+        words("heading_art", "ART", 0.4995, 0.211, 0.0594, False),
+        words("heading_of", "OF", 0.8245, 0.211, 0.0594, False),
     ])  # fmt: skip
     return {
         "schemaVersion": "1.1", "id": "travel_v25", "kind": "template",

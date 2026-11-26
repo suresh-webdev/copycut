@@ -1474,10 +1474,10 @@
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.272,
-            "y": 0.11944444444444445,
-            "w": 0.456,
-            "h": 0.7611111111111111,
+            "x": 0.14583333333333334,
+            "y": 0.043055555555555555,
+            "w": 0.7083333333333334,
+            "h": 0.9444444444444444,
             "ease": "hold"
           }
         ]
@@ -1568,6 +1568,17 @@
       },
       "clip": {
         "shape": "ellipse"
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.11944444444444445,
+            "w": 1.0,
+            "h": 0.7611111111111111
+          }
+        ]
       }
     },
     {
@@ -2654,15 +2665,15 @@
       "startMs": 3880,
       "endMs": 4840,
       "position": {
-        "x": 0.1,
-        "y": 0.17
+        "x": 0.187,
+        "y": 0.211
       },
       "style": {
         "fontFamily": "Arial",
-        "sizeRel": 0.067,
+        "sizeRel": 0.0594,
         "color": "#FAF5EA",
         "weight": 900,
-        "letterSpacing": 0.16,
+        "letterSpacing": 0.0,
         "align": "center"
       }
     },
@@ -2675,15 +2686,15 @@
       "startMs": 3880,
       "endMs": 4840,
       "position": {
-        "x": 0.49,
-        "y": 0.17
+        "x": 0.4995,
+        "y": 0.211
       },
       "style": {
         "fontFamily": "Arial",
-        "sizeRel": 0.067,
+        "sizeRel": 0.0594,
         "color": "#FAF5EA",
         "weight": 900,
-        "letterSpacing": 0.16,
+        "letterSpacing": 0.0,
         "align": "center"
       }
     },
@@ -2696,15 +2707,15 @@
       "startMs": 3880,
       "endMs": 4840,
       "position": {
-        "x": 0.9,
-        "y": 0.17
+        "x": 0.8245,
+        "y": 0.211
       },
       "style": {
         "fontFamily": "Arial",
-        "sizeRel": 0.067,
+        "sizeRel": 0.0594,
         "color": "#FAF5EA",
         "weight": 900,
-        "letterSpacing": 0.16,
+        "letterSpacing": 0.0,
         "align": "center"
       }
     }
