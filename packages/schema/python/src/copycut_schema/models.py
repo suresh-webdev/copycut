@@ -409,6 +409,14 @@ class TextStyle(BaseModel):
     color: Color
     letterSpacing: Annotated[float | None, Field(description="In em.", ge=-0.5, le=2.0)] = 0
     align: Align | None = "center"
+    scaleY: Annotated[
+        float | None,
+        Field(
+            description="Vertical stretch of the letters (1 = as the font draws them), about the text's centre so `position` stays put. For lettering drawn taller than any face (v6's lyrics, v14's BROOKLYN); `sizeRel` stays the font size, so the ink is that tall times scaleY.",
+            ge=0.25,
+            le=4.0,
+        ),
+    ] = 1
     italic: Annotated[bool | None, Field(description="Italic (or oblique) face of fontFamily.")] = (
         False
     )

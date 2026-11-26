@@ -19,7 +19,8 @@ export const TextLayer: React.FC<{ layer: TextLayerT; mask?: string }> = ({ laye
         position: "absolute",
         left: pos.x * width,
         top: pos.y * height + dy,
-        transform: `translate(-50%, -50%) scale(${scale})`,
+        // scaleY stretches the letters about the text's centre (schema `style.scaleY`)
+        transform: `translate(-50%, -50%) scale(${scale}, ${scale * (s.scaleY ?? 1)})`,
         whiteSpace: "pre",
         opacity,
         color: s.color,

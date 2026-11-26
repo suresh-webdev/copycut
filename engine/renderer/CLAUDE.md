@@ -50,6 +50,8 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
 - `slot.source.crop` fits the cropped sub-rectangle of the source to the box (`placeCropped`);
   the asset must carry `width` and `height`.
 - Text `position` is the centre of the visible ink: trailing letter-spacing is compensated.
+  `style.scaleY` stretches the letters about it (CSS `scale(s, s x scaleY)`; text mattes the same
+  in SVG).
 - Effects are colour only (schema 1.1): `color_grade` as `{look: "cinematic", strength: 0..1}`
   (a subtle CSS filter set by the editor's `set_color_strength`) or as an auto look from the
   footage grader (`autoLookParams`: tone tables + saturation + skin protection, drawn by the

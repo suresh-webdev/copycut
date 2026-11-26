@@ -51,8 +51,10 @@ function textShape(t: TextLayer, frame: number, fps: number, dur: number, w: num
     `font-weight="${s.weight ?? 400}" font-style="${s.italic ? "italic" : "normal"}" ` +
     `font-size="${size.toFixed(2)}" letter-spacing="${(a.letterSpacing * size).toFixed(2)}" ` +
     `text-anchor="middle" dominant-baseline="central">${esc(a.text)}</text>`;
-  const inner = a.scale === 1 ? text
-    : `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${a.scale.toFixed(5)}) translate(${(-x).toFixed(1)} ${(-y).toFixed(1)})">${text}</g>`;
+  const sy = a.scale * (s.scaleY ?? 1); // the drawn text's vertical stretch, same centre
+  const k = sy === a.scale ? a.scale.toFixed(5) : `${a.scale.toFixed(5)} ${sy.toFixed(5)}`;
+  const inner = a.scale === 1 && sy === 1 ? text
+    : `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k}) translate(${(-x).toFixed(1)} ${(-y).toFixed(1)})">${text}</g>`;
   return group(inner, "", a.opacity);
 }
 

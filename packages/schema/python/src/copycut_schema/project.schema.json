@@ -817,6 +817,13 @@
           ],
           "default": "center"
         },
+        "scaleY": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 4,
+          "default": 1,
+          "description": "Vertical stretch of the letters (1 = as the font draws them), about the text's centre so `position` stays put. For lettering drawn taller than any face (v6's lyrics, v14's BROOKLYN); `sizeRel` stays the font size, so the ink is that tall times scaleY."
+        },
         "italic": {
           "type": "boolean",
           "default": false,

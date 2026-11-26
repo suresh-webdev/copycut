@@ -174,6 +174,8 @@ class ProjectViewTest {
         assertTrue(maxTextSize(title.copy(x = 0.2), 0.386, 720, 1280) < max)
         // a short word is limited by height instead: one line of height sizeRel fits in 2*min(y,1-y)
         assertEquals(0.2, maxTextSize(title.copy(text = "A", y = 0.1), 0.0, 720, 1280), 1e-9)
+        // stretched letters are taller, so the height limit is that much smaller
+        assertEquals(0.1, maxTextSize(title.copy(text = "A", y = 0.1, scaleY = 2.0), 0.0, 720, 1280), 1e-9)
     }
 
     @Test

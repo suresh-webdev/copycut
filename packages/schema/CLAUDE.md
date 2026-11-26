@@ -55,6 +55,11 @@ existing field needs a version bump plus a migration for stored projects.
   `CANVAS_LOCKED` — because reflowing a layout designed for one ratio breaks it. User footage of
   any ratio is cover-fit (and reframed with `set_crop`) inside its region instead.
 - **Text `position`** is the centre of the text box. `sizeRel` is font size / output height.
+  Optional `style.scaleY` (added 2026-11-26 with approval, additive: no version bump) stretches
+  the letters vertically about that centre, so the ink is sizeRel x scaleY tall: lettering drawn
+  taller than any face (v6's lyrics 1.55-2.10, v14's BROOKLYN 1.30). `text_box` (`needs.py`),
+  `cutout_context._ink_box`, the analyzer's text rows and Android's `maxTextSize` use it;
+  `set_text_style` keeps it (the editor cannot change it).
 - **Continuity rule** (hard invariant, §2.3): `slot.source` is one object `{assetId, inMs, outMs}`.
   `validate.py` checks interval length equals the slot length (±1 frame), stays inside the asset,
   and that templates have `source: null`.

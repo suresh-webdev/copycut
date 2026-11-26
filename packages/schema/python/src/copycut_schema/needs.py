@@ -33,7 +33,7 @@ def text_box(text: Doc, width: int, height: int) -> tuple[float, float, float, f
     lines = str(text.get("text", "")).split("\n") or [""]
     chars = max(len(line) for line in lines)
     w = chars * size * (TEXT_ADVANCE + style.get("letterSpacing", 0.0)) / width
-    h = len(lines) * size * TEXT_LINE / height
+    h = len(lines) * size * TEXT_LINE * style.get("scaleY", 1.0) / height
     cx, cy = text["position"]["x"], text["position"]["y"]
     x0, y0 = max(0.0, cx - w / 2 - TEXT_MARGIN), max(0.0, cy - h / 2 - TEXT_MARGIN)
     x1, y1 = min(1.0, cx + w / 2 + TEXT_MARGIN), min(1.0, cy + h / 2 + TEXT_MARGIN)

@@ -277,7 +277,7 @@ def text_rows(
     out = []
     for la in texts:
         if la["startMs"] < t1 and la["endMs"] > t0 and "position" in la:
-            half = 0.5 * la["style"]["sizeRel"] * height + pad
+            half = 0.5 * la["style"]["sizeRel"] * la["style"].get("scaleY", 1.0) * height + pad
             y = la["position"]["y"] * height
             out.append((int(y - half), math.ceil(y + half)))
     return out

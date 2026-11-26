@@ -269,7 +269,8 @@ def _ink_box(text: dict[str, Any], width: int, height: int) -> Box:
     footage clear of text); v22's padded "JAPAN" reached the frame top and 0.57 down while
     its letters span 0.11-0.45, so a head below the letters counted as covering them."""
     x, _, w, _ = text_box(text, width, height)
-    half = CAP_HEIGHT * text.get("style", {}).get("sizeRel", 0.05) / 2
+    style = text.get("style", {})
+    half = CAP_HEIGHT * style.get("sizeRel", 0.05) * style.get("scaleY", 1.0) / 2
     cy = text["position"]["y"]
     return Box(text["id"], x + TEXT_MARGIN, cy - half, x + w - TEXT_MARGIN, cy + half)
 

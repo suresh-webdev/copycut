@@ -24,6 +24,12 @@ describe("mattes (ADR 0003)", () => {
     expect(decodeURIComponent(matteMask(word, true, 100, 50, 0, 30)!)).toContain("<mask"); // inverse
   });
 
+  it("stretch a text matte by scaleY about the text's centre, as the drawn text is", () => {
+    const tall = { ...word, style: { ...word.style, scaleY: 1.8 } };
+    const m = decodeURIComponent(matteMask(tall, false, 100, 50, 0, 30)!);
+    expect(m).toContain('transform="translate(50.0 25.0) scale(1.00000 1.80000) translate(-50.0 -25.0)"');
+  });
+
   it("line the frame-sized mask up with the element's box", () => {
     expect(maskStyle("url(x)", { left: 30, top: 10 }, 100, 50)).toMatchObject({ maskPosition: "-30px -10px", maskSize: "100px 50px" });
   });

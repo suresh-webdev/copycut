@@ -72,4 +72,6 @@ def test_text_box_grows_with_letters_lines_and_spacing() -> None:
     _, _, w6, _ = text_box({**base, "text": "GOAGOA"}, 1080, 1920)
     _, _, _, h2 = text_box({**base, "text": "GOA\nGOA"}, 1080, 1920)
     _, _, ws, _ = text_box({**base, "style": {"sizeRel": 0.05, "letterSpacing": 0.4}}, 1080, 1920)
+    _, _, wy, hy = text_box({**base, "style": {"sizeRel": 0.05, "scaleY": 1.8}}, 1080, 1920)
     assert w6 > w3 and h2 > h1 and ws > w3
+    assert wy == w3 and hy > h1  # a vertical stretch makes it taller, not wider

@@ -23,6 +23,7 @@ data class TextItem(
     val letterSpacing: Double,
     val x: Double = 0.5, // centre of the text box, relative to the canvas
     val y: Double = 0.5,
+    val scaleY: Double = 1.0, // vertical stretch of the letters (schema style.scaleY)
 )
 
 data class ClipItem(
@@ -67,7 +68,8 @@ data class ProjectView(
 /**
  * Largest `sizeRel` at which this text, centred where it is, stays inside the canvas. Mirrors the
  * renderer's text box (engine/renderer TextLayer: font size = sizeRel x height, letter spacing
- * in em after every glyph plus the same padding on the left, line height 1). Glyph widths are
+ * in em after every glyph plus the same padding on the left, line height 1, stretched by
+ * `scaleY` about its centre). Glyph widths are
  * unknown here, so each glyph is taken as [WIDE_GLYPH_EM] wide: generous for capitals in the
  * curated sans fonts, so the guard errs on the side of keeping the text inside.
  */
@@ -77,7 +79,7 @@ fun maxTextSize(text: TextItem, spacing: Double, canvasWidth: Int, canvasHeight:
     val ems = glyphs * (WIDE_GLYPH_EM + spacing) + spacing.coerceAtLeast(0.0)
     val room = 2 * minOf(text.x, 1 - text.x).coerceAtLeast(0.0) * canvasWidth
     val byWidth = room / (ems.coerceAtLeast(WIDE_GLYPH_EM) * canvasHeight)
-    val byHeight = 2 * minOf(text.y, 1 - text.y).coerceAtLeast(0.0) / lines.size
+    val byHeight = 2 * minOf(text.y, 1 - text.y).coerceAtLeast(0.0) / (lines.size * text.scaleY)
     return minOf(byWidth, byHeight)
 }
 
@@ -130,6 +132,7 @@ fun parseProject(doc: JSONObject): ProjectView {
                 letterSpacing = style.optDouble("letterSpacing", 0.0),
                 x = layer.optJSONObject("position")?.optDouble("x", 0.5) ?: 0.5,
                 y = layer.optJSONObject("position")?.optDouble("y", 0.5) ?: 0.5,
+                scaleY = style.optDouble("scaleY", 1.0),
             )
             continue
         }

@@ -847,6 +847,10 @@ export interface TextStyle {
   letterSpacing?: number;
   align?: "left" | "center" | "right";
   /**
+   * Vertical stretch of the letters (1 = as the font draws them), about the text's centre so `position` stays put. For lettering drawn taller than any face (v6's lyrics, v14's BROOKLYN); `sizeRel` stays the font size, so the ink is that tall times scaleY.
+   */
+  scaleY?: number;
+  /**
    * Italic (or oblique) face of fontFamily.
    */
   italic?: boolean;
