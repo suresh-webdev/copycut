@@ -1381,15 +1381,16 @@
       "startMs": 1133,
       "endMs": 1867,
       "position": {
-        "x": 0.5,
-        "y": 0.36
+        "x": 0.4879,
+        "y": 0.3819
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.26,
+        "sizeRel": 0.2694,
         "weight": 700,
         "color": "#F7F6EB",
-        "align": "center"
+        "align": "center",
+        "scaleY": 1.033
       }
     },
     {
@@ -1442,14 +1443,15 @@
       "endMs": 4900,
       "position": {
         "x": 0.5,
-        "y": 0.42
+        "y": 0.5178
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.23,
+        "sizeRel": 0.1887,
         "weight": 700,
         "color": "#F7F6EB",
-        "align": "center"
+        "align": "center",
+        "scaleY": 1.093
       }
     },
     {
