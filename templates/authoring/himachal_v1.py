@@ -218,9 +218,9 @@ WARNINGS: list[dict[str, str]] = [
     {
         "code": "FONT_APPROXIMATED",
         "layerId": "title_main",
-        "message": "Font identified by eye as Gill Sans and tuned against a Gill Sans render "
-        "(size, weight, tracking). It is a licensed font: where it is not installed, substitute "
-        "an open family in the same style (e.g. Cabin) and re-check size and tracking.",
+        "message": "Font identified by eye as Gill Sans, a licensed font; every render draws "
+        "it with the bundled open stand-in Cabin, and size and tracking are fitted to the "
+        "reference ink with Cabin. Letter shapes still differ slightly.",
     },
     {
         "code": "LOW_CONFIDENCE",
@@ -419,14 +419,17 @@ def build() -> dict[str, Any]:
         layers.append(layer)
         slot_no += 1
 
-    # Text. Positions are ink-box centres. Size, weight and tracking were tuned until a Gill Sans
-    # render matched the reference ink boxes (cap heights 46 px and 13 px at 1280 tall).
+    # Text. Positions are ink-box centres; cap heights 46 px and 13 px at 1280 tall.
     scramble_ms = ms(SCRAMBLE_END) - ms(TEXT_START)
     layers += [
-        text_layer("title_main", "HIMACHAL", (360, 667), 0.05, 400, 0.17, "scramble", scramble_ms),
-        text_layer("tag_left", "MOVING", (145, 620.5), 0.014, 400, 0.03, "none", 0),
-        text_layer("tag_centre", "POSTCARDS", (360, 620.5), 0.014, 400, 0.02, "none", 0),
-        text_layer("tag_right", "FROM", (567.5, 620.5), 0.014, 400, 0.03, "none", 0),
+        # Refitted 2026-11-26 to the bundled Gill Sans stand-in (Cabin): reference ink boxes on
+        # frames 250-350 (title x 108-592, y 644-689; tags 110-180, 310-409, 543-591, y 613-624).
+        text_layer(
+            "title_main", "HIMACHAL", (347.6, 666.1), 0.05, 400, 0.43, "scramble", scramble_ms
+        ),
+        text_layer("tag_left", "MOVING", (145.5, 619.1), 0.014, 400, 0.075, "none", 0),
+        text_layer("tag_centre", "POSTCARDS", (359.7, 619.1), 0.014, 400, 0.034, "none", 0),
+        text_layer("tag_right", "FROM", (567, 619.1), 0.014, 400, 0.073, "none", 0),
     ]
 
     return {

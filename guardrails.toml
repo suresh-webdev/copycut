@@ -96,6 +96,10 @@ vitest = { where = ["engine/renderer"], why = "unit tests" }
 # adbe027f…7f), Pinyon Script (ofl/pinyonscript, 4aab130a…9a), Comic Neue Bold (ofl/comicneue,
 # 3e7e5fcc…1e). Why: closest open look-alikes for Impact, Arial Black, Arial Narrow, Snell
 # Roundhand and Chalkboard SE, chosen by ink width/shape on the templates' own words.
+# Same approval and source, SIL OFL 1.1, subset likewise: Cabin[wdth,wght] (ofl/cabin,
+# a16576e6…57), PT Sans Regular/Bold (ofl/ptsans, 9cc83149…0a / 3128bd5e…05), Kalam Bold
+# (ofl/kalam, 2f657660…ed), Mulish[wght] (ofl/mulish, 00f11057…ac). Why: stand-ins for Gill Sans
+# (Himachal), Trebuchet MS, Marker Felt and Avenir Next, so every template font is bundled.
 
 [imports]
 # Hosted AI SDKs: only engine/assistant may talk to an AI provider (CLAUDE.md §3, §10).

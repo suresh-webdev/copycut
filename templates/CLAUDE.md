@@ -27,7 +27,9 @@ corner); its two montages went 0.949 -> 0.994 and 0.903 -> 0.993 on the reconstr
 
 Text size and position corrections live in `authoring/text_fits.json` (applied by
 `authoring/text_fits.py`): measured title ink box vs the key's own render, kept only where the
-proportions agree (size/position explain the difference) and the rebuild improves.
+proportions agree (size/position explain the difference) and the rebuild improves. An entry may
+also move a word to a bundled face (`fontFamily`, v6). Every font a template names must be bundled
+by the renderer (a test enforces it): name the Mac family, it is drawn by its open stand-in.
 
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
@@ -55,9 +57,10 @@ Facts worth knowing before touching it:
   needs a matted (alpha) version of the footage from a segmentation step — not built yet.
 - Beats are stored as detected (123.05 BPM median). Visual events lead the detected beats by
   about 1-4 frames, so `startBeat` is set only where a beat falls just after the cut.
-- Font is Gill Sans, identified by eye and tuned against a local Gill Sans render (ink boxes
-  match within ~2 px). It is a licensed macOS font and is flagged `FONT_APPROXIMATED`; on
-  machines without it the renderer falls back and size/tracking must be re-checked.
+- Font is Gill Sans, identified by eye, a licensed macOS font flagged `FONT_APPROXIMATED`. The
+  renderer draws it everywhere with its bundled open stand-in Cabin (`engine/renderer/src/lib/
+  fonts.ts`), and size/tracking are fitted to the reference ink with Cabin (within ~1 px;
+  2026-11-26: the title's tracking is 0.43 em, the tags' 0.03-0.08).
 - Slot labels (`shotType`, `subject`, `colorMood`) are human labels; `refFrames` are
   placeholders until embeddings are computed.
 
@@ -71,7 +74,8 @@ layers read the alpha video, the reference audio is the music, and the render is
 the ORIGINAL frame by frame. Output: `build/recreate/` (`recreated.mp4`, `report.json`,
 `public/clean.mp4`, `public/cutouts.webm`).
 
-Last run: 654/654 frames, SSIM mean 0.994, 95% of frames ≥ 0.984, worst frame 0.962.
+Last run (2026-11-26, bundled fonts): 654/654 frames, SSIM mean 0.9929, 95% of frames ≥ 0.984,
+worst frame 0.962 (0.994 with the Mac's own Gill Sans; the title's letter shapes are the rest).
 Weakest sections: flower pre-roll 593-599 (0.973, the forest behind it tilts slowly and the
 plate is a frozen frame), white flash 37-45 (0.980, our fade is linear), foreground 417-448
 (0.984), title scramble 119-160 (random characters differ by design).

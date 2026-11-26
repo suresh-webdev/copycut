@@ -5105,15 +5105,15 @@
       "text": "HIMACHAL",
       "editable": true,
       "position": {
-        "x": 0.5,
-        "y": 0.5211
+        "x": 0.4828,
+        "y": 0.5204
       },
       "style": {
         "fontFamily": "Gill Sans",
         "weight": 400,
         "sizeRel": 0.05,
         "color": "#FFFFFF",
-        "letterSpacing": 0.17,
+        "letterSpacing": 0.43,
         "align": "center"
       },
       "animation": {
@@ -5131,15 +5131,15 @@
       "text": "MOVING",
       "editable": true,
       "position": {
-        "x": 0.2014,
-        "y": 0.4848
+        "x": 0.2021,
+        "y": 0.4837
       },
       "style": {
         "fontFamily": "Gill Sans",
         "weight": 400,
         "sizeRel": 0.014,
         "color": "#FFFFFF",
-        "letterSpacing": 0.03,
+        "letterSpacing": 0.075,
         "align": "center"
       },
       "animation": {
@@ -5157,15 +5157,15 @@
       "text": "POSTCARDS",
       "editable": true,
       "position": {
-        "x": 0.5,
-        "y": 0.4848
+        "x": 0.4996,
+        "y": 0.4837
       },
       "style": {
         "fontFamily": "Gill Sans",
         "weight": 400,
         "sizeRel": 0.014,
         "color": "#FFFFFF",
-        "letterSpacing": 0.02,
+        "letterSpacing": 0.034,
         "align": "center"
       },
       "animation": {
@@ -5183,15 +5183,15 @@
       "text": "FROM",
       "editable": true,
       "position": {
-        "x": 0.7882,
-        "y": 0.4848
+        "x": 0.7875,
+        "y": 0.4837
       },
       "style": {
         "fontFamily": "Gill Sans",
         "weight": 400,
         "sizeRel": 0.014,
         "color": "#FFFFFF",
-        "letterSpacing": 0.03,
+        "letterSpacing": 0.073,
         "align": "center"
       },
       "animation": {
@@ -5220,7 +5220,7 @@
     {
       "code": "FONT_APPROXIMATED",
       "layerId": "title_main",
-      "message": "Font identified by eye as Gill Sans and tuned against a Gill Sans render (size, weight, tracking). It is a licensed font: where it is not installed, substitute an open family in the same style (e.g. Cabin) and re-check size and tracking."
+      "message": "Font identified by eye as Gill Sans, a licensed font; every render draws it with the bundled open stand-in Cabin, and size and tracking are fitted to the reference ink with Cabin. Letter shapes still differ slightly."
     },
     {
       "code": "LOW_CONFIDENCE",

@@ -11,6 +11,11 @@ import archivoBlack from "../fonts/ArchivoBlack-Regular.ttf";
 import archivoNarrow from "../fonts/ArchivoNarrow-wght.ttf";
 import comicNeueBold from "../fonts/ComicNeue-Bold.ttf";
 import pinyon from "../fonts/PinyonScript-Regular.ttf";
+import cabin from "../fonts/Cabin-wdth-wght.ttf";
+import kalamBold from "../fonts/Kalam-Bold.ttf";
+import mulish from "../fonts/Mulish-wght.ttf";
+import ptSansBold from "../fonts/PTSans-Bold.ttf";
+import ptSans from "../fonts/PTSans-Regular.ttf";
 
 // Fonts bundled with the renderer (SIL Open Font License, licences next to the files), so a
 // template can name a face the render machine does not have. Loaded from the bundle itself: no
@@ -29,7 +34,9 @@ import pinyon from "../fonts/PinyonScript-Regular.ttf";
 // the Mac face's ink height on the templates' own words (measured 2026-11-26; width after it):
 // Anton for Impact (0.85-0.90 of its width), Archivo Black for Arial Black (0.99-1.05),
 // Archivo Narrow for Arial Narrow (1.03-1.05), Pinyon Script for Snell Roundhand (0.80-1.20),
-// Comic Neue Bold for Chalkboard SE (0.96-1.08, same stroke weight as its Regular).
+// Comic Neue Bold for Chalkboard SE (0.96-1.08, same stroke weight as its Regular), Cabin for
+// Gill Sans (0.93-1.01; no open face is closer), PT Sans for Trebuchet MS (1.03), Kalam Bold for
+// Marker Felt (1.06-1.19), Mulish for Avenir Next (1.02, though heavier than its Ultra Light).
 // Chrome reads `sizeAdjust` (CSS size-adjust); TypeScript's DOM types do not list it yet.
 type Descriptors = FontFaceDescriptors & { sizeAdjust?: string };
 
@@ -50,6 +57,11 @@ export const BUNDLED_FONTS: { family: string; src: string; descriptors: Descript
   { family: "Snell Roundhand", src: pinyon, descriptors: { weight: "600 900", sizeAdjust: "93.5%" } },
   { family: "Chalkboard SE", src: comicNeueBold, descriptors: { weight: "100 500", sizeAdjust: "106.6%" } },
   { family: "Chalkboard SE", src: comicNeueBold, descriptors: { weight: "600 900", sizeAdjust: "113.9%" } },
+  { family: "Gill Sans", src: cabin, descriptors: { weight: "400 700", sizeAdjust: "96.6%" } },
+  { family: "Trebuchet MS", src: ptSans, descriptors: { weight: "400", sizeAdjust: "104.9%" } },
+  { family: "Trebuchet MS", src: ptSansBold, descriptors: { weight: "700", sizeAdjust: "104.9%" } },
+  { family: "Marker Felt", src: kalamBold, descriptors: { weight: "100 900", sizeAdjust: "114.9%" } },
+  { family: "Avenir Next", src: mulish, descriptors: { weight: "200 900", sizeAdjust: "103.4%" } },
 ];
 
 let loading = false;

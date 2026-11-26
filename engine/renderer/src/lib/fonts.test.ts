@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BUNDLED_FONTS } from "./fonts";
 
@@ -22,8 +24,22 @@ describe("bundled fonts", () => {
   it("stand in for the Mac families templates name, so text sets the same off a Mac", () => {
     const families = new Set(BUNDLED_FONTS.map((f) => f.family));
     const named = ["Arial", "Georgia", "Times New Roman", "Courier New", "Impact", "Arial Black"];
-    for (const name of [...named, "Arial Narrow", "Snell Roundhand", "Chalkboard SE"]) {
+    const looks = ["Arial Narrow", "Snell Roundhand", "Chalkboard SE", "Gill Sans", "Trebuchet MS"];
+    for (const name of [...named, ...looks, "Marker Felt", "Avenir Next"]) {
       expect(families.has(name)).toBe(true);
+    }
+  });
+
+  it("cover every font a template names (else a render off this Mac falls back to Noto Sans)", () => {
+    const dir = join(__dirname, "../../../../templates");
+    const bundled = new Set(BUNDLED_FONTS.map((f) => f.family));
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      const doc = JSON.parse(readFileSync(join(dir, file), "utf-8")) as {
+        layers: { type: string; style?: { fontFamily: string } }[];
+      };
+      for (const layer of doc.layers) {
+        if (layer.type === "text") expect(bundled, `${file}`).toContain(layer.style?.fontFamily);
+      }
     }
   });
 });
