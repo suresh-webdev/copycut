@@ -6,6 +6,11 @@ import cousine from "../fonts/Cousine-Regular.ttf";
 import gelasio from "../fonts/Gelasio-wght.ttf";
 import tinosBold from "../fonts/Tinos-Bold.ttf";
 import tinos from "../fonts/Tinos-Regular.ttf";
+import anton from "../fonts/Anton-Regular.ttf";
+import archivoBlack from "../fonts/ArchivoBlack-Regular.ttf";
+import archivoNarrow from "../fonts/ArchivoNarrow-wght.ttf";
+import comicNeueBold from "../fonts/ComicNeue-Bold.ttf";
+import pinyon from "../fonts/PinyonScript-Regular.ttf";
 
 // Fonts bundled with the renderer (SIL Open Font License, licences next to the files), so a
 // template can name a face the render machine does not have. Loaded from the bundle itself: no
@@ -20,7 +25,15 @@ import tinos from "../fonts/Tinos-Regular.ttf";
 // configs alias them: identical advance widths, so a title laid out with the Mac font sets the
 // same on a render worker or phone that lacks it (it fell back to Noto Sans before). Weights as
 // the Mac families ship them: Regular and Bold (a 900 request draws the Bold, as on macOS).
-export const BUNDLED_FONTS: { family: string; src: string; descriptors: FontFaceDescriptors }[] = [
+// Closest open look-alikes for the Mac faces with no metric twin, scaled with `sizeAdjust` to
+// the Mac face's ink height on the templates' own words (measured 2026-11-26; width after it):
+// Anton for Impact (0.85-0.90 of its width), Archivo Black for Arial Black (0.99-1.05),
+// Archivo Narrow for Arial Narrow (1.03-1.05), Pinyon Script for Snell Roundhand (0.80-1.20),
+// Comic Neue Bold for Chalkboard SE (0.96-1.08, same stroke weight as its Regular).
+// Chrome reads `sizeAdjust` (CSS size-adjust); TypeScript's DOM types do not list it yet.
+type Descriptors = FontFaceDescriptors & { sizeAdjust?: string };
+
+export const BUNDLED_FONTS: { family: string; src: string; descriptors: Descriptors }[] = [
   { family: "League Gothic", src: leagueGothic, descriptors: { stretch: "75% 100%" } },
   { family: "League Gothic Semi Condensed", src: leagueGothic, descriptors: { stretch: "87.5%" } },
   { family: "League Gothic Condensed", src: leagueGothic, descriptors: { stretch: "75%" } },
@@ -30,6 +43,13 @@ export const BUNDLED_FONTS: { family: string; src: string; descriptors: FontFace
   { family: "Times New Roman", src: tinos, descriptors: { weight: "400" } }, // Tinos
   { family: "Times New Roman", src: tinosBold, descriptors: { weight: "700" } },
   { family: "Courier New", src: cousine, descriptors: { weight: "400" } }, // Cousine
+  { family: "Impact", src: anton, descriptors: { weight: "100 900", sizeAdjust: "94.3%" } },
+  { family: "Arial Black", src: archivoBlack, descriptors: { weight: "100 900", sizeAdjust: "105%" } },
+  { family: "Arial Narrow", src: archivoNarrow, descriptors: { weight: "400 700", sizeAdjust: "103.5%" } },
+  { family: "Snell Roundhand", src: pinyon, descriptors: { weight: "100 500", sizeAdjust: "91.9%" } },
+  { family: "Snell Roundhand", src: pinyon, descriptors: { weight: "600 900", sizeAdjust: "93.5%" } },
+  { family: "Chalkboard SE", src: comicNeueBold, descriptors: { weight: "100 500", sizeAdjust: "106.6%" } },
+  { family: "Chalkboard SE", src: comicNeueBold, descriptors: { weight: "600 900", sizeAdjust: "113.9%" } },
 ];
 
 let loading = false;

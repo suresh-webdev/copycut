@@ -82,7 +82,12 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   templates use (as Linux font configs alias them): Arimo as "Arial", Gelasio as "Georgia", Tinos
   as "Times New Roman", Cousine as "Courier New" (OFL, Latin + punctuation + currency incl. ₹,
   46-73 KB each); same advance widths, so titles set identically off a Mac (v9/v13/v16
-  reconstructions within 0.0002 of the Mac fonts). Noto for Indic scripts is not bundled yet (TODO in `TextLayer.tsx`).
+  reconstructions within 0.0002 of the Mac fonts). Look-alikes, also under the Mac names and scaled with `sizeAdjust` to
+  the Mac face's ink height: Anton = Impact, Archivo Black = Arial Black, Archivo Narrow = Arial
+  Narrow, Pinyon Script = Snell Roundhand, Comic Neue Bold = Chalkboard SE (key reconstructions
+  v11/v15/v16/v18/v30/v31/v32 within 0.0004 of the Mac fonts, v8 -0.0009). Still unbundled
+  (fall back to Noto Sans off a Mac): Gill Sans (Himachal), and v16's single Trebuchet MS,
+  Avenir Next and Marker Felt words. Noto for Indic scripts is not bundled yet (TODO in `TextLayer.tsx`).
   The Android renderer does not have these fonts yet.
 - Adding a schema feature: implement it here AND add a test, or list it in `support.ts` so it
   must be declared as `UNSUPPORTED_EFFECT`.

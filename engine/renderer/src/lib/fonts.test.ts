@@ -21,7 +21,8 @@ describe("bundled fonts", () => {
 
   it("stand in for the Mac families templates name, so text sets the same off a Mac", () => {
     const families = new Set(BUNDLED_FONTS.map((f) => f.family));
-    for (const name of ["Arial", "Georgia", "Times New Roman", "Courier New"]) {
+    const named = ["Arial", "Georgia", "Times New Roman", "Courier New", "Impact", "Arial Black"];
+    for (const name of [...named, "Arial Narrow", "Snell Roundhand", "Chalkboard SE"]) {
       expect(families.has(name)).toBe(true);
     }
   });
