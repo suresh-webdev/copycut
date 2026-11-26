@@ -333,6 +333,24 @@ def range_ssim(text: str, ranges: list[tuple[int, int]]) -> float | None:
     return round(statistics.fmean(picked), 4) if picked else None
 
 
+def frame_timed(reference: Path, fps: int, work: Path) -> Path:
+    """The reference with frame n at n / fps s. Keys keep a 29.97 fps reference's frame numbers
+    at 30 (v6); read by time, the renderer showed the frame before (v6's cut at 128 drew 127, and
+    from frame ~500 every frame was one late). A stream copy with its timestamps scaled by
+    1000/1001 into a timebase of 1 / (100 fps), so every frame lands exactly (in the source's
+    1/30000 they rounded unevenly and every 5th frame was off): no re-encode. Any other rate is
+    returned as is. The soundtrack stays the original."""
+    rate = probe_reference(reference).fps
+    if abs(rate * 1001 / 1000 - fps) > 0.01:
+        return reference
+    work.mkdir(parents=True, exist_ok=True)
+    out = work / "reference_frame_timed.mp4"
+    _run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-itsscale", f"{1000 / 1001:.9f}", "-i",
+          str(reference), "-map", "0:v:0", "-c", "copy", "-video_track_timescale",
+          str(fps * 100), str(out)])  # fmt: skip
+    return out
+
+
 def recreate(
     template_path: Path, reference: Path, out_dir: Path, font: str | None,
     matte: Path | None = None,
@@ -344,8 +362,9 @@ def recreate(
     public.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(reference, public / REF_NAME)  # still the soundtrack
 
-    ref = probe_reference(reference)
     template = json.loads(template_path.read_text("utf-8"))
+    reference = frame_timed(reference, template["meta"]["fps"], out_dir / "plates")
+    ref = probe_reference(reference)
     split_reference(template, reference, ref, public, matte)
     project = build_recreation_project(template, ref, font)
     unchecked = strip_baked_edits(project)
