@@ -112,7 +112,17 @@ def template() -> dict[str, Any]:
     silhouette["tracks"] = {"invert": [{"tMs": 0, "v": 1}]}
     credit = title("end_credit", 386, 423, "AE.VIVEKX", "#F5F1EB", 0.060, "Arial", 900)
     credit.update(zIndex=25, tracks={"opacity": track(386, (386, 0.5), (388, 1), (422, 1))})
-    layers.extend([silhouette, credit])
+    # A white flash hides the cut into the bird's wavy band; found by the analyzer's flash sweep,
+    # opacity per frame measured against the settled picture (0.98, 0.45, 0.24, 0.12, 0.04).
+    flash = {
+        "id": "flash_337", "type": "shape", "startMs": ms(337), "endMs": ms(342), "zIndex": 30,
+        "fill": {"kind": "solid", "color": "#FFF7E8"},
+        "tracks": {"opacity": [
+            {"tMs": ms(337 + k) - ms(337), "v": v, "ease": "hold"}
+            for k, v in enumerate((0.98, 0.45, 0.24, 0.12, 0.04))
+        ]},
+    }  # fmt: skip
+    layers.extend([silhouette, credit, flash])
     return {
         "schemaVersion": "1.1", "id": "travel_v30", "kind": "template",
         "meta": {"title": "A random day on the road", "durationMs": ms(END), "fps": 30,

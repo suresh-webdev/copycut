@@ -1341,6 +1341,46 @@
           }
         ]
       }
+    },
+    {
+      "id": "flash_337",
+      "type": "shape",
+      "startMs": 11233,
+      "endMs": 11400,
+      "zIndex": 30,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFF7E8"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.98,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0.45,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.24,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.12,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 0.04,
+            "ease": "hold"
+          }
+        ]
+      }
     }
   ],
   "warnings": [
