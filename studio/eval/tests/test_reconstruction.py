@@ -157,6 +157,14 @@ def test_edits_already_in_the_plate_are_undone_or_left_out(template: dict[str, A
     hero["tracks"]["motionSmear"] = [{"tMs": 0, "v": 44}]  # a whip, already in the plate
     hero["tracks"]["smearAngle"] = [{"tMs": 0, "v": 90}]
     assert strip_baked_edits(project) == 2 and set(hero.get("tracks", {})) == {"invert"}
+    hero["tracks"]["opacity"] = [{"tMs": 0, "v": 1}, {"tMs": 300, "v": 0}]  # a fade, in the plate
+    cut = next(la for la in project["layers"] if "cutout" in la)
+    cut["tracks"] = {"opacity": [{"tMs": 0, "v": 0.5}]}  # a cut-out reads its own alpha video
+    assert strip_baked_edits(project) == 1 and set(hero.get("tracks", {})) == {"invert"}
+    assert set(cut["tracks"]) == {"opacity"}
+    cut["tracks"] = {"brightness": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}]}
+    assert plates.is_white_silhouette(cut)  # written by hand, as v13's are
+    assert strip_baked_edits(project) == 0 and set(cut["tracks"]) == {"brightness", "invert"}
     leak = {"id": "leak", "type": "shape", "startMs": 0, "endMs": 500, "blend": "screen",
             "fill": {"kind": "gradient", "colors": ["#000000", "#FFE4AE"]}}  # fmt: skip
     flash = {**leak, "id": "flash", "blend": "normal", "fill": {"kind": "solid", "color": "#FFF"}}

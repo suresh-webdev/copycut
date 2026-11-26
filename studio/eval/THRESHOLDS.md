@@ -147,39 +147,39 @@ low stretches point at key errors. Known artefacts, not key errors: text the pla
 is drawn twice (v19, v25 titles); references with an irregular frame rate dip on fast motion
 (v34, 30.0017 fps); a box that steps between held sizes is replayed box by box with its held mask (`split_held_boxes`); baked zoom, blur and smears are left out and not checked.
 
-29 keys: mean of means 0.9864 (2026-11-26: v30's missing flash at 337, found by the analyzer's flash sweep, 0.9846 -> 0.9854; v25's dog iris as a band-clipped circle and its THE/ART/OF headings measured, 0.9808 -> 0.9838; v26's opener rebuilt box by box with its held mask, an eval fix, 0.9805 -> 0.9902; v11's lyrics placed on their measured ink centres, 0.9831 -> 0.9838; v6's lyric words in the bundled Noto Serif Display Condensed fitted to the reference's ink width, 0.9671 -> 0.9780, then its missing TO, In and script Love and Fall's true end, 0.9786; v13's titles already match Georgia's proportions, kept; every Mac font now drawn by a bundled open stand-in, as on a render worker: v8/v11/v13/v15/v16/v31 within -0.0009..+0.0001; Himachal 0.9929 after refitting its title to Cabin, 0.994 with the Mac Gill Sans; `style.scaleY` stretches v6's lyrics and v14's BROOKLYN to the reference ink (letter overlap 0.27-0.37 -> 0.48-0.61; the rebuild cannot erase v6's lettering, so its SSIM barely moves), v6's portrait cut at 128 with its 2-frame grey negative and THE/MOON timing fixed, and v6 rebuilt by frame number: 0.9789); 10 at >= 0.99, 15 at 0.98-0.99, 4 below 0.98 (after the font, smear, flash, title, strip and light-overlay fixes and the held-box rebuild; first run 0.9832).
+29 keys: mean of means 0.9878 (2026-11-26: v30's missing flash at 337, found by the analyzer's flash sweep, 0.9846 -> 0.9854; v25's dog iris as a band-clipped circle and its THE/ART/OF headings measured, 0.9808 -> 0.9838; v26's opener rebuilt box by box with its held mask, an eval fix, 0.9805 -> 0.9902; v11's lyrics placed on their measured ink centres, 0.9831 -> 0.9838; v6's lyric words in the bundled Noto Serif Display Condensed fitted to the reference's ink width, 0.9671 -> 0.9780, then its missing TO, In and script Love and Fall's true end, 0.9786; v13's titles already match Georgia's proportions, kept; every Mac font now drawn by a bundled open stand-in, as on a render worker: v8/v11/v13/v15/v16/v31 within -0.0009..+0.0001; Himachal 0.9929 after refitting its title to Cabin, 0.994 with the Mac Gill Sans; `style.scaleY` stretches v6's lyrics and v14's BROOKLYN to the reference ink (letter overlap 0.27-0.37 -> 0.48-0.61; the rebuild cannot erase v6's lettering, so its SSIM barely moves), v6's portrait cut at 128 with its 2-frame grey negative and THE/MOON timing fixed, and v6 rebuilt by frame number: 0.9789; the check now keeps hand-written white silhouettes white and leaves clip fades out as already in the plate, and v13's fade follows the reference: v8/v13/v15/v18/v21/v33/v34 +0.003..+0.008); 13 at >= 0.99, 15 at 0.98-0.99, 1 below 0.98 (after the font, smear, flash, title, strip and light-overlay fixes and the held-box rebuild; first run 0.9832).
 
 | Key | Mean | 5th percentile | Worst |
 |---|---:|---:|---:|
-| v13 | 0.9661 | 0.9523 | 0.4368 |
-| v34 | 0.9774 | 0.8759 | 0.4746 |
-| v6 | 0.9789 | 0.9669 | 0.5607 |
-| v8 | 0.9766 | 0.9822 | 0.5071 |
+| v13 | 0.9729 | 0.9568 | 0.7259 |
+| v6 | 0.9801 | 0.9672 | 0.6436 |
+| v34 | 0.9808 | 0.8759 | 0.4746 |
+| v8 | 0.9812 | 0.9814 | 0.7760 |
 | v14 | 0.9822 | 0.9553 | 0.6072 |
-| v32 | 0.9835 | 0.9397 | 0.7474 |
+| v11 | 0.9834 | 0.9630 | 0.9618 |
 | v22 | 0.9837 | 0.9697 | 0.9653 |
 | v25 | 0.9838 | 0.9110 | 0.8322 |
-| v11 | 0.9834 | 0.9630 | 0.9618 |
-| v18 | 0.9844 | 0.9640 | 0.5565 |
-| v15 | 0.9845 | 0.9570 | 0.5481 |
-| v30 | 0.9854 | 0.9524 | 0.4236 |
+| v32 | 0.9850 | 0.9409 | 0.9163 |
+| v30 | 0.9859 | 0.9670 | 0.4242 |
 | v9 | 0.9865 | 0.9804 | 0.7955 |
-| v33 | 0.9866 | 0.9825 | 0.0262 |
 | v27 | 0.9868 | 0.9790 | 0.8212 |
 | v10 | 0.9875 | 0.9775 | 0.5866 |
 | v19 | 0.9877 | 0.9185 | 0.9126 |
 | v24 | 0.9882 | 0.9696 | 0.9490 |
 | v7 | 0.9892 | 0.9725 | 0.7061 |
+| v33 | 0.9900 | 0.9820 | 0.4832 |
 | v26 | 0.9902 | 0.9707 | 0.9544 |
-| v21 | 0.9911 | 0.9543 | 0.7962 |
+| v15 | 0.9910 | 0.9595 | 0.8416 |
 | v29 | 0.9912 | 0.9543 | 0.9543 |
 | v17 | 0.9914 | 0.9773 | 0.9216 |
 | v16 | 0.9918 | 0.9738 | 0.9540 |
-| v12 | 0.9920 | 0.9792 | 0.8822 |
-| v28 | 0.9937 | 0.9869 | 0.9866 |
+| v18 | 0.9919 | 0.9818 | 0.7899 |
+| v12 | 0.9923 | 0.9792 | 0.9328 |
+| v28 | 0.9938 | 0.9869 | 0.9867 |
 | v23 | 0.9939 | 0.9913 | 0.9897 |
-| v31 | 0.9940 | 0.9880 | 0.9144 |
+| v31 | 0.9942 | 0.9876 | 0.9857 |
 | v20 | 0.9949 | 0.9925 | 0.9863 |
+| v21 | 0.9957 | 0.9830 | 0.9071 |
 
 Key errors found this way: v19 and v25 titles are an extra-condensed face that every installed
 font drew half again too wide. Fixed 2026-11-25 with the bundled League Gothic (owner-approved),

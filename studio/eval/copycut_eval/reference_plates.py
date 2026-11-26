@@ -213,13 +213,22 @@ def clean_plate_graph(
     return ";".join(parts)
 
 
+def is_white_silhouette(layer: dict[str, Any]) -> bool:
+    """A cut-out drawn as a white silhouette: the `silhouette_white` preset or the same tracks
+    by hand (brightness 0 and invert 1 throughout; v8, v13, v15, v18, v32 write them so)."""
+    if "cutout" not in layer:
+        return False
+    if any(u["name"] == "silhouette_white" for u in layer.get("presets", [])):
+        return True
+    tracks = layer.get("tracks") or {}
+    dark = [k["v"] for k in tracks.get("brightness", [])]
+    inverted = [k["v"] for k in tracks.get("invert", [])]
+    return bool(dark and inverted) and set(dark) == {0} and set(inverted) == {1}
+
+
 def white_ranges(template: dict[str, Any], fps: float) -> list[tuple[int, int]]:
     """Frame ranges [start, end) of cut-outs the template shows as a white silhouette."""
-    return sorted(
-        _span(la, fps)
-        for la in _regions(template)
-        if "cutout" in la and any(u["name"] == "silhouette_white" for u in la.get("presets", []))
-    )
+    return sorted(_span(la, fps) for la in _regions(template) if is_white_silhouette(la))
 
 
 def _between(ranges: list[tuple[int, int]]) -> str:

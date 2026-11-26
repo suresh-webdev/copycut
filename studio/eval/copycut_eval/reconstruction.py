@@ -192,7 +192,11 @@ LIGHT_BLENDS = frozenset({"screen", "add", "lighten"})  # light on top of the pi
 def strip_baked_edits(project: dict[str, Any]) -> int:
     """Remove BAKED tracks (and the presets that write only those) from footage layers, and the
     light overlays (shape layers that ADD light: screen, add, lighten) the plate already shows;
-    returns how many went. v12's light leaks were drawn twice and washed the picture out."""
+    returns how many went. v12's light leaks were drawn twice and washed the picture out.
+    A white silhouette keeps its brightness track: with only the invert, the reference's
+    white figure was drawn black (v8, v13, v15, v18, v32). A clip's own `opacity` is baked too
+    (not a cut-out's, which reads its own alpha video): every slot replays the reference, so a
+    fade or dissolve is already in it; drawn again, v13's fade to black ran twice as fast."""
     from copycut_schema.presets import PresetError, preset_def
 
     lights = {la["id"] for la in project["layers"]
@@ -206,6 +210,9 @@ def strip_baked_edits(project: dict[str, Any]) -> int:
             gone += 1  # the photographed plate is already oriented
         if la.pop("timeMap", None):
             gone += 1  # the reference plate already contains the retimed frames
+        baked = BAKED if "cutout" in la else BAKED | {"opacity"}
+        if plates.is_white_silhouette(la):  # brightness 0 + invert IS the silhouette: keep both
+            baked = baked - {"brightness"}
         written: set[str] = set()  # properties some preset drives (the rest are hand tracks)
         uses = []
         for u in la.get("presets", []):
@@ -214,7 +221,7 @@ def strip_baked_edits(project: dict[str, Any]) -> int:
             except PresetError:
                 writes = set()
             written |= writes
-            if writes and writes <= BAKED:
+            if writes and writes <= baked:
                 gone += 1
             else:
                 uses.append(u)
@@ -222,8 +229,8 @@ def strip_baked_edits(project: dict[str, Any]) -> int:
         if uses:
             la["presets"] = uses
         tracks = la.pop("tracks", None) or {}
-        gone += sum(1 for k in tracks if k in BAKED and k not in written)
-        kept = {k: v for k, v in tracks.items() if k not in BAKED}
+        gone += sum(1 for k in tracks if k in baked and k not in written)
+        kept = {k: v for k, v in tracks.items() if k not in baked}
         if kept:
             la["tracks"] = kept
         if la.get("slices") and "sliceAmount" not in kept:
