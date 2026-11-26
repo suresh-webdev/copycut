@@ -138,6 +138,18 @@ limit in the final render. The [footage benchmark](footage/README.md) also has 3
 comparisons with audio. Its owner-rated flow target is 21 of 30. The top-3 hit rate needs human
 picks from three to five footage sets.
 
+## Analyzer regions vs the hand keys (baseline 2026-11-26)
+
+Structure-only `analyze` (no models) on the 29 travel references, scored with
+`panel_compare.match_panels` (a key region is found when an unused automatic one starts and ends
+within 1 frame and its first box overlaps at IoU >= 0.9): **434 of 801 regions, recall 0.54,
+precision 0.45** (exact `compare_panels`: 384). Cuts alone: 599 of 760 key cuts within 1 frame,
+310 false. Of the regions in the right place at the wrong time, 140 are transitions the key draws
+as overlapping clips (95 insets/panels over a clip, 50 wipes/reveals, 20 dissolves, 5 whips) where
+the analyzer puts one hard cut, 77 are merged by a missed cut. Weakest: v7 4/29, v18 6/33, v24
+1/17, v33 1/15, v12 2/15, v26 2/13. Tried and dropped: discarding pops covered within 130 ms
+(20 fewer false cuts, but 2 real panels lost). No threshold yet.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction
