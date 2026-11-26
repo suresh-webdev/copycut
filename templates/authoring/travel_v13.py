@@ -77,8 +77,11 @@ def template() -> dict[str, Any]:
             {"tMs": ms(f), "v": v, "ease": "hold"} for f, v in ((0, 1), (3, 1.5), (6, 1), (31, 1.3))
         ],
     }
+    # Fade to black measured on the reference's brightness (black at 339): it eases out from 325.
     layers[-1]["tracks"] = {"opacity": [
-        {"tMs": ms(333) - ms(309), "v": 1}, {"tMs": ms(341) - ms(309), "v": 0.04}
+        {"tMs": ms(frame) - ms(309), "v": v}
+        for frame, v in ((325, 1), (327, 0.96), (329, 0.88), (331, 0.77), (333, 0.62),
+                         (335, 0.43), (337, 0.22), (339, 0))
     ]}  # fmt: skip
     for start, end, col, row, name, shot, subject in RING:
         tile = video(
