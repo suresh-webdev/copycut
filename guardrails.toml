@@ -85,6 +85,12 @@ vitest = { where = ["engine/renderer"], why = "unit tests" }
 # SIL Open Font License 1.1, from github.com/google/fonts (main, ofl/notoserifdisplay, variable
 # NotoSerifDisplay[wdth,wght].ttf sha256 4b661adc…f9), instanced at wdth 62.5 / wght 600 and
 # subset to Latin-1 (sha256 03cbc9a6…e7, 43 KB). Why: v6/v13 lyric titles are a condensed serif.
+# Bundled fonts, standing owner approval 2026-11-26 ("download and keep fonts we need"). From
+# github.com/google/fonts main, all SIL OFL 1.1, subset to Latin + punctuation + currency:
+# Arimo[wght] (ofl/arimo, sha256 e43898b1…ca), Tinos Regular/Bold (ofl/tinos, 60a0e8ef…61 /
+# 393269db…6b), Gelasio[wght] (ofl/gelasio, 4daecea4…e4), Cousine Regular (ofl/cousine,
+# 1da22250…fe). Why: metric-compatible stand-ins for Arial / Times New Roman / Georgia / Courier
+# New, which templates name and render workers and phones do not have.
 
 [imports]
 # Hosted AI SDKs: only engine/assistant may talk to an AI provider (CLAUDE.md §3, §10).

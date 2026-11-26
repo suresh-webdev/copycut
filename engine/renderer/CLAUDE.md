@@ -78,7 +78,11 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   else Noto Sans / sans-serif. Also bundled (approved 2026-11-26): "Noto Serif Display Condensed",
   one static 62.5%-width SemiBold face subset to Latin-1 (43 KB), registered for weights 100-900
   so no faux bold; v6's lyric titles use it (fitted to the reference's ink width, see
-  `templates/authoring/text_fits.py`). Noto for Indic scripts is not bundled yet (TODO in `TextLayer.tsx`).
+  `templates/authoring/text_fits.py`). Metric-compatible open stand-ins are bundled UNDER the Mac names
+  templates use (as Linux font configs alias them): Arimo as "Arial", Gelasio as "Georgia", Tinos
+  as "Times New Roman", Cousine as "Courier New" (OFL, Latin + punctuation + currency incl. ₹,
+  46-73 KB each); same advance widths, so titles set identically off a Mac (v9/v13/v16
+  reconstructions within 0.0002 of the Mac fonts). Noto for Indic scripts is not bundled yet (TODO in `TextLayer.tsx`).
   The Android renderer does not have these fonts yet.
 - Adding a schema feature: implement it here AND add a test, or list it in `support.ts` so it
   must be declared as `UNSUPPORTED_EFFECT`.

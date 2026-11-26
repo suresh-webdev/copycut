@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { BUNDLED_FONTS } from "./fonts";
 
 describe("bundled fonts", () => {
-  it("are distinct families, each from a file in the bundle", () => {
-    const families = BUNDLED_FONTS.map((f) => f.family);
-    expect(new Set(families).size).toBe(families.length);
+  it("are distinct faces (family + weight), each from a file in the bundle", () => {
+    const faces = BUNDLED_FONTS.map((f) => `${f.family}/${f.descriptors.weight ?? ""}`);
+    expect(new Set(faces).size).toBe(faces.length);
     for (const f of BUNDLED_FONTS) expect(f.src).toMatch(/\.ttf/);
   });
 
@@ -17,5 +17,12 @@ describe("bundled fonts", () => {
   it("serve the condensed serif at any weight from its one face (no faux bold)", () => {
     const serif = BUNDLED_FONTS.find((f) => f.family === "Noto Serif Display Condensed");
     expect(serif?.descriptors.weight).toBe("100 900");
+  });
+
+  it("stand in for the Mac families templates name, so text sets the same off a Mac", () => {
+    const families = new Set(BUNDLED_FONTS.map((f) => f.family));
+    for (const name of ["Arial", "Georgia", "Times New Roman", "Courier New"]) {
+      expect(families.has(name)).toBe(true);
+    }
   });
 });

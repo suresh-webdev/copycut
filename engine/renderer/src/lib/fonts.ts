@@ -1,6 +1,11 @@
 import { cancelRender, continueRender, delayRender } from "remotion";
 import leagueGothic from "../fonts/LeagueGothic-wdth.ttf";
 import notoSerifCondensed from "../fonts/NotoSerifDisplay-CondensedSemiBold.ttf";
+import arimo from "../fonts/Arimo-wght.ttf";
+import cousine from "../fonts/Cousine-Regular.ttf";
+import gelasio from "../fonts/Gelasio-wght.ttf";
+import tinosBold from "../fonts/Tinos-Bold.ttf";
+import tinos from "../fonts/Tinos-Regular.ttf";
 
 // Fonts bundled with the renderer (SIL Open Font License, licences next to the files), so a
 // template can name a face the render machine does not have. Loaded from the bundle itself: no
@@ -11,11 +16,20 @@ import notoSerifCondensed from "../fonts/NotoSerifDisplay-CondensedSemiBold.ttf"
 // Noto Serif Display Condensed (approved 2026-11-26): v6/v13's lyric titles are a condensed
 // high-contrast serif that Times and Georgia drew far too wide. One static face (62.5% width,
 // SemiBold), Latin-1 only, so it serves every weight a template asks for without faux bold.
+// Metric-compatible stand-ins (2026-11-26) under the names templates use, the way Linux font
+// configs alias them: identical advance widths, so a title laid out with the Mac font sets the
+// same on a render worker or phone that lacks it (it fell back to Noto Sans before). Weights as
+// the Mac families ship them: Regular and Bold (a 900 request draws the Bold, as on macOS).
 export const BUNDLED_FONTS: { family: string; src: string; descriptors: FontFaceDescriptors }[] = [
   { family: "League Gothic", src: leagueGothic, descriptors: { stretch: "75% 100%" } },
   { family: "League Gothic Semi Condensed", src: leagueGothic, descriptors: { stretch: "87.5%" } },
   { family: "League Gothic Condensed", src: leagueGothic, descriptors: { stretch: "75%" } },
   { family: "Noto Serif Display Condensed", src: notoSerifCondensed, descriptors: { weight: "100 900" } },
+  { family: "Arial", src: arimo, descriptors: { weight: "400 700" } }, // Arimo
+  { family: "Georgia", src: gelasio, descriptors: { weight: "400 700" } }, // Gelasio
+  { family: "Times New Roman", src: tinos, descriptors: { weight: "400" } }, // Tinos
+  { family: "Times New Roman", src: tinosBold, descriptors: { weight: "700" } },
+  { family: "Courier New", src: cousine, descriptors: { weight: "400" } }, // Cousine
 ];
 
 let loading = false;
