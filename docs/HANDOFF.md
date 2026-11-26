@@ -98,3 +98,22 @@ approval). Eval fixes: smears are baked into reference plates; plates cover ever
 Next useful steps: decide the condensed-font route; denser footage descriptions (2 s apart now)
 would let the search judge subject size before the cut; content matching stays off until a
 human-picked footage set exists (it picked worse shots on v26).
+
+## Fonts and key fixes (26 November 2026)
+
+Every font family a template names is now bundled with the renderer (`engine/renderer/src/lib/
+fonts.ts`, SIL OFL files from google/fonts, subset to Latin + punctuation + currency), registered
+under the Mac family name so text sets the same on a render worker or phone (it fell back to Noto
+Sans before). Metric twins: Arimo/Arial, Gelasio/Georgia, Tinos/Times New Roman, Cousine/Courier
+New. Look-alikes scaled with `sizeAdjust`: Anton/Impact, Archivo Black/Arial Black, Archivo
+Narrow/Arial Narrow, Pinyon Script/Snell Roundhand, Comic Neue Bold/Chalkboard SE, Cabin/Gill
+Sans, PT Sans/Trebuchet MS, Kalam Bold/Marker Felt, Mulish/Avenir Next. Plus Noto Serif Display
+Condensed for v6's lyrics. `fonts.test.ts` fails if a template names an unbundled family. The
+owner gave standing approval to download open fonts as needed.
+
+Key fixes this day: v30 flash, v25 iris and headings, v26 stepped box (eval), v11 lyric
+positions, v6 lyrics (condensed serif, missing TO / In / script Love), Himachal title refitted to
+Cabin. Key reconstruction mean 0.9864 with bundled fonts. Analyzer: white flashes per column third.
+
+Next: the Android renderer does not have these fonts yet; a vertical text stretch (schema change,
+needs approval) would close v6's big words (1.5-2.6x short) and v14's BROOKLYN.
