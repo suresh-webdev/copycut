@@ -52,23 +52,39 @@ def test_soft_run_measures_against_the_clips_either_side() -> None:
 
 
 def _frames(levels: list[float], texture: float = 0.0) -> torch.Tensor:
-    g = torch.Generator().manual_seed(0)
-    return torch.stack([lv + texture * torch.randn(6, 8, generator=g) for lv in levels])
+    """One picture (the same texture every frame) at each brightness."""
+    picture = texture * torch.randn(6, 9, generator=torch.Generator().manual_seed(0))
+    return torch.stack([lv + picture for lv in levels])
 
 
-def test_a_white_flash_is_a_short_flat_bright_run_and_its_cuts_go() -> None:
-    shot = _frames([60, 60, 230, 230, 60, 60], texture=0)
-    shot[[0, 1, 4, 5]] += 30 * torch.rand(6, 8, generator=torch.Generator().manual_seed(1))
-    flashes = effects.white_flashes(shot, 4, CFG["flash_bright"], CFG["flash_rise"], 20)
-    assert flashes == [(2, 4)]
+def _find(grid: torch.Tensor) -> list[tuple[int, int, str]]:
+    return [(f.start, f.end, f.unit) for f in effects.white_flashes(grid, CFG, 30)]
+
+
+def test_a_white_flash_switches_on_fades_and_its_cuts_go() -> None:
+    shot = _frames([60, 60, 230, 200, 60, 60], texture=10)
+    flashes = effects.white_flashes(shot, CFG, 30)
+    assert _find(shot) == [(2, 4, "full")]
     assert effects.drop_flash_cuts([2, 4], flashes, shot, CFG["flash_same_shot"]) == []
     t: dict = {"layers": []}
-    effects.add_flash_layers(t, flashes, 30, 0.85)
-    assert t["layers"][0]["id"] == "flash_2" and t["layers"][0]["endMs"] == 133
+    effects.add_flash_layers(t, flashes, 30, (0.34, 0.32))
+    layer = t["layers"][0]
+    assert layer["id"] == "flash_2_full" and layer["endMs"] == 133
+    assert layer["geometry"]["keyframes"][0]["y"] == 0.34
+    assert [k["v"] for k in layer["tracks"]["opacity"]] == [0.87, 0.72]  # measured, fading
 
 
-def test_a_bright_textured_sky_or_a_long_white_hold_is_not_a_flash() -> None:
-    sky = _frames([60, 220, 220, 60], texture=40)  # bright but textured
-    assert effects.white_flashes(sky, 4, CFG["flash_bright"], CFG["flash_rise"], 20) == []
-    hold = _frames([60] + [230] * 8 + [60])  # a white card, not a flash
-    assert effects.white_flashes(hold, 4, CFG["flash_bright"], CFG["flash_rise"], 20) == []
+def test_a_flash_on_one_third_is_that_third() -> None:
+    """v15/v18: the thirds light in turn while the others hold still."""
+    shot = _frames([60] * 6)
+    shot[2:4, :, 6:] = 245
+    assert _find(shot) == [(2, 4, "right")]
+
+
+def test_a_cut_to_a_bright_shot_a_textured_sky_or_a_white_card_is_no_flash() -> None:
+    cut = _frames([60, 60, 60, 60])
+    cut[2:, :, 6:] = 245
+    cut[2:, :, :6] = 140  # the whole picture changed: a new shot, bright on the right
+    assert _find(cut) == []
+    assert _find(_frames([60, 200, 200, 60], texture=40)) == []  # a third of it below `bright`
+    assert _find(_frames([60] + [230] * 8 + [60])) == []  # held: never switches off in time

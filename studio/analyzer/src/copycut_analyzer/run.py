@@ -365,18 +365,15 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     luma = torch.tensor(
         profiles.luma_grid(src, profiles.Box(0, 0, width, height), fx["grid_cols"], fx["grid_rows"])
     )
+    lit = torch.tensor(profiles.luma_grid(src, box, fx["grid_cols"], fx["grid_rows"])).view(
+        -1, fx["grid_rows"], fx["grid_cols"]
+    )  # the footage box: v18 flashes its band only
     flashes = [
-        f for f in effects.white_flashes(
-            luma.view(len(luma), fx["grid_rows"], fx["grid_cols"]),
-            round(fx["flash_max_ms"] * fps / 1000), fx["flash_bright"], fx["flash_rise"],
-            fx["flash_spread"],
-        )
-        if not any(b.start < f[1] and f[0] < b.end for b in burns)  # a warm burn, not a flash
-    ]  # fmt: skip
-    cut_frames = effects.drop_flash_cuts(
-        cut_frames, flashes, luma.view(len(luma), fx["grid_rows"], fx["grid_cols"]),
-        fx["flash_same_shot"],
-    )  # fmt: skip
+        f
+        for f in effects.white_flashes(lit, fx, fps)
+        if not any(b.start < f.end and f.start < b.end for b in burns)  # a warm burn, not a flash
+    ]
+    cut_frames = effects.drop_flash_cuts(cut_frames, flashes, lit, fx["flash_same_shot"])
     soft = _soft_transitions(src, box, band, episodes, cut_frames, pops, width, cfg.transitions)
     texts = measure_text(src, band, width, height, fps, occupancy, cfg.text)
     over = overlay_text.overlay_text_layers(
@@ -400,7 +397,7 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     )  # fmt: skip
     template = build_template(measured, template_id, cfg.layout, cfg.mood, cfg.audio)
     _narrow_insets(template, src, box, band, fps, cfg.layout)
-    effects.add_flash_layers(template, flashes, fps, fx["flash_opacity"])
+    effects.add_flash_layers(template, flashes, fps, (box.y / height, box.h / height))
     windows = effects.invert_windows(
         luma, round(fx["invert_max_ms"] * fps / 1000), fx["invert_toggle"]
     )
