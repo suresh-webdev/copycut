@@ -66,6 +66,7 @@ RING = (
 )
 
 LOVE_CUES = (
+    (207, "Love", "Snell Roundhand", 400, 0.18),
     (220, "Love", "Georgia", 400, 0.22),
     (225, "Love", "Georgia", 900, 0.26),
     (229, "Love", "Snell Roundhand", 400, 0.18),
@@ -170,13 +171,17 @@ def template() -> dict[str, Any]:
     layers.extend(
         [
             title("take", 0, 31, "TAKE", RED, 0.39, y=0.40),
-            title("me", 31, 116, "ME", WHITE, 0.16),
+            # ME gives way to TO at 54 and Fall to the script Love at 207; "In" leads Fall in
+            # at 201 (frame by frame on the reference, 2026-11-26)
+            title("me", 31, 54, "ME", WHITE, 0.16),
+            title("to", 54, 116, "TO", WHITE, 0.16),
             title("the", 116, 130, "THE", WHITE, 0.20),
             title("moon", 130, 167, "MOON", WHITE, 0.22),
             title("where", 147, 187, "Where", WHITE, 0.085, x=0.325),
             title("both", 167, 187, "Both", RED, 0.30),
             title("we", 167, 187, "We", WHITE, 0.085, x=0.65),
-            title("fall", 187, 220, "Fall", RED, 0.32),
+            title("fall", 187, 207, "Fall", RED, 0.32),
+            title("in", 201, 207, "In", WHITE, 0.06, x=0.38, y=0.415),
             title("my", 339, 351, "MY", "#8975FF", 0.21),
             title("minds", 351, 363, "Minds", "#130A0C", 0.23, "Georgia", 400),
             title("awake", 363, 392, "AWAKE", WHITE, 0.25),

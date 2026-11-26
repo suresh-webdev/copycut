@@ -180,6 +180,29 @@
    "x": 0.4962,
    "y": 0.4844,
    "fontFamily": "Noto Serif Display Condensed"
+  },
+  "me": {
+   "sizeRel": 0.1346,
+   "x": 0.4734,
+   "y": 0.4836,
+   "fontFamily": "Noto Serif Display Condensed"
+  },
+  "to": {
+   "sizeRel": 0.1342,
+   "x": 0.4701,
+   "y": 0.4836,
+   "fontFamily": "Noto Serif Display Condensed"
+  },
+  "in": {
+   "sizeRel": 0.0784,
+   "x": 0.3817,
+   "y": 0.4137,
+   "fontFamily": "Noto Serif Display Condensed"
+  },
+  "love_207": {
+   "sizeRel": 0.2141,
+   "x": 0.4979,
+   "y": 0.4948
   }
  }
 }
