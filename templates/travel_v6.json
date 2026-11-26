@@ -112,7 +112,7 @@
       "id": "river_from_bank",
       "type": "video_region",
       "startMs": 3867,
-      "endMs": 4333,
+      "endMs": 4267,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -134,7 +134,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 466,
+          "minContinuousMs": 400,
           "refFrames": [
             "emb:ref/river_from_bank_start",
             "emb:ref/river_from_bank_mid",
@@ -146,7 +146,7 @@
     {
       "id": "mountain_shop_portrait",
       "type": "video_region",
-      "startMs": 4333,
+      "startMs": 4267,
       "endMs": 4900,
       "geometry": {
         "fit": "cover",
@@ -169,13 +169,59 @@
           "subject": "person",
           "colorMood": "saturated",
           "role": "people",
-          "minContinuousMs": 567,
+          "minContinuousMs": 633,
           "refFrames": [
             "emb:ref/mountain_shop_portrait_start",
             "emb:ref/mountain_shop_portrait_mid",
             "emb:ref/mountain_shop_portrait_end"
           ]
         }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0.872,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.78,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0
+          }
+        ],
+        "grayscale": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0
+          }
+        ]
       }
     },
     {
@@ -1743,14 +1789,15 @@
       "endMs": 1033,
       "position": {
         "x": 0.4989,
-        "y": 0.3831
+        "y": 0.3803
       },
       "style": {
         "fontFamily": "Noto Serif Display Condensed",
         "sizeRel": 0.2767,
         "weight": 700,
         "color": "#DF0909",
-        "align": "center"
+        "align": "center",
+        "scaleY": 1.549
       }
     },
     {
@@ -1763,14 +1810,15 @@
       "endMs": 1800,
       "position": {
         "x": 0.4734,
-        "y": 0.4836
+        "y": 0.4822
       },
       "style": {
         "fontFamily": "Noto Serif Display Condensed",
         "sizeRel": 0.1346,
         "weight": 700,
         "color": "#F7F6EB",
-        "align": "center"
+        "align": "center",
+        "scaleY": 1.8
       }
     },
     {
@@ -1783,14 +1831,15 @@
       "endMs": 3867,
       "position": {
         "x": 0.4701,
-        "y": 0.4836
+        "y": 0.4822
       },
       "style": {
         "fontFamily": "Noto Serif Display Condensed",
         "sizeRel": 0.1342,
         "weight": 700,
         "color": "#F7F6EB",
-        "align": "center"
+        "align": "center",
+        "scaleY": 1.75
       }
     },
     {
@@ -1800,17 +1849,18 @@
       "editable": true,
       "zIndex": 5,
       "startMs": 3867,
-      "endMs": 4333,
+      "endMs": 4233,
       "position": {
         "x": 0.5007,
-        "y": 0.4743
+        "y": 0.4925
       },
       "style": {
         "fontFamily": "Noto Serif Display Condensed",
         "sizeRel": 0.14,
         "weight": 700,
         "color": "#F7F6EB",
-        "align": "center"
+        "align": "center",
+        "scaleY": 1.718
       }
     },
     {
@@ -1819,18 +1869,19 @@
       "text": "MOON",
       "editable": true,
       "zIndex": 5,
-      "startMs": 4333,
+      "startMs": 4267,
       "endMs": 5567,
       "position": {
         "x": 0.4986,
-        "y": 0.4727
+        "y": 0.4929
       },
       "style": {
         "fontFamily": "Noto Serif Display Condensed",
         "sizeRel": 0.1173,
         "weight": 700,
         "color": "#F7F6EB",
-        "align": "center"
+        "align": "center",
+        "scaleY": 2.096
       }
     },
     {
@@ -1863,14 +1914,15 @@
       "endMs": 6233,
       "position": {
         "x": 0.4975,
-        "y": 0.4993
+        "y": 0.4974
       },
       "style": {
         "fontFamily": "Noto Serif Display Condensed",
         "sizeRel": 0.1938,
         "weight": 700,
         "color": "#DF0909",
-        "align": "center"
+        "align": "center",
+        "scaleY": 1.648
       }
     },
     {
@@ -1903,14 +1955,15 @@
       "endMs": 6900,
       "position": {
         "x": 0.4958,
-        "y": 0.4988
+        "y": 0.4979
       },
       "style": {
         "fontFamily": "Noto Serif Display Condensed",
         "sizeRel": 0.2218,
         "weight": 700,
         "color": "#DF0909",
-        "align": "center"
+        "align": "center",
+        "scaleY": 1.581
       }
     },
     {
@@ -2063,14 +2116,15 @@
       "endMs": 22667,
       "position": {
         "x": 0.4962,
-        "y": 0.4844
+        "y": 0.4796
       },
       "style": {
         "fontFamily": "Noto Serif Display Condensed",
         "sizeRel": 0.2302,
         "weight": 700,
         "color": "#DF0909",
-        "align": "center"
+        "align": "center",
+        "scaleY": 1.851
       },
       "tracks": {
         "opacity": [

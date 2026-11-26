@@ -136,20 +136,23 @@
   "take": {
    "sizeRel": 0.2767,
    "x": 0.4989,
-   "y": 0.3831,
-   "fontFamily": "Noto Serif Display Condensed"
+   "y": 0.3803,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.549
   },
   "the": {
    "sizeRel": 0.14,
    "x": 0.5007,
-   "y": 0.4743,
-   "fontFamily": "Noto Serif Display Condensed"
+   "y": 0.4925,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.718
   },
   "moon": {
    "sizeRel": 0.1173,
    "x": 0.4986,
-   "y": 0.4727,
-   "fontFamily": "Noto Serif Display Condensed"
+   "y": 0.4929,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 2.096
   },
   "where": {
    "sizeRel": 0.0707,
@@ -160,8 +163,9 @@
   "both": {
    "sizeRel": 0.1938,
    "x": 0.4975,
-   "y": 0.4993,
-   "fontFamily": "Noto Serif Display Condensed"
+   "y": 0.4974,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.648
   },
   "we": {
    "sizeRel": 0.066,
@@ -172,26 +176,30 @@
   "fall": {
    "sizeRel": 0.2218,
    "x": 0.4958,
-   "y": 0.4988,
-   "fontFamily": "Noto Serif Display Condensed"
+   "y": 0.4979,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.581
   },
   "alive": {
    "sizeRel": 0.2302,
    "x": 0.4962,
-   "y": 0.4844,
-   "fontFamily": "Noto Serif Display Condensed"
+   "y": 0.4796,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.851
   },
   "me": {
    "sizeRel": 0.1346,
    "x": 0.4734,
-   "y": 0.4836,
-   "fontFamily": "Noto Serif Display Condensed"
+   "y": 0.4822,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.8
   },
   "to": {
    "sizeRel": 0.1342,
    "x": 0.4701,
-   "y": 0.4836,
-   "fontFamily": "Noto Serif Display Condensed"
+   "y": 0.4822,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.75
   },
   "in": {
    "sizeRel": 0.0784,
@@ -203,6 +211,14 @@
    "sizeRel": 0.2141,
    "x": 0.4979,
    "y": 0.4948
+  }
+ },
+ "travel_v14": {
+  "brooklyn": {
+   "sizeRel": 0.3965,
+   "x": 0.4921,
+   "y": 0.4994,
+   "scaleY": 1.304
   }
  }
 }

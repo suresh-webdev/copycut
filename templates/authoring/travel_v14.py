@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from text_fits import apply as apply_text_fits
 from travel_v10 import video
 
 from copycut_schema import validate_project
@@ -226,6 +227,7 @@ def template() -> dict[str, Any]:
 
 if __name__ == "__main__":
     doc = template()
+    apply_text_fits(doc, "travel_v14")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v14.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

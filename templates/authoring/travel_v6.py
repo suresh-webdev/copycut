@@ -21,7 +21,7 @@ SHOTS = (
     (0, "valley_opener", "extreme_wide", "scenery", "cool", "opener"),
     (31, "ridge_traveler", "wide", "person", "warm", "establishing"),
     (116, "river_from_bank", "wide", "scenery", "cool", "establishing"),
-    (130, "mountain_shop_portrait", "medium", "person", "saturated", "people"),
+    (128, "mountain_shop_portrait", "medium", "person", "saturated", "people"),
     (147, "layered_ridges", "extreme_wide", "scenery", "muted", "establishing"),
     (167, "evening_valley", "wide", "scenery", "dark", "establishing"),
     (187, "windshield_charm", "detail", "object", "cool", "detail"),
@@ -125,6 +125,14 @@ def template() -> dict[str, Any]:
         {"tMs": ms(frame), "v": value, "ease": "hold"}
         for frame, value in ((0, 0), (8, 1), (12, 0))
     ]}  # fmt: skip
+    # The portrait enters as a grey negative for two frames (128-129: luma = 227 - 0.68 x the
+    # colour frame's); brightness then contrast then invert reproduce it in the renderer's order.
+    portrait = next(la for la in layers if la["id"] == "mountain_shop_portrait")
+    portrait["tracks"] = {
+        prop: [{"tMs": 0, "v": on, "ease": "hold"}, {"tMs": ms(2), "v": off}]
+        for prop, on, off in (("brightness", 0.872, 1), ("contrast", 0.78, 1),
+                              ("invert", 1, 0), ("grayscale", 1, 0))
+    }  # fmt: skip
     layers[-1]["tracks"] = {"opacity": [
         {"tMs": ms(664) - ms(529), "v": 1}, {"tMs": ms(680) - ms(529), "v": 0},
     ]}  # fmt: skip
@@ -175,8 +183,8 @@ def template() -> dict[str, Any]:
             # at 201 (frame by frame on the reference, 2026-11-26)
             title("me", 31, 54, "ME", WHITE, 0.16),
             title("to", 54, 116, "TO", WHITE, 0.16),
-            title("the", 116, 130, "THE", WHITE, 0.20),
-            title("moon", 130, 167, "MOON", WHITE, 0.22),
+            title("the", 116, 127, "THE", WHITE, 0.20),
+            title("moon", 128, 167, "MOON", WHITE, 0.22),
             title("where", 147, 187, "Where", WHITE, 0.085, x=0.325),
             title("both", 167, 187, "Both", RED, 0.30),
             title("we", 167, 187, "We", WHITE, 0.085, x=0.65),

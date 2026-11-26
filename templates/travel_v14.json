@@ -2059,16 +2059,17 @@
       "startMs": 11125,
       "endMs": 11333,
       "position": {
-        "x": 0.492,
-        "y": 0.507
+        "x": 0.4921,
+        "y": 0.4994
       },
       "style": {
         "fontFamily": "League Gothic Condensed",
-        "sizeRel": 0.395,
+        "sizeRel": 0.3965,
         "weight": 400,
         "color": "#F6E9D1",
         "align": "center",
-        "letterSpacing": -0.05
+        "letterSpacing": -0.05,
+        "scaleY": 1.304
       }
     },
     {
