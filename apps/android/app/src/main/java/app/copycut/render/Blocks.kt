@@ -18,7 +18,7 @@ data class ClipShape(val shape: String, val dir: String)
 data class Blocks(val tracks: Map<String, List<TrackKey>> = emptyMap(), val clip: ClipShape? = null)
 
 /** `blocks.ts NEUTRAL` (MUST match `presets.py`), for the properties drawn here. */
-private val NEUTRAL = mapOf(
+internal val NEUTRAL = mapOf(
     "x" to 0.0, "y" to 0.0, "scale" to 1.0, "rotate" to 0.0, "anchorX" to 0.5, "anchorY" to 0.5,
     "opacity" to 1.0, "brightness" to 1.0, "contrast" to 1.0, "saturate" to 1.0, "hue" to 0.0,
     "invert" to 0.0, "sepia" to 0.0, "grayscale" to 0.0, "clipProgress" to 1.0,

@@ -6,13 +6,26 @@ import org.json.JSONObject
 /**
  * A clip's colour effects as one per-pixel function, sampled into a 3D table for the
  * phone renderer's shader (ADR 0006). Ported line by line from the reference maths, which the web
- * renderer also follows: `engine/footage grade.apply` (color_correct) and `look.apply_look` +
- * `skin_mask` (an auto look's tables, saturation and skin protection). Every step is a function
- * of the pixel's own colour, so a table reproduces it up to its resolution. Pure.
+ * renderer also follows: `engine/footage grade.apply` (color_correct), `look.apply_look` +
+ * `skin_mask` (an auto look's tables, saturation and skin protection), and the editor's
+ * `{look: "cinematic", strength}` as the CSS filters `support.ts colorGradeFilter` writes. The
+ * effects apply in their listed order, as `effectsFilter` chains them; one the web renderer does
+ * not reproduce adds nothing here either. Every step is a function of the pixel's own colour, so
+ * a table reproduces it up to its resolution. Pure.
  */
 class Colour(effects: JSONArray) {
-    private val correct: Correct? = find(effects, "color_correct")?.let(::Correct)
-    private val look: Look? = find(effects, "color_grade")?.takeIf { it.has("curves") }?.let(::Look)
+    private val steps: List<(DoubleArray) -> DoubleArray> = (0 until effects.length()).mapNotNull { i ->
+        val effect = effects.getJSONObject(i)
+        val p = effect.optJSONObject("params") ?: JSONObject()
+        when {
+            effect.getString("type") == "color_correct" -> Correct(p).let { c ->
+                { px: DoubleArray -> DoubleArray(3) { k -> Math.pow(clamp01(px[k] * c.gains[k] * c.scale + c.offset), c.gamma) } }
+            }
+            effect.getString("type") != "color_grade" -> null
+            p.has("curves") -> Look(p).let { look -> { px: DoubleArray -> applyLook(px, look) } }
+            else -> cinematicFilters(p)?.let { filters -> { px: DoubleArray -> filtered(filters, px) } }
+        }
+    }
 
     /** `color_correct` params, read once (a 65-point table evaluates [apply] 274,625 times). */
     private class Correct(p: JSONObject) {
@@ -23,17 +36,10 @@ class Colour(effects: JSONArray) {
     }
 
     /** True when there is something to apply (else no table is needed). */
-    val active: Boolean get() = correct != null || look != null
+    val active: Boolean get() = steps.isNotEmpty()
 
-    /** One sRGB pixel (0-1 per channel) through correction, then the look. */
-    fun apply(r: Double, g: Double, b: Double): DoubleArray {
-        var px = doubleArrayOf(r, g, b)
-        correct?.let { c ->
-            px = DoubleArray(3) { i -> Math.pow(clamp01(px[i] * c.gains[i] * c.scale + c.offset), c.gamma) }
-        }
-        look?.let { px = applyLook(px, it) }
-        return px
-    }
+    /** One sRGB pixel (0-1 per channel) through the effects in order. */
+    fun apply(r: Double, g: Double, b: Double): DoubleArray = steps.fold(doubleArrayOf(r, g, b)) { px, step -> step(px) }
 
     /**
      * The table: [n][n][n] indexed [R][G][B], ARGB ints. 65 points per channel:
@@ -62,9 +68,18 @@ class Colour(effects: JSONArray) {
     }
 
     companion object {
-        private fun find(effects: JSONArray, type: String): JSONObject? =
-            (0 until effects.length()).map { effects.getJSONObject(it) }
-                .firstOrNull { it.getString("type") == type }?.getJSONObject("params")
+        /**
+         * `support.ts colorGradeFilter`: `contrast() saturate() sepia() brightness()` at the
+         * look's strength (its `CINEMATIC` numbers), or null when the params are not that look.
+         */
+        fun cinematicFilters(p: JSONObject): List<DoubleArray>? {
+            val s = p.optDouble("strength")
+            if (p.optString("look") != "cinematic" || !(s >= 0 && s <= 1)) return null
+            val first = mapOf("contrast" to 1 + 0.12 * s, "saturate" to 1 - 0.1 * s, "sepia" to 0.08 * s)
+            // brightness is this look's last step; among a clip's blocks it is the first
+            return colourFilters { first[it] ?: NEUTRAL.getValue(it) } +
+                colourFilters { if (it == "brightness") 1 - 0.02 * s else NEUTRAL.getValue(it) }
+        }
 
         fun clamp01(v: Double) = v.coerceIn(0.0, 1.0)
 

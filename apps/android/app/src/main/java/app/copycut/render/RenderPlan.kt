@@ -283,6 +283,11 @@ fun planFor(project: JSONObject): RenderPlan {
         }
         clipNotDrawn(layer, id in matteSources).forEach { notDrawn += "$id ($it: not drawn yet)" }
         val asset = assets.getValue(source.getString("assetId"))
+        if (asset.optString("kind") == "image") {
+            notDrawn += "$id (image: not drawn yet)"
+            continue
+        }
+        if (asset.optBoolean("alpha")) notDrawn += "$id (transparent source, drawn opaque: not drawn yet)"
         val crop = source.optJSONObject("crop")?.let(::rectOf) ?: Rect(0.0, 0.0, 1.0, 1.0)
         val srcW = asset.getInt("width")
         val srcH = asset.getInt("height")

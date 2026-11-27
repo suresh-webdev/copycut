@@ -2,6 +2,7 @@ package app.copycut.render
 
 import kotlin.random.Random
 import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,6 +52,41 @@ class ColourTest {
             }
         }
         assertTrue("worst table error ${worst * 255} levels", worst <= 1.25 / 255) // 0.5 of it is the 8-bit table itself
+    }
+
+    @Test
+    fun theEditorsCinematicLookIsTheWebRenderersCssFilter() {
+        // colorGradeFilter at strength 0.5: contrast(1.0600) saturate(0.9500) sepia(0.0400) brightness(0.9900)
+        fun css(px: DoubleArray): DoubleArray {
+            val c = px.map { 1.06 * it + 0.5 - 0.5 * 1.06 } // Filter Effects 1, on sRGB values
+            val s = 0.95
+            val sat = listOf(
+                (0.213 + 0.787 * s) * c[0] + (0.715 - 0.715 * s) * c[1] + (0.072 - 0.072 * s) * c[2],
+                (0.213 - 0.213 * s) * c[0] + (0.715 + 0.285 * s) * c[1] + (0.072 - 0.072 * s) * c[2],
+                (0.213 - 0.213 * s) * c[0] + (0.715 - 0.715 * s) * c[1] + (0.072 + 0.928 * s) * c[2],
+            )
+            val t = 1 - 0.04
+            val sepia = listOf(
+                (0.393 + 0.607 * t) * sat[0] + (0.769 - 0.769 * t) * sat[1] + (0.189 - 0.189 * t) * sat[2],
+                (0.349 - 0.349 * t) * sat[0] + (0.686 + 0.314 * t) * sat[1] + (0.168 - 0.168 * t) * sat[2],
+                (0.272 - 0.272 * t) * sat[0] + (0.534 - 0.534 * t) * sat[1] + (0.131 + 0.869 * t) * sat[2],
+            )
+            return sepia.map { 0.99 * it }.toDoubleArray()
+        }
+        fun grade(params: String) = Colour(JSONArray("""[{"type": "color_grade", "params": $params}]"""))
+        val look = grade("""{"look": "cinematic", "strength": 0.5}""")
+        assertTrue(look.active)
+        for (px in listOf(doubleArrayOf(0.2, 0.4, 0.6), doubleArrayOf(0.8, 0.55, 0.45), doubleArrayOf(0.5, 0.5, 0.5))) {
+            assertArrayEquals(css(px), look.apply(px[0], px[1], px[2]), 1e-12)
+        }
+        assertArrayEquals(doubleArrayOf(0.2, 0.4, 0.6), grade("""{"look": "cinematic", "strength": 0}""").apply(0.2, 0.4, 0.6), 1e-12)
+        // not a look the web renderer reproduces: nothing is applied there either
+        assertTrue(!grade("""{"look": "cinematic", "strength": 1.5}""").active)
+        assertTrue(!grade("""{"look": "teal", "strength": 0.5}""").active)
+        // after the clip's correction, in the listed order
+        val both = Colour(JSONArray(effects.toString()).apply { remove(1); put(JSONObject("""{"type": "color_grade", "params": {"look": "cinematic", "strength": 0.5}}""")) })
+        val corrected = Colour(JSONArray(effects.toString()).apply { remove(1) }).apply(0.2, 0.4, 0.6)
+        assertArrayEquals(css(corrected), both.apply(0.2, 0.4, 0.6), 1e-12)
     }
 
     @Test

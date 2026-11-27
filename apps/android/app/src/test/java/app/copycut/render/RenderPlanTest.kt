@@ -129,8 +129,8 @@ class RenderPlanTest {
         val drawn = """"clip": {"shape": "rect", "dir": "topLeft"}, "tracks": {"clipProgress": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}], "scale": [{"tMs": 0, "v": 2}]},"""
         val project = JSONObject(
             """{"meta": {"width": 1080, "height": 1920, "fps": 30, "durationMs": 1000}, "background": {"color": "#000000"},
-            "assets": [{"id": "c", "uri": "c.mp4", "width": 1920, "height": 1080}],
-            "layers": [${layer("ok", drawn)},
+            "assets": [{"id": "c", "uri": "c.mp4", "width": 1920, "height": 1080}, {"id": "photo", "kind": "image", "uri": "p.jpg", "width": 10, "height": 10}],
+            "layers": [${layer("ok", drawn)}, ${layer("still", "").replace("\"assetId\": \"c\"", "\"assetId\": \"photo\"")},
               ${layer("smear", """"tracks": {"motionSmear": [{"tMs": 0, "v": 9}], "blur": [{"tMs": 0, "v": 9}], "opacity": [{"tMs": 0, "v": 1}]},""")},
               ${layer("star", """"clip": {"shape": "star"}, "blend": "screen", "matte": {"layerId": "ok"},""")},
               ${layer("turned", """"timeMap": [{"tMs": 0, "v": 0}],""", """"sourceTurn": 90, "fit": "contain",""")}]}""",
@@ -138,7 +138,7 @@ class RenderPlanTest {
         val plan = planFor(project)
         assertEquals(
             listOf(
-                "ok (matte: not drawn yet)", "smear (block tracks blur, motionSmear: not drawn yet)", "star (star clip shape: not drawn yet)",
+                "ok (matte: not drawn yet)", "still (image: not drawn yet)", "smear (block tracks blur, motionSmear: not drawn yet)", "star (star clip shape: not drawn yet)",
                 "star (matte: not drawn yet)", "star (blend: not drawn yet)", "turned (contain fit: not drawn yet)", "turned (time map: not drawn yet)",
             ),
             plan.notDrawn,
