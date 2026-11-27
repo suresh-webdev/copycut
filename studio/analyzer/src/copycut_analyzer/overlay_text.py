@@ -29,6 +29,7 @@ from .signatures import grey_proxy
 
 TIMEOUT_S = 600
 LUMA = torch.tensor([0.299, 0.587, 0.114])  # RGB → luma, one rule for every step
+WINDOWS_AT_ONCE = 48  # memory only: the result does not depend on it
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,16 @@ class Track:
 def stable_cells(grey: torch.Tensor, window: int, cfg: dict[str, Any]) -> torch.Tensor:
     """(windows, rows, cols) bool: cells holding still vertical strokes over a changing
     picture, for each window of `window` frames starting at that frame."""
+    # A window only reads its own frames, so the Reel is done a stretch at a time: whole, the
+    # float copies of a 22 s portrait Reel reached 10 GB.
+    last = max(1, grey.shape[0] - window + 1)
+    return torch.cat([
+        _stable_cells(grey[a : a + WINDOWS_AT_ONCE + window - 1], window, cfg)
+        for a in range(0, last, WINDOWS_AT_ONCE)
+    ])  # fmt: skip
+
+
+def _stable_cells(grey: torch.Tensor, window: int, cfg: dict[str, Any]) -> torch.Tensor:
     g = grey.float().unsqueeze(1)
     kx = torch.tensor([[[[-1.0, 0, 1], [-2, 0, 2], [-1, 0, 1]]]])
     gx = F.conv2d(g, kx, padding=1).abs()  # n,1,H,W

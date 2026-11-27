@@ -103,3 +103,13 @@ def test_font_candidate_names_give_css_family_and_weight() -> None:
     assert css_font("Helvetica Neue Bold") == ("Helvetica Neue", 700)
     assert css_font("Avenir Next Demi Bold") == ("Avenir Next", 600)
     assert css_font("Gill Sans") == ("Gill Sans", 400)
+
+
+def test_stable_cells_in_stretches_equal_the_whole_reel_at_once() -> None:
+    grey = (torch.rand(130, 32, 48, generator=torch.Generator().manual_seed(3)) * 255).byte()
+    grey[:, 8:24, 20] = 255  # a held stroke over the changing picture
+    cfg = CFG.overlay_text
+    whole = o._stable_cells(grey, 6, cfg)
+    assert whole.any() and not whole.all()
+    assert torch.equal(o.stable_cells(grey, 6, cfg), whole)
+    assert o.stable_cells(grey[:6], 6, cfg).shape[0] == 1
