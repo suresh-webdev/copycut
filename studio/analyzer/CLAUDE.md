@@ -30,7 +30,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | `ingest.py` | Gate (ffprobe + limits), proxy/audio ffmpeg commands, and `reference_for_analysis`: the frame grid every stage reads (see "Frame timing" below). |
 | `profiles.py` | ffmpeg reduces each frame to 1-pixel strips ("profiles"): row occupancy, changed rows/columns (any colour channel), edge columns, mean colour, masked means. No Python image library. |
 | `layout.py` | Band per frame, episodes, dark-footage fix, keyframe simplification. |
-| `cuts.py` | Full cuts (spike rule; `recovered_cuts` adds the ones it cannot see: the end of a busy run and the empty beats of a montage cadence), region pops (rectangle of changed columns), boundary snapping. |
+| `cuts.py` | Full cuts (spike rule; `recovered_cuts` adds the ones it cannot see: the end of a busy run, the empty beats of a montage cadence and a cut inside a smear on both sides, and drops the spikes of such a transition), region pops (rectangle of changed columns), boundary snapping. |
 | `text.py` | Glyph groups on a text-only frame (ink = strongest RGB channel, so red text counts; lines taller than `max_line_height` of the frame are footage), style from pixels, OCR with the Tesseract binary at several enlargements (best mean confidence wins). |
 | `overlay_text.py` | Text drawn over moving footage (full-frame Reels): held vertical strokes over a changing picture on a grey proxy → candidates linked in (x, y, time) → full-size "held" text-only crop → lines by connected shapes (a descender may touch the next line) → OCR with a confidence gate → each text followed through every frame by its own glyph colours → duplicates merged (same place and time, or part of a longer reading). The nearest font is always used (`nearest=True`): the held crop keeps some footage glow, so even the right family scores ~0.4. |
 | `fonts.py` | Nearest font (`css_font` turns a candidate like "Helvetica Neue Bold" into CSS family + weight; punctuation is left out of the comparison): renders each configured candidate with Tesseract's `text2image`, fits size and tracking, compares ink coverage. |
@@ -111,6 +111,14 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
   cuts unless the picture held or a cut sits next to them, and of overlapping cadences only
   the one with the most found cuts fills (v18: 4 frames, not the 2 and 6 its early subjects
   suggest). 29 keys: regions 440 -> 481 of 801, no new unmatched cut (`studio/eval/THRESHOLDS.md`).
+  A cut inside a smear on both sides (`_lead_cuts`, v24: the next shot's subject slides in over
+  the outgoing shot): the band is busy before and after (`lead_busy`), the picture is another
+  one on that frame (`lead_likeness`, a thin margin: cuts <= 0.65, non-cuts from 0.69) and
+  holds on the next (`lead_holds`); a streak of unlike frames gives its last frame, none when
+  it already holds a cut. A found cut where the picture stays, 2 to `lead_reach` frames from a
+  cut that changes it with the band busy between (and no other cut that close), is part of
+  that transition and is dropped. 29 keys: 512 -> 524 of 801, v24 2 -> 8 of 17; its wipes
+  (30, 75, 284, 303), 269 and the smear windows themselves are not detected.
 - **A region pop** is a contiguous run of columns that changed over the full band height while
   the rest stayed still; its sides are snapped to columns that carry an edge on most rows.
 - **Dark footage shrinks the measured band** for exactly one clip. Because that error is

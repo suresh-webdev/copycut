@@ -220,6 +220,29 @@ With the insets and the frame timing rule (all three on main, 2026-11-28): **512
 produced, recall 0.639, precision 0.503** (insets alone 462/987, + cuts 503/1017, + v10's timing
 26/26); the gains add up Reel by Reel and no Reel loses a region.
 
+2026-11-28: cuts inside a smear on both sides (`cuts._lead_cuts`, v24's leads). The frame, the
+one before and the one after each change half the band (`lead_busy`); the picture is another
+one on that frame (`lead_likeness`) and holds on the next (`lead_holds`); a streak of unlike
+frames gives its last frame, and nothing when it already holds a cut. A found cut where the
+picture stays, 2-6 frames from a cut that changes it with the band busy between and no other
+cut that close, is part of that transition and is dropped. **524 of 801, 1023 produced: recall
+0.654, precision 0.512** (before: 512, 1017, 0.639, 0.503; both measured the same day, one Reel
+per process). Per Reel (matched/produced): v24 2/13 -> 8/15, v19 11/22 -> 15/25, v30 5/26 ->
+6/26, v33 2/18 -> 3/18, v26 2/18 -> 2/20 (its two new starts are key starts, their ends are
+not), v6 34/60 -> 34/59; no Reel loses a region or gains an unmatched start (v24's go from 6 to
+4, v30's 15 to 13, v33's 7 to 6, v6's 15 to 14). Cuts added: 14, all key cuts (v24's 99, 121,
+205, 248; v19's 362, 370, 378; v26's 141, 279; v30's 149, 314; v33's 168; v14's 4 and v22's
+168 change no region); dropped: v24's 182 and 201 (the lead arriving), v30's 247 and 283,
+v33's 172, v6's 414, v22's 165, none a key cut. `lead_likeness` 0.66 has a thin margin: the
+cuts read at most 0.65, v6's 344 (fast footage) 0.69 and v19's 355 (same shot) 0.72; at the
+run-end rule's 0.75 both become false cuts. Tried and dropped: the least-alike frame of a busy
+run (picks 204, the outgoing smear at its strongest, not v24's 205), and every unlike frame of
+a busy run without the hold and streak tests (offline at 0.75: 62 at key starts, 139 not). Still missed on v24 (8 of 17 regions, 11 of 17 starts): 30, 75, 284
+and 303 are wipes (overlapping clips, no single frame), 269 keeps a likeness of 0.86 (river to
+river under a full smear), and the false cuts at 19 and 313 (a wipe ending), 56 (inside a
+wipe) and 334 (the smear clearing 3 frames after 331, one frame at 0.248 of the band, under
+`cut_fraction`) remain. The motion-smear windows on the clips either side are not written yet.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

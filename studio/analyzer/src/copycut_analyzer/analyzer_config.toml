@@ -45,6 +45,13 @@ cadence_min_cuts = 6        # ... are a cadence from this many cuts on (most gap
                             # (5 also fills v31's 24/26/32 and v14's 144/146, none of them cuts)
 cadence_likeness = 0.98     # ... where the luma grid correlates with the frame before by less than this
                             # (v18's and v28's filled cuts: 0.59-0.96; v11's stutter: 0.997)
+lead_busy = 0.5             # cut inside a smear on both sides (v24's leads): the frame, the one before and the one after each change this share ...
+lead_likeness = 0.66        # ... its luma grid correlates with the frame before by less than this in either polarity
+                            # (cuts: -0.38 to 0.65; not cuts: v6's 344 at 0.69, v19's 355 at 0.72, a thin margin) ...
+lead_holds = 0.9            # ... and the next frame with it by at least this (cuts: 0.91-1.0); a found cut that keeps
+                            # the picture this much is part of the transition (subject arriving early, smear clearing) ...
+lead_reach = 6              # ... when the next or previous cut, 2 to this many frames away, changes it and every frame between
+                            # changes cut_fraction of the band (dropped: 2-6 frames away, none of them a key cut)
 
 [regions]                   # a new region (e.g. a strip) covering part of the band
 min_band_share = 0.4        # only looked for while the band is at least this share of its full height

@@ -140,6 +140,30 @@ def test_a_whip_ending_on_a_cut_is_a_cut_but_a_flash_ending_is_not() -> None:
     assert cuts.recovered_cuts(fraction, band, [2, 4], pictures(0.1, 0.2), CFG.cuts) == [2, 4]
 
 
+def test_a_cut_inside_a_smear_on_both_sides_and_the_spikes_of_its_transition() -> None:
+    fraction = [0.0, 0.02, 0.6, 0.7, 0.8, 0.9, 0.7, 0.6, 0.3, 0.6, 0.02, 0.02]
+    #           subject arrives ^    smear ..  cut  .. clearing  ^ spikes again
+    band: list[layout.Band | None] = [(0, 10)] * len(fraction)
+    found = cuts.full_cuts(fraction, band, CFG.cuts)
+    assert found == [2, 9]
+
+    def pictures(*unlike: int) -> Callable[[int, int], float]:
+        """Each frame shows the picture of the frame before, except the `unlike` ones."""
+        return lambda a, b: 0.2 if a - b == 1 and a in unlike else 0.95
+
+    # the picture changes on 5 and holds: 5 is the cut, 2 and 9 are its transition
+    assert cuts.recovered_cuts(fraction, band, found, pictures(5), CFG.cuts) == [5]
+    # the smear at its strongest makes 4 unlike 3 as well: still one cut, the last
+    assert cuts.recovered_cuts(fraction, band, found, pictures(4, 5), CFG.cuts) == [5]
+    # a streak that already holds a found cut gets no second one
+    assert cuts.recovered_cuts(fraction, band, [3], pictures(3, 4, 5), CFG.cuts) == [3]
+    # the picture never changes: nothing to add, and the found cuts stay
+    assert cuts.recovered_cuts(fraction, band, found, pictures(), CFG.cuts) == found
+    # a quiet frame between two cuts: the first is its own event
+    calm = [*fraction[:3], 0.1, *fraction[4:]]
+    assert cuts.recovered_cuts(calm, band, found, pictures(5), CFG.cuts) == [2, 5]
+
+
 def test_a_cadence_fills_its_empty_beats_but_scattered_cuts_do_not() -> None:
     fraction = [0.0] + [0.4, 0.5, 0.45, 0.5] * 12
     band: list[layout.Band | None] = [(0, 10)] * len(fraction)

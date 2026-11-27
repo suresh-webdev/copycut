@@ -170,7 +170,53 @@ def recovered_cuts(
                 if not {beat - 1, beat + 1} & cuts
                 and abs(alike(beat, beat - 1)) < cfg["cadence_likeness"]
             )
-    return sorted(cuts)
+    return _lead_cuts(fraction, band, cuts, alike, cfg)
+
+
+def _lead_cuts(
+    fraction: list[float],
+    band: list[Band | None],
+    cuts: set[int],
+    alike: Callable[[int, int], float],
+    cfg: dict[str, Any],
+) -> list[int]:
+    """Cuts inside a smear that runs on BOTH sides (v24: the next shot's subject slides in over
+    the outgoing shot, both backgrounds smeared). The band stays busy before and after, so the
+    cut neither spikes nor ends the run; the picture is another one on that frame and holds
+    from it on. A streak of unlike frames (the smear at its strongest) holds one cut, its last
+    frame, and none when a cut was already found in it (v30's whip at 289).
+
+    The transition itself can spike (the subject arriving early, the smear clearing): a found
+    cut where the picture stays, a few frames before or after a cut that changes it with the
+    band busy between the two and no other cut that close, is part of that cut and is dropped."""
+    unlike = cfg["lead_likeness"]
+    for i in range(2, len(fraction) - 1):
+        if (
+            min(fraction[i - 1 : i + 2]) >= cfg["lead_busy"]
+            and band[i - 1] is not None
+            and band[i] is not None
+            and band[i + 1] is not None
+            and abs(alike(i, i - 1)) < unlike
+            and alike(i + 1, i) >= cfg["lead_holds"]
+        ):
+            first = i
+            while first > 1 and abs(alike(first - 1, first - 2)) < unlike:
+                first -= 1
+            if not cuts & set(range(first - 1, i + 2)):
+                cuts.add(i)
+    extra: set[int] = set()
+    for same in cuts:
+        near = [c for c in cuts if 0 < abs(c - same) <= cfg["lead_reach"]]
+        if len(near) != 1 or abs(near[0] - same) < 2:
+            continue  # cuts close on both sides are a montage's beats
+        real = near[0]
+        if (
+            min(fraction[min(same, real) : max(same, real) + 1]) >= cfg["cut_fraction"]
+            and alike(same, same - 1) >= cfg["lead_holds"]
+            and abs(alike(real, real - 1)) < unlike
+        ):
+            extra.add(same)
+    return sorted(cuts - extra)
 
 
 def boundaries(edge_cols: list[bytes], frames: range, edge_rows: float) -> list[int]:
