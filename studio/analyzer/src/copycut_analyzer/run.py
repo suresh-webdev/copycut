@@ -374,6 +374,11 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
         if not any(b.start < f.end and f.start < b.end for b in burns)  # a warm burn, not a flash
     ]
     cut_frames = effects.drop_flash_cuts(cut_frames, flashes, lit, fx["flash_same_shot"])
+    windows, hidden = effects.invert_windows(
+        luma, cut_frames, round(fx["invert_max_ms"] * fps / 1000), fx["invert_toggle"],
+        fx["invert_cut_corr"],
+    )  # fmt: skip
+    cut_frames = sorted({*cut_frames, *hidden})
     soft = _soft_transitions(src, box, band, episodes, cut_frames, pops, width, cfg.transitions)
     texts = measure_text(src, band, width, height, fps, occupancy, cfg.text)
     over = overlay_text.overlay_text_layers(
@@ -398,9 +403,6 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     template = build_template(measured, template_id, cfg.layout, cfg.mood, cfg.audio)
     _narrow_insets(template, src, box, band, fps, cfg.layout)
     effects.add_flash_layers(template, flashes, fps, (box.y / height, box.h / height))
-    windows = effects.invert_windows(
-        luma, round(fx["invert_max_ms"] * fps / 1000), fx["invert_toggle"]
-    )
     if windows:
         sharp = effects.sharpness(
             signatures.grey_proxy(src, width, height, cfg.overlay_text["proxy_width"])

@@ -18,6 +18,7 @@ from the grey proxy, and rewrites the template's base clips (in place, inside `a
 
 from __future__ import annotations
 
+from itertools import pairwise
 from typing import Any, NamedTuple
 
 import torch
@@ -33,19 +34,65 @@ def _corr(a: torch.Tensor, b: torch.Tensor) -> float:
     return float((a * b).sum() / (a.norm() * b.norm() + 1e-6))
 
 
-def invert_windows(grid: torch.Tensor, max_frames: int, toggle: float) -> list[tuple[int, int]]:
-    """Pure: [start, end) frame windows shown negative. `grid`: (frames, cells) luma."""
-    toggles = [f for f in range(1, len(grid)) if _corr(grid[f], grid[f - 1]) <= -toggle]
-    out: list[tuple[int, int]] = []
+class Negative(NamedTuple):
+    start: int
+    end: int  # first frame after the window
+    cut: int | None  # the footage cut inside the window (v2's straddle), else None
+    lo: int  # the window's shot(s): clips outside [lo, hi) are other footage
+    hi: int
+
+
+def invert_windows(
+    grid: torch.Tensor, cuts: list[int], max_frames: int, toggle: float, cut_corr: float
+) -> tuple[list[Negative], list[int]]:
+    """Pure: the windows shown negative and the cuts hidden next to them. `grid`: (frames,
+    cells) luma; `cuts`: the cut detector's frames.
+
+    A toggle flips the picture's polarity; a frame next to one that matches the frame before in
+    neither polarity is a cut the detector missed (its rise rule compares with the toggle's full
+    change). Within each shot the toggles split it into segments of alternating polarity; the
+    smaller side is negative (v33's road: 11 and 13; a shot can start negative, v33's 205).
+    A shot with a single toggle is a negative only where that side meets a negative across a
+    cut (v2: the outgoing clip turns negative, the incoming one turns back) or a hidden cut;
+    else it is a cut to footage that happens to look negative (v6's 307, after an unrelated
+    cut at 296)."""
+    n = len(grid)
+    corr = [1.0] + [_corr(grid[f], grid[f - 1]) for f in range(1, n)]
+    toggles = {f for f in range(1, n) if corr[f] <= -toggle}
+    hidden = sorted(
+        f for f in range(1, n)
+        if f not in toggles and (f - 1 in toggles or f + 1 in toggles) and abs(corr[f]) < cut_corr
+    )  # fmt: skip
+    bounds = sorted({0, n, *hidden, *(c for c in cuts if c not in toggles and 0 < c < n)})
+    parts: list[tuple[int, int, bool, int, int]] = []  # start, end, lone, shot start, shot end
+    for s, e in pairwise(bounds):
+        inner = sorted(t for t in toggles if s < t < e)
+        if not inner:
+            continue
+        edges = [s, *inner, e]
+        segs = list(pairwise(edges))
+        sides = [segs[0::2], segs[1::2]]
+        sides = [side for side in sides if all(b - a <= max_frames for a, b in side)]
+        if not sides:
+            continue
+        side = min(sides, key=lambda side: sum(b - a for a, b in side))
+        # a lone toggle next to a hidden cut: the shot starts (or ends) negative right at it
+        lone = len(inner) == 1 and not ({side[0][0], side[-1][1]} & set(hidden))
+        parts.extend((a, b, lone, s, e) for a, b in side)
+    parts.sort()
+    out: list[Negative] = []
     i = 0
-    while i + 1 < len(toggles):
-        a, b = toggles[i], toggles[i + 1]
-        if b - a <= max_frames:
-            out.append((a, b))
+    while i < len(parts):
+        a, b, lone, lo, hi = parts[i]
+        nxt = parts[i + 1] if i + 1 < len(parts) else None
+        if nxt is not None and b == hi == nxt[0] == nxt[3] and (lone or nxt[2]):
+            out.append(Negative(a, nxt[1], b, lo, nxt[4]))  # straddles the cut at b
             i += 2
-        else:
-            i += 1  # a lone toggle: a hard cut to unrelated footage, not a flash
-    return out
+            continue
+        if not lone:
+            out.append(Negative(a, b, None, lo, hi))
+        i += 1
+    return out, hidden
 
 
 def sharpness(grey: torch.Tensor) -> list[float]:
@@ -75,11 +122,11 @@ def soft_run(sharp: list[float], cut: int, reach: int, drop: float) -> tuple[int
 
 
 def apply_flashes(
-    template: dict[str, Any], windows: list[tuple[int, int]], sharp: list[float], fps: int,
+    template: dict[str, Any], windows: list[Negative], sharp: list[float], fps: int,
     cfg: dict[str, Any],
 ) -> None:  # fmt: skip
     """Rewrite the base clips around each negative window (see the module docstring)."""
-    for a, b in windows:
+    for a, b, cut, lo, hi in windows:
         base = sorted(
             (la for la in template["layers"]
              if la["type"] == "video_region" and la.get("zIndex", 0) == 0 and "cutout" not in la),
@@ -87,15 +134,12 @@ def apply_flashes(
         )  # fmt: skip
         start_ms, end_ms = ms(a, fps), ms(b, fps)
         # from the clip showing the frame before the window to the one showing the frame after
-        # it: the cut detector also cuts where the negative starts and stops
-        before_ms, after_ms = ms(a - 1, fps), ms(b + 1, fps)
+        # it (the cut detector also cuts where the negative starts and stops), within its shots
+        before_ms, after_ms = ms(max(a - 1, lo), fps), ms(min(b + 1, hi), fps)
         touched = [la for la in base if la["startMs"] < after_ms and la["endMs"] > before_ms]
         if not touched:
             continue
-        bounds = [la["startMs"] for la in touched[1:] if start_ms <= la["startMs"] <= end_ms]
-        inner = [t for t in bounds if start_ms < t < end_ms] or bounds
-        middle = (start_ms + end_ms) / 2
-        cut_ms = min(inner, key=lambda t: abs(t - middle)) if inner else None
+        cut_ms = ms(cut, fps) if cut is not None else None
         first, last = touched[0], touched[-1]
         # the incoming clip is the one that runs on after the window
         incoming = last if cut_ms is not None else None

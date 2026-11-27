@@ -16,12 +16,24 @@ def _clip(cid: str, start: int, end: int) -> dict:
 
 
 def test_a_negative_flash_is_a_pair_of_anti_correlated_toggles() -> None:
-    base = torch.rand(1, 48) * 255
-    other = torch.rand(1, 48) * 255
+    gen = torch.Generator().manual_seed(0)
+    base, other = torch.rand(1, 48, generator=gen) * 255, torch.rand(1, 48, generator=gen) * 255
+    # v2: the outgoing clip turns negative, cuts (frame 6) and the incoming one turns back
     grid = torch.cat([base] * 4 + [255 - base] * 2 + [255 - other] * 2 + [other] * 4)
-    assert effects.invert_windows(grid, 15, 0.5) == [(4, 8)]
+    assert effects.invert_windows(grid, [4, 6, 8], 15, 0.5, 0.6) == (
+        [effects.Negative(4, 8, 6, 0, 12)],
+        [],
+    )
+    # one frame negative inside a shot, then the next shot STARTS negative (v33's 203 / 205):
+    # the cut at 8 hides next to the toggles, the long middle of the second shot is not negative
+    grid = torch.cat([base] * 3 + [255 - base] + [base] * 4 + [255 - other] + [other] * 9)
+    windows, hidden = effects.invert_windows(grid, [3], 15, 0.5, 0.6)
+    assert hidden == [8]
+    assert windows == [effects.Negative(3, 4, None, 0, 8), effects.Negative(8, 9, None, 8, 18)]
     # a lone toggle (a cut to footage that happens to look negative) is no window
-    assert effects.invert_windows(torch.cat([base] * 4 + [255 - base] * 30), 15, 0.5) == []
+    lone = torch.cat([base] * 4 + [255 - base] * 30)
+    windows, _ = effects.invert_windows(lone, [4], 15, 0.5, 0.6)
+    assert windows == []
 
 
 def test_flash_collapses_the_detector_cuts_into_one_cut_with_whips() -> None:
@@ -31,7 +43,7 @@ def test_flash_collapses_the_detector_cuts_into_one_cut_with_whips() -> None:
                     _clip("off", 1133, 2000)], "warnings": []}  # fmt: skip
     sharp = [10.0] * 60
     sharp[29] = sharp[30] = 2.0  # the whip: soft around the cut
-    effects.apply_flashes(t, [(28, 34)], sharp, 30, CFG)
+    effects.apply_flashes(t, [effects.Negative(28, 34, 30, 0, 60)], sharp, 30, CFG)
     a, b = t["layers"]
     assert (a["id"], a["startMs"], a["endMs"]) == ("a", 0, 1000)
     assert (b["id"], b["startMs"], b["endMs"]) == ("off", 1000, 2000)

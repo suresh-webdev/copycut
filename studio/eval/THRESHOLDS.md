@@ -150,6 +150,15 @@ the analyzer puts one hard cut, 77 are merged by a missed cut. Weakest: v7 4/29,
 1/17, v33 1/15, v12 2/15, v26 2/13. Tried and dropped: discarding pops covered within 130 ms
 (20 fewer false cuts, but 2 real panels lost). No threshold yet.
 
+2026-11-27: negatives decided per shot (`effects.invert_windows`: toggles split a shot into
+alternating segments, the smaller side is negative; a cut hidden next to a toggle is recovered
+when the frames match in neither polarity), and two key errors it found fixed (v33's negative
+road frame 13; v6's mountain flank negative at 307-308 with the road cutting in at 309, not
+"road_negative" footage at 307): **440 of 801, precision 0.454** (same run on the corrected keys
+before: 435, 0.447); only v6, v14 and v33 change. Negative frames vs the keys: v33 4/7 with 11
+extra -> 7/7 with none, v6 11 extra -> none, v14 8/16 -> 10/16 (its stylised red negatives
+and v6/v21/v25's partial ones are not plain inversions).
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction
