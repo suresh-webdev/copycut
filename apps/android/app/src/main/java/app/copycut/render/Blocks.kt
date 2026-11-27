@@ -1,14 +1,19 @@
 package app.copycut.render
 
 import org.json.JSONObject
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * ADR 0003 blocks on a video clip, the same maths as the web renderer's `lib/blocks.ts`
  * (`trackValue`, `blockLook`, `clipAt`) and the CSS it writes: transform about an anchor, the
- * colour filter functions in the web renderer's order, `rect` clip shapes. Presets are expanded
- * into tracks in Python before the JSON gets here, as for the web renderer. Pure, unit tested.
+ * colour filter functions in the web renderer's order, `rect` clip shapes, and the kernels of
+ * its radial smear, motion smear and blur. Presets are expanded into tracks in Python before the
+ * JSON gets here, as for the web renderer. Pure, unit tested.
  */
 data class TrackKey(val tMs: Long, val v: Double, val ease: String)
 
@@ -22,6 +27,7 @@ internal val NEUTRAL = mapOf(
     "x" to 0.0, "y" to 0.0, "scale" to 1.0, "rotate" to 0.0, "anchorX" to 0.5, "anchorY" to 0.5,
     "opacity" to 1.0, "brightness" to 1.0, "contrast" to 1.0, "saturate" to 1.0, "hue" to 0.0,
     "invert" to 0.0, "sepia" to 0.0, "grayscale" to 0.0, "clipProgress" to 1.0,
+    "blur" to 0.0, "motionSmear" to 0.0, "smearAngle" to 0.0, "radialSmear" to 0.0,
 )
 
 /** Track properties a video clip draws; any other one is listed in [RenderPlan.notDrawn]. */
@@ -69,7 +75,71 @@ private val ALL = Shown(0.0, 0.0, 1.0, 1.0)
  * rows of r, g, b factors and an offset), the result clamped to 0-1 after every step as CSS does.
  * [shown] is null when the clip shape hides everything.
  */
-class BlockLook(val opacity: Double, val toSource: Affine, val filters: List<DoubleArray>, val shown: Shown?)
+class BlockLook(
+    val opacity: Double, val toSource: Affine, val filters: List<DoubleArray>, val shown: Shown?,
+    val radial: Radial? = null,
+    /** Motion smear: its length along x and y in output px. */
+    val smear: Pair<Double, Double>? = null,
+    /** CSS `blur()`: the Gaussian's standard deviation in output px, 0 for none. */
+    val blurPx: Double = 0.0,
+) {
+    /** No clip shape: what a smear or blur spills past the box edge shows too. */
+    val unclipped: Boolean get() = shown == ALL
+}
+
+/** `radialSmear`: the amount and the origin (the anchor) in box units. */
+data class Radial(val amount: Double, val originX: Double, val originY: Double)
+
+/** One sample of a kernel pass: where to read, in pixels from the pixel drawn, and its weight. */
+data class Tap(val dx: Double, val dy: Double, val weight: Double)
+
+const val RADIAL_TAPS = 8
+private const val SMEAR_TAPS = 13
+
+/**
+ * `VideoRegion.tsx`'s radial smear: the picture and 7 copies of it scaled up about the origin,
+ * copy i laid over at opacity 1/(i+2), which is the plain average of the 8 (each covers the box).
+ */
+fun radialScales(amount: Double): DoubleArray = DoubleArray(RADIAL_TAPS) { 1 + 0.32 * amount * it / 7 }
+
+/**
+ * `MotionSmear.tsx`: the plain average of 13 copies moved along ([dx], [dy]) by -0.5 to 0.5 of
+ * it. Chrome moves each copy (`feOffset`) by whole pixels, rounded half up (measured on stills
+ * at scale 1: 29.5 moved 30, -29.5 moved -29), so a tap reads that far back.
+ */
+fun smearTaps(dx: Double, dy: Double): List<Tap> = (0 until SMEAR_TAPS).map { i ->
+    val position = i.toDouble() / (SMEAR_TAPS - 1) - 0.5
+    Tap(-floor(dx * position + 0.5), -floor(dy * position + 0.5), 1.0 / SMEAR_TAPS)
+}
+
+/** The most taps one kernel pass reads, and the widest Gaussian that fits in them. */
+const val MAX_TAPS = 151
+private const val MAX_PASS_SIGMA = 50.0
+
+/**
+ * One axis of a Gaussian blur of standard deviation [sigma] px, out to 3 sigma: offsets along
+ * the axis and weights. Two neighbouring pixels are read as one tap between them (the texture's
+ * linear filter weighs them), which halves the reads and changes nothing else.
+ */
+fun blurTaps(sigma: Double): List<Pair<Double, Double>> {
+    val radius = ceil(3 * sigma).toInt()
+    val w = DoubleArray(radius + 2) { if (it <= radius) exp(-it * it / (2 * sigma * sigma)) else 0.0 }
+    val sum = w[0] + 2 * w.drop(1).sum()
+    val taps = arrayListOf(0.0 to w[0] / sum)
+    for (k in 1..radius step 2) {
+        val pair = w[k] + w[k + 1]
+        val offset = (k * w[k] + (k + 1) * w[k + 1]) / pair
+        taps += offset to pair / sum
+        taps += -offset to pair / sum
+    }
+    return taps
+}
+
+/** A blur wider than one pass draws is several narrower ones in a row (their variances add). */
+fun blurPasses(sigma: Double): List<Double> {
+    val n = ceil((sigma / MAX_PASS_SIGMA) * (sigma / MAX_PASS_SIGMA)).toInt().coerceAtLeast(1)
+    return List(n) { sigma / sqrt(n.toDouble()) }
+}
 
 private fun fixed(v: Double, digits: Int): Double {
     val scale = Math.pow(10.0, digits.toDouble())
@@ -187,7 +257,14 @@ fun filtered(filters: List<DoubleArray>, rgb: DoubleArray): DoubleArray =
  */
 fun blockLook(blocks: Blocks, tMs: Double, boxW: Double, boxH: Double, outW: Int, outH: Int): BlockLook {
     val value = { k: String -> trackValue(blocks.tracks[k], tMs + FRAME_MS_SLACK, NEUTRAL.getValue(k)) }
+    val length = value("motionSmear") * outH / 1080
+    val angle = value("smearAngle") * Math.PI / 180
+    val radial = value("radialSmear")
+    val blur = value("blur")
     return BlockLook(
+        radial = if (radial > 0) Radial(radial, value("anchorX"), value("anchorY")) else null,
+        smear = if (length > 0) Pair(length * cos(angle), length * sin(angle)) else null,
+        blurPx = if (blur > 0) fixed(blur * outH / 1080, 2) else 0.0,
         opacity = value("opacity"),
         toSource = inverseTransform(value("x"), value("y"), value("scale"), value("rotate"), value("anchorX"), value("anchorY"), boxW, boxH, outW, outH),
         filters = colourFilters(value),

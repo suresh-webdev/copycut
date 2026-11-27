@@ -12,7 +12,7 @@ import org.json.JSONObject
  * Stage 1 draws video clips (box, crop, mask, colour) on the background with the music.
  * Generated full-frame warm flashes also draw over the video. Stage 2 adds text layers
  * (`Text.kt`), animated boxes and a clip's blocks (`Blocks.kt`: opacity, transform, colour
- * filters, `rect` clip shapes). Cut-outs, other shape layers, the other block tracks and clip
+ * filters, `rect` clip shapes, smears and blur). Cut-outs, other shape layers, the other block tracks and clip
  * shapes, and text with blocks beyond an opacity track are listed in [RenderPlan.notDrawn].
  */
 

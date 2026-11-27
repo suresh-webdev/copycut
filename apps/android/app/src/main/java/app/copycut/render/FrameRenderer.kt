@@ -10,7 +10,6 @@ import android.opengl.EGLContext
 import android.opengl.EGLDisplay
 import android.opengl.EGLExt
 import android.opengl.EGLSurface
-import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.opengl.GLES30
 import android.opengl.GLUtils
@@ -23,7 +22,6 @@ import androidx.media3.muxer.Mp4Muxer
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -31,20 +29,20 @@ import kotlinx.coroutines.withContext
 /** Encoder bitrate for a 1080x1920 delivery (high, as the web renderer's CRF 16). */
 private const val VIDEO_BITRATE = 20_000_000
 
+/** Points per axis of a clip's colour table ([Colour.cube]). */
+internal const val LUT_POINTS = 65
+
 /**
  * Renders a project on the phone (ADR 0006), stage 1, frame by frame: for each Reel frame f,
  * every clip on screen shows exactly source frame `inFrame + (f - startFrame)` ([ClipDecoder]),
- * drawn in the web renderer's paint order on the background with its cover-fit crop, mask and
- * colour table in one shader; the encoder gets the frame at [frameUs] (f). The music's AAC
+ * drawn in the web renderer's paint order on the background with its cover-fit crop, mask,
+ * colour table and blocks by [Compositor]; the encoder gets the frame at [frameUs] (f). The music's AAC
  * samples are copied, not re-encoded. Output: H.264 High (where offered), BT.709, moov first,
  * no metadata. [media] holds the files the assets' uris name. Stage 2: text layers ([TextPainter],
  * fonts from [assets]) are drawn in the same paint order.
  */
 @OptIn(UnstableApi::class)
 class FrameRenderer(private val assets: AssetManager) {
-    /** A text layer's pixels as a texture; [look] is what they were drawn for. */
-    private class DrawnText(val look: TextLook, val texture: Int, val place: android.graphics.Rect?)
-
     suspend fun render(plan: RenderPlan, media: File, out: File) = withContext(Dispatchers.Default) {
         // One blocking loop with no suspension: the GL context stays current on this thread.
         val callbacks = HandlerThread("copycut-frames").apply { start() }
@@ -56,7 +54,7 @@ class FrameRenderer(private val assets: AssetManager) {
         var ok = false
         try {
             val music = plan.music?.let { it to MusicCopy(File(media, it.uri), muxer) }
-            val compositor = Compositor()
+            val compositor = Compositor(plan.width, plan.height)
             val writer = VideoWriter(gl.encoder, muxer)
             val painter = TextPainter(assets, plan.width, plan.height)
             for (f in 0 until plan.frames) {
@@ -93,7 +91,7 @@ class FrameRenderer(private val assets: AssetManager) {
                 }
                 for (flash in plan.warmFlashes) {
                     if (f >= flash.startFrame && f < flash.endFrame) {
-                        draws += flash.paint to { compositor.drawFlash(flash, flash.opacityAt(f, plan.fps), plan.width, plan.height) }
+                        draws += flash.paint to { compositor.drawFlash(flash, flash.opacityAt(f, plan.fps)) }
                     }
                 }
                 for (item in titles) {
@@ -101,7 +99,7 @@ class FrameRenderer(private val assets: AssetManager) {
                         val frame = f - item.startFrame
                         val look = textLook(item, frame, plan.fps, plan.height)
                         val opacity = look.opacity * opacityAt(item.opacity, frame * 1000.0 / plan.fps + FRAME_MS_SLACK)
-                        compositor.drawText(textTexture(painter, texts, item, look.copy(opacity = 1.0)), opacity.toFloat(), plan.width, plan.height)
+                        compositor.drawText(textTexture(painter, texts, item, look.copy(opacity = 1.0)), opacity.toFloat())
                     }
                 }
                 draws.sortedBy { it.first }.forEach { it.second() } // stable sort: bottom to top
@@ -207,218 +205,7 @@ class FrameRenderer(private val assets: AssetManager) {
         }
     }
 
-    /**
-     * Draws one clip's box: the source window ([Clip.window], cover-fit) stretched over the box,
-     * pixels outside the mask discarded so lower tracks show, then the colour table.
-     */
-    private class Compositor {
-        private val program = link(VERTEX, FRAGMENT)
-        private val quad = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
-            .put(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)).position(0)
-        private val aPos = GLES20.glGetAttribLocation(program, "aPos")
-        private fun u(name: String) = GLES20.glGetUniformLocation(program, name)
-        private val uBox = u("uBox")
-        private val uTex = u("uTex")
-        private val uWindow = u("uWindow")
-        private val uMask = u("uMask")
-        private val uLutOn = u("uLutOn")
-        private val uLutN = u("uLutN")
-        private val uSrc = u("uSrc")
-        private val uLut = u("uLut")
-        private val uOpacity = u("uOpacity")
-        private val uToSourceU = u("uToSourceU")
-        private val uToSourceV = u("uToSourceV")
-        private val uShown = u("uShown")
-        private val uMediaU = u("uMediaU")
-        private val uMediaV = u("uMediaV")
-        private val uShownEdge = u("uShownEdge")
-        private val uFilterN = u("uFilterN")
-        private val uFilter = u("uFilter")
-        private val flashProgram by lazy { link(VERTEX, FLASH_FRAGMENT) }
-        private val textProgram by lazy { link(VERTEX, TEXT_FRAGMENT) }
-
-        /** Premultiplied text pixels, one texel per output pixel at the text's place (frame px, y down). */
-        fun drawText(text: DrawnText, opacity: Float, width: Int, height: Int) {
-            val place = text.place ?: return
-            if (opacity <= 0f) return
-            val program = textProgram
-            GLES20.glUseProgram(program)
-            GLES20.glUniform4f(GLES20.glGetUniformLocation(program, "uBox"), 2f * place.left / width - 1, 1 - 2f * place.top / height,
-                2f * place.right / width - 1, 1 - 2f * place.bottom / height)
-            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, text.texture)
-            GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uText"), 0)
-            GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uOpacity"), opacity)
-            val position = GLES20.glGetAttribLocation(program, "aPos")
-            GLES20.glEnableVertexAttribArray(position)
-            GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, quad)
-            GLES20.glEnable(GLES20.GL_BLEND)
-            GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-            GLES20.glDisable(GLES20.GL_BLEND)
-            check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "GL text draw failed" }
-        }
-
-        fun drawFlash(flash: WarmFlash, opacity: Float, width: Int, height: Int) {
-            if (opacity <= 0f) return
-            val program = flashProgram
-            fun location(name: String) = GLES20.glGetUniformLocation(program, name)
-            GLES20.glUseProgram(program)
-            GLES20.glUniform4f(location("uBox"), -1f, 1f, 1f, -1f)
-            val radians = Math.toRadians(flash.angle)
-            val dx = kotlin.math.sin(radians) * width
-            val dy = -kotlin.math.cos(radians) * height
-            val length = kotlin.math.abs(dx) + kotlin.math.abs(dy)
-            GLES20.glUniform2f(location("uDirection"), (dx / length).toFloat(), (dy / length).toFloat())
-            GLES20.glUniform1f(location("uOpacity"), opacity)
-            for ((i, color) in flash.colors.withIndex()) {
-                GLES20.glUniform3f(location("uColor$i"), (color shr 16 and 255) / 255f,
-                    (color shr 8 and 255) / 255f, (color and 255) / 255f)
-            }
-            val position = GLES20.glGetAttribLocation(program, "aPos")
-            GLES20.glEnableVertexAttribArray(position)
-            GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, quad)
-            GLES20.glEnable(GLES20.GL_BLEND)
-            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-            GLES20.glDisable(GLES20.GL_BLEND)
-            check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "GL flash draw failed" }
-        }
-
-        fun draw(source: ClipDecoder, lut: Int, b: Rect, mask: Rect, window: Rect, media: Affine, look: BlockLook, opacity: Float) {
-            val shown = look.shown
-            if (opacity <= 0f || shown == null) return
-            GLES20.glUseProgram(program)
-            val t = look.toSource
-            GLES20.glUniform3f(uToSourceU, t.a.toFloat(), t.b.toFloat(), t.c.toFloat())
-            GLES20.glUniform3f(uToSourceV, t.d.toFloat(), t.e.toFloat(), t.f.toFloat())
-            GLES20.glUniform3f(uMediaU, media.a.toFloat(), media.b.toFloat(), media.c.toFloat())
-            GLES20.glUniform3f(uMediaV, media.d.toFloat(), media.e.toFloat(), media.f.toFloat())
-            GLES20.glUniform4f(uShown, shown.x0.toFloat(), shown.y0.toFloat(), shown.x1.toFloat(), shown.y1.toFloat())
-            GLES20.glUniform3f(uShownEdge, shown.a.toFloat(), shown.b.toFloat(), shown.c.toFloat())
-            val filters = FloatArray(4 * 3 * look.filters.size) { look.filters[it / 12][it % 12].toFloat() }
-            GLES20.glUniform1i(uFilterN, look.filters.size)
-            if (filters.isNotEmpty()) GLES20.glUniform4fv(uFilter, filters.size / 4, filters, 0)
-            GLES20.glUniform4f(uBox, (2 * b.x - 1).toFloat(), (1 - 2 * b.y).toFloat(), (2 * (b.x + b.w) - 1).toFloat(), (1 - 2 * (b.y + b.h)).toFloat())
-            GLES20.glUniformMatrix4fv(uTex, 1, false, source.matrix, 0)
-            val w = window
-            GLES20.glUniform4f(uWindow, w.x.toFloat(), w.y.toFloat(), w.w.toFloat(), w.h.toFloat())
-            GLES20.glUniform4f(uMask, mask.x.toFloat(), mask.y.toFloat(), (mask.x + mask.w).toFloat(), (mask.y + mask.h).toFloat())
-            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, source.texture)
-            GLES20.glUniform1i(uSrc, 0)
-            GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
-            GLES20.glBindTexture(GLES30.GL_TEXTURE_3D, lut)
-            GLES20.glUniform1i(uLut, 1)
-            GLES20.glUniform1f(uLutOn, if (lut != 0) 1f else 0f)
-            GLES20.glUniform1f(uLutN, LUT_POINTS.toFloat())
-            GLES20.glUniform1f(uOpacity, opacity)
-            GLES20.glEnableVertexAttribArray(aPos)
-            GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad)
-            if (opacity < 1f) {
-                GLES20.glEnable(GLES20.GL_BLEND)
-                GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-            }
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-            if (opacity < 1f) GLES20.glDisable(GLES20.GL_BLEND)
-            check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "GL draw failed" }
-        }
-
-        private companion object {
-            const val VERTEX = """#version 300 es
-                in vec2 aPos; // box units, y down
-                uniform vec4 uBox; // NDC: left, top, right, bottom
-                out vec2 vBox;
-                void main() {
-                  vBox = aPos;
-                  gl_Position = vec4(mix(uBox.x, uBox.z, aPos.x), mix(uBox.y, uBox.w, aPos.y), 0.0, 1.0);
-                }"""
-
-            const val FLASH_FRAGMENT = """#version 300 es
-                precision highp float;
-                uniform vec2 uDirection;
-                uniform float uOpacity;
-                uniform vec3 uColor0;
-                uniform vec3 uColor1;
-                uniform vec3 uColor2;
-                in vec2 vBox;
-                out vec4 outColor;
-                void main() {
-                  float t = clamp(dot(vBox - vec2(0.5), uDirection) + 0.5, 0.0, 1.0);
-                  vec3 c = t < 0.5 ? mix(uColor0, uColor1, 2.0 * t) :
-                    mix(uColor1, uColor2, 2.0 * t - 1.0);
-                  outColor = vec4(c, uOpacity);
-                }"""
-
-            const val TEXT_FRAGMENT = """#version 300 es
-                precision highp float;
-                uniform sampler2D uText;
-                uniform float uOpacity;
-                in vec2 vBox;
-                out vec4 outColor;
-                void main() { outColor = texture(uText, vBox) * uOpacity; }"""
-
-            // The source window is source-relative with y down; SurfaceTexture coordinates have y up.
-            const val FRAGMENT = """#version 300 es
-                #extension GL_OES_EGL_image_external_essl3 : require
-                precision highp float;
-                uniform samplerExternalOES uSrc;
-                uniform highp sampler3D uLut;
-                uniform mat4 uTex;
-                uniform vec4 uWindow; // x, y, w, h
-                uniform vec4 uMask;   // x0, y0, x1, y1 in box units
-                uniform float uLutOn;
-                uniform float uLutN;
-                uniform float uOpacity;
-                uniform vec3 uToSourceU; // Blocks.kt Affine: box point -> the point before the transform
-                uniform vec3 uToSourceV;
-                uniform vec3 uMediaU;    // sourceTurn: box point -> the media's own point
-                uniform vec3 uMediaV;
-                uniform vec4 uShown;     // clip shape: x0, y0, x1, y1 in box units
-                uniform vec3 uShownEdge; // and a*u + b*v <= c
-                uniform int uFilterN;
-                uniform vec4 uFilter[21]; // 7 CSS filter steps x 3 rows (r, g, b, offset)
-                in vec2 vBox;
-                out vec4 outColor;
-                void main() {
-                  if (vBox.x < uMask.x || vBox.x > uMask.z || vBox.y < uMask.y || vBox.y > uMask.w) discard;
-                  vec2 p = vec2(dot(uToSourceU, vec3(vBox, 1.0)), dot(uToSourceV, vec3(vBox, 1.0)));
-                  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) discard;
-                  if (p.x < uShown.x || p.x > uShown.z || p.y < uShown.y || p.y > uShown.w || dot(uShownEdge.xy, p) > uShownEdge.z) discard;
-                  vec2 s = uWindow.xy + vec2(dot(uMediaU, vec3(p, 1.0)), dot(uMediaV, vec3(p, 1.0))) * uWindow.zw;
-                  vec3 c = texture(uSrc, (uTex * vec4(s.x, 1.0 - s.y, 0.0, 1.0)).xy).rgb;
-                  if (uLutOn > 0.5) c = texture(uLut, c * ((uLutN - 1.0) / uLutN) + 0.5 / uLutN).rgb;
-                  for (int i = 0; i < 7; i++) {
-                    if (i >= uFilterN) break;
-                    vec4 v = vec4(c, 1.0);
-                    c = clamp(vec3(dot(uFilter[3 * i], v), dot(uFilter[3 * i + 1], v), dot(uFilter[3 * i + 2], v)), 0.0, 1.0);
-                  }
-                  outColor = vec4(c, uOpacity);
-                }"""
-
-            fun link(vertex: String, fragment: String): Int {
-                fun shader(type: Int, src: String) = GLES20.glCreateShader(type).also {
-                    GLES20.glShaderSource(it, src)
-                    GLES20.glCompileShader(it)
-                    val ok = IntArray(1)
-                    GLES20.glGetShaderiv(it, GLES20.GL_COMPILE_STATUS, ok, 0)
-                    check(ok[0] != 0) { "shader: " + GLES20.glGetShaderInfoLog(it) }
-                }
-                return GLES20.glCreateProgram().also {
-                    GLES20.glAttachShader(it, shader(GLES20.GL_VERTEX_SHADER, vertex))
-                    GLES20.glAttachShader(it, shader(GLES20.GL_FRAGMENT_SHADER, fragment))
-                    GLES20.glLinkProgram(it)
-                    val ok = IntArray(1)
-                    GLES20.glGetProgramiv(it, GLES20.GL_LINK_STATUS, ok, 0)
-                    check(ok[0] != 0) { "program: " + GLES20.glGetProgramInfoLog(it) }
-                }
-            }
-        }
-    }
-
     private companion object {
-        const val LUT_POINTS = 65
-
         /** [Colour.cube] as a 3D texture, R along x (trilinear, as Media3's `SingleColorLut`). */
         fun lutTexture(colour: Colour): Int {
             val n = LUT_POINTS

@@ -26,13 +26,108 @@ class BlocksTest {
           "x": [{"tMs": 0, "v": 0.1}, {"tMs": 300, "v": 0}],
           "anchorX": [{"tMs": 0, "v": 0.25}],
           "clipProgress": [{"tMs": 0, "v": 0}, {"tMs": 300, "v": 1}],
-          "motionSmear": [{"tMs": 0, "v": 40}]}}""",
+          "sliceAmount": [{"tMs": 0, "v": 1}]}}""",
     )
+
+    @Test
+    fun smearAndBlurScaleWithTheOutputLikeBlockLook() {
+        val blocks = blocksOf(JSONObject(
+            """{"id": "a", "tracks": {
+              "motionSmear": [{"tMs": 0, "v": 40}, {"tMs": 300, "v": 0}], "smearAngle": [{"tMs": 0, "v": -30}],
+              "blur": [{"tMs": 0, "v": 14, "ease": "easeOut"}, {"tMs": 300, "v": 0}],
+              "radialSmear": [{"tMs": 0, "v": 0.8}, {"tMs": 300, "v": 0}], "anchorX": [{"tMs": 0, "v": 0.25}]}}""",
+        ))
+        // blockLook(layer, t, 0, 540, 960, 1080, 1920): smear dx / dy, `blur(<px>px)`, radialSmear amount
+        listOf(
+            listOf(0.0, 61.37874861784822, -35.43703703703703, 24.64, 0.7973333333333333),
+            listOf(66.6667, 47.693402061053895, -27.53579851851851, 11.56, 0.6195554666666667),
+            listOf(200.0, 20.322729475474826, -11.73333333333333, 0.89, 0.264),
+            listOf(298.9, 0.020528009571189904, -0.011851851851853702, 0.0, 0.0002666666666667483), // blur(0.00px)
+        ).forEach { (t, dx, dy, blur, radial) ->
+            val look = blockLook(blocks, t, 540.0, 960.0, 1080, 1920)
+            assertEquals(dx, look.smear!!.first, 1e-9)
+            assertEquals(dy, look.smear!!.second, 1e-9)
+            assertEquals(blur, look.blurPx, 0.0)
+            assertEquals(radial, look.radial!!.amount, 1e-12)
+            assertEquals(0.25 to 0.5, look.radial!!.originX to look.radial!!.originY) // origin "25% 50%"
+        }
+        val over = blockLook(blocks, 299.0, 540.0, 960.0, 1080, 1920) // every track at 0: nothing to draw
+        assertNull(over.smear)
+        assertNull(over.radial)
+        assertEquals(0.0, over.blurPx, 0.0)
+        // output 1914 x 1080: a smear of 118 at 90 degrees is (7e-15, 118), `blur(28.00px)`
+        val wide = blockLook(Blocks(mapOf("motionSmear" to listOf(TrackKey(0, 118.0, "linear")), "smearAngle" to listOf(TrackKey(0, 90.0, "linear")), "blur" to listOf(TrackKey(0, 28.0, "linear")))), 0.0, 1914.0, 1080.0, 1914, 1080)
+        assertEquals(118.0, wide.smear!!.second, 1e-9)
+        assertEquals(28.0, wide.blurPx, 0.0)
+        assertEquals(true, wide.unclipped)
+    }
+
+    @Test
+    fun motionSmearTapsAreTheWebRenderersCopiesMovedByWholePixels() {
+        // MotionSmear.tsx for dx 37.3, dy -12: feOffset dx -18.65, -15.5417, ... 18.65 and dy 6, 5, ... -6,
+        // mixed k2 = n/(n+1), k3 = 1/(n+1): equal weights. A tap reads where the moved copy came from.
+        val taps = smearTaps(37.3, -12.0)
+        assertEquals(listOf(19.0, 16.0, 12.0, 9.0, 6.0, 3.0, 0.0, -3.0, -6.0, -9.0, -12.0, -16.0, -19.0), taps.map { it.dx + 0.0 })
+        assertEquals(listOf(-6.0, -5.0, -4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0), taps.map { it.dy + 0.0 })
+        taps.forEach { assertEquals(1.0 / 13, it.weight, 0.0) }
+        // Chrome's steps on a still (a white rectangle's edge, scale 1): halves round up, on both sides
+        assertEquals(listOf(-59, -49, -39, -29, -20, -10, 0, 10, 20, 30, 39, 49, 59), smearTaps(118.0, 0.0).map { -it.dx.toInt() })
+        val slanted = smearTaps(37.3 * cos(Math.PI / 6), 37.3 * sin(Math.PI / 6)) // 37.3 px at 30 degrees
+        assertEquals(listOf(-16, -13, -11, -8, -5, -3, 0, 3, 5, 8, 11, 13, 16), slanted.map { -it.dx.toInt() })
+        assertEquals(listOf(-9, -8, -6, -5, -3, -2, 0, 2, 3, 5, 6, 8, 9), slanted.map { -it.dy.toInt() })
+    }
+
+    @Test
+    fun radialSmearAveragesTheWebRenderersEightScales() {
+        // VideoRegion.tsx: the picture, then scale(1 + 0.32 * amount * (i + 1) / 7) for i = 0..6
+        assertArrayEquals(doubleArrayOf(1.0, 1.0 + 0.32 * 0.5 / 7, 1.0 + 0.32 * 0.5 * 2 / 7, 1.0 + 0.32 * 0.5 * 3 / 7, 1.0 + 0.32 * 0.5 * 4 / 7, 1.0 + 0.32 * 0.5 * 5 / 7, 1.0 + 0.32 * 0.5 * 6 / 7, 1.16), radialScales(0.5), 1e-12)
+        // laid over at opacity 1 / (i + 2), every copy ends with the same share
+        var shares = listOf(1.0)
+        for (i in 0 until 7) shares = shares.map { it * (1 - 1.0 / (i + 2)) } + 1.0 / (i + 2)
+        shares.forEach { assertEquals(1.0 / RADIAL_TAPS, it, 1e-12) }
+    }
+
+    /** [signal] through [taps] at pixel [x], a tap between two pixels read as the texture's linear filter does. */
+    private fun through(taps: List<Pair<Double, Double>>, signal: (Int) -> Double, x: Int): Double = taps.sumOf { (offset, weight) ->
+        val at = Math.floor(x + offset).toInt()
+        val f = x + offset - at
+        weight * (signal(at) * (1 - f) + signal(at + 1) * f)
+    }
+
+    @Test
+    fun blurTapsAreAGaussianOutToThreeSigma() {
+        for (sigma in listOf(0.89, 3.0, 11.56, 28.0, 49.78)) {
+            val taps = blurTaps(sigma)
+            val radius = Math.ceil(3 * sigma).toInt()
+            assertEquals(1.0, taps.sumOf { it.second }, 1e-12)
+            assertEquals(true, taps.size <= MAX_TAPS && taps.all { Math.abs(it.first) <= radius })
+            val gauss = (-radius..radius).map { Math.exp(-it * it / (2 * sigma * sigma)) }
+            val signal = { i: Int -> ((i * 37 % 11) + if (i > 3) 20 else 0).toDouble() }
+            val direct = (-radius..radius).sumOf { gauss[it + radius] * signal(5 - it) } / gauss.sum()
+            assertEquals(direct, through(taps, signal, 5), 1e-9)
+        }
+        // Chrome's `blur(10px)` of a white box on a still, from its edge inward: (pixel - background) / (white - background).
+        // Nothing lies outside the box, so its edge is half there.
+        val box = { i: Int -> if (i in 0 until 300) 1.0 else 0.0 }
+        listOf(146, 155, 164, 173, 180, 188).forEachIndexed { x, pixel ->
+            assertEquals((pixel - 32) / 221.0, through(blurTaps(10.0), box, x), 0.006)
+        }
+    }
+
+    @Test
+    fun aBlurTooWideForOnePassIsSeveralNarrowerOnes() {
+        assertEquals(listOf(28.0), blurPasses(28.0))
+        assertEquals(listOf(50.0), blurPasses(50.0))
+        val passes = blurPasses(120.0)
+        assertEquals(6, passes.size)
+        assertEquals(120.0 * 120.0, passes.sumOf { it * it }, 1e-9) // variances add
+        passes.forEach { assertEquals(true, blurTaps(it).size <= MAX_TAPS) }
+    }
 
     @Test
     fun tracksAreReadOneMsLateLikeBlockLook() {
         val blocks = blocksOf(layer)
-        assertEquals(setOf("opacity", "scale", "rotate", "x", "anchorX", "clipProgress"), blocks.tracks.keys) // motionSmear is not drawn
+        assertEquals(setOf("opacity", "scale", "rotate", "x", "anchorX", "clipProgress"), blocks.tracks.keys) // sliceAmount is not drawn
         // blockLook(layer, t, 0, 540, 960, 1080, 1920): opacity and `inset(0 <gone>% 0 0)`
         listOf(Triple(0.0, 0.01, 0.99667), Triple(66.6667, 0.676667, 0.77444), Triple(99.0, 1.0, 0.66667), Triple(200.0, 1.0, 0.33))
             .forEach { (t, opacity, gone) ->
