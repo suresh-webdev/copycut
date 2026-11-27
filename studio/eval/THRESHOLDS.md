@@ -189,6 +189,19 @@ corner panels (off-layout x, three of four pops under the fill, no clean leave),
 v6's 225 insets (arrive on a cut), v14's 98 and 187 (arrive on a cut), v29's 1/3 + 2/3 split
 (both change at once: a cut). No threshold yet.
 
+2026-11-28, frame timing (`[ingest] max_drift_frames = 1.0`, studio/analyzer/CLAUDE.md "Frame
+timing"): `analyze` counted frames at the rounded rate, so v10 (29.787 fps, 315 frames in
+10.575 s) ran up to 2 frames ahead of its key and its soundtrack by the end. It is now resampled
+to real time on the 30 fps grid: v10 regions 17/26 -> **26/26**, cuts within 1 frame 18/26 with 8
+false -> 26/26 with none (all 26 on the key's frame), duration 10500 -> 10567 ms (the key's).
+Total **471 of 801, 987 produced** (462 before). v6 (29.97) and v34 (30.0017) end within a frame
+of the grid and keep their frame numbers: templates byte-identical to before, as are v7, v8 and
+v9 (whole-rate references take the same path as before; the other 23 were not re-run). Tried the
+other way: resampling v6 too puts its cuts from frame ~500 one frame after the key's (504/529
+-> 505/530, exact hits 35 -> 34, duration 22733 vs the key's 22700), and re-encoding v34 only
+changes one false cut (9 -> 8) through compression noise. The threshold sits between two
+references (0.68 and 2.3 frames of drift); 1.0 is the cut tolerance, not a fitted value.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

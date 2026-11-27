@@ -27,7 +27,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | Path | Role |
 |---|---|
 | `analyzer_config.toml` + `config.py` | Every threshold, with comments. |
-| `ingest.py` | Gate (ffprobe + limits) and proxy/audio ffmpeg commands. |
+| `ingest.py` | Gate (ffprobe + limits), proxy/audio ffmpeg commands, and `reference_for_analysis`: the frame grid every stage reads (see "Frame timing" below). |
 | `profiles.py` | ffmpeg reduces each frame to 1-pixel strips ("profiles"): row occupancy, changed rows/columns (any colour channel), edge columns, mean colour, masked means. No Python image library. |
 | `layout.py` | Band per frame, episodes, dark-footage fix, keyframe simplification. |
 | `cuts.py` | Full cuts (spike rule), region pops (rectangle of changed columns), boundary snapping. |
@@ -83,6 +83,20 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 
 ## How the key ideas work
 
+- **Frame timing**: a template runs at a whole rate (24/25/30/50/60) and every time in it is
+  frame / rate (`build.ms`); beats are the soundtrack's real ms, and the renderer plays both.
+  So a frame number is a time only if the reference's frames sit on that grid. Rule
+  (`[ingest] max_drift_frames`, 1 frame = the cut tolerance), applied by
+  `reference_for_analysis` inside `analyze` and around the model steps in `run.main` /
+  `embed_template`: when the frames, counted at the whole rate, end within one frame of
+  their real time, the reference is read as it is and keeps its frame numbers (v6, 29.97 fps
+  for 22.8 s: 0.68 frames, the hand keys' convention, which `copycut_eval.reconstruction.
+  frame_timed` plays back; v34, 30.0017: 0.02). Past it the reference is resampled
+  (`fps=<rate>`, soundtrack copied): each frame goes to the grid frame nearest its real time
+  and a frame repeats where the grid runs ahead (v10, 29.79 fps for 10.7 s: 2.3 frames;
+  315 frames become 317). Of v6-v34 and the benchmark only those three are off a whole rate.
+  Not covered: a 29.97 reference longer than ~33 s is resampled here while `frame_timed`
+  still plays its key by frame number (no such reference yet).
 - **Measure inside the band only**, so the band opening or closing is not mistaken for a cut.
 - **A cut is a spike**: a large share of the band changes, far more than on the frame before.
   Fast motion stays high for several frames and so does not spike.
