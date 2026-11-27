@@ -48,6 +48,17 @@ data class Affine(val a: Double, val b: Double, val c: Double, val d: Double, va
     fun at(u: Double, v: Double): Pair<Double, Double> = Pair(a * u + b * v + c, d * u + e * v + f)
 }
 
+/**
+ * `geometry.sourceTurn` (the media turned clockwise by -90, 90 or 180 degrees inside its box, as
+ * `VideoRegion.tsx` rotates it about the box's centre): a box point → the media's own point.
+ */
+fun turnToMedia(turn: Int): Affine = when (turn) {
+    90 -> Affine(0.0, 1.0, 0.0, -1.0, 0.0, 1.0) // the media's top left sits at the box's top right
+    -90 -> Affine(0.0, -1.0, 1.0, 1.0, 0.0, 0.0)
+    180 -> Affine(-1.0, 0.0, 1.0, 0.0, -1.0, 1.0)
+    else -> Affine(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+}
+
 /** The part of the box a clip shape shows (box units): inside the rectangle and a·u + b·v ≤ c. */
 data class Shown(val x0: Double, val y0: Double, val x1: Double, val y1: Double, val a: Double = 0.0, val b: Double = 0.0, val c: Double = 1.0)
 

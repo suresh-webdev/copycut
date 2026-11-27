@@ -47,6 +47,8 @@ data class Clip(
     val effects: JSONArray,
     val stabilization: Stabilization? = null,
     val blocks: Blocks = Blocks(),
+    /** `geometry.sourceTurn`: the media turned clockwise inside its box (-90, 0, 90 or 180). */
+    val turn: Int = 0,
     /** Paint order among all layers (zIndex, then position in `layers`). */
     val paint: Int = 0,
 )
@@ -196,7 +198,6 @@ private fun clipNotDrawn(layer: JSONObject, matteSource: Boolean): List<String> 
     return listOfNotNull(
         "block tracks ${tracks.joinToString(", ")}".takeIf { tracks.isNotEmpty() },
         "$shape clip shape".takeIf { shape != null && shape != "rect" },
-        "source turn".takeIf { geometry.optInt("sourceTurn", 0) != 0 },
         "contain fit".takeIf { geometry.optString("fit", "cover") != "cover" },
         "time map".takeIf { layer.has("timeMap") },
         "matte".takeIf { layer.has("matte") || matteSource },
@@ -299,7 +300,7 @@ fun planFor(project: JSONObject): RenderPlan {
             endFrame = start + maxOf(1, msToFrame(layer.getLong("endMs"), fps) - start),
             box = boxKeys(layer.getJSONObject("geometry").getJSONArray("keyframes")), crop = crop,
             mask = layer.optJSONObject("mask")?.getJSONArray("keyframes")?.let(::boxKeys) ?: emptyList(), effects = layer.optJSONArray("effects") ?: JSONArray(), stabilization = stabilization,
-            blocks = blocksOf(layer), paint = paint,
+            blocks = blocksOf(layer), turn = layer.getJSONObject("geometry").optInt("sourceTurn", 0), paint = paint,
         )
         clips += clip to index
     }

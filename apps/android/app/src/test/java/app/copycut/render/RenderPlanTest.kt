@@ -139,8 +139,7 @@ class RenderPlanTest {
         assertEquals(
             listOf(
                 "ok (matte: not drawn yet)", "smear (block tracks blur, motionSmear: not drawn yet)", "star (star clip shape: not drawn yet)",
-                "star (matte: not drawn yet)", "star (blend: not drawn yet)", "turned (source turn: not drawn yet)",
-                "turned (contain fit: not drawn yet)", "turned (time map: not drawn yet)",
+                "star (matte: not drawn yet)", "star (blend: not drawn yet)", "turned (contain fit: not drawn yet)", "turned (time map: not drawn yet)",
             ),
             plan.notDrawn,
         )
@@ -149,6 +148,7 @@ class RenderPlanTest {
         assertEquals(setOf("clipProgress", "invert", "scale"), ok.blocks.tracks.keys)
         assertEquals(Box(Rect(0.0, 0.0, 0.75, 0.75), 0.75), boxAt(ok.box, 250.0))
         assertEquals(Rect(0.1, 0.0, 0.5, 1.0), ok.crop)
+        assertEquals(listOf(0, 0, 0, 90), plan.tracks.flatten().sortedBy { it.paint }.map { it.turn })
     }
 
     @Test

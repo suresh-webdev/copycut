@@ -60,6 +60,17 @@ class BlocksTest {
     }
 
     @Test
+    fun aTurnedSourceKeepsItsCornersWhereCssRotatePutsThem() {
+        // CSS rotate(90deg) about the centre: the media's top left lands on the box's top right
+        assertEquals(0.0 to 0.0, turnToMedia(90).at(1.0, 0.0))
+        assertEquals(1.0 to 0.0, turnToMedia(90).at(1.0, 1.0))
+        assertEquals(0.0 to 0.0, turnToMedia(-90).at(0.0, 1.0))
+        assertEquals(1.0 to 0.0, turnToMedia(-90).at(0.0, 0.0)) // anticlockwise: its top right at the top left
+        assertEquals(0.0 to 0.0, turnToMedia(180).at(1.0, 1.0))
+        assertEquals(0.25 to 0.75, turnToMedia(0).at(0.25, 0.75))
+    }
+
+    @Test
     fun rectClipsOpenLikeClipAt() {
         fun shown(dir: String, p: Double) = clipShown(ClipShape("rect", dir), p)
         for (dir in listOf("left", "up", "center", "topRight")) {

@@ -3,7 +3,6 @@ package app.copycut.render
 import android.content.res.AssetManager
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
-import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.opengl.EGL14
 import android.opengl.EGLConfig
@@ -19,9 +18,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
 import androidx.annotation.OptIn
-import androidx.media3.common.util.MediaFormatUtil
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.muxer.BufferInfo
 import androidx.media3.muxer.Mp4Muxer
 import java.io.File
 import java.io.FileOutputStream
@@ -87,9 +84,11 @@ class FrameRenderer(private val assets: AssetManager) {
                         val box = boxAt(clip.box, time)
                         val boxW = box.rect.w * plan.width
                         val boxH = box.rect.h * plan.height
-                        val window = stabilizedWindow(coverWindow(boxW, boxH, clip.assetWidth, clip.assetHeight, clip.crop), clip.stabilization, time)
+                        // a quarter turn fits the media to the box's sides swapped, as the web renderer does
+                        val (mediaW, mediaH) = if (clip.turn == 90 || clip.turn == -90) boxH to boxW else boxW to boxH
+                        val window = stabilizedWindow(coverWindow(mediaW, mediaH, clip.assetWidth, clip.assetHeight, clip.crop), clip.stabilization, time)
                         val look = blockLook(clip.blocks, time, boxW, boxH, plan.width, plan.height)
-                        compositor.draw(decoders.getValue(clip), lut, box.rect, maskInBox(clip.mask, box.rect, time), window, look, (box.opacity * look.opacity).toFloat())
+                        compositor.draw(decoders.getValue(clip), lut, box.rect, maskInBox(clip.mask, box.rect, time), window, turnToMedia(clip.turn), look, (box.opacity * look.opacity).toFloat())
                     }
                 }
                 for (flash in plan.warmFlashes) {
@@ -208,66 +207,6 @@ class FrameRenderer(private val assets: AssetManager) {
         }
     }
 
-    /** Moves encoded frames into the muxer; the video track is added once the encoder knows its format. */
-    private class VideoWriter(private val encoder: MediaCodec, private val muxer: Mp4Muxer) {
-        private val info = MediaCodec.BufferInfo()
-        private var track = -1
-
-        fun drain(endOfStream: Boolean) {
-            while (true) {
-                val index = encoder.dequeueOutputBuffer(info, if (endOfStream) 10_000 else 0)
-                when {
-                    index == MediaCodec.INFO_TRY_AGAIN_LATER -> if (!endOfStream) return
-                    index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED ->
-                        track = muxer.addTrack(MediaFormatUtil.createFormatFromMediaFormat(encoder.outputFormat))
-                    index >= 0 -> {
-                        val buffer = encoder.getOutputBuffer(index)!!
-                        if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0 && info.size > 0) {
-                            check(track >= 0) { "encoder output before its format" }
-                            buffer.position(info.offset).limit(info.offset + info.size)
-                            muxer.writeSampleData(track, buffer, BufferInfo(info.presentationTimeUs, info.size, info.flags))
-                        }
-                        encoder.releaseOutputBuffer(index, false)
-                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
-                    }
-                }
-            }
-        }
-    }
-
-    /** The music's own encoded samples for the Reel's span, shifted to start at 0 (no re-encode). */
-    private class MusicCopy(file: File, private val muxer: Mp4Muxer) {
-        private val extractor = MediaExtractor().apply { setDataSource(file.absolutePath) }
-        private val track: Int
-
-        init {
-            val index = (0 until extractor.trackCount).first {
-                extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("audio/")
-            }
-            extractor.selectTrack(index)
-            track = muxer.addTrack(MediaFormatUtil.createFormatFromMediaFormat(extractor.getTrackFormat(index)))
-        }
-
-        fun copy(offsetUs: Long, durationUs: Long) {
-            val buffer = ByteBuffer.allocateDirect(1 shl 20)
-            extractor.seekTo(offsetUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-            try {
-                while (true) {
-                    val size = extractor.readSampleData(buffer, 0)
-                    val t = extractor.sampleTime
-                    if (size < 0 || t - offsetUs >= durationUs) break
-                    if (t >= offsetUs) {
-                        buffer.position(0).limit(size)
-                        muxer.writeSampleData(track, buffer, BufferInfo(t - offsetUs, size, MediaCodec.BUFFER_FLAG_KEY_FRAME))
-                    }
-                    extractor.advance()
-                }
-            } finally {
-                extractor.release()
-            }
-        }
-    }
-
     /**
      * Draws one clip's box: the source window ([Clip.window], cover-fit) stretched over the box,
      * pixels outside the mask discarded so lower tracks show, then the colour table.
@@ -290,6 +229,8 @@ class FrameRenderer(private val assets: AssetManager) {
         private val uToSourceU = u("uToSourceU")
         private val uToSourceV = u("uToSourceV")
         private val uShown = u("uShown")
+        private val uMediaU = u("uMediaU")
+        private val uMediaV = u("uMediaV")
         private val uShownEdge = u("uShownEdge")
         private val uFilterN = u("uFilterN")
         private val uFilter = u("uFilter")
@@ -344,13 +285,15 @@ class FrameRenderer(private val assets: AssetManager) {
             check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "GL flash draw failed" }
         }
 
-        fun draw(source: ClipDecoder, lut: Int, b: Rect, mask: Rect, window: Rect, look: BlockLook, opacity: Float) {
+        fun draw(source: ClipDecoder, lut: Int, b: Rect, mask: Rect, window: Rect, media: Affine, look: BlockLook, opacity: Float) {
             val shown = look.shown
             if (opacity <= 0f || shown == null) return
             GLES20.glUseProgram(program)
             val t = look.toSource
             GLES20.glUniform3f(uToSourceU, t.a.toFloat(), t.b.toFloat(), t.c.toFloat())
             GLES20.glUniform3f(uToSourceV, t.d.toFloat(), t.e.toFloat(), t.f.toFloat())
+            GLES20.glUniform3f(uMediaU, media.a.toFloat(), media.b.toFloat(), media.c.toFloat())
+            GLES20.glUniform3f(uMediaV, media.d.toFloat(), media.e.toFloat(), media.f.toFloat())
             GLES20.glUniform4f(uShown, shown.x0.toFloat(), shown.y0.toFloat(), shown.x1.toFloat(), shown.y1.toFloat())
             GLES20.glUniform3f(uShownEdge, shown.a.toFloat(), shown.b.toFloat(), shown.c.toFloat())
             val filters = FloatArray(4 * 3 * look.filters.size) { look.filters[it / 12][it % 12].toFloat() }
@@ -429,6 +372,8 @@ class FrameRenderer(private val assets: AssetManager) {
                 uniform float uOpacity;
                 uniform vec3 uToSourceU; // Blocks.kt Affine: box point -> the point before the transform
                 uniform vec3 uToSourceV;
+                uniform vec3 uMediaU;    // sourceTurn: box point -> the media's own point
+                uniform vec3 uMediaV;
                 uniform vec4 uShown;     // clip shape: x0, y0, x1, y1 in box units
                 uniform vec3 uShownEdge; // and a*u + b*v <= c
                 uniform int uFilterN;
@@ -440,7 +385,7 @@ class FrameRenderer(private val assets: AssetManager) {
                   vec2 p = vec2(dot(uToSourceU, vec3(vBox, 1.0)), dot(uToSourceV, vec3(vBox, 1.0)));
                   if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) discard;
                   if (p.x < uShown.x || p.x > uShown.z || p.y < uShown.y || p.y > uShown.w || dot(uShownEdge.xy, p) > uShownEdge.z) discard;
-                  vec2 s = uWindow.xy + p * uWindow.zw;
+                  vec2 s = uWindow.xy + vec2(dot(uMediaU, vec3(p, 1.0)), dot(uMediaV, vec3(p, 1.0))) * uWindow.zw;
                   vec3 c = texture(uSrc, (uTex * vec4(s.x, 1.0 - s.y, 0.0, 1.0)).xy).rgb;
                   if (uLutOn > 0.5) c = texture(uLut, c * ((uLutN - 1.0) / uLutN) + 0.5 / uLutN).rgb;
                   for (int i = 0; i < 7; i++) {
