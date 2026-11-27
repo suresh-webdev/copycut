@@ -42,7 +42,7 @@ CROSSFADES = {
 }
 NEGATIVES = {
     "boat_on_water_opener": (8,),
-    "road_under_tree_canopy": (11,),
+    "road_under_tree_canopy": (11, 13),
     "shoes_on_the_shore": (203,),
     "motorcycle_on_winding_road": (205, 215, 217),
     "motorcycles_in_forest": (342,),

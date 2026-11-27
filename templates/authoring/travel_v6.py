@@ -38,7 +38,7 @@ SHOTS = (
     (296, "alpine_waterline", "wide", "scenery", "saturated", "transition"),
     (299, "distant_view_through_glass", "wide", "scenery", "muted", "transition"),
     (304, "mountain_flank", "wide", "scenery", "cool", "transition"),
-    (307, "road_negative", "wide", "scenery", "dark", "transition"),
+    (309, "road_through_window", "wide", "scenery", "dark", "transition"),
     (314, "open_mountain_road", "wide", "scenery", "cool", "transition"),
     (319, "valley_from_window", "wide", "scenery", "neutral", "transition"),
     (323, "clouds_through_window", "wide", "scenery", "muted", "transition"),
@@ -85,7 +85,7 @@ LOVE_CUES = (
     (296, "LOVE", "Impact", 900, 0.22),
     (299, "Love", "Snell Roundhand", 400, 0.22),
     (304, "Love", "Georgia", 900, 0.23),
-    (307, "Love", "Georgia", 900, 0.24),
+    (309, "Love", "Georgia", 900, 0.24),
     (314, "Love", "Times New Roman", 900, 0.20),
     (319, "LOVE", "Georgia", 400, 0.22),
     (323, "LOVE", "Georgia", 400, 0.20),
@@ -133,6 +133,13 @@ def template() -> dict[str, Any]:
         for prop, on, off in (("brightness", 0.872, 1), ("contrast", 0.78, 1),
                               ("invert", 1, 0), ("grayscale", 1, 0))
     }  # fmt: skip
+    # The mountain flank turns negative for its last two frames (307-308, correlation -0.98
+    # with the frame before), then the road cuts in at 309 with the next lettering.
+    flank = next(la for la in layers if la["id"] == "mountain_flank")
+    flank["tracks"] = {"invert": [
+        {"tMs": ms(frame) - ms(304), "v": value, "ease": "hold"}
+        for frame, value in ((304, 0), (307, 1))
+    ]}  # fmt: skip
     layers[-1]["tracks"] = {"opacity": [
         {"tMs": ms(664) - ms(529), "v": 1}, {"tMs": ms(680) - ms(529), "v": 0},
     ]}  # fmt: skip

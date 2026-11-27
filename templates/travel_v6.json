@@ -753,7 +753,7 @@
       "id": "mountain_flank",
       "type": "video_region",
       "startMs": 10133,
-      "endMs": 10233,
+      "endMs": 10300,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -775,19 +775,33 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "transition",
-          "minContinuousMs": 100,
+          "minContinuousMs": 167,
           "refFrames": [
             "emb:ref/mountain_flank_start",
             "emb:ref/mountain_flank_mid",
             "emb:ref/mountain_flank_end"
           ]
         }
+      },
+      "tracks": {
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
       }
     },
     {
-      "id": "road_negative",
+      "id": "road_through_window",
       "type": "video_region",
-      "startMs": 10233,
+      "startMs": 10300,
       "endMs": 10467,
       "geometry": {
         "fit": "cover",
@@ -803,18 +817,18 @@
         ]
       },
       "slot": {
-        "slotId": "road_negative",
+        "slotId": "road_through_window",
         "source": null,
         "signature": {
           "shotType": "wide",
           "subject": "scenery",
           "colorMood": "dark",
           "role": "transition",
-          "minContinuousMs": 234,
+          "minContinuousMs": 167,
           "refFrames": [
-            "emb:ref/road_negative_start",
-            "emb:ref/road_negative_mid",
-            "emb:ref/road_negative_end"
+            "emb:ref/road_through_window_start",
+            "emb:ref/road_through_window_mid",
+            "emb:ref/road_through_window_end"
           ]
         }
       }
@@ -2506,7 +2520,7 @@
       "editable": true,
       "zIndex": 5,
       "startMs": 10133,
-      "endMs": 10233,
+      "endMs": 10300,
       "position": {
         "x": 0.5,
         "y": 0.5
@@ -2520,12 +2534,12 @@
       }
     },
     {
-      "id": "love_307",
+      "id": "love_309",
       "type": "text",
       "text": "Love",
       "editable": true,
       "zIndex": 5,
-      "startMs": 10233,
+      "startMs": 10300,
       "endMs": 10467,
       "position": {
         "x": 0.5,
