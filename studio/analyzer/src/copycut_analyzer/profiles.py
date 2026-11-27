@@ -53,10 +53,10 @@ def _changed(pixel_change: int) -> str:
     )
 
 
-def _run(src: Path, graph: str, pix_fmt: str = "gray") -> bytes:
+def _run(src: Path, graph: str, pix_fmt: str = "gray", output: tuple[str, ...] = ()) -> bytes:
     cmd = [
         "ffmpeg", "-nostdin", "-v", "error", "-i", str(src), "-map", "0:v:0", "-an",
-        "-vf", graph, "-f", "rawvideo", "-pix_fmt", pix_fmt, "-",
+        "-vf", graph, *output, "-f", "rawvideo", "-pix_fmt", pix_fmt, "-",
     ]  # fmt: skip
     return subprocess.run(cmd, capture_output=True, check=True, timeout=TIMEOUT_S).stdout
 
@@ -123,7 +123,9 @@ def lit_share(src: Path, box: Box, luma: int) -> list[int]:
 
 def frame_rgb(src: Path, frame: int, width: int, height: int) -> bytes:
     """One full frame as packed RGB bytes."""
-    data = _run(src, f"select=eq(n\\,{frame})", "rgb24")
+    # one frame out: at a constant frame rate ffmpeg repeats the selected frame for every
+    # frame before it (frame 600 of a 720p Reel came back as 1.6 GB of copies)
+    data = _run(src, f"select=eq(n\\,{frame})", "rgb24", ("-frames:v", "1"))
     return data[: width * height * 3]
 
 

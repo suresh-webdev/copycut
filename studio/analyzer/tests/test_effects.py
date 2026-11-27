@@ -100,3 +100,8 @@ def test_a_cut_to_a_bright_shot_a_textured_sky_or_a_white_card_is_no_flash() -> 
     assert _find(cut) == []
     assert _find(_frames([60, 200, 200, 60], texture=40)) == []  # a third of it below `bright`
     assert _find(_frames([60] + [230] * 8 + [60])) == []  # held: never switches off in time
+
+
+def test_sharpness_in_stretches_equals_frame_by_frame() -> None:
+    grey = (torch.rand(150, 24, 32, generator=torch.Generator().manual_seed(2)) * 255).byte()
+    assert effects.sharpness(grey) == [effects.sharpness(g[None])[0] for g in grey]

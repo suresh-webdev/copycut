@@ -1,3 +1,4 @@
+import pytest
 import torch
 
 from copycut_analyzer import overlay_text as o
@@ -113,3 +114,20 @@ def test_stable_cells_in_stretches_equal_the_whole_reel_at_once() -> None:
     assert whole.any() and not whole.all()
     assert torch.equal(o.stable_cells(grey, 6, cfg), whole)
     assert o.stable_cells(grey[:6], 6, cfg).shape[0] == 1
+
+
+def test_held_frame_and_text_states_a_piece_at_a_time_equal_the_whole(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rnd = torch.Generator().manual_seed(5)
+    frames = (torch.rand(40, 12, 16, 3, generator=rnd) * 255).byte()
+    frames[:, 3:9, 4:12] = torch.tensor([250, 40, 40], dtype=torch.uint8)  # held red text
+    frames[::7, 3:9, 4:12] = 0
+    glyph = torch.zeros(12, 16, dtype=torch.bool)
+    glyph[3:9, 4:12] = True
+    ink = torch.tensor([250.0, 40.0, 40.0])
+    cfg = CFG.overlay_text
+    whole = o.held_frame(frames, 12, 0.6), o.text_states(frames, glyph, ink, cfg)
+    assert any(whole[0]) and set(whole[1]) == {0, 1}
+    monkeypatch.setattr(o, "VALUES_AT_ONCE", 40 * 16 * 3 * 5)  # 5 rows, 3 frames at once
+    assert (o.held_frame(frames, 12, 0.6), o.text_states(frames, glyph, ink, cfg)) == whole

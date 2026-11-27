@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import math
 import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
 
 import pytest
 
-from copycut_analyzer import fonts, layout, text, transitions
+from copycut_analyzer import fonts, layout, profiles, text, transitions
 from copycut_analyzer.build import Measured, build_template, ms
 from copycut_analyzer.config import AnalyzerConfig
 from copycut_analyzer.run import _anchor, _text_timing
@@ -140,3 +143,27 @@ def test_warm_flash_requires_a_transient_warm_peak() -> None:
     sustained = [dark] * 4 + [flash[-1]] * 13
     assert transitions.warm_flash_end(unlit, 4, 6, 30, CFG.transitions) is None
     assert transitions.warm_flash_end(sustained, 4, 6, 30, CFG.transitions) is None
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_frame_rgb_decodes_one_frame_not_a_copy_per_frame_before_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reel = tmp_path / "reel.mp4"
+    graph = "color=c=red:s=64x36:d=1:r=30[a];color=c=blue:s=64x36:d=1:r=30[b];[a][b]concat=n=2[out]"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-filter_complex", graph,
+         "-map", "[out]", "-an", "-pix_fmt", "yuv420p", str(reel)],
+        check=True, timeout=120,
+    )  # fmt: skip
+    sizes = []
+    run = profiles._run
+
+    def measured(*args: Any) -> bytes:
+        sizes.append(len(run(*args)))
+        return run(*args)
+
+    monkeypatch.setattr(profiles, "_run", measured)
+    rgb = profiles.frame_rgb(reel, 45, 64, 36)
+    assert sizes == [64 * 36 * 3]
+    assert rgb[2] > 200 > 60 > rgb[0]  # frame 45 is in the blue clip

@@ -168,14 +168,14 @@ def match_fonts(
     # text's layout box starts and ends; the line pitch and the first baseline (the page has
     # no margin, so the first line's top is row 0) give the font's ascent and descent.
     bracketed = [f"H{line}H" for line in lines] + ["HH"]
-    candidates: list[str] = cfg["font_candidates"]
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        renders = list(pool.map(lambda f: _render(bracketed, f, cfg), candidates))
     em = cfg["font_render_ptsize"] * cfg["font_render_dpi"] / 72
-    fits: dict[str, list[FontMatch]] = {}  # family → its fit to every text
-    for family, render in zip(candidates, renders, strict=True):
+
+    def fit_family(family: str) -> list[FontMatch] | None:
+        """The family's fit to every text. Scored where it is rendered, so only the pages
+        being worked on are held: a page of eight long lines is tens of MB, per candidate."""
+        render = _render(bracketed, family, cfg)
         if render is None or len(render.boxes) != sum(len(b) for b in bracketed):
-            continue  # not installed, or the renderer split characters differently
+            return None  # not installed, or the renderer split characters differently
         boxes = [_tight(render, b) for b in render.boxes]
         h1, h2 = boxes[-2:]
         advance = h2[0] - h1[0]
@@ -200,7 +200,13 @@ def match_fonts(
                     (rsb - lsb) / 2 / em, (box_mid - ink_mid) / em,
                 )
             )  # fmt: skip
-        fits[family] = fit
+        return fit
+
+    candidates: list[str] = cfg["font_candidates"]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        fitted = list(pool.map(fit_family, candidates))
+    # family → its fit to every text
+    fits = {f: fit for f, fit in zip(candidates, fitted, strict=True) if fit is not None}
     if not fits:
         return [None] * len(refs)
     # Small text has too few pixels to tell families apart (on the benchmark, 13 px tall

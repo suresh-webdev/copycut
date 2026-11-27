@@ -80,6 +80,18 @@ def even_split(lines: list[int], size: int, tolerance: float) -> int | None:
     return None
 
 
+def _line_hits(rgb: torch.Tensor, contrast: float) -> tuple[torch.Tensor, torch.Tensor]:
+    """Per column and per row of one frame (h, w, 3): share of it that looks like a thin line."""
+    g = rgb.float() @ torch.tensor([0.299, 0.587, 0.114])
+    # a thin line differs from both neighbours two pixels away, the same way
+    vx = (g[:, 2:-2] - g[:, :-4]).sign() * (g[:, 2:-2] - g[:, 4:]).sign()
+    dx = torch.minimum((g[:, 2:-2] - g[:, :-4]).abs(), (g[:, 2:-2] - g[:, 4:]).abs())
+    vy = (g[2:-2, :] - g[:-4, :]).sign() * (g[2:-2, :] - g[4:, :]).sign()
+    dy = torch.minimum((g[2:-2, :] - g[:-4, :]).abs(), (g[2:-2, :] - g[4:, :]).abs())
+    cols = ((vx > 0) & (dx > contrast)).float().mean(dim=0)
+    return cols, ((vy > 0) & (dy > contrast)).float().mean(dim=1)
+
+
 def find_grid(
     src: Path, width: int, height: int, fps: int, frames: int, cfg: dict[str, Any]
 ) -> Grid | None:
@@ -89,15 +101,10 @@ def find_grid(
     rgb = _frames(src, picks, fps, width, height)
     if len(rgb) == 0:
         return None
-    g = rgb.float() @ torch.tensor([0.299, 0.587, 0.114])
-    contrast = cfg["line_contrast"]
-    # a thin line differs from both neighbours two pixels away, the same way
-    vx = (g[:, :, 2:-2] - g[:, :, :-4]).sign() * (g[:, :, 2:-2] - g[:, :, 4:]).sign()
-    dx = torch.minimum((g[:, :, 2:-2] - g[:, :, :-4]).abs(), (g[:, :, 2:-2] - g[:, :, 4:]).abs())
-    col_hit = ((vx > 0) & (dx > contrast)).float().mean(dim=1)  # (frames, width-4)
-    vy = (g[:, 2:-2, :] - g[:, :-4, :]).sign() * (g[:, 2:-2, :] - g[:, 4:, :]).sign()
-    dy = torch.minimum((g[:, 2:-2, :] - g[:, :-4, :]).abs(), (g[:, 2:-2, :] - g[:, 4:, :]).abs())
-    row_hit = ((vy > 0) & (dy > contrast)).float().mean(dim=2)  # (frames, height-4)
+    # a frame at a time: the float copies of every sampled 1080p frame at once took 1.9 GB
+    hits = [_line_hits(frame, cfg["line_contrast"]) for frame in rgb]
+    col_hit = torch.stack([c for c, _ in hits])  # (frames, width-4)
+    row_hit = torch.stack([r for _, r in hits])  # (frames, height-4)
     share = cfg["line_share"]
     xs = [x + 2 for x in line_positions(col_hit.median(dim=0).values, share)]
     ys = [y + 2 for y in line_positions(row_hit.median(dim=0).values, share)]

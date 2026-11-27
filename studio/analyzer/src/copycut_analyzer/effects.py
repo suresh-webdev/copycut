@@ -28,6 +28,8 @@ from copycut_schema.preset_ops import move_layer_edges
 
 from .build import ms
 
+FRAMES_AT_ONCE = 64  # of the grey proxy, for per-frame measures
+
 
 def _corr(a: torch.Tensor, b: torch.Tensor) -> float:
     a, b = a - a.mean(), b - b.mean()
@@ -102,11 +104,14 @@ def invert_windows(
 
 def sharpness(grey: torch.Tensor) -> list[float]:
     """Mean |gradient| per frame of a grey proxy (frames, h, w)."""
-    g = grey.float().unsqueeze(1)
     k = torch.tensor([[[[-1.0, 0, 1]]]])
-    gx = F.conv2d(g, k).abs().mean(dim=(1, 2, 3))
-    gy = F.conv2d(g, k.transpose(2, 3)).abs().mean(dim=(1, 2, 3))
-    return (gx + gy).tolist()
+    out: list[float] = []
+    for a in range(0, grey.shape[0], FRAMES_AT_ONCE):  # the whole Reel in floats is ~1 GB
+        g = grey[a : a + FRAMES_AT_ONCE].float().unsqueeze(1)
+        gx = F.conv2d(g, k).abs().mean(dim=(1, 2, 3))
+        gy = F.conv2d(g, k.transpose(2, 3)).abs().mean(dim=(1, 2, 3))
+        out += (gx + gy).tolist()
+    return out
 
 
 def soft_run(sharp: list[float], cut: int, reach: int, drop: float) -> tuple[int, int]:

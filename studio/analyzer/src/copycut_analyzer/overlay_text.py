@@ -15,6 +15,7 @@ its vertical strokes in place for a while as the picture behind it changes:
 from __future__ import annotations
 
 import subprocess
+import threading
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -29,6 +30,10 @@ from .signatures import grey_proxy
 
 TIMEOUT_S = 600
 LUMA = torch.tensor([0.299, 0.587, 0.114])  # RGB → luma, one rule for every step
+# Values (frames x pixels x channels) worked on at once: per-pixel and per-frame steps give the
+# same result a piece at a time, and whole they cost several float copies of a full-size box
+# over the Reel (v2's heading: 3.7 GB in `held_frame`, 2.8 GB in `text_states`).
+VALUES_AT_ONCE = 1 << 24
 WINDOWS_AT_ONCE = 48  # memory only: the result does not depend on it
 
 
@@ -95,6 +100,24 @@ def link_tracks(cells: torch.Tensor, window: int, cfg: dict[str, Any]) -> list[T
     return sorted(tracks, key=lambda tr: (tr.start, tr.cy0, tr.cx0))
 
 
+def _raw_frames(cmd: list[str], frame_bytes: int) -> torch.Tensor:
+    """ffmpeg's raw output as (whole frames, frame_bytes) uint8, read straight into the one
+    buffer the tensor keeps: captured whole and then copied, a box held three times its size."""
+    buf = bytearray()
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+        timer = threading.Timer(TIMEOUT_S, proc.kill)
+        timer.start()
+        try:
+            while proc.stdout is not None and (chunk := proc.stdout.read(1 << 22)):
+                buf += chunk
+        finally:
+            timer.cancel()
+    if proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, cmd[0])
+    del buf[len(buf) // frame_bytes * frame_bytes :]
+    return torch.frombuffer(buf, dtype=torch.uint8).view(-1, frame_bytes)
+
+
 def _crop_frames(
     src: Path,
     box: tuple[int, int, int, int],
@@ -110,14 +133,10 @@ def _crop_frames(
     if size is not None:
         w, h = size
         filters += f",scale={w}:{h}:flags=area"
-    data = subprocess.run(
-        ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{start / fps:.4f}", "-i", str(src),
-         "-frames:v", str(end - start), "-vf", filters,
-         "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-        capture_output=True, check=True, timeout=TIMEOUT_S,
-    ).stdout  # fmt: skip
-    n = len(data) // (w * h * 3)
-    return torch.frombuffer(bytearray(data[: n * w * h * 3]), dtype=torch.uint8).view(n, h, w, 3)
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{start / fps:.4f}", "-i", str(src),
+           "-frames:v", str(end - start), "-vf", filters,
+           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]  # fmt: skip
+    return _raw_frames(cmd, w * h * 3).view(-1, h, w, 3)
 
 
 def held_frame(crops: torch.Tensor, tolerance: float, share: float) -> bytes:
@@ -125,10 +144,15 @@ def held_frame(crops: torch.Tensor, tolerance: float, share: float) -> bytes:
     least `share` of the frames keep their median colour, and everything else is black: a
     text-only frame for `text.find_groups`. A share, not every frame: text often appears a
     little after its track starts and is smeared by the transition at its end."""
-    luma = crops.float() @ LUMA
-    steady = (luma - luma.median(dim=0).values).abs().lt(tolerance).float().mean(dim=0) >= share
-    median = crops.median(dim=0).values
-    return bytes((median * steady.unsqueeze(-1)).to(torch.uint8).flatten().tolist())
+    held = torch.empty(crops.shape[1:], dtype=torch.uint8)
+    rows = max(1, VALUES_AT_ONCE // max(1, crops.shape[0] * crops.shape[2] * 3))
+    for y in range(0, crops.shape[1], rows):
+        part = crops[:, y : y + rows]
+        luma = part.float() @ LUMA
+        near = (luma - luma.median(dim=0).values).abs().lt(tolerance)
+        steady = near.float().mean(dim=0) >= share
+        held[y : y + rows] = part.median(dim=0).values * steady.unsqueeze(-1)
+    return bytes(held.flatten().tolist())
 
 
 def line_masks(held: bytes, width: int, height: int, cfg: dict[str, Any]) -> list[bytes]:
@@ -332,9 +356,14 @@ def text_states(
     glyph pixels show its colour `ink` and the rest of the box does not), 0 = it is not (its
     glyph pixels do not), -1 = no evidence (footage of the text's colour hides it). Colour,
     not brightness: dark red text has the brightness of any mid-dark footage."""
-    near = (rgb.float() - ink).abs().amax(dim=-1) < cfg["follow_tolerance"]
-    on = near[:, glyph].float().mean(dim=1)
-    off = near[:, ~glyph].float().mean(dim=1) if bool((~glyph).any()) else torch.zeros_like(on)
+    ons, offs = [], []
+    step = max(1, VALUES_AT_ONCE // max(1, glyph.numel() * 3))
+    for a in range(0, max(1, rgb.shape[0]), step):
+        near = (rgb[a : a + step].float() - ink).abs().amax(dim=-1) < cfg["follow_tolerance"]
+        ons.append(near[:, glyph].float().mean(dim=1))
+        offs.append(near[:, ~glyph].float().mean(dim=1))
+    on = torch.cat(ons)
+    off = torch.cat(offs) if bool((~glyph).any()) else torch.zeros_like(on)
     states = []
     for a, b in zip(on.tolist(), off.tolist(), strict=True):
         if a >= cfg["follow_on"] and b < cfg["follow_on"]:
@@ -364,13 +393,10 @@ def _rgb_crop(src: Path, box: tuple[int, int, int, int]) -> torch.Tensor:
     """(frames, h, w, 3) uint8 RGB of a box over the whole Reel (RGB before the crop: see
     `_crop_frames`)."""
     x, y, w, h = box
-    data = subprocess.run(
-        ["ffmpeg", "-nostdin", "-v", "error", "-i", str(src),
-         "-vf", f"format=rgb24,crop={w}:{h}:{x}:{y}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-        capture_output=True, check=True, timeout=TIMEOUT_S,
-    ).stdout  # fmt: skip
-    n = len(data) // (w * h * 3)
-    return torch.frombuffer(bytearray(data[: n * w * h * 3]), dtype=torch.uint8).view(n, h, w, 3)
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(src), "-vf",
+           f"format=rgb24,crop={w}:{h}:{x}:{y}", "-f", "rawvideo", "-pix_fmt", "rgb24",
+           "-"]  # fmt: skip
+    return _raw_frames(cmd, w * h * 3).view(-1, h, w, 3)
 
 
 def follow(
