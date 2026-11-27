@@ -84,8 +84,12 @@ class FrameRenderer(private val assets: AssetManager) {
                     draws += clip.paint to {
                         val lut = luts.getOrPut(clip) { Colour(clip.effects).takeIf { it.active }?.let(::lutTexture) ?: 0 }
                         val time = (f - clip.startFrame) * 1000.0 / plan.fps
-                        val window = stabilizedWindow(clip.window, clip.stabilization, time)
-                        compositor.draw(clip, decoders.getValue(clip), lut, maskInBox(clip, f, plan.fps), window, opacityAt(clip.opacity, time))
+                        val box = boxAt(clip.box, time)
+                        val boxW = box.rect.w * plan.width
+                        val boxH = box.rect.h * plan.height
+                        val window = stabilizedWindow(coverWindow(boxW, boxH, clip.assetWidth, clip.assetHeight, clip.crop), clip.stabilization, time)
+                        val look = blockLook(clip.blocks, time, boxW, boxH, plan.width, plan.height)
+                        compositor.draw(decoders.getValue(clip), lut, box.rect, maskInBox(clip.mask, box.rect, time), window, look, (box.opacity * look.opacity).toFloat())
                     }
                 }
                 for (flash in plan.warmFlashes) {
@@ -283,6 +287,12 @@ class FrameRenderer(private val assets: AssetManager) {
         private val uSrc = u("uSrc")
         private val uLut = u("uLut")
         private val uOpacity = u("uOpacity")
+        private val uToSourceU = u("uToSourceU")
+        private val uToSourceV = u("uToSourceV")
+        private val uShown = u("uShown")
+        private val uShownEdge = u("uShownEdge")
+        private val uFilterN = u("uFilterN")
+        private val uFilter = u("uFilter")
         private val flashProgram by lazy { link(VERTEX, FLASH_FRAGMENT) }
         private val textProgram by lazy { link(VERTEX, TEXT_FRAGMENT) }
 
@@ -334,10 +344,18 @@ class FrameRenderer(private val assets: AssetManager) {
             check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "GL flash draw failed" }
         }
 
-        fun draw(clip: Clip, source: ClipDecoder, lut: Int, mask: Rect, window: Rect, opacity: Float) {
-            if (opacity <= 0f) return
+        fun draw(source: ClipDecoder, lut: Int, b: Rect, mask: Rect, window: Rect, look: BlockLook, opacity: Float) {
+            val shown = look.shown
+            if (opacity <= 0f || shown == null) return
             GLES20.glUseProgram(program)
-            val b = clip.box
+            val t = look.toSource
+            GLES20.glUniform3f(uToSourceU, t.a.toFloat(), t.b.toFloat(), t.c.toFloat())
+            GLES20.glUniform3f(uToSourceV, t.d.toFloat(), t.e.toFloat(), t.f.toFloat())
+            GLES20.glUniform4f(uShown, shown.x0.toFloat(), shown.y0.toFloat(), shown.x1.toFloat(), shown.y1.toFloat())
+            GLES20.glUniform3f(uShownEdge, shown.a.toFloat(), shown.b.toFloat(), shown.c.toFloat())
+            val filters = FloatArray(4 * 3 * look.filters.size) { look.filters[it / 12][it % 12].toFloat() }
+            GLES20.glUniform1i(uFilterN, look.filters.size)
+            if (filters.isNotEmpty()) GLES20.glUniform4fv(uFilter, filters.size / 4, filters, 0)
             GLES20.glUniform4f(uBox, (2 * b.x - 1).toFloat(), (1 - 2 * b.y).toFloat(), (2 * (b.x + b.w) - 1).toFloat(), (1 - 2 * (b.y + b.h)).toFloat())
             GLES20.glUniformMatrix4fv(uTex, 1, false, source.matrix, 0)
             val w = window
@@ -409,13 +427,27 @@ class FrameRenderer(private val assets: AssetManager) {
                 uniform float uLutOn;
                 uniform float uLutN;
                 uniform float uOpacity;
+                uniform vec3 uToSourceU; // Blocks.kt Affine: box point -> the point before the transform
+                uniform vec3 uToSourceV;
+                uniform vec4 uShown;     // clip shape: x0, y0, x1, y1 in box units
+                uniform vec3 uShownEdge; // and a*u + b*v <= c
+                uniform int uFilterN;
+                uniform vec4 uFilter[21]; // 7 CSS filter steps x 3 rows (r, g, b, offset)
                 in vec2 vBox;
                 out vec4 outColor;
                 void main() {
                   if (vBox.x < uMask.x || vBox.x > uMask.z || vBox.y < uMask.y || vBox.y > uMask.w) discard;
-                  vec2 s = uWindow.xy + vBox * uWindow.zw;
+                  vec2 p = vec2(dot(uToSourceU, vec3(vBox, 1.0)), dot(uToSourceV, vec3(vBox, 1.0)));
+                  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) discard;
+                  if (p.x < uShown.x || p.x > uShown.z || p.y < uShown.y || p.y > uShown.w || dot(uShownEdge.xy, p) > uShownEdge.z) discard;
+                  vec2 s = uWindow.xy + p * uWindow.zw;
                   vec3 c = texture(uSrc, (uTex * vec4(s.x, 1.0 - s.y, 0.0, 1.0)).xy).rgb;
                   if (uLutOn > 0.5) c = texture(uLut, c * ((uLutN - 1.0) / uLutN) + 0.5 / uLutN).rgb;
+                  for (int i = 0; i < 7; i++) {
+                    if (i >= uFilterN) break;
+                    vec4 v = vec4(c, 1.0);
+                    c = clamp(vec3(dot(uFilter[3 * i], v), dot(uFilter[3 * i + 1], v), dot(uFilter[3 * i + 2], v)), 0.0, 1.0);
+                  }
                   outColor = vec4(c, uOpacity);
                 }"""
 

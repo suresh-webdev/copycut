@@ -11,15 +11,19 @@ import org.json.JSONObject
  *
  * Stage 1 draws video clips (box, crop, mask, colour) on the background with the music.
  * Generated full-frame warm flashes also draw over the video. Stage 2 adds text layers
- * (`Text.kt`). Cut-outs, other shape layers, block tracks and text with blocks beyond an
- * opacity track are listed in [RenderPlan.notDrawn].
+ * (`Text.kt`), animated boxes and a clip's blocks (`Blocks.kt`: opacity, transform, colour
+ * filters, `rect` clip shapes). Cut-outs, other shape layers, the other block tracks and clip
+ * shapes, and text with blocks beyond an opacity track are listed in [RenderPlan.notDrawn].
  */
 
 /** A rectangle in output-relative units (0-1, y down). */
 data class Rect(val x: Double, val y: Double, val w: Double, val h: Double)
 
-/** One mask keyframe: the visible window at [tMs] (layer time), easing toward the next. */
-data class MaskKey(val tMs: Long, val rect: Rect, val ease: String)
+/** One geometry or mask keyframe: the box at [tMs] (layer time), easing toward the next. */
+data class BoxKey(val tMs: Long, val rect: Rect, val ease: String, val opacity: Double = 1.0)
+
+/** `geometry.ts Box`. */
+data class Box(val rect: Rect, val opacity: Double)
 
 data class StabilizeKey(val tMs: Long, val dx: Double, val dy: Double)
 data class Stabilization(val zoom: Double, val keys: List<StabilizeKey>)
@@ -36,13 +40,13 @@ data class Clip(
     val inFrame: Long,
     val startFrame: Long,
     val endFrame: Long,
-    val box: Rect,
-    /** The part of the source shown: [placeCropped] cover-fit of the source crop into the box. */
-    val window: Rect,
-    val mask: List<MaskKey>,
+    val box: List<BoxKey>,
+    /** The source crop that is cover-fit into the box ([coverWindow]), source-relative. */
+    val crop: Rect,
+    val mask: List<BoxKey>,
     val effects: JSONArray,
     val stabilization: Stabilization? = null,
-    val opacity: List<OpacityKey> = emptyList(),
+    val blocks: Blocks = Blocks(),
     /** Paint order among all layers (zIndex, then position in `layers`). */
     val paint: Int = 0,
 )
@@ -115,12 +119,11 @@ fun sourceUs(clip: Clip, frame: Long, fps: Int): Long = frameUs(clip.inFrame + f
  */
 fun isDue(ptsUs: Long, targetUs: Long, sourceFrameUs: Long): Boolean = 2 * (ptsUs - targetUs) < sourceFrameUs
 
-/** The clip's mask on Reel [frame] in its box's own units (0-1, y down); the whole box without one. */
-fun maskInBox(clip: Clip, frame: Long, fps: Int): Rect {
-    if (clip.mask.isEmpty()) return Rect(0.0, 0.0, 1.0, 1.0)
-    val m = maskAt(clip.mask, (frame - clip.startFrame) * 1000.0 / fps) // layer time, as Sequence
-    val b = clip.box
-    return Rect((m.x - b.x) / b.w, (m.y - b.y) / b.h, m.w / b.w, m.h / b.h)
+/** [mask] at [tMs] (layer time) in the units of the clip's [box] then (0-1, y down); the whole box without one. */
+fun maskInBox(mask: List<BoxKey>, box: Rect, tMs: Double): Rect {
+    if (mask.isEmpty()) return Rect(0.0, 0.0, 1.0, 1.0)
+    val m = boxAt(mask, tMs).rect
+    return Rect((m.x - box.x) / box.w, (m.y - box.y) / box.h, m.w / box.w, m.h / box.h)
 }
 
 /** `geometry.ts applyEase`: the ease on keyframe k governs the segment k → k+1. */
@@ -132,19 +135,26 @@ fun applyEase(ease: String, t: Double): Double = when (ease) {
     else -> t
 }
 
-/** `geometry.ts boxAt` for masks: the window at [tMs] (layer time), clamped at both ends. */
-fun maskAt(keys: List<MaskKey>, tMs: Double): Rect {
-    if (tMs <= keys.first().tMs) return keys.first().rect
+/**
+ * `geometry.ts boxAt`: the box at [tMs] (layer time), clamped at both ends. A `hold` ends 1 ms
+ * before the next key ([FRAME_MS_SLACK]), so it never covers the frame that key starts on.
+ */
+fun boxAt(keys: List<BoxKey>, tMs: Double): Box {
+    val first = keys.first()
+    if (tMs <= first.tMs) return Box(first.rect, first.opacity)
     for (i in 0 until keys.size - 1) {
         val a = keys[i]
         val b = keys[i + 1]
-        if (tMs < b.tMs) {
-            val p = applyEase(a.ease, (tMs - a.tMs) / (b.tMs - a.tMs))
+        if (tMs < (if (a.ease == "hold") b.tMs - FRAME_MS_SLACK else b.tMs.toDouble())) {
+            val p = applyEase(a.ease, maxOf(0.0, (tMs - a.tMs) / (b.tMs - a.tMs)))
             fun lerp(u: Double, v: Double) = u + (v - u) * p
-            return Rect(lerp(a.rect.x, b.rect.x), lerp(a.rect.y, b.rect.y), lerp(a.rect.w, b.rect.w), lerp(a.rect.h, b.rect.h))
+            return Box(
+                Rect(lerp(a.rect.x, b.rect.x), lerp(a.rect.y, b.rect.y), lerp(a.rect.w, b.rect.w), lerp(a.rect.h, b.rect.h)),
+                lerp(a.opacity, b.opacity),
+            )
         }
     }
-    return keys.last().rect
+    return Box(keys.last().rect, keys.last().opacity)
 }
 
 /**
@@ -172,6 +182,27 @@ fun stabilizedWindow(window: Rect, track: Stabilization?, tMs: Double): Rect {
 }
 
 private fun rectOf(o: JSONObject) = Rect(o.getDouble("x"), o.getDouble("y"), o.getDouble("w"), o.getDouble("h"))
+
+private fun boxKeys(keys: JSONArray): List<BoxKey> = (0 until keys.length()).map { i ->
+    val k = keys.getJSONObject(i)
+    BoxKey(k.getLong("tMs"), rectOf(k), k.optString("ease", "linear"), k.optDouble("opacity", 1.0))
+}
+
+/** What a video layer asks for that the phone does not draw yet (it is drawn without them). */
+private fun clipNotDrawn(layer: JSONObject, matteSource: Boolean): List<String> {
+    val geometry = layer.getJSONObject("geometry")
+    val tracks = layer.optJSONObject("tracks")?.keys()?.asSequence()?.filter { it !in DRAWN_TRACKS }?.sorted()?.toList().orEmpty()
+    val shape = layer.optJSONObject("clip")?.optString("shape")
+    return listOfNotNull(
+        "block tracks ${tracks.joinToString(", ")}".takeIf { tracks.isNotEmpty() },
+        "$shape clip shape".takeIf { shape != null && shape != "rect" },
+        "source turn".takeIf { geometry.optInt("sourceTurn", 0) != 0 },
+        "contain fit".takeIf { geometry.optString("fit", "cover") != "cover" },
+        "time map".takeIf { layer.has("timeMap") },
+        "matte".takeIf { layer.has("matte") || matteSource },
+        "blend".takeIf { layer.optString("blend", "normal") != "normal" },
+    )
+}
 
 private fun argb(hex: String): Int {
     val v = hex.removePrefix("#").toLong(16)
@@ -249,23 +280,11 @@ fun planFor(project: JSONObject): RenderPlan {
             notDrawn += "$id (empty slot)"
             continue
         }
-        val tracks = layer.optJSONObject("tracks")
-        if (tracks?.keys()?.asSequence()?.any { it != "opacity" } == true) {
-            notDrawn += "$id (block tracks: stage 2)"
-        }
+        clipNotDrawn(layer, id in matteSources).forEach { notDrawn += "$id ($it: not drawn yet)" }
         val asset = assets.getValue(source.getString("assetId"))
-        val keys = layer.getJSONObject("geometry").getJSONArray("keyframes")
-        if (keys.length() > 1) notDrawn += "$id (animated box: first keyframe used, stage 2)"
-        val box = rectOf(keys.getJSONObject(0))
         val crop = source.optJSONObject("crop")?.let(::rectOf) ?: Rect(0.0, 0.0, 1.0, 1.0)
         val srcW = asset.getInt("width")
         val srcH = asset.getInt("height")
-        val mask = layer.optJSONObject("mask")?.getJSONArray("keyframes")?.let { m ->
-            (0 until m.length()).map { i ->
-                val k = m.getJSONObject(i)
-                MaskKey(k.getLong("tMs"), rectOf(k), k.optString("ease", "linear"))
-            }
-        } ?: emptyList()
         val start = msToFrame(layer.getLong("startMs"), fps)
         val stabilization = source.optJSONObject("stabilize")?.let { s ->
             val keys = s.getJSONArray("keyframes")
@@ -277,10 +296,10 @@ fun planFor(project: JSONObject): RenderPlan {
         val clip = Clip(
             layerId = id, assetUri = asset.getString("uri"), assetWidth = srcW, assetHeight = srcH,
             inFrame = msToFrame(source.getLong("inMs"), fps), startFrame = start,
-            endFrame = start + maxOf(1, msToFrame(layer.getLong("endMs"), fps) - start), box = box,
-            window = coverWindow(box.w * width, box.h * height, srcW, srcH, crop),
-            mask = mask, effects = layer.optJSONArray("effects") ?: JSONArray(), stabilization = stabilization,
-            opacity = opacityKeys(tracks?.optJSONArray("opacity")), paint = paint,
+            endFrame = start + maxOf(1, msToFrame(layer.getLong("endMs"), fps) - start),
+            box = boxKeys(layer.getJSONObject("geometry").getJSONArray("keyframes")), crop = crop,
+            mask = layer.optJSONObject("mask")?.getJSONArray("keyframes")?.let(::boxKeys) ?: emptyList(), effects = layer.optJSONArray("effects") ?: JSONArray(), stabilization = stabilization,
+            blocks = blocksOf(layer), paint = paint,
         )
         clips += clip to index
     }

@@ -1,0 +1,199 @@
+package app.copycut.render
+
+import org.json.JSONObject
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * ADR 0003 blocks on a video clip, the same maths as the web renderer's `lib/blocks.ts`
+ * (`trackValue`, `blockLook`, `clipAt`) and the CSS it writes: transform about an anchor, the
+ * colour filter functions in the web renderer's order, `rect` clip shapes. Presets are expanded
+ * into tracks in Python before the JSON gets here, as for the web renderer. Pure, unit tested.
+ */
+data class TrackKey(val tMs: Long, val v: Double, val ease: String)
+
+/** `clip`: the shape `clipProgress` opens. Only `rect` is drawn here. */
+data class ClipShape(val shape: String, val dir: String)
+
+data class Blocks(val tracks: Map<String, List<TrackKey>> = emptyMap(), val clip: ClipShape? = null)
+
+/** `blocks.ts NEUTRAL` (MUST match `presets.py`), for the properties drawn here. */
+private val NEUTRAL = mapOf(
+    "x" to 0.0, "y" to 0.0, "scale" to 1.0, "rotate" to 0.0, "anchorX" to 0.5, "anchorY" to 0.5,
+    "opacity" to 1.0, "brightness" to 1.0, "contrast" to 1.0, "saturate" to 1.0, "hue" to 0.0,
+    "invert" to 0.0, "sepia" to 0.0, "grayscale" to 0.0, "clipProgress" to 1.0,
+)
+
+/** Track properties a video clip draws; any other one is listed in [RenderPlan.notDrawn]. */
+val DRAWN_TRACKS: Set<String> = NEUTRAL.keys
+
+/** `blocks.ts trackValue`: the value at [tMs] (layer time), held before the first and after the last key. */
+fun trackValue(keys: List<TrackKey>?, tMs: Double, neutral: Double): Double {
+    if (keys.isNullOrEmpty()) return neutral
+    if (tMs <= keys.first().tMs) return keys.first().v
+    for (i in 0 until keys.size - 1) {
+        val a = keys[i]
+        val b = keys[i + 1]
+        if (tMs < b.tMs) return a.v + (b.v - a.v) * applyEase(a.ease, (tMs - a.tMs) / (b.tMs - a.tMs))
+    }
+    return keys.last().v
+}
+
+/**
+ * A point of the clip's box (box units, y down) → the same point before the transform:
+ * u' = a·u + b·v + c, v' = d·u + e·v + f. The shader draws the box and asks where each pixel
+ * came from; outside 0-1 nothing of the clip is there.
+ */
+data class Affine(val a: Double, val b: Double, val c: Double, val d: Double, val e: Double, val f: Double) {
+    fun at(u: Double, v: Double): Pair<Double, Double> = Pair(a * u + b * v + c, d * u + e * v + f)
+}
+
+/** The part of the box a clip shape shows (box units): inside the rectangle and a·u + b·v ≤ c. */
+data class Shown(val x0: Double, val y0: Double, val x1: Double, val y1: Double, val a: Double = 0.0, val b: Double = 0.0, val c: Double = 1.0)
+
+private val ALL = Shown(0.0, 0.0, 1.0, 1.0)
+
+/**
+ * `blocks.ts blockLook` for one frame. [filters]: colour steps in order, each 12 numbers (three
+ * rows of r, g, b factors and an offset), the result clamped to 0-1 after every step as CSS does.
+ * [shown] is null when the clip shape hides everything.
+ */
+class BlockLook(val opacity: Double, val toSource: Affine, val filters: List<DoubleArray>, val shown: Shown?)
+
+private fun fixed(v: Double, digits: Int): Double {
+    val scale = Math.pow(10.0, digits.toDouble())
+    return Math.round(v * scale) / scale
+}
+
+/**
+ * `blocks.ts clipAt` for a `rect`: the web renderer's CSS insets (and the diagonal's polygon) as
+ * a region. Progress 0 hides the clip, 1 shows all of it.
+ */
+fun clipShown(clip: ClipShape, p: Double): Shown? {
+    if (p >= 1) return ALL
+    if (p <= 0) return null
+    val gone = fixed((1 - p) * 100, 3) / 100
+    val half = fixed((1 - p) * 50, 3) / 100
+    val reach = 2 * p // the moving diagonal u + v = reach, mirrored for the starting corner
+    return when (clip.dir) {
+        "left" -> Shown(0.0, 0.0, 1 - gone, 1.0) // opens from the left edge
+        "right" -> Shown(gone, 0.0, 1.0, 1.0)
+        "up" -> Shown(0.0, gone, 1.0, 1.0) // opens upward from the bottom
+        "down" -> Shown(0.0, 0.0, 1.0, 1 - gone)
+        "topLeft" -> ALL.copy(a = 1.0, b = 1.0, c = reach)
+        "topRight" -> ALL.copy(a = -1.0, b = 1.0, c = reach - 1)
+        "bottomLeft" -> ALL.copy(a = 1.0, b = -1.0, c = reach - 1)
+        "bottomRight" -> ALL.copy(a = -1.0, b = -1.0, c = reach - 2)
+        else -> Shown(half, half, 1 - half, 1 - half)
+    }
+}
+
+/**
+ * CSS `translate(x·outW, y·outH) rotate(r) scale(s)` about the anchor, inverted. The numbers are
+ * rounded as the web renderer writes them into CSS.
+ */
+fun inverseTransform(x: Double, y: Double, scale: Double, rotate: Double, anchorX: Double, anchorY: Double, boxW: Double, boxH: Double, outW: Int, outH: Int): Affine {
+    if (x == 0.0 && y == 0.0 && scale == 1.0 && rotate == 0.0) return Affine(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+    val s = fixed(scale, 5)
+    val r = Math.toRadians(fixed(rotate, 3))
+    val ox = fixed(anchorX * 100, 3) / 100 * boxW
+    val oy = fixed(anchorY * 100, 3) / 100 * boxH
+    val tx = ox + fixed(x * outW, 2)
+    val ty = oy + fixed(y * outH, 2)
+    val c = cos(r) / s
+    val n = sin(r) / s
+    // source = anchor + R(-r)·(pixel − anchor − translate) / s, in box pixels, then box units
+    return Affine(
+        c, n * boxH / boxW, (ox - c * tx - n * ty) / boxW,
+        -n * boxW / boxH, c, (oy + n * tx - c * ty) / boxH,
+    )
+}
+
+private fun matrix(vararg rows: Double): DoubleArray {
+    require(rows.size == 9)
+    return DoubleArray(12) { i -> if (i % 4 == 3) 0.0 else rows[i / 4 * 3 + i % 4] }
+}
+
+private fun slope(k: Double, offset: Double) = doubleArrayOf(k, 0.0, 0.0, offset, 0.0, k, 0.0, offset, 0.0, 0.0, k, offset)
+
+/**
+ * The CSS filter functions (Filter Effects 1, on sRGB values) in the order `blockLook` writes
+ * them: brightness, contrast, saturate, hue-rotate, invert, sepia, grayscale. A neutral one is
+ * left out, as there.
+ */
+fun colourFilters(value: (String) -> Double): List<DoubleArray> {
+    val steps = ArrayList<DoubleArray>()
+    val brightness = value("brightness")
+    if (brightness != 1.0) steps += slope(fixed(brightness, 4), 0.0)
+    val contrast = value("contrast")
+    if (contrast != 1.0) fixed(contrast, 4).let { steps += slope(it, 0.5 - 0.5 * it) }
+    val saturate = value("saturate")
+    if (saturate != 1.0) fixed(saturate, 4).let { s ->
+        steps += matrix(
+            0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s,
+            0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s,
+            0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s,
+        )
+    }
+    val hue = value("hue")
+    if (hue != 0.0) {
+        val c = cos(Math.toRadians(fixed(hue, 2)))
+        val s = sin(Math.toRadians(fixed(hue, 2)))
+        steps += matrix(
+            0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928,
+            0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283,
+            0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072,
+        )
+    }
+    val invert = value("invert")
+    if (invert != 0.0) fixed(invert, 4).coerceAtMost(1.0).let { steps += slope(1 - 2 * it, it) }
+    val sepia = value("sepia")
+    if (sepia != 0.0) (1 - fixed(sepia, 4).coerceAtMost(1.0)).let { t ->
+        steps += matrix(
+            0.393 + 0.607 * t, 0.769 - 0.769 * t, 0.189 - 0.189 * t,
+            0.349 - 0.349 * t, 0.686 + 0.314 * t, 0.168 - 0.168 * t,
+            0.272 - 0.272 * t, 0.534 - 0.534 * t, 0.131 + 0.869 * t,
+        )
+    }
+    val grayscale = value("grayscale")
+    if (grayscale != 0.0) (1 - fixed(grayscale, 4).coerceAtMost(1.0)).let { t ->
+        steps += matrix(
+            0.2126 + 0.7874 * t, 0.7152 - 0.7152 * t, 0.0722 - 0.0722 * t,
+            0.2126 - 0.2126 * t, 0.7152 + 0.2848 * t, 0.0722 - 0.0722 * t,
+            0.2126 - 0.2126 * t, 0.7152 - 0.7152 * t, 0.0722 + 0.9278 * t,
+        )
+    }
+    return steps
+}
+
+/** One sRGB pixel (0-1) through [filters], as the shader applies them. */
+fun filtered(filters: List<DoubleArray>, rgb: DoubleArray): DoubleArray =
+    filters.fold(rgb) { c, m -> DoubleArray(3) { i -> (m[4 * i] * c[0] + m[4 * i + 1] * c[1] + m[4 * i + 2] * c[2] + m[4 * i + 3]).coerceIn(0.0, 1.0) } }
+
+/**
+ * Everything [blocks] do at [tMs] (layer time) over a [boxW] x [boxH] px box in an [outW] x
+ * [outH] output. Tracks are read 1 ms late ([FRAME_MS_SLACK]), as `blockLook` does.
+ */
+fun blockLook(blocks: Blocks, tMs: Double, boxW: Double, boxH: Double, outW: Int, outH: Int): BlockLook {
+    val value = { k: String -> trackValue(blocks.tracks[k], tMs + FRAME_MS_SLACK, NEUTRAL.getValue(k)) }
+    return BlockLook(
+        opacity = value("opacity"),
+        toSource = inverseTransform(value("x"), value("y"), value("scale"), value("rotate"), value("anchorX"), value("anchorY"), boxW, boxH, outW, outH),
+        filters = colourFilters(value),
+        shown = if (blocks.clip == null) ALL else clipShown(blocks.clip, value("clipProgress")),
+    )
+}
+
+internal fun blocksOf(layer: JSONObject): Blocks {
+    val tracks = layer.optJSONObject("tracks")
+    val read = tracks?.keys()?.asSequence()?.filter { it in DRAWN_TRACKS }?.associateWith { k ->
+        val keys = tracks.getJSONArray(k)
+        (0 until keys.length()).map { i ->
+            val key = keys.getJSONObject(i)
+            TrackKey(key.getLong("tMs"), key.getDouble("v"), key.optString("ease", "linear"))
+        }
+    } ?: emptyMap()
+    val clip = layer.optJSONObject("clip")?.takeIf { it.optString("shape") == "rect" }
+        ?.let { ClipShape("rect", it.optString("dir", "center")) }
+    return Blocks(read, clip)
+}

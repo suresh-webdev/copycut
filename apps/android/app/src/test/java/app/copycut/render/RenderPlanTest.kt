@@ -63,7 +63,7 @@ class RenderPlanTest {
 
     @Test
     fun overlappingClipsKeepThePaintOrder() {
-        fun clip(id: String, s: Long, e: Long) = Clip(id, "u", 10, 10, 0, s, e, Rect(0.0, 0.0, 1.0, 1.0), Rect(0.0, 0.0, 1.0, 1.0), emptyList(), org.json.JSONArray())
+        fun clip(id: String, s: Long, e: Long) = Clip(id, "u", 10, 10, 0, s, e, emptyList(), Rect(0.0, 0.0, 1.0, 1.0), emptyList(), org.json.JSONArray())
         // painted in this order: base under everything, then two strips at once, then a later clip
         val tracks = assignTracks(listOf(clip("base", 0, 3000) to 0, clip("s1", 500, 2000) to 1, clip("s2", 600, 2500) to 2, clip("late", 3000, 4000) to 3))
         val trackOf = tracks.flatMapIndexed { t, cs -> cs.map { it.layerId to t } }.toMap()
@@ -74,17 +74,37 @@ class RenderPlanTest {
     }
 
     @Test
-    fun masksEaseLikeTheWebRenderer() {
-        val keys = listOf(MaskKey(0, Rect(0.0, 0.5, 1.0, 0.0), "easeInOut"), MaskKey(100, Rect(0.0, 0.3, 1.0, 0.4), "linear"))
-        assertEquals(0.0, maskAt(keys, -5.0).h, 1e-9)
-        assertEquals(0.2, maskAt(keys, 50.0).h, 1e-9) // easeInOut is half way at the midpoint
-        assertEquals(0.4 * 4 * 0.25 * 0.25 * 0.25, maskAt(keys, 25.0).h, 1e-9)
-        assertEquals(0.4, maskAt(keys, 500.0).h, 1e-9)
+    fun boxesEaseLikeTheWebRenderer() {
+        val keys = listOf(BoxKey(0, Rect(0.0, 0.5, 1.0, 0.0), "easeInOut"), BoxKey(100, Rect(0.0, 0.3, 1.0, 0.4), "linear"))
+        assertEquals(0.0, boxAt(keys, -5.0).rect.h, 1e-9)
+        assertEquals(0.2, boxAt(keys, 50.0).rect.h, 1e-9) // easeInOut is half way at the midpoint
+        assertEquals(0.4 * 4 * 0.25 * 0.25 * 0.25, boxAt(keys, 25.0).rect.h, 1e-9)
+        assertEquals(0.4, boxAt(keys, 500.0).rect.h, 1e-9)
+    }
+
+    @Test
+    fun animatedBoxesMatchBoxAt() { // the numbers `geometry.ts boxAt` gives for these keyframes
+        val keys = listOf(
+            BoxKey(0, Rect(0.1, 0.2, 0.3, 0.4), "easeInOut", 0.2), BoxKey(400, Rect(0.5, 0.1, 0.5, 0.8), "hold"),
+            BoxKey(800, Rect(0.0, 0.0, 1.0, 1.0), "easeOut"), BoxKey(1000, Rect(0.2, 0.2, 0.6, 0.6), "linear"),
+        )
+        fun check(t: Double, x: Double, y: Double, w: Double, h: Double, opacity: Double) {
+            val b = boxAt(keys, t)
+            listOf(x to b.rect.x, y to b.rect.y, w to b.rect.w, h to b.rect.h, opacity to b.opacity).forEach { (want, got) -> assertEquals(want, got, 1e-12) }
+        }
+        check(-10.0, 0.1, 0.2, 0.3, 0.4, 0.2)
+        check(100.0, 0.125, 0.19375, 0.3125, 0.425, 0.25)
+        check(300.0, 0.475, 0.10625, 0.4875, 0.775, 0.95)
+        check(400.0, 0.5, 0.1, 0.5, 0.8, 1.0)
+        check(798.9, 0.5, 0.1, 0.5, 0.8, 1.0) // a hold ends 1 ms before the next key
+        check(799.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+        check(850.0, 0.115625, 0.115625, 0.76875, 0.76875, 1.0)
+        check(2000.0, 0.2, 0.2, 0.6, 0.6, 1.0)
     }
 
     @Test
     fun eachReelFrameShowsTheNearestSourceFrame() {
-        val c = Clip("a", "u", 10, 10, inFrame = 40, startFrame = 100, endFrame = 130, box = Rect(0.0, 0.0, 1.0, 1.0), window = Rect(0.0, 0.0, 1.0, 1.0), mask = emptyList(), effects = org.json.JSONArray())
+        val c = Clip("a", "u", 10, 10, inFrame = 40, startFrame = 100, endFrame = 130, box = emptyList(), crop = Rect(0.0, 0.0, 1.0, 1.0), mask = emptyList(), effects = org.json.JSONArray())
         assertEquals(frameUs(45, 30), sourceUs(c, 105, 30))
         val t = frameUs(45, 30)
         assertTrue(isDue(t + 1, t, 33_333)) // µs rounding of the same frame
@@ -95,10 +115,40 @@ class RenderPlanTest {
     @Test
     fun masksAreInTheBoxsOwnUnits() {
         val box = Rect(0.2, 0.4, 0.5, 0.2)
-        val c = Clip("a", "u", 10, 10, 0, 30, 60, box, Rect(0.0, 0.0, 1.0, 1.0), listOf(MaskKey(0, Rect(0.2, 0.45, 0.25, 0.1), "linear")), org.json.JSONArray())
-        val m = maskInBox(c, 40, 30)
+        val m = maskInBox(listOf(BoxKey(0, Rect(0.2, 0.45, 0.25, 0.1), "linear")), box, 333.3)
         listOf(0.0 to m.x, 0.25 to m.y, 0.5 to m.w, 0.5 to m.h).forEach { (want, got) -> assertEquals(want, got, 1e-9) }
-        assertEquals(Rect(0.0, 0.0, 1.0, 1.0), maskInBox(c.copy(mask = emptyList()), 40, 30))
+        assertEquals(Rect(0.0, 0.0, 1.0, 1.0), maskInBox(emptyList(), box, 333.3))
+    }
+
+    @Test
+    fun whatAClipAsksForThatIsNotDrawnIsListed() {
+        fun layer(id: String, extra: String, geometry: String = "") =
+            """{"id": "$id", "type": "video_region", "startMs": 0, "endMs": 1000, $extra
+               "geometry": {$geometry "keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}, {"tMs": 500, "x": 0, "y": 0, "w": 0.5, "h": 0.5, "opacity": 0.5}]},
+               "slot": {"slotId": "$id", "source": {"assetId": "c", "inMs": 0, "outMs": 1000, "crop": {"x": 0.1, "y": 0, "w": 0.5, "h": 1}}}}"""
+        val drawn = """"clip": {"shape": "rect", "dir": "topLeft"}, "tracks": {"clipProgress": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}], "scale": [{"tMs": 0, "v": 2}]},"""
+        val project = JSONObject(
+            """{"meta": {"width": 1080, "height": 1920, "fps": 30, "durationMs": 1000}, "background": {"color": "#000000"},
+            "assets": [{"id": "c", "uri": "c.mp4", "width": 1920, "height": 1080}],
+            "layers": [${layer("ok", drawn)},
+              ${layer("smear", """"tracks": {"motionSmear": [{"tMs": 0, "v": 9}], "blur": [{"tMs": 0, "v": 9}], "opacity": [{"tMs": 0, "v": 1}]},""")},
+              ${layer("star", """"clip": {"shape": "star"}, "blend": "screen", "matte": {"layerId": "ok"},""")},
+              ${layer("turned", """"timeMap": [{"tMs": 0, "v": 0}],""", """"sourceTurn": 90, "fit": "contain",""")}]}""",
+        )
+        val plan = planFor(project)
+        assertEquals(
+            listOf(
+                "ok (matte: not drawn yet)", "smear (block tracks blur, motionSmear: not drawn yet)", "star (star clip shape: not drawn yet)",
+                "star (matte: not drawn yet)", "star (blend: not drawn yet)", "turned (source turn: not drawn yet)",
+                "turned (contain fit: not drawn yet)", "turned (time map: not drawn yet)",
+            ),
+            plan.notDrawn,
+        )
+        val ok = plan.tracks.flatten().first { it.layerId == "ok" }
+        assertEquals(ClipShape("rect", "topLeft"), ok.blocks.clip)
+        assertEquals(setOf("clipProgress", "invert", "scale"), ok.blocks.tracks.keys)
+        assertEquals(Box(Rect(0.0, 0.0, 0.75, 0.75), 0.75), boxAt(ok.box, 250.0))
+        assertEquals(Rect(0.1, 0.0, 0.5, 1.0), ok.crop)
     }
 
     @Test
