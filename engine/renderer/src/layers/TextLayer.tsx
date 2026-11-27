@@ -2,7 +2,7 @@ import type React from "react";
 import { Blocks } from "./Blocks";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import type { TextLayer as TextLayerT } from "../../../../packages/schema/ts/project";
-import { textLook } from "../lib/textAnim";
+import { FONT_SMOOTHING, textLook } from "../lib/textAnim";
 
 export const TextLayer: React.FC<{ layer: TextLayerT; mask?: string }> = ({ layer, mask }) => {
   const frame = useCurrentFrame();
@@ -35,6 +35,7 @@ export const TextLayer: React.FC<{ layer: TextLayerT; mask?: string }> = ({ laye
         paddingLeft: `${Math.max(0, letterSpacing)}em`,
         textAlign: s.align ?? "center",
         lineHeight: 1,
+        WebkitFontSmoothing: FONT_SMOOTHING,
       }}
     >
       {text}

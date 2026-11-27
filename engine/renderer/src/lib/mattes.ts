@@ -1,7 +1,7 @@
 import type { Layer, ShapeLayer, TextLayer, Tracks } from "../../../../packages/schema/ts/project";
 import { NEUTRAL, trackValue } from "./blocks";
 import { boxAt } from "./geometry";
-import { textLook } from "./textAnim";
+import { FONT_SMOOTHING, textLook } from "./textAnim";
 import { FRAME_MS_SLACK, msToFrame } from "./time";
 
 // ADR 0003 mattes: a layer shown only through another one (image-filled text). The matte
@@ -50,7 +50,7 @@ function textShape(t: TextLayer, frame: number, fps: number, dur: number, w: num
     `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${fill}" font-family="${family}" ` +
     `font-weight="${s.weight ?? 400}" font-style="${s.italic ? "italic" : "normal"}" ` +
     `font-size="${size.toFixed(2)}" letter-spacing="${(a.letterSpacing * size).toFixed(2)}" ` +
-    `text-anchor="middle" dominant-baseline="central">${esc(a.text)}</text>`;
+    `text-anchor="middle" dominant-baseline="central" style="-webkit-font-smoothing:${FONT_SMOOTHING}">${esc(a.text)}</text>`;
   const sy = a.scale * (s.scaleY ?? 1); // the drawn text's vertical stretch, same centre
   const k = sy === a.scale ? a.scale.toFixed(5) : `${a.scale.toFixed(5)} ${sy.toFixed(5)}`;
   const inner = a.scale === 1 && sy === 1 ? text

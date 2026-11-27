@@ -71,3 +71,7 @@ export function textLook(layer: TextLayer, frame: number, fps: number, durationI
   }
   return look;
 }
+
+/** `-webkit-font-smoothing` for every text, drawn or matte: macOS Chrome's default thickens glyphs
+ * (5-7% more ink, ~25% on hairline scripts) and phones / Linux render workers do not. */
+export const FONT_SMOOTHING = "antialiased";

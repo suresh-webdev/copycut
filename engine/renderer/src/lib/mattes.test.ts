@@ -20,6 +20,7 @@ describe("mattes (ADR 0003)", () => {
     expect(m.startsWith('url("data:image/svg+xml;utf8,')).toBe(true);
     expect(m).toContain(">A&amp;B</text>");
     expect(m).toContain('fill="white"');
+    expect(m).toContain('style="-webkit-font-smoothing:antialiased"'); // as thin as the drawn text
     expect(m).not.toContain("<mask");
     expect(decodeURIComponent(matteMask(word, true, 100, 50, 0, 30)!)).toContain("<mask"); // inverse
   });
