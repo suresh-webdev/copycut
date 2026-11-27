@@ -91,7 +91,10 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   Gill Sans (Himachal's title refitted to it: 0.9929 vs 0.994 with the Mac face), PT Sans =
   Trebuchet MS, Kalam Bold = Marker Felt, Mulish = Avenir Next. Every family a template names is
   bundled; `fonts.test.ts` fails if a template names one that is not. Noto for Indic scripts is not bundled yet (TODO in `TextLayer.tsx`).
-  The Android renderer does not have these fonts yet.
+  The Android renderer uses these same files (Gradle packs `src/fonts` as app assets) through its
+  own copy of this table, `apps/android/.../render/Text.kt BUNDLED_FONTS`: its unit test reads
+  `fonts.ts` and fails when the two differ, so change both together (keep one entry per line in
+  the `{ family, src, descriptors }` shape the test parses).
 - Adding a schema feature: implement it here AND add a test, or list it in `support.ts` so it
   must be declared as `UNSUPPORTED_EFFECT`.
 - Quality bar for final renders is root CLAUDE.md §6 (originals only, tone-map HDR first,

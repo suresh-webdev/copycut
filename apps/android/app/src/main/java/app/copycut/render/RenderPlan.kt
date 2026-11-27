@@ -10,8 +10,9 @@ import org.json.JSONObject
  * (`placeCropped`), masks as a window in output units (`clipInset`).
  *
  * Stage 1 draws video clips (box, crop, mask, colour) on the background with the music.
- * Generated full-frame warm flashes also draw over the video. Text, cut-outs and other
- * unsupported shape layers or block tracks are listed in [RenderPlan.notDrawn].
+ * Generated full-frame warm flashes also draw over the video. Stage 2 adds text layers
+ * (`Text.kt`). Cut-outs, other shape layers, block tracks and text with blocks beyond an
+ * opacity track are listed in [RenderPlan.notDrawn].
  */
 
 /** A rectangle in output-relative units (0-1, y down). */
@@ -42,13 +43,15 @@ data class Clip(
     val effects: JSONArray,
     val stabilization: Stabilization? = null,
     val opacity: List<OpacityKey> = emptyList(),
+    /** Paint order among all layers (zIndex, then position in `layers`). */
+    val paint: Int = 0,
 )
 
 data class Music(val uri: String, val offsetMs: Long)
 
 data class OpacityKey(val ms: Long, val value: Float, val ease: String)
 
-private fun opacityKeys(array: JSONArray?): List<OpacityKey> =
+internal fun opacityKeys(array: JSONArray?): List<OpacityKey> =
     if (array == null) emptyList() else (0 until array.length()).map { i ->
         val key = array.getJSONObject(i)
         OpacityKey(key.getLong("tMs"), key.getDouble("v").toFloat(), key.optString("ease", "linear"))
@@ -69,6 +72,7 @@ data class WarmFlash(
     val colors: List<Int>,
     val angle: Double,
     val keys: List<OpacityKey>,
+    val paint: Int = 0,
 ) {
     fun opacityAt(frame: Long, fps: Int): Float = opacityAt(keys, (frame - startFrame) * 1000.0 / fps)
 }
@@ -85,6 +89,7 @@ data class RenderPlan(
     val music: Music?,
     val notDrawn: List<String>,
     val warmFlashes: List<WarmFlash> = emptyList(),
+    val texts: List<TextItem> = emptyList(),
 )
 
 /**
@@ -204,8 +209,11 @@ fun planFor(project: JSONObject): RenderPlan {
     val notDrawn = mutableListOf<String>()
     val clips = mutableListOf<Pair<Clip, Int>>()
     val warmFlashes = mutableListOf<WarmFlash>()
+    val texts = mutableListOf<TextItem>()
+    val matteSources = layers.mapNotNull { it.optJSONObject("matte")?.optString("layerId") }.toSet()
     val order = layers.withIndex().sortedWith(compareBy({ it.value.optInt("zIndex", 0) }, { it.index }))
-    for ((index, layer) in order) {
+    for ((paint, entry) in order.withIndex()) {
+        val (index, layer) = entry
         val id = layer.getString("id")
         if (layer.optString("type") == "shape" && id.startsWith("warm_flash_")) {
             val fill = layer.optJSONObject("fill")
@@ -218,10 +226,15 @@ fun planFor(project: JSONObject): RenderPlan {
                     msToFrame(layer.getLong("startMs"), fps), msToFrame(layer.getLong("endMs"), fps),
                     (0 until colors.length()).map { argb(colors.getString(it)) },
                     fill.optDouble("angle", 180.0),
-                    opacityKeys(opacity),
+                    opacityKeys(opacity), paint,
                 )
                 continue
             }
+        }
+        if (layer.optString("type") == "text") {
+            val why = textNotDrawn(layer, matteSources)
+            if (why == null) texts += textItem(layer, paint, fps) else notDrawn += "$id ($why: stage 2)"
+            continue
         }
         if (layer.getString("type") != "video_region") {
             notDrawn += "$id (${layer.getString("type")}: stage 4)"
@@ -267,7 +280,7 @@ fun planFor(project: JSONObject): RenderPlan {
             endFrame = start + maxOf(1, msToFrame(layer.getLong("endMs"), fps) - start), box = box,
             window = coverWindow(box.w * width, box.h * height, srcW, srcH, crop),
             mask = mask, effects = layer.optJSONArray("effects") ?: JSONArray(), stabilization = stabilization,
-            opacity = opacityKeys(tracks?.optJSONArray("opacity")),
+            opacity = opacityKeys(tracks?.optJSONArray("opacity")), paint = paint,
         )
         clips += clip to index
     }
@@ -275,5 +288,5 @@ fun planFor(project: JSONObject): RenderPlan {
         ?.let { assets[it] }?.let { Music(it.getString("uri"), project.getJSONObject("music").optLong("offsetMs", 0)) }
     val background = project.getJSONObject("background").optString("color", "#000000")
     val durationMs = meta.getLong("durationMs")
-    return RenderPlan(width, height, fps, durationMs, msToFrame(durationMs, fps), argb(background), assignTracks(clips), music, notDrawn, warmFlashes)
+    return RenderPlan(width, height, fps, durationMs, msToFrame(durationMs, fps), argb(background), assignTracks(clips), music, notDrawn, warmFlashes, texts)
 }

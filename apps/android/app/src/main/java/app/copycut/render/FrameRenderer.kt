@@ -1,5 +1,6 @@
 package app.copycut.render
 
+import android.content.res.AssetManager
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
@@ -13,6 +14,7 @@ import android.opengl.EGLSurface
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.opengl.GLES30
+import android.opengl.GLUtils
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
@@ -38,10 +40,14 @@ private const val VIDEO_BITRATE = 20_000_000
  * drawn in the web renderer's paint order on the background with its cover-fit crop, mask and
  * colour table in one shader; the encoder gets the frame at [frameUs] (f). The music's AAC
  * samples are copied, not re-encoded. Output: H.264 High (where offered), BT.709, moov first,
- * no metadata. [media] holds the files the assets' uris name.
+ * no metadata. [media] holds the files the assets' uris name. Stage 2: text layers ([TextPainter],
+ * fonts from [assets]) are drawn in the same paint order.
  */
 @OptIn(UnstableApi::class)
-class FrameRenderer {
+class FrameRenderer(private val assets: AssetManager) {
+    /** A text layer's pixels as a texture; [look] is what they were drawn for. */
+    private class DrawnText(val look: TextLook, val texture: Int, val place: android.graphics.Rect?)
+
     suspend fun render(plan: RenderPlan, media: File, out: File) = withContext(Dispatchers.Default) {
         // One blocking loop with no suspension: the GL context stays current on this thread.
         val callbacks = HandlerThread("copycut-frames").apply { start() }
@@ -49,11 +55,13 @@ class FrameRenderer {
         val muxer = Mp4Muxer.Builder(FileOutputStream(out)).setSampleCopyingEnabled(true).build()
         val decoders = HashMap<Clip, ClipDecoder>()
         val luts = HashMap<Clip, Int>()
+        val texts = HashMap<TextItem, DrawnText>()
         var ok = false
         try {
             val music = plan.music?.let { it to MusicCopy(File(media, it.uri), muxer) }
             val compositor = Compositor()
             val writer = VideoWriter(gl.encoder, muxer)
+            val painter = TextPainter(assets, plan.width, plan.height)
             for (f in 0 until plan.frames) {
                 ensureActive()
                 val onScreen = plan.tracks.mapNotNull { t -> t.firstOrNull { f >= it.startFrame && f < it.endFrame } }
@@ -69,17 +77,31 @@ class FrameRenderer {
                 val bg = plan.background
                 GLES20.glClearColor((bg shr 16 and 0xFF) / 255f, (bg shr 8 and 0xFF) / 255f, (bg and 0xFF) / 255f, 1f)
                 GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-                for (clip in onScreen) { // tracks run bottom to top
-                    val lut = luts.getOrPut(clip) { Colour(clip.effects).takeIf { it.active }?.let(::lutTexture) ?: 0 }
-                    val time = (f - clip.startFrame) * 1000.0 / plan.fps
-                    val window = stabilizedWindow(clip.window, clip.stabilization, time)
-                    compositor.draw(clip, decoders.getValue(clip), lut, maskInBox(clip, f, plan.fps), window, opacityAt(clip.opacity, time))
+                val titles = plan.texts.filter { f >= it.startFrame && f < it.endFrame }
+                texts.keys.filter { it !in titles }.forEach { GLES20.glDeleteTextures(1, intArrayOf(texts.remove(it)!!.texture), 0) }
+                val draws = ArrayList<Pair<Int, () -> Unit>>()
+                for (clip in onScreen) {
+                    draws += clip.paint to {
+                        val lut = luts.getOrPut(clip) { Colour(clip.effects).takeIf { it.active }?.let(::lutTexture) ?: 0 }
+                        val time = (f - clip.startFrame) * 1000.0 / plan.fps
+                        val window = stabilizedWindow(clip.window, clip.stabilization, time)
+                        compositor.draw(clip, decoders.getValue(clip), lut, maskInBox(clip, f, plan.fps), window, opacityAt(clip.opacity, time))
+                    }
                 }
                 for (flash in plan.warmFlashes) {
                     if (f >= flash.startFrame && f < flash.endFrame) {
-                        compositor.drawFlash(flash, flash.opacityAt(f, plan.fps), plan.width, plan.height)
+                        draws += flash.paint to { compositor.drawFlash(flash, flash.opacityAt(f, plan.fps), plan.width, plan.height) }
                     }
                 }
+                for (item in titles) {
+                    draws += item.paint to {
+                        val frame = f - item.startFrame
+                        val look = textLook(item, frame, plan.fps, plan.height)
+                        val opacity = look.opacity * opacityAt(item.opacity, frame * 1000.0 / plan.fps + FRAME_MS_SLACK)
+                        compositor.drawText(textTexture(painter, texts, item, look.copy(opacity = 1.0)), opacity.toFloat(), plan.width, plan.height)
+                    }
+                }
+                draws.sortedBy { it.first }.forEach { it.second() } // stable sort: bottom to top
                 gl.present(frameUs(f, plan.fps))
                 writer.drain(endOfStream = false)
             }
@@ -90,11 +112,31 @@ class FrameRenderer {
         } finally {
             decoders.values.forEach { it.close() }
             luts.values.forEach { GLES20.glDeleteTextures(1, intArrayOf(it), 0) }
+            texts.values.forEach { GLES20.glDeleteTextures(1, intArrayOf(it.texture), 0) }
             gl.close()
             callbacks.quitSafely()
             runCatching { muxer.close() }
             if (!ok) out.delete()
         }
+    }
+
+    /**
+     * The text's texture for [shape] (its look at full opacity: a fade reuses the pixels),
+     * painted again only when the letters, their spacing, scale or place change.
+     */
+    private fun textTexture(painter: TextPainter, texts: HashMap<TextItem, DrawnText>, item: TextItem, shape: TextLook): DrawnText {
+        val last = texts[item]
+        if (last?.look == shape) return last
+        val painted = painter.draw(item, shape)
+        val texture = last?.texture ?: IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
+        if (painted != null) {
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
+            for (p in listOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_NEAREST)
+            for (p in listOf(GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_TEXTURE_WRAP_T)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_CLAMP_TO_EDGE)
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, painted.first, 0)
+            painted.first.recycle()
+        }
+        return DrawnText(shape, texture, painted?.second).also { texts[item] = it }
     }
 
     /** EGL on the encoder's input surface (recordable, GLES 3 for the 3D colour table). */
@@ -242,6 +284,29 @@ class FrameRenderer {
         private val uLut = u("uLut")
         private val uOpacity = u("uOpacity")
         private val flashProgram by lazy { link(VERTEX, FLASH_FRAGMENT) }
+        private val textProgram by lazy { link(VERTEX, TEXT_FRAGMENT) }
+
+        /** Premultiplied text pixels, one texel per output pixel at the text's place (frame px, y down). */
+        fun drawText(text: DrawnText, opacity: Float, width: Int, height: Int) {
+            val place = text.place ?: return
+            if (opacity <= 0f) return
+            val program = textProgram
+            GLES20.glUseProgram(program)
+            GLES20.glUniform4f(GLES20.glGetUniformLocation(program, "uBox"), 2f * place.left / width - 1, 1 - 2f * place.top / height,
+                2f * place.right / width - 1, 1 - 2f * place.bottom / height)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, text.texture)
+            GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uText"), 0)
+            GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uOpacity"), opacity)
+            val position = GLES20.glGetAttribLocation(program, "aPos")
+            GLES20.glEnableVertexAttribArray(position)
+            GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, quad)
+            GLES20.glEnable(GLES20.GL_BLEND)
+            GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GLES20.glDisable(GLES20.GL_BLEND)
+            check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "GL text draw failed" }
+        }
 
         fun drawFlash(flash: WarmFlash, opacity: Float, width: Int, height: Int) {
             if (opacity <= 0f) return
@@ -323,6 +388,14 @@ class FrameRenderer {
                     mix(uColor1, uColor2, 2.0 * t - 1.0);
                   outColor = vec4(c, uOpacity);
                 }"""
+
+            const val TEXT_FRAGMENT = """#version 300 es
+                precision highp float;
+                uniform sampler2D uText;
+                uniform float uOpacity;
+                in vec2 vBox;
+                out vec4 outColor;
+                void main() { outColor = texture(uText, vBox) * uOpacity; }"""
 
             // The source window is source-relative with y down; SurfaceTexture coordinates have y up.
             const val FRAGMENT = """#version 300 es

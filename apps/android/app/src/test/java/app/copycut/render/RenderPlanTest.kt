@@ -117,12 +117,18 @@ class RenderPlanTest {
                "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]}, "slot": {"slotId": "s2", "source": null}},
               {"id": "cut", "type": "video_region", "startMs": 0, "endMs": 500, "cutout": {"subject": "person"},
                "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]}, "slot": {"slotId": "s3", "source": null}},
-              {"id": "title", "type": "text", "startMs": 0, "endMs": 2000, "text": "GOA"}
+              {"id": "title", "type": "text", "startMs": 0, "endMs": 2000, "text": "GOA",
+               "style": {"fontFamily": "Arial", "sizeRel": 0.08, "color": "#FFFFFF"}},
+              {"id": "spun", "type": "text", "startMs": 0, "endMs": 2000, "text": "GOA",
+               "style": {"fontFamily": "Arial", "sizeRel": 0.08, "color": "#FFFFFF"},
+               "tracks": {"rotate": [{"tMs": 0, "v": 0}, {"tMs": 500, "v": 90}]}}
             ]}""",
         )
         val plan = planFor(project)
         assertEquals(listOf("a"), plan.tracks.flatten().map { it.layerId })
-        assertEquals(3, plan.notDrawn.size)
+        assertEquals(listOf("title"), plan.texts.map { it.layerId })
+        assertEquals(3, plan.texts.single().paint) // above the three video layers
+        assertEquals(3, plan.notDrawn.size) // the empty slot, the cut-out, the text with a rotate track
         assertEquals(Music("music.m4a", 250), plan.music)
         assertEquals(0xFF101010.toInt(), plan.background)
     }

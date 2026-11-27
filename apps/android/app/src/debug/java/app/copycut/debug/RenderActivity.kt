@@ -33,9 +33,9 @@ class RenderActivity : Activity() {
             val started = System.currentTimeMillis()
             val message = try {
                 val plan = planFor(JSONObject(File(dir, "project.json").readText()))
-                FrameRenderer().render(plan, dir, File(dir, "out.mp4"))
+                FrameRenderer(assets).render(plan, dir, File(dir, "out.mp4"))
                 "done in ${(System.currentTimeMillis() - started) / 1000} s; tracks ${plan.tracks.size}, " +
-                    "clips ${plan.tracks.sumOf { it.size }}, not drawn ${plan.notDrawn.size}"
+                    "clips ${plan.tracks.sumOf { it.size }}, texts ${plan.texts.size}, not drawn ${plan.notDrawn.size}"
             } catch (e: Exception) {
                 Log.e(TAG, "render failed", e)
                 "failed: ${e.javaClass.simpleName}: ${e.message}"

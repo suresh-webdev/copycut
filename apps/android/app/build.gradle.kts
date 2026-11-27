@@ -50,6 +50,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // The web renderer's own font files and their OFL licences: one copy, so both renderers set
+    // text with the same faces (render/Text.kt names them as lib/fonts.ts does).
+    sourceSets["main"].assets.srcDir("../../../engine/renderer/src/fonts")
     buildFeatures {
         compose = true
         buildConfig = true
