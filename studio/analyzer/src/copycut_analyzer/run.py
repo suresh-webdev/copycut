@@ -12,6 +12,7 @@ Messages carry counts only, never file names or text content.
 from __future__ import annotations
 
 import argparse
+import functools
 import itertools
 import json
 import tempfile
@@ -328,7 +329,17 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
     n = len(raw_band)  # every per-frame decode is cut to the video's own length (see above)
     changed_rows = profiles.change_rows(src, height, cfg.cuts["pixel_change"], n)[:n]
     change = cuts.change_fraction(changed_rows, raw_band)
-    cut_frames = cuts.full_cuts(change, raw_band, cfg.cuts)
+    fx = cfg.effects
+    luma = torch.tensor(
+        profiles.luma_grid(src, profiles.Box(0, 0, width, height), fx["grid_cols"], fx["grid_rows"])
+    )
+    cut_frames = cuts.recovered_cuts(
+        change,
+        raw_band,
+        cuts.full_cuts(change, raw_band, cfg.cuts),
+        functools.partial(effects.likeness, luma),
+        cfg.cuts,
+    )
     band = layout.fix_dark_footage(
         raw_band, _clip_segments(episodes, cut_frames), cfg.layout["dark_fix_tolerance_px"],
         cfg.layout["still_edge_px"], cfg.layout["still_dark_fix_tolerance_px"],
@@ -368,10 +379,6 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
     ]
     cut_frames = film_burn.compact_cuts(cut_frames, burns)
     pops = [pop for pop in pops if not any(b.start <= pop.frame < b.end for b in burns)]
-    fx = cfg.effects
-    luma = torch.tensor(
-        profiles.luma_grid(src, profiles.Box(0, 0, width, height), fx["grid_cols"], fx["grid_rows"])
-    )
     lit = torch.tensor(profiles.luma_grid(src, box, fx["grid_cols"], fx["grid_rows"])).view(
         -1, fx["grid_rows"], fx["grid_cols"]
     )  # the footage box: v18 flashes its band only
@@ -408,7 +415,8 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
         bpm=bpm, beats_ms=beats, soft=soft,
     )  # fmt: skip
     template = build_template(measured, template_id, cfg.layout, cfg.mood, cfg.audio)
-    _narrow_insets(template, src, box, band, fps, cfg.layout)
+    occupancy_cols = profiles.occupancy_columns(src, box, cfg.layout["background_luma"])
+    layout.narrow_insets(template, occupancy_cols, band, (box.w, box.h), fps, cfg.layout)
     effects.add_flash_layers(template, flashes, fps, (box.y / height, box.h / height))
     if windows:
         sharp = effects.sharpness(
@@ -440,27 +448,6 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
     apply_reference_layout(src, template)
     validate_project(template)
     return template
-
-
-def _narrow_insets(
-    template: dict[str, Any], src: Path, box: profiles.Box, band: list[layout.Band | None],
-    fps: int, cfg: dict[str, Any],
-) -> None:  # fmt: skip
-    """Base clips whose footage is narrower than the frame (a photo framed on the dark
-    background, v3 at 12 s) get that width in their box and mask (in place)."""
-    occupancy = profiles.occupancy_columns(src, box, cfg["background_luma"])
-    for la in template["layers"]:
-        if la["type"] != "video_region" or la.get("zIndex", 0) != 0 or "cutout" in la:
-            continue
-        frames = range(round(la["startMs"] * fps / 1000), round(la["endMs"] * fps / 1000))
-        cols = layout.inset_columns(
-            occupancy, band, box.h, frames, cfg["row_fill"], cfg["inset_margin"]
-        )
-        if cols is None:
-            continue
-        x, w = round(cols[0] / box.w, 4), round((cols[1] - cols[0]) / box.w, 4)
-        for k in [*la["geometry"]["keyframes"], *(la.get("mask") or {}).get("keyframes", [])]:
-            k["x"], k["w"] = x, w
 
 
 def describe_slots(src: Path, template: dict[str, Any], cfg: AnalyzerConfig, out: Path) -> None:

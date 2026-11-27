@@ -30,7 +30,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | `ingest.py` | Gate (ffprobe + limits), proxy/audio ffmpeg commands, and `reference_for_analysis`: the frame grid every stage reads (see "Frame timing" below). |
 | `profiles.py` | ffmpeg reduces each frame to 1-pixel strips ("profiles"): row occupancy, changed rows/columns (any colour channel), edge columns, mean colour, masked means. No Python image library. |
 | `layout.py` | Band per frame, episodes, dark-footage fix, keyframe simplification. |
-| `cuts.py` | Full cuts (spike rule), region pops (rectangle of changed columns), boundary snapping. |
+| `cuts.py` | Full cuts (spike rule; `recovered_cuts` adds the ones it cannot see: the end of a busy run and the empty beats of a montage cadence), region pops (rectangle of changed columns), boundary snapping. |
 | `text.py` | Glyph groups on a text-only frame (ink = strongest RGB channel, so red text counts; lines taller than `max_line_height` of the frame are footage), style from pixels, OCR with the Tesseract binary at several enlargements (best mean confidence wins). |
 | `overlay_text.py` | Text drawn over moving footage (full-frame Reels): held vertical strokes over a changing picture on a grey proxy → candidates linked in (x, y, time) → full-size "held" text-only crop → lines by connected shapes (a descender may touch the next line) → OCR with a confidence gate → each text followed through every frame by its own glyph colours → duplicates merged (same place and time, or part of a longer reading). The nearest font is always used (`nearest=True`): the held crop keeps some footage glow, so even the right family scores ~0.4. |
 | `fonts.py` | Nearest font (`css_font` turns a candidate like "Helvetica Neue Bold" into CSS family + weight; punctuation is left out of the comparison): renders each configured candidate with Tesseract's `text2image`, fits size and tracking, compares ink coverage. |
@@ -100,6 +100,17 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 - **Measure inside the band only**, so the band opening or closing is not mistaken for a cut.
 - **A cut is a spike**: a large share of the band changes, far more than on the frame before.
   Fast motion stays high for several frames and so does not spike.
+- **Cuts without a spike** (`cuts.recovered_cuts`, judged with the coarse luma grid's
+  frame-to-frame correlation). A whip or burn keeps the band changing and stops on the cut:
+  the last frame of such a run (near-total change, at least `run_end_drop` x the next frame's)
+  is a cut when it shows another picture than the frame before (`run_end_likeness`; a negative
+  or flash ending keeps it) and than the last frame before the run (`run_end_same_shot`; a
+  car crossing the shot ends on the same view). A montage over fast footage: found cuts every
+  `p` frames, linked while each beat between them changes `cut_fraction` of the band, are a
+  cadence from `cadence_min_cuts` on when most gaps are exactly `p`; its empty beats become
+  cuts unless the picture held or a cut sits next to them, and of overlapping cadences only
+  the one with the most found cuts fills (v18: 4 frames, not the 2 and 6 its early subjects
+  suggest). 29 keys: regions 440 -> 481 of 801, no new unmatched cut (`studio/eval/THRESHOLDS.md`).
 - **A region pop** is a contiguous run of columns that changed over the full band height while
   the rest stayed still; its sides are snapped to columns that carry an edge on most rows.
 - **Dark footage shrinks the measured band** for exactly one clip. Because that error is

@@ -8,8 +8,9 @@ for a cut (CLAUDE.md §5.1 step 3).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from itertools import groupby
+from itertools import groupby, pairwise
 from statistics import median
 from typing import Any
 
@@ -93,6 +94,83 @@ def _two_frame_cadence(
             if quiet * 2 >= len(frames) - 1 and anchors * 3 >= len(frames):
                 result.update(frames)
     return result
+
+
+def recovered_cuts(
+    fraction: list[float],
+    band: list[Band | None],
+    found: list[int],
+    alike: Callable[[int, int], float],
+    cfg: dict[str, Any],
+) -> list[int]:
+    """`found` plus the cuts the spike rule cannot see. `alike(a, b)`: correlation of frames a
+    and b (coarse luma grid).
+
+    End of a busy run: a whip or burn keeps the whole band changing for several frames and
+    stops ON the cut (v20's whips, v25's burns), so the cut does not rise above the frame
+    before; it does stand above the frame after, and shows another picture (a negative or a
+    light flash ending keeps the picture: |alike| stays high) than the last frame before the
+    run (v27's 603: a car crossing the shot ends on the same view).
+
+    Cadence: a montage cutting every `p` frames over fast footage (v18, v28) leaves some cuts
+    no larger than the motion around them. Found cuts on one phase, linked while every beat
+    between them changes at least `cut_fraction` of the band, are a cadence when most of
+    their gaps are exactly `p`; its empty beats are cuts too, unless the picture stayed (v11's
+    footage stutters every 3 frames) or a cut sits on the next frame. Where cadences overlap,
+    the one with the most found cuts stands alone: the cuts found between v18's beats (the
+    next shot's subject arriving early) line up as shorter cadences of 2 and 6 frames."""
+    cuts = set(found)
+
+    def framed(i: int) -> bool:
+        return band[i] is not None and band[i - 1] is not None
+
+    for i in range(1, len(fraction) - 1):
+        after = i + 2 if fraction[i + 1] < DUPLICATE and i + 2 < len(fraction) else i + 1
+        if (
+            fraction[i] >= cfg["total_change"]
+            and fraction[i] >= cfg["run_end_drop"] * fraction[after]
+            and framed(i)
+            and band[i + 1] is not None
+            and not {i - 1, i + 1} & cuts
+            and abs(alike(i, i - 1)) < cfg["run_end_likeness"]
+        ):
+            before = i - 1
+            while before > 0 and framed(before) and fraction[before] >= cfg["cut_fraction"]:
+                before -= 1
+            if alike(i, before) < cfg["run_end_same_shot"]:
+                cuts.add(i)
+    hard = sorted(cuts)
+    cadences: list[tuple[int, int, int, int]] = []  # found cuts, period, first cut, last cut
+    for period in range(2, cfg["cadence_max_period"] + 1):
+        for phase in range(period):
+            chain: list[int] = []
+            for cut in [*(c for c in hard if c % period == phase), None]:
+                if (
+                    chain
+                    and cut is not None
+                    and cut - chain[-1] <= cfg["cadence_max_skip"] * period
+                    and all(
+                        fraction[beat] >= cfg["cut_fraction"] and framed(beat)
+                        for beat in range(chain[-1] + period, cut, period)
+                    )
+                ):
+                    chain.append(cut)
+                    continue
+                gaps = [b - a for a, b in pairwise(chain)]
+                if len(chain) >= cfg["cadence_min_cuts"] and 2 * gaps.count(period) > len(gaps):
+                    cadences.append((len(chain), period, chain[0], chain[-1]))
+                chain = [] if cut is None else [cut]
+    kept: list[tuple[int, int]] = []
+    for _, period, first, last in sorted(cadences, reverse=True):
+        if not any(a < last and first < b for a, b in kept):
+            kept.append((first, last))
+            cuts.update(
+                beat
+                for beat in range(first, last, period)
+                if not {beat - 1, beat + 1} & cuts
+                and abs(alike(beat, beat - 1)) < cfg["cadence_likeness"]
+            )
+    return sorted(cuts)
 
 
 def boundaries(edge_cols: list[bytes], frames: range, edge_rows: float) -> list[int]:

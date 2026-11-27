@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import itertools
 from collections import Counter
+from typing import Any
 
 Band = tuple[int, int]  # (top row, bottom row exclusive)
 
@@ -200,3 +201,23 @@ def inset_columns(
     if x0 < min_margin * width or width - x1 < min_margin * width:
         return None
     return x0, x1
+
+
+def narrow_insets(
+    template: dict[str, Any], occupancy: list[bytes], band: list[Band | None],
+    box_size: tuple[int, int], fps: int, cfg: dict[str, Any],
+) -> None:  # fmt: skip
+    """Base clips whose footage is narrower than the frame (a photo framed on the dark
+    background, v3 at 12 s) get that width in their box and mask (in place). `occupancy`:
+    the footage box's occupancy columns per frame; `box_size`: its (width, height) in px."""
+    box_w, box_h = box_size
+    for la in template["layers"]:
+        if la["type"] != "video_region" or la.get("zIndex", 0) != 0 or "cutout" in la:
+            continue
+        frames = range(round(la["startMs"] * fps / 1000), round(la["endMs"] * fps / 1000))
+        cols = inset_columns(occupancy, band, box_h, frames, cfg["row_fill"], cfg["inset_margin"])
+        if cols is None:
+            continue
+        x, w = round(cols[0] / box_w, 4), round((cols[1] - cols[0]) / box_w, 4)
+        for k in [*la["geometry"]["keyframes"], *(la.get("mask") or {}).get("keyframes", [])]:
+            k["x"], k["w"] = x, w

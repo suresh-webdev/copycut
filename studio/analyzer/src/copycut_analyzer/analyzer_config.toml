@@ -34,6 +34,17 @@ cut_fraction = 0.25         # share of the band that must change for a cut
 cut_rise = 2.0              # ... and it must be this many times the previous frame's share
 total_change = 0.9          # near-total change is a cut even right after fast motion
 total_rise = 1.25
+run_end_drop = 2.0          # a near-total change this many times the NEXT frame's ends a whip or burn on a cut (v20, v25: 2.4-50x) ...
+run_end_likeness = 0.75     # ... when its luma grid correlates with the frame before by less than this in either polarity
+                            # (cuts: at most 0.72 bar three of v25's burns at 0.78-0.83, given up for v12's 442 at 0.78,
+                            # where a sepia grade lifts three frames after the cut; a negative or flash ending: 0.89-1.0) ...
+run_end_same_shot = 0.9     # ... and with the last frame before the run by less than this (cuts: at most 0.83; v27's passing car: 0.95)
+cadence_max_period = 8      # montage cadence: found cuts every 2 to this many frames ...
+cadence_max_skip = 4        # ... linked across at most this many periods, each beat between changing cut_fraction of the band ...
+cadence_min_cuts = 6        # ... are a cadence from this many cuts on (most gaps exactly one period): its empty beats are cuts
+                            # (5 also fills v31's 24/26/32 and v14's 144/146, none of them cuts)
+cadence_likeness = 0.98     # ... where the luma grid correlates with the frame before by less than this
+                            # (v18's and v28's filled cuts: 0.59-0.96; v11's stutter: 0.997)
 
 [regions]                   # a new region (e.g. a strip) covering part of the band
 min_band_share = 0.4        # only looked for while the band is at least this share of its full height

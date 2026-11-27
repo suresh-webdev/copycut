@@ -202,6 +202,24 @@ other way: resampling v6 too puts its cuts from frame ~500 one frame after the k
 changes one false cut (9 -> 8) through compression noise. The threshold sits between two
 references (0.68 and 2.3 frames of drift); 1.0 is the cut tolerance, not a fitted value.
 
+2026-11-27: cuts the spike rule cannot see (`cuts.recovered_cuts`): the last frame of a busy
+run (a whip or burn that stops on the cut) and the empty beats of a montage cadence. **481 of
+801, 999 produced: recall 0.600, precision 0.481** (before: 440, 969, 0.549, 0.454). Region
+starts vs key starts with `score_cuts`: 636 of 763 within 1 frame, 330 unmatched (before: 606,
+330). Per Reel (matched/produced): v18 6/48 -> 13/55, v20 42/55 -> 56/63, v28 11/16 -> 18/20,
+v25 18/50 -> 20/53, v27 22/41 -> 25/43, v32 9/20 -> 12/22, v15 23/41 -> 25/42, v6 23/50 ->
+25/51, v24 1/11 -> 2/13; no Reel loses a region or gains an unmatched start. Tried and dropped:
+the run-end rule at likeness 0.85 (3 more of v25's burn cuts, but v12's 442 becomes a cut: a
+sepia grade lifting three frames after the real one). Still missed: v24's leads (the next
+shot's subject slides in sharp and the background follows over 3-5 frames: 30, 75, 284, 303
+show no single-frame evidence; 99, 121, 205, 248 are the least-alike frame of their run, a
+rule that found 15 key cuts and 4 false ones offline and was not built), v18's 80 and 84
+(after the last found cut of the cadence); v10's last 8 were a frame-timing drift, fixed by the
+frame timing rule above.
+With the insets and the frame timing rule (all three on main, 2026-11-28): **512 of 801, 1017
+produced, recall 0.639, precision 0.503** (insets alone 462/987, + cuts 503/1017, + v10's timing
+26/26); the gains add up Reel by Reel and no Reel loses a region.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

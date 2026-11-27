@@ -34,6 +34,11 @@ def _corr(a: torch.Tensor, b: torch.Tensor) -> float:
     return float((a * b).sum() / (a.norm() * b.norm() + 1e-6))
 
 
+def likeness(grid: torch.Tensor, a: int, b: int) -> float:
+    """Correlation of frames a and b of a (frames, cells) luma grid."""
+    return _corr(grid[a], grid[b])
+
+
 class Negative(NamedTuple):
     start: int
     end: int  # first frame after the window
