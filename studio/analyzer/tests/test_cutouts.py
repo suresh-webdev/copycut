@@ -245,3 +245,18 @@ def test_detection_that_reads_the_layout_as_cut_outs_is_dropped() -> None:
     misfire = [cut(0, 140) for _ in range(84)]  # like v4: 84 long overlapping spans
     assert cutouts.unreliable(misfire, template, cfg)
     assert not cutouts.unreliable([], template, cfg)
+
+
+def test_a_subject_edge_moving_a_pixel_still_counts_as_held() -> None:
+    # Himachal's hero behind the strip popping at 16: the boundary covers a narrow part of the
+    # subject, whose one-pixel rim changed with the camera; its inside stayed
+    area = torch.zeros(20, 20, dtype=torch.bool)
+    area[2:18, 4:10] = True
+    footprint = torch.zeros(20, 20, dtype=torch.bool)
+    footprint[:, 7:] = True
+    stayed = torch.ones(1, 20, 20, dtype=torch.bool)
+    stayed[0, :, 10:] = False  # the new footage behind the subject
+    stayed[0, 2:18, 9] = False  # the subject's rim
+    assert cutouts._held_at(area, 5, [(0, footprint)], stayed, CFG) == [0]
+    stayed[0, 2:18, 7:9] = False  # the subject itself changed
+    assert cutouts._held_at(area, 5, [(0, footprint)], stayed, CFG) == []

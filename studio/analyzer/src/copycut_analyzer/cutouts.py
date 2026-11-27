@@ -40,8 +40,8 @@ import torch.nn.functional as F
 from copycut_media import MediaLimits
 
 from . import title_mattes
-from .build import ms
 from .cutout_layout import Region as Region
+from .cutout_layout import cutout_layers as cutout_layers
 from .cutout_layout import frame_number as _frame
 from .cutout_layout import grid_cells
 from .cutout_layout import regions_of as regions_of
@@ -209,13 +209,16 @@ def _held_at(
     """Boundaries before `e` that covered `area` while it stayed (walking back until one that
     covered it changed it)."""
     holds = []
+    # stayed is judged inside the outline: a handheld edge moves a pixel (Himachal's hero at 16)
+    inner = F.max_pool2d(-area.to(torch.float32)[None, None], 3, 1, 1)[0, 0] < -0.5
     for b, footprint in reversed([bc for bc in boundaries if bc[0] < e]):
         overlap = area & footprint
         if _share(overlap, area) < cfg["hold_min_overlap"]:
             continue  # this boundary did not cover the subject
         if _share(~stayed[b], footprint & ~area) < cfg["event_min_share"]:
             continue  # a hold needs an actual change behind the subject
-        if _share(stayed[b], overlap) < cfg["hold_stay_share"]:
+        inside = inner & footprint if (inner & footprint).any() else overlap
+        if _share(stayed[b], inside) < cfg["hold_stay_share"]:
             break  # the subject's area changed here: it was not held across
         holds.append(b)
     return holds
@@ -335,55 +338,6 @@ def detect(frames: torch.Tensor, regions: list[Region], cfg: dict[str, Any]) -> 
         if not any(c.start < hold.end and hold.start < c.end for c in out):
             out.append(hold)
     return sorted(out, key=lambda c: c.start)
-
-
-def cutout_layers(
-    cutouts: list[Cutout], regions: list[Region], rect: dict[str, float], fps: int, first_slot: int
-) -> list[dict[str, Any]]:
-    """Layer JSON for each cut-out (and its white silhouette), numbered from `first_slot`."""
-    layers: list[dict[str, Any]] = []
-
-    def add(start: int, end: int, c: Cutout, flash: Fade | None) -> None:
-        number = first_slot + len(layers)
-        z = max(
-            c.min_z, 1 + max((r.z for r in regions if r.start < end and start < r.end), default=0)
-        )
-        length = ms(end, fps) - ms(start, fps)
-        keys: list[dict[str, Any]] = [{"tMs": 0, **rect, "ease": "hold"}]
-        if flash is not None:
-            hold = ms(flash.hold_end, fps) - ms(start, fps)
-            keys = [{"tMs": 0, **rect, "opacity": 1, "ease": "linear"}]
-            if 0 < hold < length:
-                keys.append({"tMs": hold, **rect, "opacity": 1, "ease": "linear"})
-            keys.append({"tMs": length, **rect, "opacity": 0, "ease": "linear"})
-        slot_id = f"shot_{number:03d}"
-        cutout: dict[str, Any] = {"subject": c.subject}
-        if c.continues is not None:
-            cutout["continues"] = c.continues
-        layers.append(
-            {
-                "id": f"cutout_{number:03d}", "type": "video_region",
-                "startMs": ms(start, fps), "endMs": ms(end, fps), "zIndex": z,
-                "geometry": {"keyframes": keys, "fit": "cover"},
-                "slot": {
-                    "slotId": slot_id,
-                    "signature": {
-                        "refFrames": [f"emb:ref/{slot_id}_{p}" for p in ("start", "mid", "end")],
-                        "minContinuousMs": length, "pose": None,
-                    },
-                    "source": None,
-                },
-                "effects": [], "cutout": cutout,
-                **({"presets": [{"name": "silhouette_white", "fromMs": 0, "toMs": length}]}
-                   if flash is not None else {}),
-            }
-        )  # fmt: skip
-
-    for c in cutouts:
-        add(c.start, c.end, c, None)
-        if c.flash is not None and c.flash.zero > c.end:
-            add(c.end, c.flash.zero, c, c.flash)
-    return layers
 
 
 def decode(

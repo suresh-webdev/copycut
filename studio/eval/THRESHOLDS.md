@@ -27,7 +27,7 @@ regresses below its threshold. Every change here needs a one-line reason and the
 | Cut-outs | `continues` link accuracy | 100% (5/5) | ≥ 80% | himachal | 2026-11-17 |
 | Cut-outs | White silhouette effect accuracy | 100% (5/5) | ≥ 80% | himachal | 2026-11-17 |
 | Cut-outs | Subject label accuracy (diagnostic) | 40% (2/5) | n/a | himachal | 2026-11-17 |
-| Cut-outs | Mask IoU, SAM 2.1 matte vs key's difference-key alpha (mean over 95 frames) | 0.5185 | ≥ 0.48 | himachal | 2026-11-17 |
+| Cut-outs | Mask IoU, SAM 2.1 matte vs key's difference-key alpha (mean over 95 frames) | 0.509 | ≥ 0.48 | himachal | 2026-11-27 (0.5185 on 11-17; 0.40 while the hero hold failed) |
 | Slot signatures | shotType accuracy (SigLIP 2 zero-shot) | 27.6% (21/76) | ≥ 25% | himachal | 2026-11-17 |
 | Slot signatures | subject accuracy (SigLIP 2 zero-shot) | 64.5% (49/76) | ≥ 60% | himachal | 2026-11-17 |
 | Slot signatures | colorMood accuracy | 44.7% (34/76; was 27.6%) | ≥ 42% | himachal | 2026-11-17 |

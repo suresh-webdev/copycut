@@ -1,9 +1,17 @@
-"""Layout footprints for separating independent panel switches from subject mattes."""
+"""Layout footprints for separating independent panel switches from subject mattes, and the
+layer JSON of the cut-outs found over them."""
+
+from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import torch
+
+from .build import ms
+
+if TYPE_CHECKING:
+    from .cutouts import Cutout, Fade
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,3 +104,52 @@ def regions_of(template: dict[str, Any], width: int, ref_height: int) -> list[Re
             )
         )  # fmt: skip
     return out
+
+
+def cutout_layers(
+    cutouts: list[Cutout], regions: list[Region], rect: dict[str, float], fps: int, first_slot: int
+) -> list[dict[str, Any]]:
+    """Layer JSON for each cut-out (and its white silhouette), numbered from `first_slot`."""
+    layers: list[dict[str, Any]] = []
+
+    def add(start: int, end: int, c: Cutout, flash: Fade | None) -> None:
+        number = first_slot + len(layers)
+        z = max(
+            c.min_z, 1 + max((r.z for r in regions if r.start < end and start < r.end), default=0)
+        )
+        length = ms(end, fps) - ms(start, fps)
+        keys: list[dict[str, Any]] = [{"tMs": 0, **rect, "ease": "hold"}]
+        if flash is not None:
+            hold = ms(flash.hold_end, fps) - ms(start, fps)
+            keys = [{"tMs": 0, **rect, "opacity": 1, "ease": "linear"}]
+            if 0 < hold < length:
+                keys.append({"tMs": hold, **rect, "opacity": 1, "ease": "linear"})
+            keys.append({"tMs": length, **rect, "opacity": 0, "ease": "linear"})
+        slot_id = f"shot_{number:03d}"
+        cutout: dict[str, Any] = {"subject": c.subject}
+        if c.continues is not None:
+            cutout["continues"] = c.continues
+        layers.append(
+            {
+                "id": f"cutout_{number:03d}", "type": "video_region",
+                "startMs": ms(start, fps), "endMs": ms(end, fps), "zIndex": z,
+                "geometry": {"keyframes": keys, "fit": "cover"},
+                "slot": {
+                    "slotId": slot_id,
+                    "signature": {
+                        "refFrames": [f"emb:ref/{slot_id}_{p}" for p in ("start", "mid", "end")],
+                        "minContinuousMs": length, "pose": None,
+                    },
+                    "source": None,
+                },
+                "effects": [], "cutout": cutout,
+                **({"presets": [{"name": "silhouette_white", "fromMs": 0, "toMs": length}]}
+                   if flash is not None else {}),
+            }
+        )  # fmt: skip
+
+    for c in cutouts:
+        add(c.start, c.end, c, None)
+        if c.flash is not None and c.flash.zero > c.end:
+            add(c.end, c.flash.zero, c, c.flash)
+    return layers
