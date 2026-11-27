@@ -33,6 +33,7 @@ from . import (
     film_burn,
     florence_text,
     grid,
+    insets,
     layout,
     overlay_text,
     panel_intro,
@@ -427,6 +428,8 @@ def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     if mosaic is None and len(episodes) > 1:
         strip_proxy = signatures.grey_proxy(src, width, height, cfg.layout["strip_probe_width"])
         strip_runs.apply_runs(template, strip_runs.detect_runs(strip_proxy, fps, cfg.layout), fps)
+    if mosaic is None:  # a mosaic's tiles are grid.py's
+        insets.apply_insets(template, src, width, height, fps, flashes, cfg.insets)
     expand_presets(template)  # presets → tracks (ADR 0003)
     apply_reference_layout(src, template)
     validate_project(template)

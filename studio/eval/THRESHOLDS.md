@@ -159,6 +159,36 @@ before: 435, 0.447); only v6, v14 and v33 change. Negative frames vs the keys: v
 extra -> 7/7 with none, v6 11 extra -> none, v14 8/16 -> 10/16 (its stylised red negatives
 and v6/v21/v25's partial ones are not plain inversions).
 
+2026-11-27, insets (`insets.py`: a rectangle of changed pixels popping over a running clip, kept
+only on the frame's halves/thirds/quarters or centred, textured before and after, and bordered at
+both ends of its life on a 4x grey frame): **462 of 801, 987 produced, recall 0.577, precision
+0.468** (before, on the same keys: 440, 969, 0.549, 0.454). Only five Reels change: v13 10/32 ->
+18/40 and v6 23/50 -> 32/59 (all 8 ring cells each), v7 4/55 -> 7/52 (rows 75/82/86-100; the six
+false cuts at their washed-out frames merged), v14 15/50 -> 16/51 (centred inset 272-278), v8
+7/40 -> 8/43. 26 insets, 20 matched; the other six are real rectangles the keys draw otherwise or
+box differently (v13's centred photo 284-294, v6's 229-234 at IoU just under 0.9, v8's centred
+cell 92-96 and half-boxes 196-219). No inset on the other 24 Reels. Two key errors found by it
+and fixed with frame evidence (per-cell share of changed pixels, both Reels alike): v6's and
+v13's ring cells arrive washed out at 53/54, 59, 64, 69, 75, 80, 85, 90 and leave one per frame
+at 95-102 in the order they came; the keys had starts up to 3 frames late and ends up to 5 late
+(v6's last cell 107, nothing changes after 102). Their reconstruction is unchanged (v6 0.9801,
+v13 0.9738). What separated real insets from look-alikes, measured over the 29:
+- raw rectangle events alone: 62 of 165 key partial starts with 195 unexplained events;
+- a border test on the 160 px proxy did not separate anything (cells 0.2-1.4, tiles 0.2-1.4:
+  at that size texture steps are as large as the border); on a 640 px frame, mean over the
+  inner sides of (median step across the edge / steps around it, capped at 4), median of 3
+  frames at each end: kept insets >= 2.67 at both ends, tile reveals of ONE incoming picture
+  (v8, v32) <= 2.05 at the end, when their neighbours are in;
+- flat boxes (v14's red bar and white bands), dark surroundings (cuts inside v16/v25/v28/v31's
+  letterbox) and off-layout boxes (v17's diagonal strips, v7's strip-built inset, v12/v15/v21
+  subjects) are dropped before that.
+Still missed: v7's rows 177-224 (border 1.5-2.4 over a base that is itself diagonal panels,
+and they end under diagonal slices, not a cut), its four small windows (they shift as each is
+added) and centred insets 45/236 (built from strips, or arriving with a cut-out flash), v26's
+corner panels (off-layout x, three of four pops under the fill, no clean leave), v13's and
+v6's 225 insets (arrive on a cut), v14's 98 and 187 (arrive on a cut), v29's 1/3 + 2/3 split
+(both change at once: a cut). No threshold yet.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

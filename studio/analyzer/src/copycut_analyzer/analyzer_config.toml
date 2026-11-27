@@ -188,6 +188,29 @@ switch_rise = 3.0            # ... and this many times its change on the frame b
 reveal_gap = 3               # switches at most this many frames apart belong to one reveal
 reveal_share = 0.5           # a reveal switches at least this share of the tiles
 
+[insets]                     # footage popping in over a running clip, not frame-tall (insets.py): v6/v13's ring of cells, v7's rows
+proxy_width = 160            # colour proxy of the whole frame (px); height keeps the ratio
+pixel_change = 30            # a proxy pixel changed when a colour channel differs by more than this from the frame before
+fill = 0.85                  # a pop's changed pixels fill this share of their rectangle (a silhouette fills ~0.7 of its box) ...
+outside = 0.04               # ... while the rest of the frame changes at most this share more than on the frame before ...
+busy = 0.3                   # ... (that earlier share counted up to this: over a whip nothing is a pop)
+rise = 0.5                   # ... and the box changed at most this share of that the frame before (a spike, not motion)
+min_area = 0.04              # rectangle area as a share of the frame: smaller is a subject moving ...
+max_area = 0.9               # ... larger is a cut
+column_height = 0.95         # this tall is a column pop ([regions] owns those)
+dark = 24                    # mean luma (0-255) under which a box, or everything around it, is the bare background
+flat = 4                     # luma spread under which a box is a colour bar or flash, not footage (v14's red bar ~0; v7's fog ~5)
+settle_frames = 3            # an inset may arrive washed out for up to this many frames (v6: 1, v7: 2-3) ...
+settle_fill = 0.68           # ... its clip starts on the last of them where this share of the box changes again
+leave_fill = 0.5             # the inset left when this share of each half of its box changes at once (v6's cells going back to a similar plate: 0.57)
+same_box = 0.8               # boxes overlapping this much (IoU) are one inset
+cover = 0.9                  # an inset ends once later panels hide this share of it (v7's rows under two half-frame panels)
+min_frames = 3               # shorter than this is a flash
+snap = 0.025                 # edges this close to a half, third or quarter of the frame sit on it; also the centring tolerance
+seam = 2.5                   # kept when its border scores this at both ends (cells and rows >= 2.67; tiles of one incoming picture <= 2.05 by the end)
+seam_frames = 3              # ... as the median over this many frames at each end
+seam_scale = 4               # ... read on a grey frame this many times the proxy (at proxy size texture hides the border)
+
 [effects]                    # picture effects on full-frame Reels (effects.py): v2's negative flash + whip
 grid_cols = 16               # luma grid per frame for the negative test
 grid_rows = 12
