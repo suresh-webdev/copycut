@@ -29,7 +29,7 @@ def main() -> None:
     scratch = copy.deepcopy(json.loads(args.template.read_text("utf-8")))
     scratch.setdefault("warnings", [])
     embedder = signatures.Siglip(signatures.model_dir(cfg.models))
-    with reference_for_analysis(args.reel) as reference:
+    with reference_for_analysis(args.reel, cfg.ingest["max_drift_frames"]) as reference:
         vectors = signatures.describe(reference, scratch, cfg.signatures, cfg.mood, embedder)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     signatures.save_npz(args.out, vectors)

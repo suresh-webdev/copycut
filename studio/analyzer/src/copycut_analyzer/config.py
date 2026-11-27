@@ -25,6 +25,7 @@ class AnalyzerConfig:
     florence_text: dict[str, Any]
     grid: dict[str, Any]
     insets: dict[str, Any]
+    ingest: dict[str, Any]
 
     @classmethod
     def load(cls, path: Path | None = None) -> AnalyzerConfig:
@@ -39,4 +40,5 @@ class AnalyzerConfig:
             c["transitions"], signatures=c["signatures"], models=c["models"],
             overlay_text=c["overlay_text"], effects=c["effects"],
             florence_text=c["florence_text"], grid=c["grid"], insets=c["insets"],
+            ingest=c["ingest"],
         )  # fmt: skip

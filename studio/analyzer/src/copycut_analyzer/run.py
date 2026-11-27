@@ -304,6 +304,12 @@ def _part_of(a: dict[str, Any], b: dict[str, Any], width: int, height: int) -> b
 
 
 def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
+    # frame numbers are times only on the template's grid; a no-op when main() already did it
+    with reference_for_analysis(src, cfg.ingest["max_drift_frames"]) as reference:
+        return _analyze(reference, template_id, cfg)
+
+
+def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     info = ingest(src, MediaLimits.load())
     if not info.width or not info.height or not info.fps:
         raise SystemExit("reference has no usable video stream")
@@ -474,7 +480,7 @@ def main() -> None:
     ap.add_argument("--id", default="analyzed", help="template id")
     args = ap.parse_args()
     cfg = AnalyzerConfig.load()
-    with reference_for_analysis(args.reel) as reference:
+    with reference_for_analysis(args.reel, cfg.ingest["max_drift_frames"]) as reference:
         template = analyze(reference, args.id, cfg)
         titles = florence_text.add_to_template(reference, template, cfg)
         args.out.mkdir(parents=True, exist_ok=True)

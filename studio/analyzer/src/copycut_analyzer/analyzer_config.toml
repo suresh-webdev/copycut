@@ -2,6 +2,13 @@
 # they are starting points until more hand-made answer keys exist. Record changes in
 # studio/eval/THRESHOLDS.md.
 
+[ingest]
+# A template's times are frame / whole rate. A reference keeps its frame numbers while, counted
+# at that rate, its last frame is at most this many frames from its real time (29.97 fps for
+# 22.8 s: 0.68, within the ±1 frame cut tolerance); past it the reference is resampled to real
+# time on the template's grid (v10, 29.79 fps for 10.7 s: 2.3).
+max_drift_frames = 1.0
+
 [layout]
 background_luma = 14        # 8-bit luma at or below this counts as background
 row_fill = 0.6              # a row belongs to a footage band if this share of it is not background

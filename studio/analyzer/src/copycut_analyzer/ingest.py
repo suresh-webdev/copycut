@@ -15,13 +15,23 @@ TEMPLATE_RATES = (24, 25, 30, 50, 60)
 
 
 @contextmanager
-def reference_for_analysis(src: Path) -> Iterator[Path]:
-    """Give all analysis stages the same frame grid and keep the original soundtrack."""
-    fps = ingest(src, MediaLimits.load()).fps
-    if fps is None or fps in TEMPLATE_RATES:
+def reference_for_analysis(src: Path, max_drift_frames: float) -> Iterator[Path]:
+    """Give all analysis stages the same frame grid and keep the original soundtrack.
+
+    A template runs at a whole rate: its times are frame / rate, while its beats are the
+    soundtrack's real ms. A reference whose frames, counted at that rate, end within
+    `max_drift_frames` of their real time (30.0017 fps, or a short 29.97 one) keeps its frame
+    numbers, which is how the hand keys time a 29.97 fps reference. Any other (v10: 29.79 fps,
+    2.3 frames by its end) is resampled: each frame goes to the grid frame nearest its time."""
+    info = ingest(src, MediaLimits.load())
+    fps = info.fps
+    if fps is None:
         yield src
         return
     rate = min(TEMPLATE_RATES, key=lambda allowed: abs(allowed - fps))
+    if abs(fps - rate) * (info.duration_ms or 0) / 1000 <= max_drift_frames:
+        yield src
+        return
     with tempfile.TemporaryDirectory(prefix="copycut-reference-") as folder:
         normalized = Path(folder) / "reference.mkv"
         subprocess.run(
