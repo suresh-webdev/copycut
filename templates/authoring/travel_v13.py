@@ -33,15 +33,17 @@ CUTS = (
     (279, "valley_glimpse", "wide", "scenery", "warm", "transition"),
     (309, "friends_on_final_ledge", "medium", "people", "cool", "closer"),
 )
+# Measured per cell (share of its pixels changing): it arrives washed out for one frame (the start
+# here), and the cells leave one per frame in the order they came, 95-102.
 RING = (
-    (56, 95, 0, 0, "last_light", "wide", "scenery"),
-    (58, 98, 1, 0, "motorcycle_glance", "medium", "vehicle"),
-    (62, 98, 2, 0, "gear_on_trail", "detail", "object"),
-    (70, 98, 2, 1, "horse_path", "wide", "person"),
-    (76, 101, 2, 2, "trail_flags", "detail", "object"),
-    (79, 101, 1, 2, "ridge_clouds", "wide", "scenery"),
-    (85, 99, 0, 2, "lodge_portrait", "medium", "person"),
-    (91, 104, 0, 1, "trail_companions", "medium", "people"),
+    (53, 95, 0, 0, "last_light", "wide", "scenery"),
+    (59, 96, 1, 0, "motorcycle_glance", "medium", "vehicle"),
+    (64, 97, 2, 0, "gear_on_trail", "detail", "object"),
+    (69, 98, 2, 1, "horse_path", "wide", "person"),
+    (75, 99, 2, 2, "trail_flags", "detail", "object"),
+    (80, 100, 1, 2, "ridge_clouds", "wide", "scenery"),
+    (85, 101, 0, 2, "lodge_portrait", "medium", "person"),
+    (90, 102, 0, 1, "trail_companions", "medium", "people"),
 )
 LOVE_CUES = (
     (207, "love", "Snell Roundhand", 400, WHITE),

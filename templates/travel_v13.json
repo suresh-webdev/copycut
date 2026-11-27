@@ -699,7 +699,7 @@
     {
       "id": "last_light",
       "type": "video_region",
-      "startMs": 1867,
+      "startMs": 1767,
       "endMs": 3167,
       "geometry": {
         "fit": "cover",
@@ -722,7 +722,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "detail",
-          "minContinuousMs": 1300,
+          "minContinuousMs": 1400,
           "refFrames": [
             "emb:ref/last_light_start",
             "emb:ref/last_light_mid",
@@ -735,8 +735,8 @@
     {
       "id": "motorcycle_glance",
       "type": "video_region",
-      "startMs": 1933,
-      "endMs": 3267,
+      "startMs": 1967,
+      "endMs": 3200,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -758,7 +758,7 @@
           "subject": "vehicle",
           "colorMood": "cool",
           "role": "detail",
-          "minContinuousMs": 1334,
+          "minContinuousMs": 1233,
           "refFrames": [
             "emb:ref/motorcycle_glance_start",
             "emb:ref/motorcycle_glance_mid",
@@ -771,8 +771,8 @@
     {
       "id": "gear_on_trail",
       "type": "video_region",
-      "startMs": 2067,
-      "endMs": 3267,
+      "startMs": 2133,
+      "endMs": 3233,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -794,7 +794,7 @@
           "subject": "object",
           "colorMood": "cool",
           "role": "detail",
-          "minContinuousMs": 1200,
+          "minContinuousMs": 1100,
           "refFrames": [
             "emb:ref/gear_on_trail_start",
             "emb:ref/gear_on_trail_mid",
@@ -807,7 +807,7 @@
     {
       "id": "horse_path",
       "type": "video_region",
-      "startMs": 2333,
+      "startMs": 2300,
       "endMs": 3267,
       "geometry": {
         "fit": "cover",
@@ -830,7 +830,7 @@
           "subject": "person",
           "colorMood": "cool",
           "role": "detail",
-          "minContinuousMs": 934,
+          "minContinuousMs": 967,
           "refFrames": [
             "emb:ref/horse_path_start",
             "emb:ref/horse_path_mid",
@@ -843,8 +843,8 @@
     {
       "id": "trail_flags",
       "type": "video_region",
-      "startMs": 2533,
-      "endMs": 3367,
+      "startMs": 2500,
+      "endMs": 3300,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -866,7 +866,7 @@
           "subject": "object",
           "colorMood": "cool",
           "role": "detail",
-          "minContinuousMs": 834,
+          "minContinuousMs": 800,
           "refFrames": [
             "emb:ref/trail_flags_start",
             "emb:ref/trail_flags_mid",
@@ -879,8 +879,8 @@
     {
       "id": "ridge_clouds",
       "type": "video_region",
-      "startMs": 2633,
-      "endMs": 3367,
+      "startMs": 2667,
+      "endMs": 3333,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -902,7 +902,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "detail",
-          "minContinuousMs": 734,
+          "minContinuousMs": 666,
           "refFrames": [
             "emb:ref/ridge_clouds_start",
             "emb:ref/ridge_clouds_mid",
@@ -916,7 +916,7 @@
       "id": "lodge_portrait",
       "type": "video_region",
       "startMs": 2833,
-      "endMs": 3300,
+      "endMs": 3367,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -938,7 +938,7 @@
           "subject": "person",
           "colorMood": "cool",
           "role": "detail",
-          "minContinuousMs": 467,
+          "minContinuousMs": 534,
           "refFrames": [
             "emb:ref/lodge_portrait_start",
             "emb:ref/lodge_portrait_mid",
@@ -951,8 +951,8 @@
     {
       "id": "trail_companions",
       "type": "video_region",
-      "startMs": 3033,
-      "endMs": 3467,
+      "startMs": 3000,
+      "endMs": 3400,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -974,7 +974,7 @@
           "subject": "people",
           "colorMood": "cool",
           "role": "detail",
-          "minContinuousMs": 434,
+          "minContinuousMs": 400,
           "refFrames": [
             "emb:ref/trail_companions_start",
             "emb:ref/trail_companions_mid",

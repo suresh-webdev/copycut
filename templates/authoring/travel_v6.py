@@ -54,15 +54,17 @@ SHOTS = (
 )
 
 # The center cell remains the underlying traveler shot while the outer cells assemble around it.
+# Measured per cell (share of its pixels changing): it arrives washed out for one frame (the start
+# here), and the cells leave one per frame in the order they came, 95-102.
 RING = (
-    (56, 95, 0, 0, "window_trim"),
-    (60, 98, 1, 0, "roadside_basin"),
-    (65, 98, 2, 0, "water_over_stones"),
-    (69, 101, 2, 1, "lake_window"),
-    (76, 101, 2, 2, "cloudbank"),
-    (81, 103, 1, 2, "roadside_building"),
-    (85, 105, 0, 2, "riverbank"),
-    (91, 107, 0, 1, "tree_window"),
+    (54, 95, 0, 0, "window_trim"),
+    (59, 96, 1, 0, "roadside_basin"),
+    (64, 97, 2, 0, "water_over_stones"),
+    (69, 98, 2, 1, "lake_window"),
+    (75, 99, 2, 2, "cloudbank"),
+    (80, 100, 1, 2, "roadside_building"),
+    (85, 101, 0, 2, "riverbank"),
+    (90, 102, 0, 1, "tree_window"),
 )
 
 LOVE_CUES = (
@@ -228,7 +230,7 @@ def template() -> dict[str, Any]:
             {"code": "UNSUPPORTED_EFFECT", "layerId": "forest_inset_traveler",
              "message": "Color flashes and the edges of the white silhouette are approximate."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "window_trim",
-             "message": "Outer-cell timing and the grid's mixed grades are approximate."},
+             "message": "The cells' washed-out first frame and mixed grades are approximate."},
         ],
         "music": {"assetId": None, "beatsMs": []},
     }  # fmt: skip

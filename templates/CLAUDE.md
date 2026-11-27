@@ -25,6 +25,10 @@ it first changes during a build; runs with one onset are one strip, their ends t
 v17's diagonal strips were rebuilt this way (wider than an even 0.238, reaching the bottom-left
 corner); its two montages went 0.949 -> 0.994 and 0.903 -> 0.993 on the reconstruction.
 
+v6's and v13's ring cells are timed from the share of each cell's pixels that changes per frame:
+a cell arrives washed out for one frame (its start in the key) and the eight leave one per frame,
+95-102, in the order they came.
+
 Text size and position corrections live in `authoring/text_fits.json` (applied by
 `authoring/text_fits.py`): measured title ink box vs the key's own render, kept only where the
 proportions agree (size/position explain the difference) and the rebuild improves. An entry may

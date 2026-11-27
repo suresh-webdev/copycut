@@ -1268,7 +1268,7 @@
     {
       "id": "window_trim",
       "type": "video_region",
-      "startMs": 1867,
+      "startMs": 1800,
       "endMs": 3167,
       "geometry": {
         "fit": "cover",
@@ -1291,7 +1291,7 @@
           "subject": "scenery",
           "colorMood": "neutral",
           "role": "detail",
-          "minContinuousMs": 1300,
+          "minContinuousMs": 1367,
           "refFrames": [
             "emb:ref/window_trim_start",
             "emb:ref/window_trim_mid",
@@ -1304,8 +1304,8 @@
     {
       "id": "roadside_basin",
       "type": "video_region",
-      "startMs": 2000,
-      "endMs": 3267,
+      "startMs": 1967,
+      "endMs": 3200,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1327,7 +1327,7 @@
           "subject": "scenery",
           "colorMood": "neutral",
           "role": "detail",
-          "minContinuousMs": 1267,
+          "minContinuousMs": 1233,
           "refFrames": [
             "emb:ref/roadside_basin_start",
             "emb:ref/roadside_basin_mid",
@@ -1340,8 +1340,8 @@
     {
       "id": "water_over_stones",
       "type": "video_region",
-      "startMs": 2167,
-      "endMs": 3267,
+      "startMs": 2133,
+      "endMs": 3233,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1377,7 +1377,7 @@
       "id": "lake_window",
       "type": "video_region",
       "startMs": 2300,
-      "endMs": 3367,
+      "endMs": 3267,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1399,7 +1399,7 @@
           "subject": "scenery",
           "colorMood": "neutral",
           "role": "detail",
-          "minContinuousMs": 1067,
+          "minContinuousMs": 967,
           "refFrames": [
             "emb:ref/lake_window_start",
             "emb:ref/lake_window_mid",
@@ -1412,8 +1412,8 @@
     {
       "id": "cloudbank",
       "type": "video_region",
-      "startMs": 2533,
-      "endMs": 3367,
+      "startMs": 2500,
+      "endMs": 3300,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1435,7 +1435,7 @@
           "subject": "scenery",
           "colorMood": "neutral",
           "role": "detail",
-          "minContinuousMs": 834,
+          "minContinuousMs": 800,
           "refFrames": [
             "emb:ref/cloudbank_start",
             "emb:ref/cloudbank_mid",
@@ -1448,8 +1448,8 @@
     {
       "id": "roadside_building",
       "type": "video_region",
-      "startMs": 2700,
-      "endMs": 3433,
+      "startMs": 2667,
+      "endMs": 3333,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1471,7 +1471,7 @@
           "subject": "scenery",
           "colorMood": "neutral",
           "role": "detail",
-          "minContinuousMs": 733,
+          "minContinuousMs": 666,
           "refFrames": [
             "emb:ref/roadside_building_start",
             "emb:ref/roadside_building_mid",
@@ -1485,7 +1485,7 @@
       "id": "riverbank",
       "type": "video_region",
       "startMs": 2833,
-      "endMs": 3500,
+      "endMs": 3367,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1507,7 +1507,7 @@
           "subject": "scenery",
           "colorMood": "neutral",
           "role": "detail",
-          "minContinuousMs": 667,
+          "minContinuousMs": 534,
           "refFrames": [
             "emb:ref/riverbank_start",
             "emb:ref/riverbank_mid",
@@ -1520,8 +1520,8 @@
     {
       "id": "tree_window",
       "type": "video_region",
-      "startMs": 3033,
-      "endMs": 3567,
+      "startMs": 3000,
+      "endMs": 3400,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1543,7 +1543,7 @@
           "subject": "scenery",
           "colorMood": "neutral",
           "role": "detail",
-          "minContinuousMs": 534,
+          "minContinuousMs": 400,
           "refFrames": [
             "emb:ref/tree_window_start",
             "emb:ref/tree_window_mid",
@@ -2668,7 +2668,7 @@
     {
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "window_trim",
-      "message": "Outer-cell timing and the grid's mixed grades are approximate."
+      "message": "The cells' washed-out first frame and mixed grades are approximate."
     }
   ],
   "music": {
