@@ -107,6 +107,13 @@ export interface Asset {
     assetId: Id;
     offsetMs?: number;
   };
+  /**
+   * This alpha asset is a matte only (ADR 0009): `uri` is a folder of lossless 8-bit greyscale PNG frames `000000.png`, `000001.png`, ... (white = subject). Frame i is the matte for time i / fps of this asset. The colour is the `derivedFrom` asset at the same time plus `offsetMs`.
+   */
+  matteFrames?: {
+    count: number;
+    fps: number;
+  };
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema

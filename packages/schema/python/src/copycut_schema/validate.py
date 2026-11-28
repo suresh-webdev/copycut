@@ -144,6 +144,26 @@ def _parent_time(asset: dict[str, Any], t_ms: int) -> tuple[str, int]:
     return parent["assetId"], t_ms + parent.get("offsetMs", 0)
 
 
+def _matte_frames_fault(asset: dict[str, Any], assets: dict[str, dict[str, Any]]) -> str | None:
+    """Why a matte-frames asset (ADR 0009) cannot be drawn, or None.
+
+    The frames hold alpha only, so the colour must come from a real clip (never another
+    matte), and the frames must cover the asset's own length.
+    """
+    frames = asset["matteFrames"]
+    if not asset.get("alpha", False) or asset["kind"] != "video":
+        return "matte frames need a video asset with alpha: true"
+    parent = assets.get(asset.get("derivedFrom", {}).get("assetId", ""))
+    if parent is None:
+        return "matte frames need derivedFrom: the clip the colour comes from"
+    if parent["kind"] != "video" or parent.get("alpha", False):
+        return "the colour of matte frames must come from an original video"
+    frame_ms = 1000 / frames["fps"]
+    if abs(frames["count"] * frame_ms - asset.get("durationMs", 0)) > frame_ms:
+        return "count / fps must equal the asset's durationMs within one frame"
+    return None
+
+
 def _check_cutouts(
     doc: dict[str, Any], assets: dict[str, dict[str, Any]], tolerance_ms: float
 ) -> list[Issue]:
@@ -153,6 +173,8 @@ def _check_cutouts(
         parent = a.get("derivedFrom")
         if parent is not None and (parent["assetId"] not in assets or parent["assetId"] == a_id):
             issues.append(Issue("UNKNOWN_ASSET", f"/assets/{a_id}/derivedFrom", "unknown parent"))
+        if "matteFrames" in a and (reason := _matte_frames_fault(a, assets)):
+            issues.append(Issue("MATTE_FRAMES", f"/assets/{a_id}/matteFrames", reason))
 
     regions = [(i, la) for i, la in enumerate(doc["layers"]) if la["type"] == "video_region"]
     by_slot = {la["slot"]["slotId"]: la for _, la in regions}

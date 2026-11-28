@@ -49,6 +49,15 @@ existing field needs a version bump plus a migration for stored projects.
   (output-relative, added 2026-11-24, additive: no version bump) is where the reference's
   subject was on screen at the cut-out's start; the footage matcher only cuts out a subject
   about as tall (`[describe.labels] subject_scale_min`), so the effect reads as in the original.
+- **Matte frames** (ADR 0009, added 2026-11-28 with approval, additive: no version bump): an
+  `alpha: true` video asset may carry `matteFrames: {count, fps}` instead of being a playable
+  alpha video. Its `uri` is then a FOLDER of lossless 8-bit greyscale PNGs named `000000.png`,
+  `000001.png`, ... (white = subject); frame i is the matte at time i / fps of the asset. The
+  colour is the `derivedFrom` clip at the same time + `offsetMs`, so no copy of the user's pixels
+  is stored. `validate.py` (`MATTE_FRAMES`): needs `alpha`, a `derivedFrom` that is an original
+  video (never another matte), and count / fps equal to `durationMs` within one frame. Both
+  renderers draw it; the server's preview / render staging and the exporter still expect the
+  VP9-alpha video the computer path writes.
 - **Relative units** are fractions of output width/height, so output resolution can change.
 - **Canvas is locked.** `meta.width/height` take the reference's aspect ratio (short side 1080)
   when the template is made. No operation may change them — `apply_operation` rejects it with

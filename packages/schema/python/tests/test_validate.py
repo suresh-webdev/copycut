@@ -283,6 +283,45 @@ class TestCutout:
         doc["assets"][1]["derivedFrom"] = {"assetId": "nope"}
         assert "UNKNOWN_ASSET" in _codes(doc)
 
+    @staticmethod
+    def _with_matte_frames(template: dict[str, Any]) -> dict[str, Any]:
+        doc = _fill(template)
+        doc["assets"][1]["matteFrames"] = {"count": 3600, "fps": 30}
+        doc["assets"][1]["uri"] = "mattes/asset_1_cut"
+        return doc
+
+    def test_matte_frames_asset_is_valid(self, template: dict[str, Any]) -> None:
+        validate_project(self._with_matte_frames(template))
+
+    def test_matte_frames_need_the_clip_they_colour_from(self, template: dict[str, Any]) -> None:
+        doc = self._with_matte_frames(template)
+        del doc["assets"][1]["derivedFrom"]
+        assert "MATTE_FRAMES" in _codes(doc)
+
+    def test_matte_frames_need_alpha(self, template: dict[str, Any]) -> None:
+        doc = self._with_matte_frames(template)
+        doc["assets"][1]["alpha"] = False
+        assert "MATTE_FRAMES" in _codes(doc)
+
+    def test_matte_frames_cannot_colour_from_another_matte(self, template: dict[str, Any]) -> None:
+        doc = self._with_matte_frames(template)
+        doc["assets"].append({**doc["assets"][1], "id": "asset_1_cut2"})
+        doc["assets"][2]["derivedFrom"] = {"assetId": "asset_1_cut"}
+        assert "MATTE_FRAMES" in _codes(doc)
+
+    def test_matte_frames_cover_the_asset(self, template: dict[str, Any]) -> None:
+        doc = self._with_matte_frames(template)
+        doc["assets"][1]["matteFrames"]["count"] = 3598
+        assert "MATTE_FRAMES" in _codes(doc)
+
+    @pytest.mark.parametrize("frames", [{"count": 0, "fps": 30}, {"count": 9, "fps": 0}])
+    def test_matte_frames_numbers_are_sane(
+        self, template: dict[str, Any], frames: dict[str, Any]
+    ) -> None:
+        doc = self._with_matte_frames(template)
+        doc["assets"][1]["matteFrames"] = frames
+        assert "SCHEMA" in _codes(doc)
+
 
 _GOOD_CORRECT: dict[str, Any] = {
     "gains": [0.98, 1.0, 1.02],

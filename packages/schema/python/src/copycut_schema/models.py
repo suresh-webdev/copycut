@@ -88,6 +88,18 @@ class DerivedFrom(BaseModel):
     offsetMs: Annotated[int | None, Field(ge=0)] = 0
 
 
+class MatteFrames(BaseModel):
+    """
+    This alpha asset is a matte only (ADR 0009): `uri` is a folder of lossless 8-bit greyscale PNG frames `000000.png`, `000001.png`, ... (white = subject). Frame i is the matte for time i / fps of this asset. The colour is the `derivedFrom` asset at the same time plus `offsetMs`.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    count: Annotated[int, Field(ge=1)]
+    fps: Annotated[float, Field(gt=0.0, le=240.0)]
+
+
 class Asset(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -112,6 +124,12 @@ class Asset(BaseModel):
         DerivedFrom | None,
         Field(
             description="This asset was produced from another asset (e.g. a matted cut-out of it). Time 0 of this asset corresponds to `offsetMs` in the parent, so intervals on both stay comparable."
+        ),
+    ] = None
+    matteFrames: Annotated[
+        MatteFrames | None,
+        Field(
+            description="This alpha asset is a matte only (ADR 0009): `uri` is a folder of lossless 8-bit greyscale PNG frames `000000.png`, `000001.png`, ... (white = subject). Frame i is the matte for time i / fps of this asset. The colour is the `derivedFrom` asset at the same time plus `offsetMs`."
         ),
     ] = None
 
