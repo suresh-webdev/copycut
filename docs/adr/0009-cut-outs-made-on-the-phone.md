@@ -72,6 +72,7 @@ waits longer at the "preparing" step; it never gets a lower-quality matte.
 ## Quality gates (ADR 0006 gate 4, made concrete)
 On the trip footage set, same frames and box prompts, against SAM 2.1 small:
 1. Mean mask IoU ≥ 0.95 on the cut-outs SAM 2.1 small's matte would be used for (`matte_ok`).
+   Not reachable by SAM 2.1 small itself (see the results); replacement proposed there.
 2. The same `matte_ok` decision on ≥ 90% of prompts.
 3. Boundary F (2 px at 1024) and frame-to-frame flicker no worse than 0.02 below / above SAM's.
 4. After the edge filter: the rendered cut-out frames within 0.005 SSIM of the VP9-alpha render.
@@ -83,5 +84,35 @@ On the trip footage set, same frames and box prompts, against SAM 2.1 small:
 3. Model on the phone: export, runtime, real-device speed and memory (gate 5).
 4. Switch the app's cut-outs to the phone path.
 
-## Comparison results (step 1)
-See below; filled from the run of 2026-11-28.
+## Comparison results (step 1, 2026-11-28)
+42 box prompts from the trip clips' stored subject boxes (people, boats, cars; 40 clips, 4K),
+1.5 s around each prompt at 30 fps, segmented at 1024 px; `transformers` 5.23 on an M-series
+GPU. Scores vs SAM 2.1 small; "accepted" = the 17 prompts whose SAM 2.1 small matte passes
+`matte_ok` (the cut-outs that would be used).
+
+| Compared with SAM 2.1 small (box) | ms/frame | IoU mean / median (accepted) | ≥ 0.95 | boundary F | flicker (SAM 0.098) | same `matte_ok` |
+|---|---|---|---|---|---|---|
+| EdgeTAM | 237 | 0.809 / 0.901 | 7/17 | 0.647 | 0.096 | 34/42 |
+| EdgeTAM + keep-connected-regions cleanup (both sides cleaned) | 237 | 0.810 / 0.940 | 8/17 | 0.679 | 0.089 | 36/42 |
+| SAM 2.1 tiny | (not timed alone) | 0.774 / 0.943 | 8/17 | 0.664 | 0.125 | 35/42 |
+| **SAM 2.1 small itself, box + one torso point** | 1910 | 0.745 / 0.907 | 7/17 | 0.653 | 0.123 | 34/42 |
+
+Findings:
+- **Gate 4 as written cannot select a model.** SAM 2.1 small disagrees with itself as much when
+  the prompt changes slightly (last row) as EdgeTAM disagrees with it. A box from the detector
+  is ambiguous (person / person + bag / two people), and each model resolves it its own way;
+  disagreements are already present on the prompt frame (IoU 0.82 there vs 0.78 twenty frames
+  later), so they are not tracking drift.
+- EdgeTAM is inside that noise floor, 5.8x faster than SAM 2.1 small on the same GPU, flickers
+  no more, and is a third of SAM 2.1 tiny's size. By eye (mask-only silhouettes, six
+  disagreeing prompts) its errors are blocky background specks and, once, a second person
+  next to the subject; the cleanup removes most specks. In two cases it kept the head that
+  SAM 2.1 small lost.
+- Adding a fixed torso point made agreement worse (EdgeTAM vs SAM with points 4/21 ≥ 0.95): a
+  blind point often lands off the subject.
+
+Proposed change to the gates (needs the product owner's approval, it replaces a quality gate): gate 1 below and ADR 0006 gate 4 become (a) the same `matte_ok` decision on ≥ 85% of
+prompts, and (b) a blind side-by-side review of the cut-outs where the two models disagree
+(IoU < 0.9), by the product owner, on the private footage locally: the phone model must be
+judged as good or better on ≥ 80% of them. Model choice: **EdgeTAM + connected-region cleanup**,
+unless that review fails it (then SAM 2.1 tiny, reviewed the same way).
