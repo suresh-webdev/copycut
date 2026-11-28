@@ -1,5 +1,6 @@
 import type React from "react";
-import { AbsoluteFill, Freeze, Img, OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
+import { useLayoutEffect } from "react";
+import { AbsoluteFill, cancelRender, continueRender, delayRender, Freeze, Img, OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
 
 // A 4K HEVC original can take longer than Remotion's default to give one frame (a trip clip
 // stalled the whole render); a stalled frame is retried rather than failing the Reel. Constants,
@@ -23,6 +24,7 @@ import {
 import { msToFrame } from "../lib/time";
 import { blockLook, trackValue } from "../lib/blocks";
 import { maskStyle } from "../lib/mattes";
+import { matteColour, matteFrameAt, matteFrameName, matteFrameStyle } from "../lib/matteFrames";
 import { MotionSmear, smearFilterId } from "./MotionSmear";
 import { EdgeStreak, edgeStreakFilterId } from "./EdgeStreak";
 import { blendMode, sliceClip } from "./Blocks";
@@ -86,6 +88,23 @@ const LookFilter: React.FC<{ id: string; look: AutoLook }> = ({ id, look }) => {
 function alphaRow([kr, kg, kb, c]: readonly number[]): string {
   return `0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${kr} ${kg} ${kb} 0 ${c}`;
 }
+
+/**
+ * ADR 0009 cut-out: the original clip shown only through one matte frame (a grey PNG as a CSS
+ * luminance mask over the clip's whole picture). A CSS image is not something Remotion waits
+ * for, so the frame is loaded and decoded here before the render goes on: every frame gets its
+ * own matte, never the one before.
+ */
+const MatteFrame: React.FC<{ src: string; style: React.CSSProperties; children: React.ReactNode }> = ({ src, style, children }) => {
+  useLayoutEffect(() => {
+    const handle = delayRender("matte frame", { retries: FRAME_RETRIES, timeoutInMilliseconds: FRAME_TIMEOUT_MS });
+    const image = new Image();
+    image.src = src;
+    image.decode().then(() => continueRender(handle), () => cancelRender(new Error("a cut-out's matte frame could not be read")));
+    return () => continueRender(handle);
+  }, [src]);
+  return <div style={{ ...style, ...matteFrameStyle(src) }}>{children}</div>;
+};
 
 interface Props {
   layer: VideoRegionLayer;
@@ -151,44 +170,54 @@ export const VideoRegion: React.FC<Props> = ({ layer, assets, mask }) => {
   const correct = correctEffect ? colorCorrectParams(correctEffect) : null;
   const lookEffect = (layer.effects ?? []).find((e) => e.type === "color_grade");
   const look = lookEffect ? autoLookParams(lookEffect) : null;
-  const trimBefore = msToFrame(src.inMs, fps);
-  const lastSourceFrame = Math.max(0, msToFrame(src.outMs, fps) - trimBefore - 1);
+  // A matte-frames asset (ADR 0009) is alpha only: the picture is the clip it derives from.
+  const matted = asset.matteFrames ? matteColour(asset, assets, fps) : null;
+  if (asset.matteFrames && !matted) return null; // declared unsupported (support.ts)
+  const media = matted?.colour ?? asset;
+  const assetFrame = msToFrame(src.inMs, fps);
+  const trimBefore = assetFrame + (matted?.offsetFrames ?? 0);
+  const lastSourceFrame = Math.max(0, msToFrame(src.outMs, fps) - assetFrame - 1);
   const mappedFrame = layer.timeMap && Math.round(trackValue(layer.timeMap, tMs, 0) * lastSourceFrame);
   const sourceMs = mappedFrame === undefined ? tMs : mappedFrame * 1000 / fps;
-  if (src.crop || src.stabilize) {
-    // Source-space crop: fit the cropped sub-rectangle (not the whole frame) to the box.
-    if (!asset.width || !asset.height) {
-      throw new Error(`asset ${asset.id} needs width and height to apply a source crop`);
+  if (src.crop || src.stabilize || matted) {
+    // Source-space crop: fit the cropped sub-rectangle (not the whole frame) to the box. A
+    // matted clip is placed this way too, so its element is exactly the picture the matte covers.
+    if (!media.width || !media.height) {
+      throw new Error(`asset ${media.id} needs width and height to apply a source crop`);
     }
-    const p = placeCropped(mediaW, mediaH, asset.width, asset.height,
+    const p = placeCropped(mediaW, mediaH, media.width, media.height,
       src.crop ?? { x: 0, y: 0, w: 1, h: 1 }, fit, stabilizationAt(src.stabilize, sourceMs));
     mediaStyle = { position: "absolute", maxWidth: "none", objectFit: "fill", ...p };
   }
-  const uri = mediaSrc(asset.uri);
+  const uri = mediaSrc(media.uri ?? "");
   const source =
-    asset.kind === "image" ? (
+    media.kind === "image" ? (
       <Img src={uri} style={mediaStyle} />
     ) : (
       <OffthreadVideo
         src={uri}
         trimBefore={trimBefore}
         muted
-        transparent={asset.alpha ?? false}
-        style={mediaStyle}
+        transparent={!matted && (asset.alpha ?? false)}
+        style={matted ? { width: "100%", height: "100%", objectFit: "fill" } : mediaStyle}
         delayRenderRetries={FRAME_RETRIES}
         delayRenderTimeoutInMilliseconds={FRAME_TIMEOUT_MS}
       />
     );
   // Keep masks and effects on the layer clock. Only the footage follows the source clock.
-  const media = mappedFrame === undefined ? source : <Freeze frame={mappedFrame}>{source}</Freeze>;
+  const played = mappedFrame === undefined ? source : <Freeze frame={mappedFrame}>{source}</Freeze>;
+  const matteFrame = asset.matteFrames && matteFrameAt(asset.matteFrames, assetFrame + (mappedFrame ?? frame), fps);
+  const footage = matteFrame === undefined ? played : (
+    <MatteFrame src={mediaSrc(`${asset.uri}/${matteFrameName(matteFrame)}`)} style={mediaStyle}>{played}</MatteFrame>
+  );
   const fill: React.CSSProperties = { position: "absolute", inset: 0 };
   const oriented = turn ? (
     <div style={{
       position: "absolute", overflow: "hidden",
       left: (boxW - mediaW) / 2, top: (boxH - mediaH) / 2, width: mediaW, height: mediaH,
       transform: `rotate(${turn}deg)`,
-    }}>{media}</div>
-  ) : media;
+    }}>{footage}</div>
+  ) : footage;
   const radial = blocks.radialSmear;
   const picture = radial ? <>
     {oriented}

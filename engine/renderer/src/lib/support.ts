@@ -1,4 +1,5 @@
 import type { Effect, Project } from "../../../../packages/schema/ts/project";
+import { matteColour } from "./matteFrames";
 import { drawableMatte } from "./mattes";
 
 // What this renderer reproduces at full quality. Anything else must be declared in
@@ -132,6 +133,7 @@ export interface Unsupported {
 
 export function findUnsupported(project: Project): Unsupported[] {
   const out: Unsupported[] = [];
+  const assets = new Map((project.assets ?? []).map((a) => [a.id, a]));
   for (const layer of project.layers) {
     if (layer.matte) {
       const src = project.layers.find((l) => l.id === layer.matte?.layerId);
@@ -146,6 +148,9 @@ export function findUnsupported(project: Project): Unsupported[] {
     for (const e of layer.effects ?? []) {
       if (!isSupportedEffect(e)) out.push({ layerId: layer.id, feature: `effect:${e.type}` });
     }
+    // ADR 0009 matte frames are drawn (lib/matteFrames.ts) when their colour clip can be placed
+    const asset = layer.slot.source && assets.get(layer.slot.source.assetId);
+    if (asset?.matteFrames && !matteColour(asset, assets, project.meta.fps)) out.push({ layerId: layer.id, feature: "asset:matteFrames" });
   }
   return out;
 }

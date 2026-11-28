@@ -22,6 +22,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/layers/Blocks.tsx` | Wraps any layer's content in its block look (+ `blend` as mix-blend-mode); used by text (frame-sized box) and shape layers. VideoRegion merges the same look into its inner box. |
 | `src/layers/ShapeLayer.tsx` | `shape` layers: solid, gradient or grid lines inside an optional box. |
 | `src/lib/mattes.ts` | Mattes (ADR 0003): a text or shape layer drawn as an inline SVG data image (pure, no network) used as the target's CSS mask (alpha; `inverse` cuts the source out), redrawn every frame at the source's own time: text animations, shape geometry keyframes, transform/opacity tracks. `maskStyle` lines the frame-sized mask up with the element's box. A layer used as a matte is not drawn itself. A video source, or one with other blocks (filter tracks, clip, slices, blend, `sourceTurn`), is declared unsupported (`drawableMatte`). |
+| `src/lib/matteFrames.ts` | ADR 0009 cut-outs whose asset is `matteFrames` (a folder of grey PNGs): `matteFrameName` (`000000.png`, MUST match `engine/footage matte.frame_name` and the phone's `RenderPlan.kt`), `matteFrameAt` (the asset's frame → nearest matte frame, held at both ends), `matteColour` (the `derivedFrom` clip and its offset in whole frames), `matteFrameStyle` (CSS luminance mask stretched over the picture). Pure, unit tested in `matteFrames.test.ts`. |
 | `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. Also the effects → CSS filter mapping (`colorGradeFilter`, `colorCorrectParams`, `effectsFilter`). |
 | `src/lib/lib.test.ts` | Vitest unit tests (uses `templates/himachal_v1.json`). |
 
@@ -72,6 +73,14 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   inline preset from the project itself (a spin-in), unit tested in `lib/blocks.test.ts`.
   A clip with any block is baked into the export overlay (`exportsAsClip`).
 - Assets with `alpha: true` (cut-out elements, e.g. VP9 WebM with alpha) render transparent.
+- An alpha asset with `matteFrames` (ADR 0009) is a matte only: `VideoRegion.tsx` plays the
+  ORIGINAL clip (`derivedFrom`, from frame msToFrame(offsetMs) + msToFrame(inMs), so matte frame
+  and picture are the same source frame) inside `MatteFrame`, a box that is exactly the clip's
+  whole picture (`placeCropped`; the clip asset needs `width` / `height`, else `asset:matteFrames`
+  is reported unsupported) masked by that frame's PNG (`mask-mode: luminance`). Crop, turn, time
+  map (a held matte keeps its frame), blocks and colour then apply as to any clip. The PNG is
+  loaded and decoded under `delayRender` before the frame is taken (a CSS image is not waited for
+  otherwise); it is a file in the public dir, so the renderer stays offline and pure.
 - Fonts: `src/lib/fonts.ts` bundles League Gothic (SIL OFL, `src/fonts/` with its licence),
   loaded with the browser's `FontFace` from the render bundle (offline, `delayRender` until ready).
   Its narrow widths are families of their own, because the schema has no width field: "League
