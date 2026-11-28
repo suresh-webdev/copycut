@@ -1,6 +1,7 @@
 package app.copycut.render
 
 import android.content.res.AssetManager
+import android.graphics.BitmapFactory
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
@@ -51,6 +52,7 @@ class FrameRenderer(private val assets: AssetManager) {
         val decoders = HashMap<Clip, ClipDecoder>()
         val luts = HashMap<Clip, Int>()
         val texts = HashMap<TextItem, DrawnText>()
+        val cuts = HashMap<Clip, Pair<Int, Int>>() // a cut-out's matte: the frame loaded, its texture
         var ok = false
         try {
             val music = plan.music?.let { it to MusicCopy(File(media, it.uri), muxer) }
@@ -62,6 +64,7 @@ class FrameRenderer(private val assets: AssetManager) {
                 val onScreen = plan.tracks.mapNotNull { t -> t.firstOrNull { f >= it.startFrame && f < it.endFrame } }
                 decoders.keys.filter { it !in onScreen }.forEach { decoders.remove(it)!!.close() }
                 luts.keys.filter { it !in onScreen }.forEach { GLES20.glDeleteTextures(1, intArrayOf(luts.remove(it)!!), 0) }
+                cuts.keys.filter { it !in onScreen }.forEach { GLES20.glDeleteTextures(1, intArrayOf(cuts.remove(it)!!.second), 0) }
                 for (clip in onScreen) {
                     val d = decoders.getOrPut(clip) {
                         ClipDecoder(File(media, clip.assetUri), sourceUs(clip, f, plan.fps), plan.fps, Handler(callbacks.looper))
@@ -97,7 +100,8 @@ class FrameRenderer(private val assets: AssetManager) {
                             Matte(textTexture(painter, texts, item, text.copy(opacity = 1.0)), alpha.toFloat(), clip.matteInverse)
                                 .takeIf { f >= item.startFrame && f < item.endFrame } ?: Matte(DrawnText(text, 0, null), 0f, clip.matteInverse)
                         }
-                        compositor.draw(decoders.getValue(clip), lut, box.rect, maskInBox(clip.mask, box.rect, time), window, turnToMedia(clip.turn), look, (box.opacity * look.opacity).toFloat(), matte)
+                        val cut = clip.matteFrames?.let { cutTexture(cuts, clip, File(media, it.dir), matteFrameAt(clip, f, plan.fps)) } ?: 0
+                        compositor.draw(decoders.getValue(clip), lut, box.rect, maskInBox(clip.mask, box.rect, time), window, turnToMedia(clip.turn), look, (box.opacity * look.opacity).toFloat(), matte, cut)
                     }
                 }
                 for (flash in plan.warmFlashes) {
@@ -125,6 +129,7 @@ class FrameRenderer(private val assets: AssetManager) {
             decoders.values.forEach { it.close() }
             luts.values.forEach { GLES20.glDeleteTextures(1, intArrayOf(it), 0) }
             texts.values.forEach { GLES20.glDeleteTextures(1, intArrayOf(it.texture), 0) }
+            cuts.values.forEach { GLES20.glDeleteTextures(1, intArrayOf(it.second), 0) }
             gl.close()
             callbacks.quitSafely()
             runCatching { muxer.close() }
@@ -149,6 +154,24 @@ class FrameRenderer(private val assets: AssetManager) {
             painted.first.recycle()
         }
         return DrawnText(shape, texture, painted?.second).also { texts[item] = it }
+    }
+
+    /**
+     * The texture holding matte frame [index] of a cut-out (ADR 0009): a grey PNG, its red channel
+     * the coverage, row 0 the top of the source picture. Read again only when the frame changes.
+     */
+    private fun cutTexture(cuts: HashMap<Clip, Pair<Int, Int>>, clip: Clip, dir: File, index: Int): Int {
+        val last = cuts[clip]
+        if (last?.first == index) return last.second
+        val bitmap = checkNotNull(BitmapFactory.decodeFile(File(dir, matteFrameName(index)).path)) { "matte frame $index of ${clip.layerId} is missing" }
+        val texture = last?.second ?: IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
+        for (p in listOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_LINEAR)
+        for (p in listOf(GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_TEXTURE_WRAP_T)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_CLAMP_TO_EDGE)
+        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+        bitmap.recycle()
+        cuts[clip] = index to texture
+        return texture
     }
 
     /** EGL on the encoder's input surface (recordable, GLES 3 for the 3D colour table). */

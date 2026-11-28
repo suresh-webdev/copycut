@@ -12,8 +12,9 @@ import org.json.JSONObject
  * Stage 1 draws video clips (box, crop, mask, colour) on the background with the music.
  * Generated full-frame warm flashes also draw over the video. Stage 2 adds text layers
  * (`Text.kt`), animated boxes and a clip's blocks (`Blocks.kt`: opacity, transform, colour
- * filters, `rect` clip shapes, smears and blur). Cut-outs, other shape layers, the other block tracks and clip
- * shapes, and text with blocks beyond an opacity track are listed in [RenderPlan.notDrawn].
+ * filters, `rect` clip shapes, smears and blur). Cut-outs whose matte is a folder of frames
+ * ([MatteFrames], ADR 0009) are drawn; cut-outs from an alpha video, other shape layers, the other block
+ * tracks and clip shapes, and text with blocks beyond an opacity track are listed in [RenderPlan.notDrawn].
  */
 
 /** A rectangle in output-relative units (0-1, y down). */
@@ -24,6 +25,22 @@ data class BoxKey(val tMs: Long, val rect: Rect, val ease: String, val opacity: 
 
 /** `geometry.ts Box`. */
 data class Box(val rect: Rect, val opacity: Double)
+
+/**
+ * ADR 0009: a cut-out's alpha as grey PNG frames in the folder [dir] (white = subject); frame i
+ * is the matte for time i / [fps] of its asset, which the clip enters at frame [inFrame] (Reel
+ * frames). The colour is the clip the asset derives from: the [Clip]'s own source.
+ */
+data class MatteFrames(val dir: String, val count: Int, val fps: Double, val inFrame: Long)
+
+/** `matteFrames.ts matteFrameName`, the footage writer's `frame_name`. */
+fun matteFrameName(index: Int): String = "%06d.png".format(index)
+
+/** `matteFrames.ts matteFrameAt`: the matte frame a cut-out shows on Reel [frame], held at both ends. */
+fun matteFrameAt(clip: Clip, frame: Long, fps: Int): Int {
+    val m = clip.matteFrames!!
+    return Math.round((m.inFrame + sourceOffset(clip, frame, fps)) * m.fps / fps).toInt().coerceIn(0, m.count - 1)
+}
 
 data class StabilizeKey(val tMs: Long, val dx: Double, val dy: Double)
 data class Stabilization(val zoom: Double, val keys: List<StabilizeKey>)
@@ -58,6 +75,8 @@ data class Clip(
     /** ADR 0003 matte: the text the clip shows through (or, [matteInverse], everywhere but). */
     val matte: TextItem? = null,
     val matteInverse: Boolean = false,
+    /** ADR 0009 cut-out: only the subject of the source shows, through these frames. */
+    val matteFrames: MatteFrames? = null,
 )
 
 data class Music(val uri: String, val offsetMs: Long)
@@ -295,20 +314,24 @@ fun planFor(project: JSONObject): RenderPlan {
             notDrawn += "$id (${layer.getString("type")}: stage 4)"
             continue
         }
-        if (layer.has("cutout")) {
-            notDrawn += "$id (cut-out: stage 3)"
-            continue
-        }
         val source = layer.getJSONObject("slot").optJSONObject("source")
         if (source == null) {
             notDrawn += "$id (empty slot)"
+            continue
+        }
+        // a cut-out is drawn when its matte is a folder of frames beside the original clip (ADR 0009)
+        val matted = assets.getValue(source.getString("assetId"))
+        val frames = matted.optJSONObject("matteFrames")
+        val parent = matted.optJSONObject("derivedFrom")?.let { assets[it.optString("assetId")] }?.takeIf { frames != null }
+        if (layer.has("cutout") && parent == null) {
+            notDrawn += "$id (cut-out from an alpha video: Android's decoders drop VP9 alpha)"
             continue
         }
         // a matte from a text the phone draws; any other source (shape, video, a text it cannot draw) is listed
         val matteSource = layer.optJSONObject("matte")?.optString("layerId")?.let { m -> layers.firstOrNull { it.optString("id") == m } }
         val matte = matteSource?.takeIf { it.optString("type") == "text" && textNotDrawn(it) == null }?.let { textItem(it, paint, fps) }
         clipNotDrawn(layer, id in matteSources, drawnMatte = matte != null).forEach { notDrawn += "$id ($it: not drawn yet)" }
-        val asset = assets.getValue(source.getString("assetId"))
+        val asset = parent ?: matted
         if (asset.optString("kind") == "image") {
             notDrawn += "$id (image: not drawn yet)"
             continue
@@ -325,9 +348,11 @@ fun planFor(project: JSONObject): RenderPlan {
                 StabilizeKey(k.getLong("tMs"), k.getDouble("dx"), k.getDouble("dy"))
             })
         }
+        // the colour clip starts whole frames before the matte asset's time 0 (`matteFrames.ts matteColour`)
+        val offsetFrames = if (parent == null) 0 else msToFrame(matted.getJSONObject("derivedFrom").optLong("offsetMs", 0), fps)
         val clip = Clip(
             layerId = id, assetUri = asset.getString("uri"), assetWidth = srcW, assetHeight = srcH,
-            inFrame = msToFrame(source.getLong("inMs"), fps), startFrame = start,
+            inFrame = msToFrame(source.getLong("inMs"), fps) + offsetFrames, startFrame = start,
             endFrame = start + maxOf(1, msToFrame(layer.getLong("endMs"), fps) - start),
             box = boxKeys(layer.getJSONObject("geometry").getJSONArray("keyframes")), crop = crop,
             mask = layer.optJSONObject("mask")?.getJSONArray("keyframes")?.let(::boxKeys) ?: emptyList(), effects = layer.optJSONArray("effects") ?: JSONArray(), stabilization = stabilization,
@@ -335,6 +360,9 @@ fun planFor(project: JSONObject): RenderPlan {
             timeMap = layer.optJSONArray("timeMap")?.let(::trackKeys)?.takeIf(::playsForward),
             lastSourceFrame = maxOf(0, msToFrame(source.getLong("outMs"), fps) - msToFrame(source.getLong("inMs"), fps) - 1),
             matte = matte, matteInverse = layer.optJSONObject("matte")?.optString("mode") == "inverse",
+            matteFrames = frames?.takeIf { parent != null }?.let {
+                MatteFrames(matted.getString("uri"), it.getInt("count"), it.getDouble("fps"), msToFrame(source.getLong("inMs"), fps))
+            },
         )
         clips += clip to index
     }

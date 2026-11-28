@@ -184,6 +184,33 @@ class RenderPlanTest {
     }
 
     @Test
+    fun aCutOutWithMatteFramesIsDrawnFromTheOriginalClip() { // ADR 0009; the numbers `matteFrames.test.ts` holds
+        fun cut(id: String, asset: String, extra: String = "") =
+            """{"id": "$id", "type": "video_region", "startMs": 1000, "endMs": 2000, "cutout": {"subject": "person"}, $extra
+               "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]},
+               "slot": {"slotId": "$id", "source": {"assetId": "$asset", "inMs": 200, "outMs": 1200}}}"""
+        val plan = planFor(JSONObject(
+            """{"meta": {"width": 1080, "height": 1920, "fps": 30, "durationMs": 2000}, "background": {"color": "#000000"},
+            "assets": [{"id": "clip", "kind": "video", "uri": "clip.mp4", "width": 2160, "height": 3840},
+              {"id": "frames", "kind": "video", "uri": "mattes/cut", "alpha": true, "durationMs": 2000,
+               "matteFrames": {"count": 60, "fps": 30}, "derivedFrom": {"assetId": "clip", "offsetMs": 4100}},
+              {"id": "vp9", "kind": "video", "uri": "cut.webm", "alpha": true, "width": 2160, "height": 3840, "derivedFrom": {"assetId": "clip"}}],
+            "layers": [${cut("drawn", "frames")}, ${cut("held", "frames", """"timeMap": [{"tMs": 0, "v": 0}, {"tMs": 1000, "v": 0}],""")}, ${cut("old", "vp9")}]}""",
+        ))
+        assertEquals(listOf("old (cut-out from an alpha video: Android's decoders drop VP9 alpha)"), plan.notDrawn)
+        val clip = plan.tracks.flatten().first { it.layerId == "drawn" }
+        assertEquals("clip.mp4", clip.assetUri) // the colour is the original clip's ...
+        assertEquals(2160 to 3840, clip.assetWidth to clip.assetHeight)
+        assertEquals(123L + 6L, clip.inFrame) // ... offsetMs (whole frames) into it
+        assertEquals(MatteFrames("mattes/cut", 60, 30.0, inFrame = 6), clip.matteFrames)
+        assertEquals(listOf(6, 7, 35), listOf(30L, 31L, 59L).map { matteFrameAt(clip, it, 30) })
+        val held = plan.tracks.flatten().first { it.layerId == "held" }
+        assertEquals(listOf(6, 6), listOf(30L, 59L).map { matteFrameAt(held, it, 30) }) // a held matte keeps its first frame
+        assertEquals(59, matteFrameAt(clip.copy(matteFrames = clip.matteFrames!!.copy(inFrame = 100)), 30, 30)) // held at the end
+        assertEquals(listOf("000000.png", "000007.png", "123456.png"), listOf(0, 7, 123456).map(::matteFrameName))
+    }
+
+    @Test
     fun aTimeMapPicksTheSourceFrameAsTheWebRendererFreezesIt() {
         fun clip(map: List<TrackKey>?) = Clip("c", "a.mp4", 1920, 1080, inFrame = 30, startFrame = 100, endFrame = 130,
             box = emptyList(), crop = Rect(0.0, 0.0, 1.0, 1.0), mask = emptyList(), effects = org.json.JSONArray(),

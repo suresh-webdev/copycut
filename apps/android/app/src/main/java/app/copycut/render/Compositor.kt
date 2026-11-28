@@ -181,8 +181,13 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     }
 
     /** The decoder's frame, its cover-fit window, turn, colour table and radial smear. */
-    private fun source(source: ClipDecoder, lut: Int, window: Rect, media: Affine, radial: Radial?) {
+    private fun source(source: ClipDecoder, lut: Int, window: Rect, media: Affine, radial: Radial?, cut: Int) {
         val p = videoProgram
+        // ADR 0009 cut-out: the matte frame lies over the whole source picture
+        GLES20.glUniform1f(p.u("uCutOn"), if (cut != 0) 1f else 0f)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE5)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cut)
+        GLES20.glUniform1i(p.u("uCut"), 5)
         GLES20.glUniform3f(p.u("uMediaU"), media.a.toFloat(), media.b.toFloat(), media.c.toFloat())
         GLES20.glUniform3f(p.u("uMediaV"), media.d.toFloat(), media.e.toFloat(), media.f.toFloat())
         GLES20.glUniformMatrix4fv(p.u("uTex"), 1, false, source.matrix, 0)
@@ -201,7 +206,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         GLES20.glUniform1f(p.u("uLutN"), LUT_POINTS.toFloat())
     }
 
-    fun draw(source: ClipDecoder, lut: Int, b: Rect, mask: Rect, window: Rect, media: Affine, look: BlockLook, opacity: Float, matte: Matte? = null) {
+    fun draw(source: ClipDecoder, lut: Int, b: Rect, mask: Rect, window: Rect, media: Affine, look: BlockLook, opacity: Float, matte: Matte? = null, cut: Int = 0) {
         val shown = look.shown
         if (opacity <= 0f || shown == null) return
         val ndc = floatArrayOf((2 * b.x - 1).toFloat(), (1 - 2 * b.y).toFloat(), (2 * (b.x + b.w) - 1).toFloat(), (1 - 2 * (b.y + b.h)).toFloat())
@@ -209,9 +214,9 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         val boxPx = b.w * outW to b.h * outH
         if (kernels.isEmpty()) {
             use(videoProgram, ndc, mask, look.toSource, shown, look.filters, opacity, boxPx, look.slices, matte)
-            source(source, lut, window, media, look.radial)
+            source(source, lut, window, media, look.radial, cut)
             // a clip shape's or matte's anti-aliased edge is partly transparent: it blends like a fade
-            quad(videoProgram.id, if (opacity < 1f || shown.outline != null || matte != null) GLES20.GL_ONE else null)
+            quad(videoProgram.id, if (opacity < 1f || shown.outline != null || matte != null || cut != 0) GLES20.GL_ONE else null)
             return
         }
         // The picture in a texture, one texel per output pixel: the box, and around it room for what
@@ -231,7 +236,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         val inner = floatArrayOf(2f * pad / w - 1, 2f * pad / h - 1, (2 * (pad + boxW) / w - 1).toFloat(), (2 * (pad + boxH) / h - 1).toFloat())
         // the slices are part of the picture the kernels run over: the web's filters sit on their parent
         use(videoProgram, inner, WHOLE, IDENTITY, Shown(0.0, 0.0, 1.0, 1.0), emptyList(), 1f, boxPx, look.slices)
-        source(source, lut, window, media, look.radial)
+        source(source, lut, window, media, look.radial, cut)
         quad(videoProgram.id, null)
         var from = 0
         for (taps in kernels) {
@@ -351,7 +356,9 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
 
         // The picture at a point of the box before its transform, premultiplied. From the decoder:
         // the source window is source-relative with y down, SurfaceTexture coordinates have y up; the
-        // radial smear averages the picture at its scales, then comes the colour table.
+        // radial smear lays the picture at its scales over one another as the web does (copy i at
+        // opacity 1 / (i + 1): the plain average when nothing is transparent), then comes the colour
+        // table. A cut-out's matte frame (grey = coverage) lies over the whole source, y down.
         private const val VIDEO_UNIFORMS = """
             uniform samplerExternalOES uSrc;
             uniform highp sampler3D uLut;
@@ -364,16 +371,20 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
             uniform int uTaps;       // radial smear: the scales the picture is averaged at
             uniform float uScales[$RADIAL_TAPS];
             uniform vec2 uOrigin;
+            uniform float uCutOn;
+            uniform sampler2D uCut;
             vec4 picture(vec2 p) {
-              vec3 c = vec3(0.0);
+              vec4 sum = vec4(0.0);
               for (int i = 0; i < uTaps; i++) {
                 vec2 q = uOrigin + (p - uOrigin) / uScales[i];
                 vec2 s = uWindow.xy + vec2(dot(uMediaU, vec3(q, 1.0)), dot(uMediaV, vec3(q, 1.0))) * uWindow.zw;
-                c += texture(uSrc, (uTex * vec4(s.x, 1.0 - s.y, 0.0, 1.0)).xy).rgb;
+                float a = uCutOn > 0.5 ? texture(uCut, s).r : 1.0;
+                float o = 1.0 / float(i + 1);
+                sum = sum * (1.0 - o * a) + vec4(texture(uSrc, (uTex * vec4(s.x, 1.0 - s.y, 0.0, 1.0)).xy).rgb * a, a) * o;
               }
-              c /= float(uTaps);
+              vec3 c = sum.a > 0.0 ? sum.rgb / sum.a : vec3(0.0);
               if (uLutOn > 0.5) c = texture(uLut, c * ((uLutN - 1.0) / uLutN) + 0.5 / uLutN).rgb;
-              return vec4(c, 1.0);
+              return vec4(c * sum.a, sum.a);
             }"""
         private const val DRAWN_UNIFORMS = """
             uniform sampler2D uSrc;
