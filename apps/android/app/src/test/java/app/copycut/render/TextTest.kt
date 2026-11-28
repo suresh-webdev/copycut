@@ -144,7 +144,7 @@ class TextTest {
               "animation": {"in": "scramble", "durationMs": 1400},
               "tracks": {"opacity": [{"tMs": 0, "v": 0}, {"tMs": 100, "v": 1}]}}""",
         )
-        assertNull(textNotDrawn(layer, emptySet()))
+        assertNull(textNotDrawn(layer))
         val t = textItem(layer, 4, 30)
         assertEquals(
             TextItem("t1", 4, 15, 75, "GOA", 0.3, 0.8, "Impact", 900, true, 0.1, 0x80FF0000.toInt(), 0.2, "left", 1.5, "scramble", "none", 1400,
@@ -159,12 +159,12 @@ class TextTest {
         assertEquals(0xFF102030.toInt(), p.color); assertEquals(400L, p.animMs); assertEquals("center", p.align)
 
         fun with(extra: String) = JSONObject(plain.toString()).apply { JSONObject(extra).let { e -> e.keys().forEach { put(it, e.get(it)) } } }
-        assertEquals("text as a matte", textNotDrawn(plain, setOf("t2")))
-        assertEquals("text through a matte", textNotDrawn(with("""{"matte": {"layerId": "x"}}"""), emptySet()))
-        assertEquals("text with a clip or slices", textNotDrawn(with("""{"clip": {"shape": "rect"}}"""), emptySet()))
-        assertEquals("text with a blend", textNotDrawn(with("""{"blend": "screen"}"""), emptySet()))
-        assertEquals("text with block tracks", textNotDrawn(with("""{"tracks": {"opacity": [], "rotate": []}}"""), emptySet()))
+        assertEquals(null, textNotDrawn(plain)) // a matte source is decided by the plan (RenderPlanTest)
+        assertEquals("text through a matte", textNotDrawn(with("""{"matte": {"layerId": "x"}}""")))
+        assertEquals("text with a clip or slices", textNotDrawn(with("""{"clip": {"shape": "rect"}}""")))
+        assertEquals("text with a blend", textNotDrawn(with("""{"blend": "screen"}""")))
+        assertEquals("text with block tracks", textNotDrawn(with("""{"tracks": {"opacity": [], "rotate": []}}""")))
         val unknown = with("{}").apply { getJSONObject("style").put("fontFamily", "Papyrus") }
-        assertEquals("text in a font that is not bundled", textNotDrawn(unknown, emptySet()))
+        assertEquals("text in a font that is not bundled", textNotDrawn(unknown))
     }
 }

@@ -55,6 +55,9 @@ data class Clip(
     val timeMap: List<TrackKey>? = null,
     /** The interval's last source frame, counted from [inFrame] (`VideoRegion.tsx lastSourceFrame`). */
     val lastSourceFrame: Long = 0,
+    /** ADR 0003 matte: the text the clip shows through (or, [matteInverse], everywhere but). */
+    val matte: TextItem? = null,
+    val matteInverse: Boolean = false,
 )
 
 data class Music(val uri: String, val offsetMs: Long)
@@ -207,7 +210,7 @@ private fun boxKeys(keys: JSONArray): List<BoxKey> = (0 until keys.length()).map
 }
 
 /** What a video layer asks for that the phone does not draw yet (it is drawn without them). */
-private fun clipNotDrawn(layer: JSONObject, matteSource: Boolean): List<String> {
+private fun clipNotDrawn(layer: JSONObject, matteSource: Boolean, drawnMatte: Boolean = false): List<String> {
     val geometry = layer.getJSONObject("geometry")
     val tracks = layer.optJSONObject("tracks")?.keys()?.asSequence()?.filter { it !in DRAWN_TRACKS }?.sorted()?.toList().orEmpty()
     val shape = layer.optJSONObject("clip")?.optString("shape")
@@ -216,7 +219,7 @@ private fun clipNotDrawn(layer: JSONObject, matteSource: Boolean): List<String> 
         "$shape clip shape".takeIf { shape != null && shape !in DRAWN_CLIP_SHAPES },
         "contain fit".takeIf { geometry.optString("fit", "cover") != "cover" },
         "time map going back".takeIf { layer.optJSONArray("timeMap")?.let { !playsForward(trackKeys(it)) } == true },
-        "matte".takeIf { layer.has("matte") || matteSource },
+        "matte".takeIf { (layer.has("matte") && !drawnMatte) || matteSource },
         "blend".takeIf { layer.optString("blend", "normal") != "normal" },
     )
 }
@@ -280,8 +283,12 @@ fun planFor(project: JSONObject): RenderPlan {
             }
         }
         if (layer.optString("type") == "text") {
-            val why = textNotDrawn(layer, matteSources)
-            if (why == null) texts += textItem(layer, paint, fps) else notDrawn += "$id ($why: stage 2)"
+            val why = textNotDrawn(layer)
+            when {
+                id in matteSources -> if (why != null) notDrawn += "$id (text as a matte: $why)" // drawn as the matte only
+                why == null -> texts += textItem(layer, paint, fps)
+                else -> notDrawn += "$id ($why: stage 2)"
+            }
             continue
         }
         if (layer.getString("type") != "video_region") {
@@ -297,7 +304,10 @@ fun planFor(project: JSONObject): RenderPlan {
             notDrawn += "$id (empty slot)"
             continue
         }
-        clipNotDrawn(layer, id in matteSources).forEach { notDrawn += "$id ($it: not drawn yet)" }
+        // a matte from a text the phone draws; any other source (shape, video, a text it cannot draw) is listed
+        val matteSource = layer.optJSONObject("matte")?.optString("layerId")?.let { m -> layers.firstOrNull { it.optString("id") == m } }
+        val matte = matteSource?.takeIf { it.optString("type") == "text" && textNotDrawn(it) == null }?.let { textItem(it, paint, fps) }
+        clipNotDrawn(layer, id in matteSources, drawnMatte = matte != null).forEach { notDrawn += "$id ($it: not drawn yet)" }
         val asset = assets.getValue(source.getString("assetId"))
         if (asset.optString("kind") == "image") {
             notDrawn += "$id (image: not drawn yet)"
@@ -324,6 +334,7 @@ fun planFor(project: JSONObject): RenderPlan {
             blocks = blocksOf(layer), turn = layer.getJSONObject("geometry").optInt("sourceTurn", 0), paint = paint,
             timeMap = layer.optJSONArray("timeMap")?.let(::trackKeys)?.takeIf(::playsForward),
             lastSourceFrame = maxOf(0, msToFrame(source.getLong("outMs"), fps) - msToFrame(source.getLong("inMs"), fps) - 1),
+            matte = matte, matteInverse = layer.optJSONObject("matte")?.optString("mode") == "inverse",
         )
         clips += clip to index
     }

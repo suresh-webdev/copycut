@@ -182,12 +182,14 @@ private fun textColor(hex: String): Int {
     return if (hex.length == 9) ((v and 0xFF) shl 24 or (v shr 8)).toInt() else (0xFF000000 or v).toInt()
 }
 
-/** Why the phone renderer cannot draw this text layer yet; null when it can. */
-fun textNotDrawn(layer: JSONObject, matteSources: Set<String>): String? {
+/**
+ * Why the phone renderer cannot draw this text layer yet; null when it can. A text that is
+ * another layer's matte is never drawn itself (as on the web); this says whether it can mask.
+ */
+fun textNotDrawn(layer: JSONObject): String? {
     val style = layer.getJSONObject("style")
     val tracks = layer.optJSONObject("tracks")
     return when {
-        layer.getString("id") in matteSources -> "text as a matte"
         layer.has("matte") -> "text through a matte"
         layer.has("clip") || layer.has("slices") -> "text with a clip or slices"
         layer.optString("blend", "normal") != "normal" -> "text with a blend"

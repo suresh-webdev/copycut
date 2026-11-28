@@ -17,6 +17,9 @@ import kotlin.math.ceil
 /** A text layer's pixels as a texture; [look] is what they were drawn for. */
 internal class DrawnText(val look: TextLook, val texture: Int, val place: android.graphics.Rect?)
 
+/** ADR 0003 matte for a clip: [text]'s alpha (frame px), at [opacity]; [inverse] shows everything else. */
+internal class Matte(val text: DrawnText, val opacity: Float, val inverse: Boolean)
+
 private val WHOLE = Rect(0.0, 0.0, 1.0, 1.0)
 private val IDENTITY = Affine(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
 
@@ -139,8 +142,20 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     }
 
     /** What every clip draw sets: where the quad goes (NDC: left, top, right, bottom) and its blocks. */
-    private fun use(p: ClipProgram, ndc: FloatArray, mask: Rect, toSource: Affine, shown: Shown, filters: List<DoubleArray>, opacity: Float, boxPx: Pair<Double, Double> = 1.0 to 1.0, slices: DoubleArray? = null) {
+    private fun use(p: ClipProgram, ndc: FloatArray, mask: Rect, toSource: Affine, shown: Shown, filters: List<DoubleArray>, opacity: Float, boxPx: Pair<Double, Double> = 1.0 to 1.0, slices: DoubleArray? = null, matte: Matte? = null) {
         GLES20.glUseProgram(p.id)
+        // the matte is frame-sized, laid over the clip's outer box (CSS mask), as the web does
+        val place = matte?.text?.place
+        GLES20.glUniform1f(p.u("uMatteOn"), if (matte == null) 0f else if (matte.inverse) -1f else 1f)
+        if (matte != null) {
+            GLES20.glUniform4f(p.u("uBoxFrame"), (ndc[0] + 1) / 2, (1 - ndc[1]) / 2, (ndc[2] - ndc[0]) / 2, (ndc[1] - ndc[3]) / 2)
+            GLES20.glUniform4f(p.u("uMatteRect"), (place?.left ?: 0).toFloat() / outW, (place?.top ?: 0).toFloat() / outH,
+                (place?.width() ?: 0).toFloat() / outW, (place?.height() ?: 0).toFloat() / outH)
+            GLES20.glUniform1f(p.u("uMatteOpacity"), if (place == null) 0f else matte.opacity)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE4)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, matte.text.texture)
+            GLES20.glUniform1i(p.u("uMatte"), 4)
+        }
         // slices: each band's sideways shift, in box units
         GLES20.glUniform1i(p.u("uSliceN"), slices?.size ?: 0)
         if (slices != null) GLES20.glUniform1fv(p.u("uSliceDx"), slices.size, FloatArray(slices.size) { (slices[it] / boxPx.first).toFloat() }, 0)
@@ -186,17 +201,17 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         GLES20.glUniform1f(p.u("uLutN"), LUT_POINTS.toFloat())
     }
 
-    fun draw(source: ClipDecoder, lut: Int, b: Rect, mask: Rect, window: Rect, media: Affine, look: BlockLook, opacity: Float) {
+    fun draw(source: ClipDecoder, lut: Int, b: Rect, mask: Rect, window: Rect, media: Affine, look: BlockLook, opacity: Float, matte: Matte? = null) {
         val shown = look.shown
         if (opacity <= 0f || shown == null) return
         val ndc = floatArrayOf((2 * b.x - 1).toFloat(), (1 - 2 * b.y).toFloat(), (2 * (b.x + b.w) - 1).toFloat(), (1 - 2 * (b.y + b.h)).toFloat())
         val kernels = kernels(look)
         val boxPx = b.w * outW to b.h * outH
         if (kernels.isEmpty()) {
-            use(videoProgram, ndc, mask, look.toSource, shown, look.filters, opacity, boxPx, look.slices)
+            use(videoProgram, ndc, mask, look.toSource, shown, look.filters, opacity, boxPx, look.slices, matte)
             source(source, lut, window, media, look.radial)
-            // a clip shape's anti-aliased edge is partly transparent, so it blends like a fade
-            quad(videoProgram.id, if (opacity < 1f || shown.outline != null) GLES20.GL_ONE else null)
+            // a clip shape's or matte's anti-aliased edge is partly transparent: it blends like a fade
+            quad(videoProgram.id, if (opacity < 1f || shown.outline != null || matte != null) GLES20.GL_ONE else null)
             return
         }
         // The picture in a texture, one texel per output pixel: the box, and around it room for what
@@ -239,7 +254,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         GLES20.glViewport(0, 0, outW, outH)
         val p = pictureProgram
         val all = if (look.unclipped) Shown(-1e9, -1e9, 1e9, 1e9) else shown
-        use(p, ndc, mask, look.toSource, all, look.filters, opacity, boxPx)
+        use(p, ndc, mask, look.toSource, all, look.filters, opacity, boxPx, matte = matte)
         GLES20.glUniform4f(p.u("uInner"), pad.toFloat() / w, pad.toFloat() / h, (boxW / w).toFloat(), (boxH / h).toFloat())
         GLES20.glActiveTexture(GLES20.GL_TEXTURE2)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, targets[from])
@@ -381,6 +396,11 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
             uniform float uOutlineOn; // any other clip shape: its coverage, one texel per box px
             uniform sampler2D uOutline;
             uniform vec2 uOutlineScale;
+            uniform float uMatteOn;   // 1: shown through the matte's alpha, -1: everywhere but, 0: none
+            uniform sampler2D uMatte;
+            uniform vec4 uBoxFrame;   // the outer box in frame units: x, y, w, h (y down)
+            uniform vec4 uMatteRect;  // where the matte's pixels sit in the frame
+            uniform float uMatteOpacity;
             uniform int uSliceN;      // slices: bands of the box, each shifted sideways (box units)
             uniform float uSliceDx[32];
             uniform int uFilterN;
@@ -394,6 +414,11 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
               ${if (video) "if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) discard;" else ""}
               if (p.x < uShown.x || p.x > uShown.z || p.y < uShown.y || p.y > uShown.w || dot(uShownEdge.xy, p) > uShownEdge.z) discard;
               float coverage = uOutlineOn > 0.5 ? texture(uOutline, p * uOutlineScale).a : 1.0;
+              if (uMatteOn != 0.0) {
+                vec2 t = (uBoxFrame.xy + vBox * uBoxFrame.zw - uMatteRect.xy) / uMatteRect.zw;
+                float m = (t.x >= 0.0 && t.x <= 1.0 && t.y >= 0.0 && t.y <= 1.0) ? texture(uMatte, t).a * uMatteOpacity : 0.0;
+                coverage *= uMatteOn > 0.0 ? m : 1.0 - m;
+              }
               if (coverage <= 0.0) discard;
               if (uSliceN > 0) {
                 p.x -= uSliceDx[min(int(floor(p.y * float(uSliceN))), uSliceN - 1)];

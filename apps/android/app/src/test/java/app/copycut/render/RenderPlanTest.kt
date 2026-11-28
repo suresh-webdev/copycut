@@ -198,4 +198,24 @@ class RenderPlanTest {
         assertEquals(listOf(0L, 14L, 29L, 29L), listOf(100L, 107L, 115L, 129L).map { sourceOffset(ramp, it, 30) })
         assertEquals(false, playsForward(listOf(TrackKey(0, 1.0, "linear"), TrackKey(100, 0.0, "linear"))))
     }
+
+    @Test
+    fun aClipShowsThroughATextMatteAndTheTextIsNotDrawnItself() {
+        fun project(mode: String) = JSONObject(
+            """{"meta": {"width": 1080, "height": 1920, "fps": 30, "durationMs": 1000}, "background": {"color": "#000000"},
+            "assets": [{"id": "c", "uri": "c.mp4", "width": 1920, "height": 1080}],
+            "layers": [{"id": "title", "type": "text", "startMs": 0, "endMs": 1000, "text": "THIS IS LONDON",
+                        "position": {"x": 0.5, "y": 0.48}, "style": {"sizeRel": 0.075, "weight": 900, "fontFamily": "Arial", "color": "#FFFFFF"}},
+              {"id": "fill", "type": "video_region", "startMs": 0, "endMs": 1000, "zIndex": 7, "matte": {"layerId": "title"$mode},
+               "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0.31, "w": 1, "h": 0.38}]},
+               "slot": {"slotId": "fill", "source": {"assetId": "c", "inMs": 0, "outMs": 1000}}}]}""",
+        )
+        val plan = planFor(project(""))
+        assertEquals(emptyList<String>(), plan.notDrawn)
+        assertEquals(emptyList<TextItem>(), plan.texts) // the matte source is not drawn on its own (as on the web)
+        val clip = plan.tracks.flatten().single()
+        assertEquals("THIS IS LONDON", clip.matte?.text)
+        assertEquals(false, clip.matteInverse)
+        assertEquals(true, planFor(project(""", "mode": "inverse"""")).tracks.flatten().single().matteInverse)
+    }
 }

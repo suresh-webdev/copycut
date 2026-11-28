@@ -73,7 +73,9 @@ class FrameRenderer(private val assets: AssetManager) {
                 GLES20.glClearColor((bg shr 16 and 0xFF) / 255f, (bg shr 8 and 0xFF) / 255f, (bg and 0xFF) / 255f, 1f)
                 GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
                 val titles = plan.texts.filter { f >= it.startFrame && f < it.endFrame }
-                texts.keys.filter { it !in titles }.forEach { GLES20.glDeleteTextures(1, intArrayOf(texts.remove(it)!!.texture), 0) }
+                // titles and the texts clips show through (mattes) keep their textures while on screen
+                val inUse = titles.toSet() + onScreen.mapNotNull { it.matte }
+                texts.keys.filter { it !in inUse }.forEach { GLES20.glDeleteTextures(1, intArrayOf(texts.remove(it)!!.texture), 0) }
                 val draws = ArrayList<Pair<Int, () -> Unit>>()
                 for (clip in onScreen) {
                     draws += clip.paint to {
@@ -87,7 +89,15 @@ class FrameRenderer(private val assets: AssetManager) {
                         // stabilization follows the source time the clip shows (a time map moves it)
                         val window = stabilizedWindow(coverWindow(mediaW, mediaH, clip.assetWidth, clip.assetHeight, clip.crop), clip.stabilization, sourceOffset(clip, f, plan.fps) * 1000.0 / plan.fps)
                         val look = blockLook(clip.blocks, time, boxW, boxH, plan.width, plan.height, (f - clip.startFrame).toInt(), clip.layerId)
-                        compositor.draw(decoders.getValue(clip), lut, box.rect, maskInBox(clip.mask, box.rect, time), window, turnToMedia(clip.turn), look, (box.opacity * look.opacity).toFloat())
+                        val matte = clip.matte?.let { item ->
+                            // the matte text at its own time, as the web draws its mask: its animation and opacity
+                            val frame = f - item.startFrame
+                            val text = textLook(item, frame, plan.fps, plan.height)
+                            val alpha = text.opacity * opacityAt(item.opacity, frame * 1000.0 / plan.fps + FRAME_MS_SLACK)
+                            Matte(textTexture(painter, texts, item, text.copy(opacity = 1.0)), alpha.toFloat(), clip.matteInverse)
+                                .takeIf { f >= item.startFrame && f < item.endFrame } ?: Matte(DrawnText(text, 0, null), 0f, clip.matteInverse)
+                        }
+                        compositor.draw(decoders.getValue(clip), lut, box.rect, maskInBox(clip.mask, box.rect, time), window, turnToMedia(clip.turn), look, (box.opacity * look.opacity).toFloat(), matte)
                     }
                 }
                 for (flash in plan.warmFlashes) {
