@@ -139,8 +139,11 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     }
 
     /** What every clip draw sets: where the quad goes (NDC: left, top, right, bottom) and its blocks. */
-    private fun use(p: ClipProgram, ndc: FloatArray, mask: Rect, toSource: Affine, shown: Shown, filters: List<DoubleArray>, opacity: Float, boxPx: Pair<Double, Double> = 1.0 to 1.0) {
+    private fun use(p: ClipProgram, ndc: FloatArray, mask: Rect, toSource: Affine, shown: Shown, filters: List<DoubleArray>, opacity: Float, boxPx: Pair<Double, Double> = 1.0 to 1.0, slices: DoubleArray? = null) {
         GLES20.glUseProgram(p.id)
+        // slices: each band's sideways shift, in box units
+        GLES20.glUniform1i(p.u("uSliceN"), slices?.size ?: 0)
+        if (slices != null) GLES20.glUniform1fv(p.u("uSliceDx"), slices.size, FloatArray(slices.size) { (slices[it] / boxPx.first).toFloat() }, 0)
         val outline = shown.outline
         GLES20.glUniform1f(p.u("uOutlineOn"), if (outline != null) 1f else 0f)
         if (outline != null) {
@@ -190,7 +193,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         val kernels = kernels(look)
         val boxPx = b.w * outW to b.h * outH
         if (kernels.isEmpty()) {
-            use(videoProgram, ndc, mask, look.toSource, shown, look.filters, opacity, boxPx)
+            use(videoProgram, ndc, mask, look.toSource, shown, look.filters, opacity, boxPx, look.slices)
             source(source, lut, window, media, look.radial)
             // a clip shape's anti-aliased edge is partly transparent, so it blends like a fade
             quad(videoProgram.id, if (opacity < 1f || shown.outline != null) GLES20.GL_ONE else null)
@@ -211,7 +214,8 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         // row 0 of the texture is the top of the box
         val inner = floatArrayOf(2f * pad / w - 1, 2f * pad / h - 1, (2 * (pad + boxW) / w - 1).toFloat(), (2 * (pad + boxH) / h - 1).toFloat())
-        use(videoProgram, inner, WHOLE, IDENTITY, Shown(0.0, 0.0, 1.0, 1.0), emptyList(), 1f)
+        // the slices are part of the picture the kernels run over: the web's filters sit on their parent
+        use(videoProgram, inner, WHOLE, IDENTITY, Shown(0.0, 0.0, 1.0, 1.0), emptyList(), 1f, boxPx, look.slices)
         source(source, lut, window, media, look.radial)
         quad(videoProgram.id, null)
         var from = 0
@@ -377,6 +381,8 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
             uniform float uOutlineOn; // any other clip shape: its coverage, one texel per box px
             uniform sampler2D uOutline;
             uniform vec2 uOutlineScale;
+            uniform int uSliceN;      // slices: bands of the box, each shifted sideways (box units)
+            uniform float uSliceDx[32];
             uniform int uFilterN;
             uniform vec4 uFilter[21]; // 7 CSS filter steps x 3 rows (r, g, b, offset)
             in vec2 vBox;
@@ -389,6 +395,10 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
               if (p.x < uShown.x || p.x > uShown.z || p.y < uShown.y || p.y > uShown.w || dot(uShownEdge.xy, p) > uShownEdge.z) discard;
               float coverage = uOutlineOn > 0.5 ? texture(uOutline, p * uOutlineScale).a : 1.0;
               if (coverage <= 0.0) discard;
+              if (uSliceN > 0) {
+                p.x -= uSliceDx[min(int(floor(p.y * float(uSliceN))), uSliceN - 1)];
+                if (p.x < 0.0 || p.x > 1.0) discard; // the box clips what a band moved out of it
+              }
               vec4 premultiplied = picture(p);
               float a = premultiplied.a;
               vec3 c = a > 0.0 ? min(premultiplied.rgb / a, 1.0) : vec3(0.0); // CSS filters work on plain colour

@@ -138,7 +138,7 @@ class RenderPlanTest {
         val plan = planFor(project)
         assertEquals(
             listOf(
-                "ok (matte: not drawn yet)", "still (image: not drawn yet)", "smear (block tracks edgeStreak, sliceAmount: not drawn yet)", "star (path clip shape: not drawn yet)",
+                "ok (matte: not drawn yet)", "still (image: not drawn yet)", "smear (block tracks edgeStreak: not drawn yet)", "star (path clip shape: not drawn yet)",
                 "star (matte: not drawn yet)", "star (blend: not drawn yet)", "turned (contain fit: not drawn yet)", "turned (time map: not drawn yet)",
             ),
             plan.notDrawn,

@@ -127,7 +127,7 @@ class BlocksTest {
     @Test
     fun tracksAreReadOneMsLateLikeBlockLook() {
         val blocks = blocksOf(layer)
-        assertEquals(setOf("opacity", "scale", "rotate", "x", "anchorX", "clipProgress"), blocks.tracks.keys) // sliceAmount is not drawn
+        assertEquals(setOf("opacity", "scale", "rotate", "x", "anchorX", "clipProgress", "sliceAmount"), blocks.tracks.keys)
         // blockLook(layer, t, 0, 540, 960, 1080, 1920): opacity and `inset(0 <gone>% 0 0)`
         listOf(Triple(0.0, 0.01, 0.99667), Triple(66.6667, 0.676667, 0.77444), Triple(99.0, 1.0, 0.66667), Triple(200.0, 1.0, 0.33))
             .forEach { (t, opacity, gone) ->
@@ -250,5 +250,20 @@ class BlocksTest {
         val layer = JSONObject("""{"clip": {"shape": "polygon", "cx": 0.2, "points": [[0, 0], [1, 0], [0.5, 1]]}}""")
         assertEquals(ClipShape("polygon", cx = 0.2, points = listOf(0.0 to 0.0, 1.0 to 0.0, 0.5 to 1.0)), blocksOf(layer).clip)
         assertNull(blocksOf(JSONObject("""{"clip": {"shape": "path", "path": "M0 0"}}""")).clip)
+    }
+
+    @Test
+    fun slicesShiftTheirBandsAsTheWebRendererSeedsThem() {
+        // expected: what `shapes.ts hash01` and `blocks.ts blockLook(...).slices` returned (2026-11-28)
+        assertEquals(0.19976016788248227, hash01(1, 2, 3), 1e-15)
+        assertEquals(0.5237333866293594, hash01(-5, 0, 13), 1e-15)
+        assertEquals(0.46537423803337663, hash01(2147483647, 99, 0), 1e-15)
+        val layer = JSONObject("""{"id": "cliffside_steps", "slices": {"count": 14, "seed": 124},
+            "tracks": {"sliceAmount": [{"tMs": 0, "v": 0.8}]}}""")
+        val look = { frame: Int -> blockLook(blocksOf(layer), 100.0, 1080.0, 810.0, 1080, 1920, frame, "cliffside_steps").slices!! }
+        assertArrayEquals(doubleArrayOf(-10.4, 46.5, 14.0, -67.4, -59.3, -2.3, -34.8, 22.1, -51.0, 5.9, -26.6, 30.3, 38.4, -42.9), look(5), 1e-9)
+        assertArrayEquals(doubleArrayOf(-39.0, 17.9, -14.6, 42.3, 9.8, 66.7, 34.2, -47.1, 1.6, 58.5, 26.0, -55.3, 50.4, -30.9), look(17), 1e-9)
+        // no slices without the amount
+        assertNull(blockLook(blocksOf(JSONObject("""{"slices": {"count": 4, "seed": 1}}""")), 0.0, 1080.0, 810.0, 1080, 1920).slices)
     }
 }

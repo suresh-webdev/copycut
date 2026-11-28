@@ -27,14 +27,17 @@ data class ClipShape(
 /** Clip shapes drawn here; `path` is refused by the web renderer too until it is drawn. */
 val DRAWN_CLIP_SHAPES = setOf("rect", "roundRect", "ellipse", "star", "polygon", "tiles")
 
-data class Blocks(val tracks: Map<String, List<TrackKey>> = emptyMap(), val clip: ClipShape? = null)
+/** `slices`: [count] horizontal bands of the box, shifted sideways by `sliceAmount` (seeded). */
+data class Slices(val count: Int, val seed: Int)
+
+data class Blocks(val tracks: Map<String, List<TrackKey>> = emptyMap(), val clip: ClipShape? = null, val slices: Slices? = null)
 
 /** `blocks.ts NEUTRAL` (MUST match `presets.py`), for the properties drawn here. */
 internal val NEUTRAL = mapOf(
     "x" to 0.0, "y" to 0.0, "scale" to 1.0, "rotate" to 0.0, "anchorX" to 0.5, "anchorY" to 0.5,
     "opacity" to 1.0, "brightness" to 1.0, "contrast" to 1.0, "saturate" to 1.0, "hue" to 0.0,
     "invert" to 0.0, "sepia" to 0.0, "grayscale" to 0.0, "clipProgress" to 1.0,
-    "blur" to 0.0, "motionSmear" to 0.0, "smearAngle" to 0.0, "radialSmear" to 0.0,
+    "blur" to 0.0, "motionSmear" to 0.0, "smearAngle" to 0.0, "radialSmear" to 0.0, "sliceAmount" to 0.0,
 )
 
 /** Track properties a video clip draws; any other one is listed in [RenderPlan.notDrawn]. */
@@ -104,6 +107,8 @@ class BlockLook(
     val smear: Pair<Double, Double>? = null,
     /** CSS `blur()`: the Gaussian's standard deviation in output px, 0 for none. */
     val blurPx: Double = 0.0,
+    /** Slices: each band's sideways shift in px of the box, top band first; null for none. */
+    val slices: DoubleArray? = null,
 ) {
     /** No clip shape: what a smear or blur spills past the box edge shows too. */
     val unclipped: Boolean get() = shown == ALL
@@ -316,11 +321,30 @@ fun colourFilters(value: (String) -> Double): List<DoubleArray> {
 fun filtered(filters: List<DoubleArray>, rgb: DoubleArray): DoubleArray =
     filters.fold(rgb) { c, m -> DoubleArray(3) { i -> (m[4 * i] * c[0] + m[4 * i + 1] * c[1] + m[4 * i + 2] * c[2] + m[4 * i + 3]).coerceIn(0.0, 1.0) } }
 
+/** `shapes.ts hash01`: a deterministic 0-1 from integers, in the same 32-bit arithmetic. */
+fun hash01(vararg n: Int): Double {
+    var x = 2166136261L.toInt()
+    for (v in n) x = (x xor v) * 16777619 // Math.imul: Int multiplication wraps the same way
+    return (x.toLong() and 0xffffffffL) % 10007 / 10007.0
+}
+
+/** `blocks.ts seedOf`: the layer id's string hash, wrapped to 32 bits. */
+fun seedOf(id: String): Int = id.fold(0) { s, c -> s * 31 + c.code }
+
 /**
- * Everything [blocks] do at [tMs] (layer time) over a [boxW] x [boxH] px box in an [outW] x
- * [outH] output. Tracks are read 1 ms late ([FRAME_MS_SLACK]), as `blockLook` does.
+ * `blocks.ts` slices at layer [frame]: band i of [slices] moves (hash01(seed, frame, i) - 0.5) x
+ * 0.16 x [boxW] x [amount] px, written into CSS to one decimal.
  */
-fun blockLook(blocks: Blocks, tMs: Double, boxW: Double, boxH: Double, outW: Int, outH: Int): BlockLook {
+fun sliceShifts(slices: Slices, layerId: String, amount: Double, frame: Int, boxW: Double): DoubleArray {
+    val seed = slices.seed xor seedOf(layerId)
+    return DoubleArray(slices.count) { i -> fixed((hash01(seed, frame, i) - 0.5) * 0.16 * boxW * amount, 1) }
+}
+
+/**
+ * Everything [blocks] do at [tMs] (layer time, layer [frame]) over a [boxW] x [boxH] px box in an
+ * [outW] x [outH] output. Tracks are read 1 ms late ([FRAME_MS_SLACK]), as `blockLook` does.
+ */
+fun blockLook(blocks: Blocks, tMs: Double, boxW: Double, boxH: Double, outW: Int, outH: Int, frame: Int = 0, layerId: String = ""): BlockLook {
     val value = { k: String -> trackValue(blocks.tracks[k], tMs + FRAME_MS_SLACK, NEUTRAL.getValue(k)) }
     val length = value("motionSmear") * outH / 1080
     val angle = value("smearAngle") * Math.PI / 180
@@ -334,6 +358,7 @@ fun blockLook(blocks: Blocks, tMs: Double, boxW: Double, boxH: Double, outW: Int
         toSource = inverseTransform(value("x"), value("y"), value("scale"), value("rotate"), value("anchorX"), value("anchorY"), boxW, boxH, outW, outH),
         filters = colourFilters(value),
         shown = if (blocks.clip == null) ALL else clipRegion(blocks.clip, value("clipProgress"), boxW, boxH),
+        slices = blocks.slices?.takeIf { value("sliceAmount") > 0 }?.let { sliceShifts(it, layerId, value("sliceAmount"), frame, boxW) },
     )
 }
 
@@ -357,5 +382,6 @@ internal fun blocksOf(layer: JSONObject): Blocks {
             (0 until (order?.length() ?: 0)).map { order!!.getInt(it) },
         )
     }
-    return Blocks(read, clip)
+    val slices = layer.optJSONObject("slices")?.let { Slices(it.getInt("count"), it.getInt("seed")) }
+    return Blocks(read, clip, slices)
 }
