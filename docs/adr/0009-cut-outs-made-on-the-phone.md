@@ -1,0 +1,87 @@
+# ADR 0009 — Cut-outs made on the phone
+
+**Status:** proposed · 2026-11-28 (asked for by the product owner: "maintaining quality as well as
+handling it within the phone itself"); §3-5 (edge filter, matte format, both renderers) approved
+by the product owner 2026-11-28; the model choice (§2, §6) waits for the comparison below.
+Refines ADR 0006 §2 ("Cut the subject out") and its gate 4.
+
+## Context
+A cut-out layer draws only the subject of its clip (schema `cutout`). Today the footage matcher
+makes it on a computer: SAM 2.1 small (Apache-2.0) tracks a box prompt over the interval at
+1024 px and `matte.write_alpha` encodes the original pixels plus the matte as a VP9 WebM with
+alpha (`alpha: true` asset, `derivedFrom` the clip). Two things stop that on the phone:
+
+1. SAM 2.1 small is too heavy for a phone (ADR 0006 already names EdgeTAM or SAM 2.1 tiny).
+2. Android's hardware decoders drop VP9 alpha, so the phone renderer cannot read the asset it
+   would produce. It draws every other template video layer (878 of 939); the 61 cut-outs are
+   the rest.
+
+## Decision
+
+### 1. Made once, when footage is matched — never while rendering
+The phone segments each cut-out interval right after matching (only intervals a cut-out slot
+uses, typically 0.3-3 s each), checks it with the same `matte_ok` rules, and stores the matte.
+Preview, final render and export then read stored mattes: deterministic, the same in every
+render, and render speed does not depend on the model.
+
+### 2. Model: EdgeTAM, chosen by measurement
+EdgeTAM (Meta's on-device SAM 2 variant, Apache-2.0 code and weights, ~56 MB) is the first
+choice; SAM 2.1 tiny (Apache-2.0, ~156 MB) is the fallback. Both take the same box prompt and
+track with a memory of earlier frames, so the matte does not flicker the way per-frame
+segmenters do. The pick is made by the comparison below against SAM 2.1 small; a model that
+misses gate 4 is not used.
+
+### 3. Sharp edges at full resolution
+The model's mask is low resolution (256 px logits for a 1024 px input). It is upscaled once with
+an edge-aware (guided) filter that uses the full-resolution frame as the guide, so the edge
+follows the real outline instead of a soft or stair-stepped one. A GLES shader on the phone; the
+same maths in Python for the reference path and its tests.
+
+### 4. Stored as lossless greyscale frames beside the original
+A matte is a folder of 8-bit greyscale PNGs, one per output frame of the interval, sized to the
+clip scaled to the output's long side (1920). Lossless, because compression artefacts sit exactly
+on the edge where they show. A 3 s cut-out is ~90 frames of ~20-60 KB. The colour comes from the
+ORIGINAL clip (no re-encoded copy of the user's pixels), which also keeps the continuity rule
+trivially true: the cut-out is that clip at that offset.
+
+Schema (additive, optional, no version bump): an `alpha: true` asset may carry
+`matteFrames: {count, fps}` instead of a playable alpha video: its `uri` is then the PNG folder,
+its colour is `derivedFrom.assetId` from `derivedFrom.offsetMs`. `validate.py` requires
+`derivedFrom` with it. Existing VP9-alpha assets stay valid (the studio and the computer path keep
+writing them until the phone path passes its gates).
+
+### 5. Both renderers draw it the same way
+- Phone: the matte frame is one more texture multiplied into the clip's coverage — the path the
+  text mattes already use (`Compositor`'s matte uniforms).
+- Web (Remotion): the original video with the frame's PNG as a CSS luminance mask. Deterministic,
+  no network, so the renderer stays pure.
+Checked as every phone feature is: emulator render vs Remotion, SSIM Y per segment.
+
+### 6. Runtime on the phone
+LiteRT (Google, Apache-2.0) with the GPU delegate, or ExecuTorch (Meta, BSD) — chosen in the
+on-device step by speed and memory on a real mid-range phone; ready exports of EdgeTAM exist for
+both families, and each export's licence is checked before use. Weights are fetched on first use
+of a cut-out template, pinned by sha256, not bundled in the Play package. The runtime and the
+weights are new dependencies: each gets a `guardrails.toml` entry when its step starts.
+
+### 7. Never a bad cut-out
+If the matte fails `matte_ok`, or the model's own confidence is low, the cut-out is left out with
+the existing `EDIT_ADAPTED` warning and a plain-language reason, exactly as today. A slow phone
+waits longer at the "preparing" step; it never gets a lower-quality matte.
+
+## Quality gates (ADR 0006 gate 4, made concrete)
+On the trip footage set, same frames and box prompts, against SAM 2.1 small:
+1. Mean mask IoU ≥ 0.95 on the cut-outs SAM 2.1 small's matte would be used for (`matte_ok`).
+2. The same `matte_ok` decision on ≥ 90% of prompts.
+3. Boundary F (2 px at 1024) and frame-to-frame flicker no worse than 0.02 below / above SAM's.
+4. After the edge filter: the rendered cut-out frames within 0.005 SSIM of the VP9-alpha render.
+5. Speed (mid-range phone, 6 GB): a 3 s cut-out prepared in ≤ 15 s; peak memory ≤ 1.5 GB.
+
+## Order
+1. Desktop comparison of the candidates (no new dependency: `transformers` already has both).
+2. Matte format: schema field, writer in `engine/footage`, both renderers, emulator check (gate 4).
+3. Model on the phone: export, runtime, real-device speed and memory (gate 5).
+4. Switch the app's cut-outs to the phone path.
+
+## Comparison results (step 1)
+See below; filled from the run of 2026-11-28.
