@@ -216,4 +216,39 @@ class BlocksTest {
         val negative = 0.2126 * 0.8 + 0.7152 * 0.5 + 0.0722 * 0.1
         assertArrayEquals(doubleArrayOf(negative, negative, negative), run(px, "grayscale" to 1.0, "invert" to 1.0), 1e-9)
     }
+
+    @Test
+    fun otherClipShapesAreTheOutlinesTheWebRendererWrites() {
+        // expected: the strings `blocks.ts clipAt` returned for the same input (2026-11-28)
+        fun outline(clip: ClipShape, p: Double, w: Double, h: Double) = clipRegion(clip, p, w, h)!!.outline!!
+        // circle(270.0px at 540px 405px); circle(826.1px at 324px 1344px)
+        assertEquals(Triple(540.0, 405.0, 270.0), outline(ClipShape("ellipse"), 0.4, 1080.0, 810.0).circle)
+        assertEquals(Triple(324.0, 1344.0, 826.1), outline(ClipShape("ellipse", cx = 0.3, cy = 0.7), 0.75, 1080.0, 1920.0).circle)
+        assertEquals(
+            listOf(540.0 to -270.0, 718.5 to 159.3, 1182.0 to 196.4, 828.9 to 498.9, 936.8 to 951.1,
+                540.0 to 708.8, 143.2 to 951.1, 251.1 to 498.9, -102.0 to 196.4, 361.5 to 159.3),
+            outline(ClipShape("star"), 0.5, 1080.0, 810.0).polygons.single(),
+        )
+        val triangle = ClipShape("polygon", cx = 0.4, cy = 0.5, points = listOf(0.0 to 0.0, 1.0 to 0.2, 0.6 to 1.0))
+        assertEquals(listOf(172.8 to 162.0, 820.8 to 259.2, 561.6 to 648.0), outline(triangle, 0.6, 1080.0, 810.0).polygons.single())
+        // inset(15.000% 15.000% round 162.0px)
+        assertEquals(0.15 to 162.0, outline(ClipShape("roundRect", radius = 0.2), 0.7, 1080.0, 810.0).round)
+        val tiles = ClipShape("tiles", cols = 3, rows = 2, order = listOf(4, 0, 5, 1, 3, 2))
+        // path('M360.000 405.000H720.000V810.000H360.000z'): the first tile already at 0
+        assertEquals(listOf(listOf(360.0 to 405.0, 720.0 to 405.0, 720.0 to 810.0, 360.0 to 810.0)), outline(tiles, 0.0, 1080.0, 810.0).polygons)
+        // ... M360.333 405.500H720.667V811.000H360.333z M0.000 0.000H360.333V405.500H0.000z M720.667 405.500... M360.333 0.000...
+        val half = outline(tiles, 0.5, 1081.0, 811.0).polygons
+        assertEquals(4, half.size)
+        assertEquals(listOf(0.0 to 0.0, 360.333 to 0.0, 360.333 to 405.5, 0.0 to 405.5), half[1])
+        assertEquals(listOf(720.667 to 405.5, 1081.0 to 405.5, 1081.0 to 811.0, 720.667 to 811.0), half[2])
+        assertEquals(Shown(0.0, 0.0, 1.0, 1.0), clipRegion(tiles, 1.0, 1080.0, 810.0)) // undefined: no clip
+        assertNull(clipRegion(ClipShape("ellipse"), 0.0, 1080.0, 810.0)) // polygon(0 0, 0 0, 0 0)
+    }
+
+    @Test
+    fun everyClipShapeButPathIsReadFromTheProject() {
+        val layer = JSONObject("""{"clip": {"shape": "polygon", "cx": 0.2, "points": [[0, 0], [1, 0], [0.5, 1]]}}""")
+        assertEquals(ClipShape("polygon", cx = 0.2, points = listOf(0.0 to 0.0, 1.0 to 0.0, 0.5 to 1.0)), blocksOf(layer).clip)
+        assertNull(blocksOf(JSONObject("""{"clip": {"shape": "path", "path": "M0 0"}}""")).clip)
+    }
 }

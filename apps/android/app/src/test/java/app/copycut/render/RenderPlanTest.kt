@@ -132,13 +132,13 @@ class RenderPlanTest {
             "assets": [{"id": "c", "uri": "c.mp4", "width": 1920, "height": 1080}, {"id": "photo", "kind": "image", "uri": "p.jpg", "width": 10, "height": 10}],
             "layers": [${layer("ok", drawn)}, ${layer("still", "").replace("\"assetId\": \"c\"", "\"assetId\": \"photo\"")},
               ${layer("smear", """"tracks": {"sliceAmount": [{"tMs": 0, "v": 9}], "edgeStreak": [{"tMs": 0, "v": 9}], "blur": [{"tMs": 0, "v": 9}], "opacity": [{"tMs": 0, "v": 1}]},""")},
-              ${layer("star", """"clip": {"shape": "star"}, "blend": "screen", "matte": {"layerId": "ok"},""")},
+              ${layer("star", """"clip": {"shape": "path", "path": "M0 0"}, "blend": "screen", "matte": {"layerId": "ok"},""")},
               ${layer("turned", """"timeMap": [{"tMs": 0, "v": 0}],""", """"sourceTurn": 90, "fit": "contain",""")}]}""",
         )
         val plan = planFor(project)
         assertEquals(
             listOf(
-                "ok (matte: not drawn yet)", "still (image: not drawn yet)", "smear (block tracks edgeStreak, sliceAmount: not drawn yet)", "star (star clip shape: not drawn yet)",
+                "ok (matte: not drawn yet)", "still (image: not drawn yet)", "smear (block tracks edgeStreak, sliceAmount: not drawn yet)", "star (path clip shape: not drawn yet)",
                 "star (matte: not drawn yet)", "star (blend: not drawn yet)", "turned (contain fit: not drawn yet)", "turned (time map: not drawn yet)",
             ),
             plan.notDrawn,

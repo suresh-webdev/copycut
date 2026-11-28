@@ -1,8 +1,14 @@
 package app.copycut.render
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.opengl.GLES30
+import android.opengl.GLUtils
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
@@ -38,6 +44,46 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     private val kernelProgram by lazy { link(VERTEX, KERNEL_FRAGMENT) }
     private val flashProgram by lazy { link(VERTEX, FLASH_FRAGMENT) }
     private val textProgram by lazy { link(VERTEX, TEXT_FRAGMENT) }
+
+    // A clip shape that is not a rectangle: its coverage, drawn on the CPU (anti-aliased, as
+    // Chrome draws a clip-path) one pixel per box pixel, redrawn only when it changes.
+    private val outlineTexture = IntArray(1)
+    private var drawnOutline: Triple<Outline, Int, Int>? = null
+
+    private fun outlineCoverage(outline: Outline, boxW: Double, boxH: Double) {
+        val w = maxOf(1, ceil(boxW).toInt())
+        val h = maxOf(1, ceil(boxH).toInt())
+        if (outlineTexture[0] == 0) {
+            GLES20.glGenTextures(1, outlineTexture, 0)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, outlineTexture[0])
+            for (f in listOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, f, GLES20.GL_LINEAR)
+            for (f in listOf(GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_TEXTURE_WRAP_T)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, f, GLES20.GL_CLAMP_TO_EDGE)
+        }
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE3)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, outlineTexture[0])
+        val key = Triple(outline, w, h)
+        if (drawnOutline == key) return
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        canvas.scale((w / boxW).toFloat(), (h / boxH).toFloat()) // the outline is in px of the box itself
+        outline.circle?.let { (x, y, r) -> canvas.drawCircle(x.toFloat(), y.toFloat(), r.toFloat(), paint) }
+        outline.round?.let { (cut, r) ->
+            val rect = RectF((cut * boxW).toFloat(), (cut * boxH).toFloat(), ((1 - cut) * boxW).toFloat(), ((1 - cut) * boxH).toFloat())
+            canvas.drawRoundRect(rect, r.toFloat(), r.toFloat(), paint)
+        }
+        if (outline.polygons.isNotEmpty()) {
+            val path = Path().apply { fillType = Path.FillType.WINDING } // CSS fills non-zero
+            for (polygon in outline.polygons) {
+                polygon.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x.toFloat(), y.toFloat()) else path.lineTo(x.toFloat(), y.toFloat()) }
+                path.close()
+            }
+            canvas.drawPath(path, paint)
+        }
+        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+        bitmap.recycle()
+        drawnOutline = key
+    }
 
     // Two textures a smeared or blurred clip's picture goes back and forth between.
     private val targets = IntArray(2)
@@ -93,8 +139,17 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     }
 
     /** What every clip draw sets: where the quad goes (NDC: left, top, right, bottom) and its blocks. */
-    private fun use(p: ClipProgram, ndc: FloatArray, mask: Rect, toSource: Affine, shown: Shown, filters: List<DoubleArray>, opacity: Float) {
+    private fun use(p: ClipProgram, ndc: FloatArray, mask: Rect, toSource: Affine, shown: Shown, filters: List<DoubleArray>, opacity: Float, boxPx: Pair<Double, Double> = 1.0 to 1.0) {
         GLES20.glUseProgram(p.id)
+        val outline = shown.outline
+        GLES20.glUniform1f(p.u("uOutlineOn"), if (outline != null) 1f else 0f)
+        if (outline != null) {
+            outlineCoverage(outline, boxPx.first, boxPx.second)
+            GLES20.glUniform1i(p.u("uOutline"), 3)
+            // the texture has whole pixels, the box may not: box units -> texture units
+            GLES20.glUniform2f(p.u("uOutlineScale"), (boxPx.first / maxOf(1, ceil(boxPx.first).toInt())).toFloat(),
+                (boxPx.second / maxOf(1, ceil(boxPx.second).toInt())).toFloat())
+        }
         GLES20.glUniform4f(p.u("uBox"), ndc[0], ndc[1], ndc[2], ndc[3])
         GLES20.glUniform4f(p.u("uMask"), mask.x.toFloat(), mask.y.toFloat(), (mask.x + mask.w).toFloat(), (mask.y + mask.h).toFloat())
         GLES20.glUniform3f(p.u("uToSourceU"), toSource.a.toFloat(), toSource.b.toFloat(), toSource.c.toFloat())
@@ -133,10 +188,12 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         if (opacity <= 0f || shown == null) return
         val ndc = floatArrayOf((2 * b.x - 1).toFloat(), (1 - 2 * b.y).toFloat(), (2 * (b.x + b.w) - 1).toFloat(), (1 - 2 * (b.y + b.h)).toFloat())
         val kernels = kernels(look)
+        val boxPx = b.w * outW to b.h * outH
         if (kernels.isEmpty()) {
-            use(videoProgram, ndc, mask, look.toSource, shown, look.filters, opacity)
+            use(videoProgram, ndc, mask, look.toSource, shown, look.filters, opacity, boxPx)
             source(source, lut, window, media, look.radial)
-            quad(videoProgram.id, if (opacity < 1f) GLES20.GL_ONE else null)
+            // a clip shape's anti-aliased edge is partly transparent, so it blends like a fade
+            quad(videoProgram.id, if (opacity < 1f || shown.outline != null) GLES20.GL_ONE else null)
             return
         }
         // The picture in a texture, one texel per output pixel: the box, and around it room for what
@@ -178,7 +235,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         GLES20.glViewport(0, 0, outW, outH)
         val p = pictureProgram
         val all = if (look.unclipped) Shown(-1e9, -1e9, 1e9, 1e9) else shown
-        use(p, ndc, mask, look.toSource, all, look.filters, opacity)
+        use(p, ndc, mask, look.toSource, all, look.filters, opacity, boxPx)
         GLES20.glUniform4f(p.u("uInner"), pad.toFloat() / w, pad.toFloat() / h, (boxW / w).toFloat(), (boxH / h).toFloat())
         GLES20.glActiveTexture(GLES20.GL_TEXTURE2)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, targets[from])
@@ -317,6 +374,9 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
             uniform vec3 uToSourceV;
             uniform vec4 uShown;     // clip shape: x0, y0, x1, y1 in box units
             uniform vec3 uShownEdge; // and a*u + b*v <= c
+            uniform float uOutlineOn; // any other clip shape: its coverage, one texel per box px
+            uniform sampler2D uOutline;
+            uniform vec2 uOutlineScale;
             uniform int uFilterN;
             uniform vec4 uFilter[21]; // 7 CSS filter steps x 3 rows (r, g, b, offset)
             in vec2 vBox;
@@ -327,6 +387,8 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
               vec2 p = vec2(dot(uToSourceU, vec3(vBox, 1.0)), dot(uToSourceV, vec3(vBox, 1.0)));
               ${if (video) "if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) discard;" else ""}
               if (p.x < uShown.x || p.x > uShown.z || p.y < uShown.y || p.y > uShown.w || dot(uShownEdge.xy, p) > uShownEdge.z) discard;
+              float coverage = uOutlineOn > 0.5 ? texture(uOutline, p * uOutlineScale).a : 1.0;
+              if (coverage <= 0.0) discard;
               vec4 premultiplied = picture(p);
               float a = premultiplied.a;
               vec3 c = a > 0.0 ? min(premultiplied.rgb / a, 1.0) : vec3(0.0); // CSS filters work on plain colour
@@ -335,7 +397,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
                 vec4 v = vec4(c, 1.0);
                 c = clamp(vec3(dot(uFilter[3 * i], v), dot(uFilter[3 * i + 1], v), dot(uFilter[3 * i + 2], v)), 0.0, 1.0);
               }
-              outColor = vec4(c * a, a) * uOpacity;
+              outColor = vec4(c * a, a) * (uOpacity * coverage);
             }"""
 
         fun link(vertex: String, fragment: String): Int {

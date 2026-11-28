@@ -11,14 +11,21 @@ import kotlin.math.sqrt
 /**
  * ADR 0003 blocks on a video clip, the same maths as the web renderer's `lib/blocks.ts`
  * (`trackValue`, `blockLook`, `clipAt`) and the CSS it writes: transform about an anchor, the
- * colour filter functions in the web renderer's order, `rect` clip shapes, and the kernels of
+ * colour filter functions in the web renderer's order, clip shapes, and the kernels of
  * its radial smear, motion smear and blur. Presets are expanded into tracks in Python before the
  * JSON gets here, as for the web renderer. Pure, unit tested.
  */
 data class TrackKey(val tMs: Long, val v: Double, val ease: String)
 
-/** `clip`: the shape `clipProgress` opens. Only `rect` is drawn here. */
-data class ClipShape(val shape: String, val dir: String)
+/** `clip`: the shape `clipProgress` opens (every schema shape except `path`). */
+data class ClipShape(
+    val shape: String, val dir: String = "center", val cx: Double = 0.5, val cy: Double = 0.5,
+    val radius: Double = 0.1, val points: List<Pair<Double, Double>> = emptyList(),
+    val cols: Int = 1, val rows: Int = 1, val order: List<Int> = emptyList(),
+)
+
+/** Clip shapes drawn here; `path` is refused by the web renderer too until it is drawn. */
+val DRAWN_CLIP_SHAPES = setOf("rect", "roundRect", "ellipse", "star", "polygon", "tiles")
 
 data class Blocks(val tracks: Map<String, List<TrackKey>> = emptyMap(), val clip: ClipShape? = null)
 
@@ -65,8 +72,23 @@ fun turnToMedia(turn: Int): Affine = when (turn) {
     else -> Affine(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
 }
 
-/** The part of the box a clip shape shows (box units): inside the rectangle and a·u + b·v ≤ c. */
-data class Shown(val x0: Double, val y0: Double, val x1: Double, val y1: Double, val a: Double = 0.0, val b: Double = 0.0, val c: Double = 1.0)
+/**
+ * The part of the box a clip shape shows (box units): inside the rectangle and a·u + b·v ≤ c,
+ * and inside [outline] when there is one (the shapes a rectangle and a half-plane cannot hold).
+ */
+data class Shown(val x0: Double, val y0: Double, val x1: Double, val y1: Double, val a: Double = 0.0, val b: Double = 0.0, val c: Double = 1.0, val outline: Outline? = null)
+
+/**
+ * A CSS `clip-path` the web renderer writes, in px of the box (y down), filled non-zero as CSS
+ * does: [polygons] (`polygon()`, and the rectangles of a tile `path()`), or a [circle] (centre
+ * x, y and radius), or a [round] inset (`inset(h% h% round r)`: the share h cut from each side
+ * and the corner radius in px).
+ */
+data class Outline(
+    val polygons: List<List<Pair<Double, Double>>> = emptyList(),
+    val circle: Triple<Double, Double, Double>? = null,
+    val round: Pair<Double, Double>? = null,
+)
 
 private val ALL = Shown(0.0, 0.0, 1.0, 1.0)
 
@@ -170,6 +192,49 @@ fun clipShown(clip: ClipShape, p: Double): Shown? {
 }
 
 /**
+ * `blocks.ts clipAt` (with `shapes.ts shapeClip` / `tilesClip`) for every shape over a [w] x [h]
+ * px box at progress [p]: `rect` as [clipShown], the others as an [Outline], with the numbers
+ * rounded as the web renderer writes them. Null hides the clip.
+ */
+fun clipRegion(clip: ClipShape, p: Double, w: Double, h: Double): Shown? {
+    if (p >= 1) return ALL
+    if (clip.shape == "tiles") {
+        // the first tile shows on the reveal's first frame, every tile at 1
+        val shown = minOf(clip.order.size, floor(maxOf(0.0, p) * clip.order.size).toInt() + 1)
+        val tw = w / clip.cols
+        val th = h / clip.rows
+        val rects = clip.order.take(shown).map { k ->
+            val x0 = fixed(k % clip.cols * tw, 3)
+            val y0 = fixed(k / clip.cols * th, 3)
+            val x1 = fixed((k % clip.cols + 1) * tw, 3)
+            val y1 = fixed((k / clip.cols + 1) * th, 3)
+            listOf(x0 to y0, x1 to y0, x1 to y1, x0 to y1)
+        }
+        return ALL.copy(outline = Outline(polygons = rects))
+    }
+    if (p <= 0) return null
+    val cx = clip.cx * w
+    val cy = clip.cy * h
+    return when (clip.shape) {
+        "rect" -> clipShown(clip, p)
+        "roundRect" -> ALL.copy(outline = Outline(round = fixed((1 - p) * 50, 3) / 100 to fixed(clip.radius * minOf(w, h), 1)))
+        "ellipse" -> ALL.copy(outline = Outline(circle = Triple(cx, cy, fixed(p * Math.hypot(w, h) / 2, 1))))
+        "star" -> {
+            val outer = p * Math.hypot(w, h)
+            ALL.copy(outline = Outline(polygons = listOf((0 until 10).map { i ->
+                val r = if (i % 2 == 0) outer else outer * 0.45 // the star's inner points
+                val a = -Math.PI / 2 + i * Math.PI / 5
+                fixed(cx + r * cos(a), 1) to fixed(cy + r * sin(a), 1)
+            })))
+        }
+        "polygon" -> ALL.copy(outline = Outline(polygons = listOf(clip.points.map { (x, y) ->
+            fixed(cx + (x * w - cx) * p, 1) to fixed(cy + (y * h - cy) * p, 1)
+        })))
+        else -> ALL // `path`: listed as not drawn
+    }
+}
+
+/**
  * CSS `translate(x·outW, y·outH) rotate(r) scale(s)` about the anchor, inverted. The numbers are
  * rounded as the web renderer writes them into CSS.
  */
@@ -268,7 +333,7 @@ fun blockLook(blocks: Blocks, tMs: Double, boxW: Double, boxH: Double, outW: Int
         opacity = value("opacity"),
         toSource = inverseTransform(value("x"), value("y"), value("scale"), value("rotate"), value("anchorX"), value("anchorY"), boxW, boxH, outW, outH),
         filters = colourFilters(value),
-        shown = if (blocks.clip == null) ALL else clipShown(blocks.clip, value("clipProgress")),
+        shown = if (blocks.clip == null) ALL else clipRegion(blocks.clip, value("clipProgress"), boxW, boxH),
     )
 }
 
@@ -281,7 +346,16 @@ internal fun blocksOf(layer: JSONObject): Blocks {
             TrackKey(key.getLong("tMs"), key.getDouble("v"), key.optString("ease", "linear"))
         }
     } ?: emptyMap()
-    val clip = layer.optJSONObject("clip")?.takeIf { it.optString("shape") == "rect" }
-        ?.let { ClipShape("rect", it.optString("dir", "center")) }
+    val clip = layer.optJSONObject("clip")?.takeIf { it.optString("shape") in DRAWN_CLIP_SHAPES }?.let { c ->
+        val points = c.optJSONArray("points")
+        val order = c.optJSONArray("order")
+        ClipShape(
+            c.getString("shape"), c.optString("dir", "center"), c.optDouble("cx", 0.5), c.optDouble("cy", 0.5),
+            c.optDouble("radius", 0.1),
+            (0 until (points?.length() ?: 0)).map { i -> points!!.getJSONArray(i).let { it.getDouble(0) to it.getDouble(1) } },
+            c.optInt("cols", 1), c.optInt("rows", 1),
+            (0 until (order?.length() ?: 0)).map { order!!.getInt(it) },
+        )
+    }
     return Blocks(read, clip)
 }

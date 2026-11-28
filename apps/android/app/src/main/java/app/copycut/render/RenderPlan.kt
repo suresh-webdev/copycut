@@ -197,7 +197,7 @@ private fun clipNotDrawn(layer: JSONObject, matteSource: Boolean): List<String> 
     val shape = layer.optJSONObject("clip")?.optString("shape")
     return listOfNotNull(
         "block tracks ${tracks.joinToString(", ")}".takeIf { tracks.isNotEmpty() },
-        "$shape clip shape".takeIf { shape != null && shape != "rect" },
+        "$shape clip shape".takeIf { shape != null && shape !in DRAWN_CLIP_SHAPES },
         "contain fit".takeIf { geometry.optString("fit", "cover") != "cover" },
         "time map".takeIf { layer.has("timeMap") },
         "matte".takeIf { layer.has("matte") || matteSource },
