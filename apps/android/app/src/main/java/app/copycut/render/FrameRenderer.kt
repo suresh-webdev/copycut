@@ -84,7 +84,8 @@ class FrameRenderer(private val assets: AssetManager) {
                         val boxH = box.rect.h * plan.height
                         // a quarter turn fits the media to the box's sides swapped, as the web renderer does
                         val (mediaW, mediaH) = if (clip.turn == 90 || clip.turn == -90) boxH to boxW else boxW to boxH
-                        val window = stabilizedWindow(coverWindow(mediaW, mediaH, clip.assetWidth, clip.assetHeight, clip.crop), clip.stabilization, time)
+                        // stabilization follows the source time the clip shows (a time map moves it)
+                        val window = stabilizedWindow(coverWindow(mediaW, mediaH, clip.assetWidth, clip.assetHeight, clip.crop), clip.stabilization, sourceOffset(clip, f, plan.fps) * 1000.0 / plan.fps)
                         val look = blockLook(clip.blocks, time, boxW, boxH, plan.width, plan.height, (f - clip.startFrame).toInt(), clip.layerId)
                         compositor.draw(decoders.getValue(clip), lut, box.rect, maskInBox(clip.mask, box.rect, time), window, turnToMedia(clip.turn), look, (box.opacity * look.opacity).toFloat())
                     }

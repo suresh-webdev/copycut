@@ -51,6 +51,10 @@ data class Clip(
     val turn: Int = 0,
     /** Paint order among all layers (zIndex, then position in `layers`). */
     val paint: Int = 0,
+    /** `timeMap`: layer time → share of the source interval, frozen on whole frames; null plays straight on. */
+    val timeMap: List<TrackKey>? = null,
+    /** The interval's last source frame, counted from [inFrame] (`VideoRegion.tsx lastSourceFrame`). */
+    val lastSourceFrame: Long = 0,
 )
 
 data class Music(val uri: String, val offsetMs: Long)
@@ -111,8 +115,20 @@ fun msToFrame(ms: Long, fps: Int): Long {
 /** Start of [frame] in µs. */
 fun frameUs(frame: Long, fps: Int): Long = Math.round(frame * 1_000_000.0 / fps)
 
-/** The source time a clip shows on Reel [frame]: it plays its asset straight on from [Clip.inFrame]. */
-fun sourceUs(clip: Clip, frame: Long, fps: Int): Long = frameUs(clip.inFrame + frame - clip.startFrame, fps)
+/**
+ * The source frame (from [Clip.inFrame]) a clip shows on Reel [frame]: straight on, or where its
+ * time map points (`VideoRegion.tsx`: round(map x last source frame), held as a still).
+ */
+fun sourceOffset(clip: Clip, frame: Long, fps: Int): Long {
+    val map = clip.timeMap ?: return frame - clip.startFrame
+    return Math.round(trackValue(map, (frame - clip.startFrame) * 1000.0 / fps, 0.0) * clip.lastSourceFrame)
+}
+
+/** The source time a clip shows on Reel [frame]. */
+fun sourceUs(clip: Clip, frame: Long, fps: Int): Long = frameUs(clip.inFrame + sourceOffset(clip, frame, fps), fps)
+
+/** The phone decodes forwards only: a time map is drawn when it never goes back in the source. */
+fun playsForward(map: List<TrackKey>): Boolean = map.zipWithNext().all { (a, b) -> b.v >= a.v }
 
 /**
  * Nearest-frame rule: a decoded frame starting at [ptsUs] may stand for [targetUs] when it starts
@@ -199,7 +215,7 @@ private fun clipNotDrawn(layer: JSONObject, matteSource: Boolean): List<String> 
         "block tracks ${tracks.joinToString(", ")}".takeIf { tracks.isNotEmpty() },
         "$shape clip shape".takeIf { shape != null && shape !in DRAWN_CLIP_SHAPES },
         "contain fit".takeIf { geometry.optString("fit", "cover") != "cover" },
-        "time map".takeIf { layer.has("timeMap") },
+        "time map going back".takeIf { layer.optJSONArray("timeMap")?.let { !playsForward(trackKeys(it)) } == true },
         "matte".takeIf { layer.has("matte") || matteSource },
         "blend".takeIf { layer.optString("blend", "normal") != "normal" },
     )
@@ -306,6 +322,8 @@ fun planFor(project: JSONObject): RenderPlan {
             box = boxKeys(layer.getJSONObject("geometry").getJSONArray("keyframes")), crop = crop,
             mask = layer.optJSONObject("mask")?.getJSONArray("keyframes")?.let(::boxKeys) ?: emptyList(), effects = layer.optJSONArray("effects") ?: JSONArray(), stabilization = stabilization,
             blocks = blocksOf(layer), turn = layer.getJSONObject("geometry").optInt("sourceTurn", 0), paint = paint,
+            timeMap = layer.optJSONArray("timeMap")?.let(::trackKeys)?.takeIf(::playsForward),
+            lastSourceFrame = maxOf(0, msToFrame(source.getLong("outMs"), fps) - msToFrame(source.getLong("inMs"), fps) - 1),
         )
         clips += clip to index
     }

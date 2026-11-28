@@ -362,15 +362,15 @@ fun blockLook(blocks: Blocks, tMs: Double, boxW: Double, boxH: Double, outW: Int
     )
 }
 
+/** A keyframe track as the schema stores it. */
+internal fun trackKeys(keys: org.json.JSONArray): List<TrackKey> = (0 until keys.length()).map { i ->
+    val key = keys.getJSONObject(i)
+    TrackKey(key.getLong("tMs"), key.getDouble("v"), key.optString("ease", "linear"))
+}
+
 internal fun blocksOf(layer: JSONObject): Blocks {
     val tracks = layer.optJSONObject("tracks")
-    val read = tracks?.keys()?.asSequence()?.filter { it in DRAWN_TRACKS }?.associateWith { k ->
-        val keys = tracks.getJSONArray(k)
-        (0 until keys.length()).map { i ->
-            val key = keys.getJSONObject(i)
-            TrackKey(key.getLong("tMs"), key.getDouble("v"), key.optString("ease", "linear"))
-        }
-    } ?: emptyMap()
+    val read = tracks?.keys()?.asSequence()?.filter { it in DRAWN_TRACKS }?.associateWith { k -> trackKeys(tracks.getJSONArray(k)) } ?: emptyMap()
     val clip = layer.optJSONObject("clip")?.takeIf { it.optString("shape") in DRAWN_CLIP_SHAPES }?.let { c ->
         val points = c.optJSONArray("points")
         val order = c.optJSONArray("order")

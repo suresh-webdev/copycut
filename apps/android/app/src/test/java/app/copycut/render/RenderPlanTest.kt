@@ -133,13 +133,13 @@ class RenderPlanTest {
             "layers": [${layer("ok", drawn)}, ${layer("still", "").replace("\"assetId\": \"c\"", "\"assetId\": \"photo\"")},
               ${layer("smear", """"tracks": {"sliceAmount": [{"tMs": 0, "v": 9}], "edgeStreak": [{"tMs": 0, "v": 9}], "blur": [{"tMs": 0, "v": 9}], "opacity": [{"tMs": 0, "v": 1}]},""")},
               ${layer("star", """"clip": {"shape": "path", "path": "M0 0"}, "blend": "screen", "matte": {"layerId": "ok"},""")},
-              ${layer("turned", """"timeMap": [{"tMs": 0, "v": 0}],""", """"sourceTurn": 90, "fit": "contain",""")}]}""",
+              ${layer("turned", """"timeMap": [{"tMs": 0, "v": 1}, {"tMs": 100, "v": 0}],""", """"sourceTurn": 90, "fit": "contain",""")}]}""",
         )
         val plan = planFor(project)
         assertEquals(
             listOf(
                 "ok (matte: not drawn yet)", "still (image: not drawn yet)", "smear (block tracks edgeStreak: not drawn yet)", "star (path clip shape: not drawn yet)",
-                "star (matte: not drawn yet)", "star (blend: not drawn yet)", "turned (contain fit: not drawn yet)", "turned (time map: not drawn yet)",
+                "star (matte: not drawn yet)", "star (blend: not drawn yet)", "turned (contain fit: not drawn yet)", "turned (time map going back: not drawn yet)",
             ),
             plan.notDrawn,
         )
@@ -181,5 +181,21 @@ class RenderPlanTest {
         assertEquals(3, plan.notDrawn.size) // the empty slot, the cut-out, the text with a rotate track
         assertEquals(Music("music.m4a", 250), plan.music)
         assertEquals(0xFF101010.toInt(), plan.background)
+    }
+
+    @Test
+    fun aTimeMapPicksTheSourceFrameAsTheWebRendererFreezesIt() {
+        fun clip(map: List<TrackKey>?) = Clip("c", "a.mp4", 1920, 1080, inFrame = 30, startFrame = 100, endFrame = 130,
+            box = emptyList(), crop = Rect(0.0, 0.0, 1.0, 1.0), mask = emptyList(), effects = org.json.JSONArray(),
+            timeMap = map, lastSourceFrame = 29)
+        // no map: straight on from the interval's start
+        assertEquals(frameUs(30 + 7, 30), sourceUs(clip(null), 107, 30))
+        // v16 / v21: held on the first source frame for the whole clip
+        val freeze = clip(listOf(TrackKey(0, 0.0, "linear"), TrackKey(500, 0.0, "linear")))
+        assertEquals(listOf(0L, 0L, 0L), listOf(100L, 112L, 129L).map { sourceOffset(freeze, it, 30) })
+        // a ramp to the end over half the clip, then held: round(map x 29)
+        val ramp = clip(listOf(TrackKey(0, 0.0, "linear"), TrackKey(500, 1.0, "linear")))
+        assertEquals(listOf(0L, 14L, 29L, 29L), listOf(100L, 107L, 115L, 129L).map { sourceOffset(ramp, it, 30) })
+        assertEquals(false, playsForward(listOf(TrackKey(0, 1.0, "linear"), TrackKey(100, 0.0, "linear"))))
     }
 }
