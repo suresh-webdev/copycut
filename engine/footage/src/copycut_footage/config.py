@@ -8,7 +8,7 @@ from importlib import resources
 from pathlib import Path
 
 from .fit import Labels, RoleWords
-from .matte import MatteRules
+from .matte import EdgeFilter, MatteRules
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +52,7 @@ class MatchConfig:
     cutout_long_side: int
     cutout_retries: int
     matte: MatteRules
+    matte_edge: EdgeFilter
     crop_min_shift: float
     sideways_min_people: int
     sideways_ratio: float
@@ -179,6 +180,9 @@ class MatchConfig:
                 stable_share=float(c["cutout"]["stable_share"]),
                 max_border_share=float(c["cutout"].get("max_border_share", 0.55)),
                 prompts=int(c["cutout"]["prompts"]),
+            ),
+            matte_edge=EdgeFilter(
+                radius=int(c["cutout"]["edge_radius"]), eps=float(c["cutout"]["edge_eps"])
             ),
             crop_min_shift=float(c["crop"]["min_shift"]),
             sideways_min_people=int(c["orientation"]["min_people"]),

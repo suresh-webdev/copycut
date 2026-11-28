@@ -86,6 +86,11 @@ retries = 2             # times the footage is picked again without a window who
 prompts = 3             # subject boxes tried (largest first) when a matte fails: v26's ridge had a broken
                         # full-width box first and a clean one second
 max_border_share = 0.55 # reject mats grabbing the ground or a cropped crowd across a frame edge
+# matte frames (ADR 0009, matte.write_matte_frames): the model's mask is scaled up to the clip
+# with a guided filter, so its edge follows the picture's own edge
+edge_radius = 4         # px of the mask (at long_side) each local fit looks around
+edge_eps = 0.001        # guide contrast (0-1, squared) below which the mask is only smoothed;
+                        # smaller follows fainter edges, and texture inside the subject
 
 [orientation]           # clips stored on their side are not used (fit.sideways)
 min_people = 2          # person boxes needed to judge a clip ...

@@ -11,7 +11,7 @@ import torch
 from copycut_footage.config import MatchConfig
 from copycut_footage.cutout_context import subject_height
 from copycut_footage.describe import Box
-from copycut_footage.matte import cut_off, matte_height, matte_ok, open_edges
+from copycut_footage.matte import EdgeFilter, cut_off, matte_height, matte_ok, open_edges
 
 RULES = MatchConfig.load().matte
 
@@ -115,3 +115,90 @@ def test_a_one_frame_matte_still_holds_its_frame(tmp_path: Path) -> None:
             capture_output=True, text=True, check=True, timeout=60,
         ).stdout.strip()  # fmt: skip
         assert frames == "1", start
+
+
+def test_matte_frames_are_named_by_index() -> None:
+    from copycut_footage.matte import frame_name
+
+    assert [frame_name(i) for i in (0, 7, 123456)] == ["000000.png", "000007.png", "123456.png"]
+
+
+def test_matte_frames_are_the_clip_at_the_output_long_side_never_larger() -> None:
+    from copycut_footage.matte import matte_size
+
+    assert matte_size(3840, 2160, 1920) == (1920, 1080)
+    assert matte_size(1080, 1920, 1920) == (1080, 1920)
+    assert matte_size(1280, 720, 1920) == (1280, 720)
+
+
+class TestGuidedUpscale:
+    """Pure maths: the mask is 4x smaller than the guide."""
+
+    @staticmethod
+    def _edge() -> EdgeFilter:
+        return EdgeFilter(radius=2, eps=1e-4)
+
+    def test_a_flat_mask_stays_flat_whatever_the_picture(self) -> None:
+        from copycut_footage.matte import guided_upscale
+
+        guide = torch.rand(64, 64, generator=torch.Generator().manual_seed(0))
+        for value in (0.0, 1.0):
+            out = guided_upscale(torch.full((16, 16), value), guide, self._edge())
+            assert out.shape == (64, 64)
+            assert torch.allclose(out, torch.full((64, 64), value), atol=1e-3)
+
+    def test_the_edge_lands_on_the_pictures_edge_not_the_masks_grid(self) -> None:
+        from copycut_footage.matte import guided_upscale
+
+        guide = torch.zeros(64, 64)
+        guide[:, 38:] = 1.0  # the subject starts at column 38: inside mask column 9 (36-39)
+        mask = torch.zeros(16, 16)
+        mask[:, 9:] = 1.0  # so the mask's own edge is two pixels off, at 36
+        out = guided_upscale(mask, guide, self._edge())
+        # a sharp step exactly where the picture's is (a faint halo is left on the mask's side)
+        assert float(out[:, :38].max()) < 0.3 and float(out[:, 38:].min()) > 0.95
+        plain = torch.nn.functional.interpolate(mask[None, None], size=(64, 64), mode="bilinear")
+        assert float(plain[0, 0, :, 36:38].min()) > 0.5  # what a plain upscale would show there
+
+    def test_without_an_edge_in_the_picture_it_is_a_smooth_upscale(self) -> None:
+        from copycut_footage.matte import guided_upscale
+
+        mask = torch.zeros(16, 16)
+        mask[:, 8:] = 1.0
+        out = guided_upscale(mask, torch.full((64, 64), 0.5), self._edge())
+        assert float(out.min()) >= 0.0 and float(out.max()) <= 1.0
+        assert abs(float(out.mean()) - 0.5) < 0.01
+        assert bool((out[0, 1:] >= out[0, :-1] - 1e-6).all())  # one soft ramp, no ringing
+
+
+def test_matte_frames_are_written_one_png_per_mask(tmp_path: Path) -> None:
+    import shutil
+    import subprocess
+
+    from copycut_footage.matte import MatteError, write_matte_frames
+
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("needs ffmpeg")
+    clip = tmp_path / "c.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=0x30a050:s=320x180:d=1:r=30",
+         "-pix_fmt", "yuv420p", str(clip)],
+        check=True, timeout=60,
+    )  # fmt: skip
+    masks = [torch.zeros(45, 80, dtype=torch.bool) for _ in range(3)]
+    for m in masks:
+        m[:, 40:] = True
+    out = tmp_path / "matte"
+    (tmp_path / "matte").mkdir()
+    (out / "000009.png").write_bytes(b"stale")  # an earlier, longer matte
+    edge = EdgeFilter(radius=2, eps=1e-3)
+    write_matte_frames(clip, 100, 200, masks, 30.0, out, (320, 180), edge)
+    assert sorted(f.name for f in out.iterdir()) == ["000000.png", "000001.png", "000002.png"]
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=width,height,pix_fmt", "-of",
+         "csv=p=0", str(out / "000001.png")],
+        capture_output=True, text=True, check=True, timeout=60,
+    ).stdout.strip()  # fmt: skip
+    assert probe == "320,180,gray"
+    with pytest.raises(MatteError):  # the clip ends before the masks do
+        write_matte_frames(clip, 900, 1900, masks * 20, 30.0, out, (320, 180), edge)

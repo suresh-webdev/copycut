@@ -1,5 +1,5 @@
 """A tracked subject matte (cutout.py): pure checks (does it look like the subject, how big is it
-on screen) and writing it as an alpha video."""
+on screen) and writing it: as an alpha video, or as matte frames beside the original (ADR 0009)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import torch
+import torch.nn.functional as F
 
 from .describe import Box
 
@@ -135,6 +136,84 @@ def write_alpha(
     if count != str(len(masks)):
         out.unlink(missing_ok=True)
         raise MatteError(f"matte has {count or 'no'} of {len(masks)} frames")
+
+
+@dataclass(frozen=True, slots=True)
+class EdgeFilter:
+    radius: int  # box radius of the guided filter, in px of the model's mask
+    eps: float  # edge strength (guide values 0-1, squared) below which the mask is only smoothed
+
+
+def frame_name(index: int) -> str:
+    """File name of matte frame `index`; both renderers build the same name."""
+    return f"{index:06d}.png"
+
+
+def matte_size(width: int, height: int, long_side: int) -> tuple[int, int]:
+    """(w, h) of the matte frames: the clip scaled down to the output's long side, never up."""
+    s = min(1.0, long_side / max(width, height))
+    return max(1, round(width * s)), max(1, round(height * s))
+
+
+def guided_upscale(mask: torch.Tensor, guide: torch.Tensor, edge: EdgeFilter) -> torch.Tensor:
+    """The low-resolution `mask` (h, w; 0-1) at the size of `guide` (H, W grey, 0-1), its edge
+    following the guide's (ADR 0009 §3). The fast guided filter (He & Sun 2015): at the mask's
+    size fit mask ~ a * guide + b in every window, average the fits, scale a and b up and apply
+    them to the full-resolution guide. Where the guide is flat a is 0: the smoothed mask."""
+    p = mask[None, None].float()
+    full = guide[None, None].float()
+    low = F.interpolate(full, size=p.shape[-2:], mode="area")
+    k = 2 * edge.radius + 1
+
+    def box(x: torch.Tensor) -> torch.Tensor:
+        return F.avg_pool2d(x, k, stride=1, padding=edge.radius, count_include_pad=False)
+
+    mean_g, mean_p = box(low), box(p)
+    a = (box(low * p) - mean_g * mean_p) / (box(low * low) - mean_g * mean_g + edge.eps)
+    b = mean_p - a * mean_g
+    size = full.shape[-2:]
+    up_a = F.interpolate(box(a), size=size, mode="bilinear", align_corners=False)
+    up_b = F.interpolate(box(b), size=size, mode="bilinear", align_corners=False)
+    return (up_a * full + up_b).clamp(0, 1)[0, 0]
+
+
+def write_matte_frames(
+    src: Path, in_ms: int, out_ms: int, masks: list[torch.Tensor], fps: float, out: Path,
+    size: tuple[int, int], edge: EdgeFilter,
+) -> None:  # fmt: skip
+    """One lossless 8-bit grey PNG per mask in folder `out` (`frame_name`), `size` px, each mask
+    scaled up along the edges of the clip's own frame at that moment (`guided_upscale`). The
+    colour stays in the original clip (ADR 0009 §4). The clip is read as `write_alpha` reads it.
+    Raises MatteError unless every frame is there."""
+    w, h = size
+    dur = f"{(out_ms - in_ms) / 1000 + 2 / fps:.3f}"
+    guides = subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{in_ms / 1000:.3f}", "-t", dur,
+         "-i", str(src), "-map", "0:v:0", "-an",
+         "-vf", f"fps={fps},scale={w}:{h}:flags=area,format=gray",
+         "-frames:v", str(len(masks)), "-f", "rawvideo", "-"],
+        capture_output=True, check=True, timeout=TIMEOUT_S,
+    ).stdout  # fmt: skip
+    if len(guides) != w * h * len(masks):
+        raise MatteError(f"clip has {len(guides) // (w * h)} of {len(masks)} frames")
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.png"):
+        old.unlink()
+    frames = bytearray()
+    for i, mask in enumerate(masks):
+        guide = torch.frombuffer(bytearray(guides[i * w * h : (i + 1) * w * h]), dtype=torch.uint8)
+        matte = guided_upscale(mask, guide.view(h, w) / 255, edge)
+        frames += (matte * 255).round().to(torch.uint8).numpy().tobytes()
+    subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray",
+         "-s", f"{w}x{h}", "-i", "-", "-start_number", "0", "-pix_fmt", "gray",
+         str(out / "%06d.png")],
+        input=bytes(frames), check=True, timeout=TIMEOUT_S,
+    )  # fmt: skip
+    if sorted(f.name for f in out.glob("*.png")) != [frame_name(i) for i in range(len(masks))]:
+        for bad in out.glob("*.png"):
+            bad.unlink()
+        raise MatteError(f"matte frames incomplete: {len(masks)} expected")
 
 
 class MatteError(RuntimeError):
