@@ -8,6 +8,72 @@ strength of code that compiles.
 State when this was written: everything below the "Done" line in each folder's `CLAUDE.md` is
 built and committed; `make check`, `make guardrails` and `make eval` pass.
 
+## Pick up here (status 2026-11-29)
+
+Goal: replicate the reference templates with users' footage at ~99%: the analyzer matches the
+hand keys, the phone renderer matches the web renderer. Measuring tools live in the session
+scratchpad (`structure.py`, `cmp29.py`, `heavy.sh` = shared 2-slot queue with an 8 GB watchdog
+on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_compare` and
+`copycut_analyzer.run`. Run heavy jobs one or two at a time, never more.
+
+**Where things stand on main**
+- Analyzer, 29 travel keys (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **526 of 801
+  matched, 928 produced: recall 0.657, precision 0.567** (start of 2026-11-29: 524 / 1023 / 0.654
+  / 0.512). Details per rule in `studio/eval/THRESHOLDS.md`.
+- Phone renderer: every template video layer can be drawn (939/939) once cut-outs use matte
+  frames (ADR 0009, `matteFrames`); with the VP9-alpha cut-outs the matcher still writes, 878/939.
+  Emulator vs Remotion per segment: 0.975-0.997 SSIM Y (plain-footage control ~0.9875).
+- Web text is drawn without macOS font smoothing; reconstructions unchanged (mean 0.9880).
+
+**Ready on branches, not on main (finish in this order)**
+1. **Analyzer recall: cuts moved off an effect's onset** (`effects.late_cuts`), branch
+   `worktree-agent-ae1a7b635963d24c8`, commit `16e6a39` (rebased onto `cc6ef70`, run.py conflict
+   resolved: `late_cuts` then `no_single_frames`). Alone it gave 524 → 532 matched, precision
+   0.521, no key losing a match. Checkpoint before merging: run all 29 keys on the combined code
+   and confirm ≥ 532 matched with precision ≥ 0.567 and no key losing a match vs main, plus
+   `make eval` (Himachal 76/76 cuts, 5/5 cut-outs). The branch tip `5980ae6` is an unverified
+   WIP (the next timing rule, started); drop or finish it.
+2. **Web text mattes use the bundled fonts**, branch `worktree-agent-a5adddc7422967163`, WIP
+   `a4f8c25` (unverified). Bug, measured: a text matte is an SVG data image, which cannot see
+   the page's FontFace fonts, so it uses the machine's own fonts (Mac Arial, 4 px taller than the
+   bundled Arimo on a 144 px title) while drawn text uses the bundled ones; the phone matches the
+   drawn text. Fix: embed the needed bundled face as a `data:` `@font-face` in the matte SVG.
+   Checkpoints: matte vs drawn text of the same layer within 1 px (Arial 900, Georgia, League
+   Gothic, Impact=Anton), v28 reconstruction not below its recorded value by > 0.001, then the
+   phone-vs-web text-matte segments (0.979 / 0.976 today) close to the 0.9875 control.
+3. **Analyzer precision: false cuts that split one key clip** (~250 produced regions, the largest
+   precision pool), branch `worktree-agent-ac7a70b71a91ce213`, WIP `107dd46` (unverified, just
+   started). Patterns: footage that stutters every 3 frames (v11 537-609), montage beats cut twice
+   2-3 frames apart (v18, v25, v7), v6 451-681. Only REMOVE cuts, in its own function.
+
+**Next work after that (largest first)**
+- Analyzer recall, ~290 misses: transitions the key draws as overlapping clips (~90: v17's mask
+  and polygon wipes ~46, tile reveals v8/v32, rect/ellipse wipes v12/v24, smeared dissolves
+  v23/v33/v31; each needs its own reveal fit); timing 2-3 frames off (~80: v25's two-frame grade
+  before each cut, v18's montage, v31's blends); hard cuts missed under motion or smear (~25:
+  v15 126/165, v21 146/249, v23 372/427, v24 269). Unmatched pops: 62 (v7 15, v14 9, v25 6, v21 6).
+- Short clips: 67 unmatched two-frame and 49 three-frame clips (montage double cuts, v11 stutter).
+- `run.py` is at 495/500 lines: new analyzer logic goes in its own module with one call.
+
+**Cut-outs on the phone (ADR 0009)**
+- Done: matte-frames format (schema `matteFrames`, `MATTE_FRAMES` rule), writer with guided
+  upscale (`engine/footage/matte.py`), web and Android drawing; one emulator case 0.9893 vs control
+  0.9876.
+- **Decision needed from the owner:** the model gate. SAM 2.1 small disagrees with itself under a
+  slightly different prompt as much as EdgeTAM disagrees with it (ADR 0009 results), so "IoU ≥ 0.95
+  vs SAM 2.1 small" cannot select a model. Proposed: same `matte_ok` decision on ≥ 85% of prompts
+  (EdgeTAM + connected-region cleanup: 36/42 = 86%) plus a blind side-by-side review by the owner
+  of the ~10-15 prompts where the models disagree (judged as good or better on ≥ 80%). Proposed
+  model: EdgeTAM (Apache-2.0, 56 MB, 5.8x faster than SAM 2.1 small) + cleanup.
+- Then: the matcher writes matte frames instead of VP9-alpha (`cutout.py`); the server's
+  preview/render staging, the exporter and the UPSCALE warning learn the folder asset; frame
+  alignment for clips not at the Reel's fps (a matte can be one source frame off); tune
+  `[cutout] edge_radius` / `edge_eps` (faint streaks where subject and background are equally
+  dark); emulator check of the other cut-out cases (moving box, fade + scale, white silhouette,
+  held time map, blur, radial smear, 90° turn) and ADR gate 4 (matte frames vs VP9-alpha render
+  within 0.005 SSIM); then the model on a real phone (LiteRT or ExecuTorch, new dependency to
+  approve; gate 5: a 3 s cut-out in ≤ 15 s, ≤ 1.5 GB).
+
 ## 0. Before you start (mandatory)
 
 1. Read `CLAUDE.md` at the repo root in full, then the `CLAUDE.md` in every folder you touch.
