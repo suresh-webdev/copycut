@@ -265,6 +265,19 @@ strip-built windows; v14 9; v25 6; v21 6: slices the key draws as one clip), and
 not a pop: 44 one-frame clips (no key region lasts one frame), ~270 pieces of key clips split
 at false cuts, ~40 clips merged over a missed cut.
 
+2026-11-29, precision: no one-frame clips (`spurious.no_single_frames`, after the hidden cuts).
+No key region lasts one frame (877 regions over the 29 keys and Himachal; the shortest lasts
+two), while 25 produced ones did after the pop rule, none matching. Of two cuts on consecutive
+frames the earlier goes (the frame between is a blend or smear; the keys cut on the later one
+in 15 of 18 cases, the rest are within tolerance), as does a pop on the frame before a cut;
+frames inside a negative window are left to effects.py. **526 of 801, 928 produced: recall
+0.657, precision 0.567** (before: 525, 948, 0.655, 0.554). Per Reel (matched/produced): v31
+18/40 -> 19/31 (key 73-124 now matched), v14 16/50 -> 16/47, v27 25/35 -> 25/33, v30 6/23 ->
+6/21, and one fewer on v12, v18, v19, v33; no Reel loses a match; Himachal eval unchanged.
+Tried and dropped: also dropping a cut on a band's second frame (the band's start cannot
+move): v19's second clip then starts at 8 where its key has 10 and loses its match (the cut at
+9 is within tolerance). 5 one-frame clips remain (band edges, negative windows).
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

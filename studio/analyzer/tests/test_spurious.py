@@ -24,3 +24,12 @@ def test_a_panel_arriving_washed_out_starts_once_and_a_wide_pop_is_a_clip_with_m
     assert spurious.layout_panels(pops, [30, 60], 720, CFG.regions) == pops[1:]
     late = [Pop(30, 0, 240), Pop(36, 0, 240)]  # too far apart: the panel was replaced
     assert spurious.layout_panels(late, [], 720, CFG.regions) == late
+
+
+def test_no_clip_lasts_one_frame() -> None:
+    pops = [Pop(49, 0, 240), Pop(60, 0, 240)]
+    cuts, kept = spurious.no_single_frames([20, 21, 30, 31, 32, 50, 70, 71], pops, [(70, 72)])
+    # 20/21 and 30-32 are one edit each (the later frame); the pair inside the negative window
+    # is effects.py's to settle
+    assert cuts == [21, 32, 50, 70, 71]
+    assert kept == pops[1:]  # a pop on the frame before a cut is that cut arriving

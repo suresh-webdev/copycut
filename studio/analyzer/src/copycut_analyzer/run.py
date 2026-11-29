@@ -394,6 +394,9 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
         fx["invert_cut_corr"],
     )  # fmt: skip
     cut_frames = sorted({*cut_frames, *hidden})
+    cut_frames, pops = spurious.no_single_frames(
+        cut_frames, pops, ((w.start, w.end) for w in windows)
+    )
     soft = _soft_transitions(src, box, band, episodes, cut_frames, pops, width, cfg.transitions)
     texts = measure_text(src, band, width, height, fps, occupancy, cfg.text)
     over = overlay_text.overlay_text_layers(

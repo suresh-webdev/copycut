@@ -1,11 +1,13 @@
 """Boundaries the detectors emit that are not edits (pure; measured in studio/eval/THRESHOLDS.md).
 
 A column pop is a rectangle of change, and so are a subject crossing a still shot, a wipe's
-leading edge and a panel that arrives washed out before it settles: none is a panel.
+leading edge and a panel that arrives washed out before it settles: none is a panel. A cut
+seen on two consecutive frames leaves a clip one frame long, which no editor placed.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from .cuts import Pop
@@ -67,3 +69,21 @@ def layout_panels(
         or (placed(pops[i].x0) and placed(pops[i].x1))
         or tiled(shots[i])
     ]
+
+
+def no_single_frames(
+    cut_frames: list[int], pops: list[Pop], effects: Iterable[tuple[int, int]]
+) -> tuple[list[int], list[Pop]]:
+    """Cuts and pops without the ones that leave a clip one frame long.
+
+    No hand-made key holds a one-frame clip (877 regions, the shortest lasts two frames). Two
+    cuts on consecutive frames are one edit seen twice, and the frame between is the
+    transition's own (a blend, a smear, a washed-out arrival): the clip starts on the later
+    one, where the keys put it (15 of 18; the others are within the frame of tolerance). A
+    pop on the frame before a cut is that cut arriving. Frames inside `effects` (start, end:
+    negative windows) are left alone: effects.py settles those itself. So is a cut on a
+    band's second frame: the band's start cannot move, and dropping the cut put v19's second
+    clip at 8 where its key has 10 (the cut at 9 is within tolerance)."""
+    held = {f for start, end in effects for f in range(start, end + 1)}
+    cuts = [c for c in cut_frames if c in held or c + 1 not in cut_frames]
+    return cuts, [p for p in pops if p.frame + 1 not in cuts]
