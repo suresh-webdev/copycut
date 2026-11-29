@@ -278,6 +278,22 @@ Tried and dropped: also dropping a cut on a band's second frame (the band's star
 move): v19's second clip then starts at 8 where its key has 10 and loses its match (the cut at
 9 is within tolerance). 5 one-frame clips remain (band edges, negative windows).
 
+2026-11-29, cuts on an effect's onset (`effects.late_cuts`, `[effects] late_cut_same` /
+`late_cut_frames`): a detected cut whose frame still correlates >= 0.8 with the frame before
+(16x12 luma grid: a flash or grade starting on the outgoing shot changes as many pixels as a
+cut) moves to the frame, at most 2 later and before the next boundary, that matches the frame
+before in neither polarity (|corr| <= `invert_cut_corr`). **532 of 801, 1021 produced: recall
+0.664, precision 0.521** (before: 524, 1023). Per Reel: v14 16/51 -> 21/51 (its cuts 50, 70, 112,
+246, 330 and 350 land one frame later; at 70 the flash starts on the old shot, 71 is the new one), v22 17/28
+-> 18/28 (143 -> 145), v23 17/28 -> 18/28 (95 -> 97), v26 2/20 -> 3/20, v31 18/40 -> 18/39,
+v34 9/19 -> 9/18; the other 23 are unchanged and none loses a region. Offline on the cached
+grids the thresholds are flat (same 0.7-0.9 and reach 1-3 frames: +5 to +8 regions on the keys as they were a day earlier). Tried and
+dropped, all offline against the keys: a cut wherever the grid correlation breaks between two
+steady stretches (4 key cuts, 2 false: +3 regions for +6 produced); one-frame fades
+(`[transitions] min_frames = 1`: 2 more fades, v31's and v33's short dissolves fit the linear
+blend at residual ratios 0.35-0.97, limit 0.25); insets as an interior rectangle of changed
+grid cells with a still border (1 of the 12 missed insets, 3 false).
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

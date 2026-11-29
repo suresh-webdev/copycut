@@ -36,6 +36,18 @@ def test_a_negative_flash_is_a_pair_of_anti_correlated_toggles() -> None:
     assert windows == []
 
 
+def test_a_cut_on_an_effect_onset_moves_to_the_frame_where_the_footage_changes() -> None:
+    gen = torch.Generator().manual_seed(0)
+    base, other = torch.rand(1, 48, generator=gen) * 255, torch.rand(1, 48, generator=gen) * 255
+    # v14's 70: a flash starts on the old shot (frame 4, same picture brighter), the new shot
+    # arrives lit at 5 and settles at 6
+    grid = torch.cat([base] * 4 + [base * 0.3 + 170] + [other * 0.3 + 170] + [other] * 4)
+    assert effects.late_cuts(grid, [4], set(), 0.8, 0.6, 2) == [5]
+    assert effects.late_cuts(grid, [5], set(), 0.8, 0.6, 2) == [5]  # a real cut stays
+    assert effects.late_cuts(grid, [4, 5], set(), 0.8, 0.6, 2) == [4, 5]  # never across a cut
+    assert effects.late_cuts(grid, [4], {4}, 0.8, 0.6, 2) == [4]  # a negative window's cut
+
+
 def test_flash_collapses_the_detector_cuts_into_one_cut_with_whips() -> None:
     # 1000 ms = 30 frames. Negative frames 28-33, the detector cut at 28 (negative on), 30
     # (the real cut, mid-whip) and 34 (negative off).

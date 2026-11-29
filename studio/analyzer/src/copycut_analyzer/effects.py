@@ -102,6 +102,29 @@ def invert_windows(
     return out, hidden
 
 
+def late_cuts(
+    grid: torch.Tensor, cuts: list[int], blocked: set[int], same: float, cut_corr: float,
+    reach: int,
+) -> list[int]:  # fmt: skip
+    """Pure: `cuts` with each cut moved off an effect's onset. A cut frame that still shows the
+    shot before it (correlation >= `same`: only its light or grade jumped, which changes as
+    many pixels as a cut) is where an effect starts on the outgoing clip; the footage changes
+    on the first of the next `reach` frames matching the frame before in neither polarity
+    (v14's 70: the flash starts on the old shot, 71 is the new one). Nothing moves across
+    another boundary or off a `blocked` frame (negative windows keep their own cuts)."""
+    n = len(grid)
+    out: list[int] = []
+    for c in cuts:
+        target = c
+        if 0 < c < n and c not in blocked and _corr(grid[c], grid[c - 1]) >= same:
+            limit = min([n, c + reach + 1, *(b for b in {*cuts, *blocked} if b > c)])
+            breaks = [abs(_corr(grid[f], grid[f - 1])) for f in range(c + 1, limit)]
+            if breaks and min(breaks) <= cut_corr:
+                target = c + 1 + breaks.index(min(breaks))
+        out.append(target)
+    return sorted(set(out))
+
+
 def sharpness(grey: torch.Tensor) -> list[float]:
     """Mean |gradient| per frame of a grey proxy (frames, h, w)."""
     k = torch.tensor([[[[-1.0, 0, 1]]]])

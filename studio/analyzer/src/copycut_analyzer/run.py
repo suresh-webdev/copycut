@@ -393,7 +393,11 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
         luma, cut_frames, round(fx["invert_max_ms"] * fps / 1000), fx["invert_toggle"],
         fx["invert_cut_corr"],
     )  # fmt: skip
-    cut_frames = sorted({*cut_frames, *hidden})
+    held = {f for w in windows for f in range(w.start, w.end + 1)} | {p.frame for p in pops}
+    cut_frames = effects.late_cuts(
+        luma, sorted({*cut_frames, *hidden}), held, fx["late_cut_same"], fx["invert_cut_corr"],
+        fx["late_cut_frames"],
+    )  # fmt: skip
     cut_frames, pops = spurious.no_single_frames(
         cut_frames, pops, ((w.start, w.end) for w in windows)
     )
