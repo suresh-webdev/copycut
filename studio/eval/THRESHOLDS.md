@@ -243,6 +243,28 @@ river under a full smear), and the false cuts at 19 and 313 (a wipe ending), 56 
 wipe) and 334 (the smear clearing 3 frames after 331, one frame at 0.248 of the band, under
 `cut_fraction`) remain. The motion-smear windows on the clips either side are not written yet.
 
+2026-11-29, precision: pops that are not panels (`spurious.layout_panels`). Of the 1023 regions
+produced on main (524 matched), 157 were column pops and 13 of them matched a key region (7
+more sat in the right place at another time). A pop is now kept when its sides sit on the frame
+edge, a half, third or quarter of the width (2.5%), when its shot's pops tile the frame edge to
+edge (gaps under 10%: Himachal's six strips, v7's seven, v21's five), or when it is at least
+85% wide (a clip with margins); a panel popping the same columns again within 3 frames arrived
+washed out and starts on the last pop (v15's and v18's thirds, v7's halves). **525 of 801, 948
+produced: recall 0.655, precision 0.554** (before: 524, 1023, 0.654, 0.512; one Reel per
+process). Pops 157 -> 82, all 13 matching ones and the 7 right-place ones kept. Per Reel
+(matched/produced): v15 25/42 -> 26/33 (its base clip now ends where the third panel settles),
+v7 7/52 -> 7/42, v18 13/55 -> 13/46, v8 8/43 -> 8/35, v27 25/43 -> 25/35, v21 3/20 -> 3/13,
+v12 2/32 -> 2/27, v34 9/19 -> 9/14, v30 6/26 -> 6/23, v20 56/63 -> 56/61, v26 2/20 -> 2/18,
+v32 12/22 -> 12/20, and one fewer on v14, v23, v25, v33, v6; no Reel loses a match. Himachal
+eval unchanged (76 cuts, 6 strips, 5 cut-outs). Tried and dropped: (a) a side shared with a
+neighbouring pop instead of tiling: Himachal's third and fourth strips measure 0.465 and 0.539
+at their dark sides, share nothing, and the eval lost 2 strips and 2 cut-outs; (b) turning a
+dropped pop's frame back into the cut the detector had: +2 key cuts on v18 (4, 48), but v21's
+404-536 splits at a subject swap (413) and loses its match. Still unmatched: 62 pops (v7 15: its
+strip-built windows; v14 9; v25 6; v21 6: slices the key draws as one clip), and what is
+not a pop: 44 one-frame clips (no key region lasts one frame), ~270 pieces of key clips split
+at false cuts, ~40 clips merged over a missed cut.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

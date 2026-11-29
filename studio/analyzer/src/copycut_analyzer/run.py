@@ -40,6 +40,7 @@ from . import (
     panel_intro,
     profiles,
     signatures,
+    spurious,
     strip_runs,
     text,
     transitions,
@@ -363,8 +364,8 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
             )
             if panel is not None:
                 confirmed.append(panel)
-        pops = confirmed
-        panel_starts = {p.frame for p in pops}
+        pops = spurious.layout_panels(confirmed, cut_frames, width, cfg.regions)
+        panel_starts = {p.frame for p in confirmed}  # a dropped pop's frame is no cut either
         cut_frames = [c for c in cut_frames if c not in panel_starts]
 
     pcm, n_bands = profiles.decode_audio_bands(

@@ -65,6 +65,13 @@ edge_rows = 0.5             # a column is a region boundary if this share of row
 snap_width = 0.008           # snap a region side to a boundary within this share of the width
 spike_rise = 3.0            # moving neighbours: a new region's columns change this many times more than on the frame before
 spike_gap = 0.02            # ... bridging cold gaps up to this share of the width (a panel's still corner)
+settle_frames = 3           # a panel may arrive washed out and pop again up to this many frames later (v15, v18: 2-3; spurious.py) ...
+same_columns = 0.8          # ... over the same columns (overlap / union): one panel, starting on the last pop
+layout_snap = 0.025         # a panel's sides sit on the frame edge, a half, third or quarter of the width within this share
+                            # of it ([insets] snap) ...
+tile_gap = 0.1              # ... or its shot's pops tile the frame edge to edge with gaps under this (Himachal's strips: dark
+                            # footage at a strip's side leaves 0.074); other pops are motion, not layout
+wide = 0.85                 # ... unless the pop is this wide: a clip with side margins (key insets: 0.91-0.92; no false pop above 0.81)
 
 [text]
 ink_luma = 100              # glyph pixels on a bare background: strongest RGB channel above this (red text counts)
