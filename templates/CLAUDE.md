@@ -34,6 +34,8 @@ Text size and position corrections live in `authoring/text_fits.json` (applied b
 proportions agree (size/position explain the difference) and the rebuild improves. An entry may
 also move a word to a bundled face (`fontFamily`, v6). Every font a template names must be bundled
 by the renderer (a test enforces it): name the Mac family, it is drawn by its open stand-in.
+The fits were measured with macOS font smoothing on; the renderer now draws text without it
+(2026-11-29) and every key was rebuilt: none fell by more than 0.0001, so no fit was changed.
 
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
@@ -78,7 +80,7 @@ layers read the alpha video, the reference audio is the music, and the render is
 the ORIGINAL frame by frame. Output: `build/recreate/` (`recreated.mp4`, `report.json`,
 `public/clean.mp4`, `public/cutouts.webm`).
 
-Last run (2026-11-26, bundled fonts): 654/654 frames, SSIM mean 0.9929, 95% of frames ≥ 0.984,
+Last run (2026-11-29, bundled fonts, text without macOS font smoothing: same numbers as with it): 654/654 frames, SSIM mean 0.9929, 95% of frames ≥ 0.984,
 worst frame 0.962 (0.994 with the Mac's own Gill Sans; the title's letter shapes are the rest).
 Weakest sections: flower pre-roll 593-599 (0.973, the forest behind it tilts slowly and the
 plate is a frozen frame), white flash 37-45 (0.980, our fade is linear), foreground 417-448

@@ -104,6 +104,12 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   own copy of this table, `apps/android/.../render/Text.kt BUNDLED_FONTS`: its unit test reads
   `fonts.ts` and fails when the two differ, so change both together (keep one entry per line in
   the `{ family, src, descriptors }` shape the test parses).
+- Text is drawn WITHOUT macOS font smoothing (`FONT_SMOOTHING` = `antialiased` in `lib/textAnim.ts`,
+  set on the drawn text and inside the SVG of a text matte, so both stay identical): Chrome on a
+  Mac otherwise thickens glyphs (5-7% more ink, ~25% on hairline scripts), which phones and Linux
+  render workers do not. Reconstructions after it (2026-11-29): no key down by more than 0.0001,
+  text-heavy ones up to +0.0011, Himachal 0.9929 unchanged; no title needed a refit
+  (`studio/eval/THRESHOLDS.md`).
 - Adding a schema feature: implement it here AND add a test, or list it in `support.ts` so it
   must be declared as `UNSUPPORTED_EFFECT`.
 - Quality bar for final renders is root CLAUDE.md §6 (originals only, tone-map HDR first,
