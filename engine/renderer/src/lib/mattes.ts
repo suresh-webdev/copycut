@@ -1,7 +1,8 @@
 import type { Layer, ShapeLayer, TextLayer, Tracks } from "../../../../packages/schema/ts/project";
 import { NEUTRAL, trackValue } from "./blocks";
+import { fontFaceCss } from "./fonts";
 import { boxAt } from "./geometry";
-import { FONT_SMOOTHING, textLook } from "./textAnim";
+import { textCss, textLook } from "./textAnim";
 import { FRAME_MS_SLACK, msToFrame } from "./time";
 
 // ADR 0003 mattes: a layer shown only through another one (image-filled text). The matte
@@ -9,6 +10,10 @@ import { FRAME_MS_SLACK, msToFrame } from "./time";
 // CSS mask, at the source's own time so it moves as it would when drawn: text animations,
 // shape geometry keyframes, and transform / opacity tracks. A video matte, or a source with
 // any other block (filters, clip, slices, blend, smears), is declared unsupported (support.ts).
+// A text source is the drawn text's own HTML + CSS in a foreignObject (textCss). An SVG image
+// cannot see the document's fonts, so it carries its family's bundled faces itself
+// (fontFaceCss, the same data: URLs); without them it drew whatever font the render machine had
+// under that name, not the face the drawn text uses.
 
 const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
@@ -39,23 +44,18 @@ function trackTransform(tracks: Tracks | undefined, tMs: number, box: Box, w: nu
   return { transform, opacity: v("opacity") };
 }
 
-function textShape(t: TextLayer, frame: number, fps: number, dur: number, w: number, h: number, fill: string): string {
-  const s = t.style;
+/** The text exactly as TextLayer draws it: the same CSS on an HTML element inside the SVG, so
+ * the browser's text layout places both (same baseline snapping, spacing and stretch). */
+function textShape(t: TextLayer, frame: number, fps: number, dur: number, w: number, h: number): string {
   const a = textLook(t, frame, fps, dur, h);
-  const x = (t.position?.x ?? 0.5) * w;
-  const y = (t.position?.y ?? 0.5) * h + a.dy;
-  const size = s.sizeRel * h;
-  const family = `${esc(s.fontFamily)}, Noto Sans, sans-serif`;
-  const text =
-    `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${fill}" font-family="${family}" ` +
-    `font-weight="${s.weight ?? 400}" font-style="${s.italic ? "italic" : "normal"}" ` +
-    `font-size="${size.toFixed(2)}" letter-spacing="${(a.letterSpacing * size).toFixed(2)}" ` +
-    `text-anchor="middle" dominant-baseline="central" style="-webkit-font-smoothing:${FONT_SMOOTHING}">${esc(a.text)}</text>`;
-  const sy = a.scale * (s.scaleY ?? 1); // the drawn text's vertical stretch, same centre
-  const k = sy === a.scale ? a.scale.toFixed(5) : `${a.scale.toFixed(5)} ${sy.toFixed(5)}`;
-  const inner = a.scale === 1 && sy === 1 ? text
-    : `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k}) translate(${(-x).toFixed(1)} ${(-y).toFixed(1)})">${text}</g>`;
-  return group(inner, "", a.opacity);
+  const css = Object.entries({ ...textCss(t, a, w, h), color: "white" })
+    .map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${v}`)
+    .join(";");
+  const faces = fontFaceCss(t.style.fontFamily);
+  return (
+    (faces ? `<style>${faces}</style>` : "") +
+    `<foreignObject width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" style="${esc(css)}">${esc(a.text)}</div></foreignObject>`
+  );
 }
 
 function shapeBox(sh: ShapeLayer, tMs: number, w: number, h: number): Box & { opacity: number } {
@@ -79,21 +79,23 @@ export function matteMask(source: Layer, inverse: boolean, w: number, h: number,
   const dur = Math.max(1, msToFrame(source.endMs, fps) - from);
   const local = frame - from; // the source's own frame, as its Sequence would see it
   const tMs = (local / fps) * 1000;
-  const draw = (fill: string): string => {
+  const draw = (): string => {
     if (source.type === "text") {
       const t = trackTransform(source.tracks, tMs, { left: 0, top: 0, width: w, height: h }, w, h);
-      return group(textShape(source, local, fps, dur, w, h, fill), t.transform, t.opacity);
+      return group(textShape(source, local, fps, dur, w, h), t.transform, t.opacity);
     }
     const sh = source as ShapeLayer;
     const b = shapeBox(sh, tMs, w, h);
     const t = trackTransform(sh.tracks, tMs, b, w, h);
-    const rect = `<rect x="${b.left.toFixed(1)}" y="${b.top.toFixed(1)}" width="${b.width.toFixed(1)}" height="${b.height.toFixed(1)}" fill="${fill}"/>`;
+    const rect = `<rect x="${b.left.toFixed(1)}" y="${b.top.toFixed(1)}" width="${b.width.toFixed(1)}" height="${b.height.toFixed(1)}" fill="white"/>`;
     return group(rect, t.transform, t.opacity * b.opacity);
   };
   const body = inverse
-    ? // an opaque frame with the source cut out (an SVG-internal luminance mask)
-      `<mask id="m"><rect width="${w}" height="${h}" fill="white"/>${draw("black")}</mask><rect width="${w}" height="${h}" fill="white" mask="url(#m)"/>`
-    : draw("white"); // only the source is opaque
+    ? // an opaque frame with the source cut out: its alpha inverted over the whole frame (a
+      // filter, because Chrome does not paint a foreignObject inside an SVG <mask>)
+      `<filter id="inv" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><feComponentTransfer>` +
+      `<feFuncA type="table" tableValues="1 0"/></feComponentTransfer></filter><g filter="url(#inv)">${draw()}</g>`
+    : draw(); // only the source is opaque
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
   return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
 }

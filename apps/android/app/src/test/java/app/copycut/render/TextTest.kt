@@ -94,7 +94,7 @@ class TextTest {
     @Test
     fun theFontTableEqualsTheWebRenderers() {
         val source = File(repo, "engine/renderer/src/lib/fonts.ts").readText()
-        val files = Regex("""import (\w+) from "\.\./fonts/([^"]+\.ttf)";""").findAll(source).associate { it.groupValues[1] to it.groupValues[2] }
+        val files = Regex("""import (\w+) from "\.\./fonts/([^"]+\.ttf)(?:\?inline)?";""").findAll(source).associate { it.groupValues[1] to it.groupValues[2] }
         val web = Regex("""\{ family: "([^"]+)", src: (\w+), descriptors: \{([^}]*)\} \}""").findAll(source).map { m ->
             val descriptors = m.groupValues[3]
             fun value(name: String) = Regex("""$name: "([^"]+)"""").find(descriptors)?.groupValues?.get(1)

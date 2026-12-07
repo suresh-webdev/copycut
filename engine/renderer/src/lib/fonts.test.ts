@@ -1,13 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BUNDLED_FONTS } from "./fonts";
+import { BUNDLED_FONTS, fontFaceCss } from "./fonts";
 
 describe("bundled fonts", () => {
   it("are distinct faces (family + weight), each from a file in the bundle", () => {
     const faces = BUNDLED_FONTS.map((f) => `${f.family}/${f.descriptors.weight ?? ""}`);
     expect(new Set(faces).size).toBe(faces.length);
-    for (const f of BUNDLED_FONTS) expect(f.src).toMatch(/\.ttf/);
+    for (const f of BUNDLED_FONTS) expect(f.src).toMatch(/^data:font\/ttf;base64,/);
   });
 
   it("pin League Gothic's narrow widths as families of their own (the schema has no width)", () => {
@@ -28,6 +28,15 @@ describe("bundled fonts", () => {
     for (const name of [...named, ...looks, "Marker Felt", "Avenir Next"]) {
       expect(families.has(name)).toBe(true);
     }
+  });
+
+  it("write a family's faces as CSS with the descriptors the document registers", () => {
+    const impact = fontFaceCss("Impact");
+    const anton = BUNDLED_FONTS.find((f) => f.family === "Impact")!.src;
+    expect(impact).toBe(`@font-face{font-family:"Impact";src:url("${anton}");font-weight:100 900;size-adjust:94.3%}`);
+    expect(fontFaceCss("League Gothic Condensed")).toContain(";font-stretch:75%}");
+    expect(fontFaceCss("Times New Roman").match(/@font-face/g)).toHaveLength(2); // Regular and Bold
+    expect(fontFaceCss("Helvetica")).toBe(""); // not bundled: nothing to embed
   });
 
   it("cover every font a template names (else a render off this Mac falls back to Noto Sans)", () => {

@@ -1,5 +1,5 @@
-// Bundled font files resolve to their URL inside the render bundle (webpack asset).
-declare module "*.ttf" {
+// Bundled font files are inlined: the import is the file as a data: URL (remotion.config.ts).
+declare module "*.ttf?inline" {
   const src: string;
   export default src;
 }

@@ -26,15 +26,7 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
 - Web text is drawn without macOS font smoothing; reconstructions unchanged (mean 0.9880).
 
 **Ready on branches, not on main (finish in this order)**
-1. **Web text mattes use the bundled fonts**, branch `worktree-agent-a5adddc7422967163`, WIP
-   `a4f8c25` (unverified). Bug, measured: a text matte is an SVG data image, which cannot see
-   the page's FontFace fonts, so it uses the machine's own fonts (Mac Arial, 4 px taller than the
-   bundled Arimo on a 144 px title) while drawn text uses the bundled ones; the phone matches the
-   drawn text. Fix: embed the needed bundled face as a `data:` `@font-face` in the matte SVG.
-   Checkpoints: matte vs drawn text of the same layer within 1 px (Arial 900, Georgia, League
-   Gothic, Impact=Anton), v28 reconstruction not below its recorded value by > 0.001, then the
-   phone-vs-web text-matte segments (0.979 / 0.976 today) close to the 0.9875 control.
-2. **Analyzer precision: false cuts that split one key clip** (~250 produced regions, the largest
+1. **Analyzer precision: false cuts that split one key clip** (~250 produced regions, the largest
    precision pool), branch `worktree-agent-ac7a70b71a91ce213`, WIP `107dd46` (unverified, just
    started). Patterns: footage that stutters every 3 frames (v11 537-609), montage beats cut twice
    2-3 frames apart (v18, v25, v7), v6 451-681. Only REMOVE cuts, in its own function.

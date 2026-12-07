@@ -21,7 +21,7 @@ storage or console output in `src/` (enforced by the repo guardrails).
 | `src/lib/blocks.ts` | ADR 0003 blocks: `trackValue` (per-property keyframes, same easing as geometry), `clipAt` (clip shape at a progress; tiles show their first tile at 0), `blockLook` (tracks → transform/opacity/filter CSS, clip path, seeded slices). `NEUTRAL` MUST match `presets.py`. Tracks are read 1 ms late (`FRAME_MS_SLACK`): stored times are frame starts rounded half up (frame 2 at 30 fps = 67 ms) while frames are exact (66.67 ms), so without it a hold ending on a frame covered that frame too. Pure. |
 | `src/layers/Blocks.tsx` | Wraps any layer's content in its block look (+ `blend` as mix-blend-mode); used by text (frame-sized box) and shape layers. VideoRegion merges the same look into its inner box. |
 | `src/layers/ShapeLayer.tsx` | `shape` layers: solid, gradient or grid lines inside an optional box. |
-| `src/lib/mattes.ts` | Mattes (ADR 0003): a text or shape layer drawn as an inline SVG data image (pure, no network) used as the target's CSS mask (alpha; `inverse` cuts the source out), redrawn every frame at the source's own time: text animations, shape geometry keyframes, transform/opacity tracks. `maskStyle` lines the frame-sized mask up with the element's box. A layer used as a matte is not drawn itself. A video source, or one with other blocks (filter tracks, clip, slices, blend, `sourceTurn`), is declared unsupported (`drawableMatte`). |
+| `src/lib/mattes.ts` | Mattes (ADR 0003): a text or shape layer drawn as an inline SVG data image (pure, no network) used as the target's CSS mask (alpha; `inverse` cuts the source out), redrawn every frame at the source's own time: text animations, shape geometry keyframes, transform/opacity tracks. `maskStyle` lines the frame-sized mask up with the element's box. A layer used as a matte is not drawn itself. A text source is the drawn text's own CSS (`textCss`) in a `foreignObject`, with its family's bundled faces embedded (`fontFaceCss`): an SVG image sees no document fonts. `inverse` is an alpha filter, because Chrome paints no `foreignObject` inside an SVG `<mask>`. A video source, or one with other blocks (filter tracks, clip, slices, blend, `sourceTurn`), is declared unsupported (`drawableMatte`). |
 | `src/lib/matteFrames.ts` | ADR 0009 cut-outs whose asset is `matteFrames` (a folder of grey PNGs): `matteFrameName` (`000000.png`, MUST match `engine/footage matte.frame_name` and the phone's `RenderPlan.kt`), `matteFrameAt` (the asset's frame → nearest matte frame, held at both ends), `matteColour` (the `derivedFrom` clip and its offset in whole frames), `matteFrameStyle` (CSS luminance mask stretched over the picture). Pure, unit tested in `matteFrames.test.ts`. |
 | `src/lib/support.ts` | What the renderer supports; anything else must be declared in `warnings`. Also the effects → CSS filter mapping (`colorGradeFilter`, `colorCorrectParams`, `effectsFilter`). |
 | `src/lib/lib.test.ts` | Vitest unit tests (uses `templates/himachal_v1.json`). |
@@ -51,8 +51,8 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
 - `slot.source.crop` fits the cropped sub-rectangle of the source to the box (`placeCropped`);
   the asset must carry `width` and `height`.
 - Text `position` is the centre of the visible ink: trailing letter-spacing is compensated.
-  `style.scaleY` stretches the letters about it (CSS `scale(s, s x scaleY)`; text mattes the same
-  in SVG).
+  `style.scaleY` stretches the letters about it (CSS `scale(s, s x scaleY)`; text mattes use the same
+  CSS).
 - Effects are colour only (schema 1.1): `color_grade` as `{look: "cinematic", strength: 0..1}`
   (a subtle CSS filter set by the editor's `set_color_strength`) or as an auto look from the
   footage grader (`autoLookParams`: tone tables + saturation + skin protection, drawn by the
@@ -83,6 +83,8 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   otherwise); it is a file in the public dir, so the renderer stays offline and pure.
 - Fonts: `src/lib/fonts.ts` bundles League Gothic (SIL OFL, `src/fonts/` with its licence),
   loaded with the browser's `FontFace` from the render bundle (offline, `delayRender` until ready).
+  Font files are inlined as data URLs (`?inline` imports, `remotion.config.ts`) so a text matte can
+  carry the same bytes.
   Its narrow widths are families of their own, because the schema has no width field: "League
   Gothic Condensed" (75%) and "League Gothic Semi Condensed" (87.5%), checked on renders (ink
   width/height 2.30 and 2.91). Any other family renders only if installed on the render machine,

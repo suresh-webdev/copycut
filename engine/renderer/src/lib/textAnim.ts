@@ -1,3 +1,4 @@
+import type React from "react";
 import type { TextLayer } from "../../../../packages/schema/ts/project";
 import { scrambleText } from "./scramble";
 import { msToFrame } from "./time";
@@ -70,6 +71,36 @@ export function textLook(layer: TextLayer, frame: number, fps: number, durationI
       break;
   }
   return look;
+}
+
+/** The CSS that draws a text layer with `look` in a `width` x `height` frame. The drawn text and
+ * a text matte both use exactly this, so they are laid out by the same engine with the same
+ * numbers (an SVG `<text>` set from the same values landed a pixel off at some sizes). */
+export function textCss(layer: TextLayer, look: TextLook, width: number, height: number): React.CSSProperties {
+  const s = layer.style;
+  const pos = layer.position ?? { x: 0.5, y: 0.5 };
+  return {
+    position: "absolute",
+    left: `${pos.x * width}px`,
+    top: `${pos.y * height + look.dy}px`,
+    // scaleY stretches the letters about the text's centre (schema `style.scaleY`)
+    transform: `translate(-50%, -50%) scale(${look.scale}, ${look.scale * (s.scaleY ?? 1)})`,
+    whiteSpace: "pre",
+    opacity: look.opacity,
+    color: s.color,
+    // Bundled faces come from lib/fonts.ts. TODO(phase-0): bundle Noto for Indic scripts.
+    fontFamily: `"${s.fontFamily}", "Noto Sans", sans-serif`,
+    fontWeight: s.weight ?? 400,
+    fontStyle: s.italic ? "italic" : "normal",
+    fontSize: `${s.sizeRel * height}px`,
+    letterSpacing: `${look.letterSpacing}em`,
+    // CSS adds the spacing after the last glyph too; pad the left side by the same amount so
+    // `position` is the centre of the visible ink, not of ink + trailing gap.
+    paddingLeft: `${Math.max(0, look.letterSpacing)}em`,
+    textAlign: s.align ?? "center",
+    lineHeight: 1,
+    WebkitFontSmoothing: FONT_SMOOTHING,
+  };
 }
 
 /** `-webkit-font-smoothing` for every text, drawn or matte: macOS Chrome's default thickens glyphs

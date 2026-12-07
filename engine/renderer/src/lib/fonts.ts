@@ -1,25 +1,26 @@
 import { cancelRender, continueRender, delayRender } from "remotion";
-import leagueGothic from "../fonts/LeagueGothic-wdth.ttf";
-import notoSerifCondensed from "../fonts/NotoSerifDisplay-CondensedSemiBold.ttf";
-import arimo from "../fonts/Arimo-wght.ttf";
-import cousine from "../fonts/Cousine-Regular.ttf";
-import gelasio from "../fonts/Gelasio-wght.ttf";
-import tinosBold from "../fonts/Tinos-Bold.ttf";
-import tinos from "../fonts/Tinos-Regular.ttf";
-import anton from "../fonts/Anton-Regular.ttf";
-import archivoBlack from "../fonts/ArchivoBlack-Regular.ttf";
-import archivoNarrow from "../fonts/ArchivoNarrow-wght.ttf";
-import comicNeueBold from "../fonts/ComicNeue-Bold.ttf";
-import pinyon from "../fonts/PinyonScript-Regular.ttf";
-import cabin from "../fonts/Cabin-wdth-wght.ttf";
-import kalamBold from "../fonts/Kalam-Bold.ttf";
-import mulish from "../fonts/Mulish-wght.ttf";
-import ptSansBold from "../fonts/PTSans-Bold.ttf";
-import ptSans from "../fonts/PTSans-Regular.ttf";
+import leagueGothic from "../fonts/LeagueGothic-wdth.ttf?inline";
+import notoSerifCondensed from "../fonts/NotoSerifDisplay-CondensedSemiBold.ttf?inline";
+import arimo from "../fonts/Arimo-wght.ttf?inline";
+import cousine from "../fonts/Cousine-Regular.ttf?inline";
+import gelasio from "../fonts/Gelasio-wght.ttf?inline";
+import tinosBold from "../fonts/Tinos-Bold.ttf?inline";
+import tinos from "../fonts/Tinos-Regular.ttf?inline";
+import anton from "../fonts/Anton-Regular.ttf?inline";
+import archivoBlack from "../fonts/ArchivoBlack-Regular.ttf?inline";
+import archivoNarrow from "../fonts/ArchivoNarrow-wght.ttf?inline";
+import comicNeueBold from "../fonts/ComicNeue-Bold.ttf?inline";
+import pinyon from "../fonts/PinyonScript-Regular.ttf?inline";
+import cabin from "../fonts/Cabin-wdth-wght.ttf?inline";
+import kalamBold from "../fonts/Kalam-Bold.ttf?inline";
+import mulish from "../fonts/Mulish-wght.ttf?inline";
+import ptSansBold from "../fonts/PTSans-Bold.ttf?inline";
+import ptSans from "../fonts/PTSans-Regular.ttf?inline";
 
 // Fonts bundled with the renderer (SIL Open Font License, licences next to the files), so a
-// template can name a face the render machine does not have. Loaded from the bundle itself: no
-// network. Approved 2026-11-25 for titles in extra-condensed faces (v19, v25): every installed
+// template can name a face the render machine does not have. Inlined into the bundle as data
+// URLs (`?inline`; remotion.config.ts does the same for webpack): no network, and a text matte
+// can embed the same bytes (an SVG image sees no document fonts, only its own data: faces). Approved 2026-11-25 for titles in extra-condensed faces (v19, v25): every installed
 // font drew them half again as wide and they spilled across the frame.
 // League Gothic is a width-variable font; the schema has no width field, so its narrow widths
 // are registered as families of their own (a face pinned to one width is drawn at it).
@@ -63,6 +64,26 @@ export const BUNDLED_FONTS: { family: string; src: string; descriptors: Descript
   { family: "Marker Felt", src: kalamBold, descriptors: { weight: "100 900", sizeAdjust: "114.9%" } },
   { family: "Avenir Next", src: mulish, descriptors: { weight: "200 900", sizeAdjust: "103.4%" } },
 ];
+
+const CSS_NAME = { weight: "font-weight", stretch: "font-stretch", sizeAdjust: "size-adjust" } as const;
+const faceCss = new Map<string, string>();
+
+/** The bundled faces of `family` as @font-face rules (same files and descriptors as the faces
+ * `loadBundledFonts` registers), or "" when it is not bundled. For text drawn where the
+ * document's fonts are not visible: a matte's SVG image. */
+export function fontFaceCss(family: string): string {
+  let css = faceCss.get(family);
+  if (css === undefined) {
+    css = BUNDLED_FONTS.filter((f) => f.family === family)
+      .map(({ src, descriptors: d }) => {
+        const rest = (Object.keys(CSS_NAME) as (keyof typeof CSS_NAME)[]).map((k) => (d[k] ? `;${CSS_NAME[k]}:${d[k]}` : ""));
+        return `@font-face{font-family:"${family}";src:url("${src}")${rest.join("")}}`;
+      })
+      .join("");
+    faceCss.set(family, css);
+  }
+  return css;
+}
 
 let loading = false;
 
