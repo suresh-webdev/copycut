@@ -27,6 +27,13 @@ strip_max_seconds = 4       # a complete black-to-black strip run must be brief
 strip_cut_pixel = 30        # minimum luma step contributing to a row replacement
 strip_cut_share = 0.26      # minimum changed share inside the replacing row
 strip_outside_share = 0.10  # maximum changed share elsewhere on that frame
+wipe_min_step = 0.02        # slanted wipe: share of the frame each new band lights at least (v17's corner band: 0.03)
+wipe_max_first = 0.40       # ... starting from a frame this much lit at most (the rest still black)
+wipe_min_bands = 4          # ... with at least this many bands, one at a time ...
+wipe_gap_seconds = 0.6      # ... each at most this long after the one before ...
+wipe_keep = 0.85            # ... while this share of what is already lit stays lit
+wipe_fit = 0.45             # worst overlap (IoU) of a new band's pixels with its slanted band (v17: 0.50 corner band, 0.77)
+wipe_min_slope = 0.2        # flatter is a column (or row) layout, not a slanted one
 
 [cuts]
 pixel_change = 12           # a pixel "changed" if it differs from the previous frame by more than this

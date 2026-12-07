@@ -315,6 +315,13 @@ coloured frames; also fires on black-and-white footage: v6, v9, v17 lose matches
 safe setting adds 1) and moving it to the least correlated of the next 2 frames (no gain).
 Not tried again: v31/v33's 2-frame dissolves, which the keys draw as overlapping clips.
 
+2026-12-07, slanted wipes from black (`wipe_bands.py`, `[layout] wipe_*`): **561 of 801, 873
+produced: recall 0.700, precision 0.643** (before: 548, 868, 0.684, 0.631). Only v17 changes:
+39/53 -> 52/58; both wipes' 7 bands start and end on the key's frames. The detector fires on no
+other of the 29 references, so it is proven on one Reel only. v17 reconstruction of the automatic
+template over the wipes (frames 110-163 / 297-349): SSIM mean 0.9787 / 0.9825 -> 0.9916 / 0.9918,
+worst 0.90 / 0.92 -> 0.985 / 0.986. Himachal eval unchanged.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction
