@@ -306,6 +306,15 @@ all 29 keys): **535 of 801, 920 produced: recall 0.668, precision 0.582** (befor
 v28 18/20 -> 19/19, v31 19/30 -> 21/25, fewer produced on v7, v13, v24, v26, v30, v33; no Reel
 loses a match; Himachal eval unchanged (76/76 cuts, no false cut).
 
+2026-12-07, cuts after a white-out (`effects.cuts_after_whiteout`, `[effects] whiteout_bright`
+220 / `whiteout_flat` 30 / `whiteout_reach` 1): **548 of 801, 868 produced: recall 0.684,
+precision 0.631** (before: 544, 874, 0.679, 0.622). Only v25 changes: 20/52 -> 24/46. Offline,
+220-235 brightness with spread 15-30 cost no Reel a match; spread 35 did (v15, v18). Tried and
+dropped, offline: moving a cut past a 2-frame black-and-white grade (neutral chroma between
+coloured frames; also fires on black-and-white footage: v6, v9, v17 lose matches, and the only
+safe setting adds 1) and moving it to the least correlated of the next 2 frames (no gain).
+Not tried again: v31/v33's 2-frame dissolves, which the keys draw as overlapping clips.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

@@ -125,6 +125,41 @@ def late_cuts(
     return sorted(set(out))
 
 
+def cuts_after_whiteout(
+    lit: torch.Tensor, cuts: list[int], blocked: set[int], bright: float, flat: float, reach: int
+) -> list[int]:
+    """Pure: `cuts` with each cut on a white-out, or up to `reach` frames before one, moved to
+    the first frame after it. A white-out is a frame of the footage box (`lit`: frames, rows,
+    cols) that is bright and flat: a burn or flash at its peak hides the footage, so the new
+    shot is first seen when it clears, and the change just before it is the effect coming on
+    over the old shot (v25: a hard grade at 228, white at 229, the next shot from 230). A cut
+    already there absorbs the moved one; `blocked` frames keep theirs."""
+    flatness = lit.flatten(1)
+    white = ((flatness.mean(1) >= bright) & (flatness.std(1) <= flat)).tolist()
+    n = len(white)
+    out: set[int] = set()
+    for c in cuts:
+        first = next((f for f in range(c, min(n, c + reach + 1)) if white[f]), None)
+        if first is None or c in blocked:
+            out.add(c)
+            continue
+        clear = next((f for f in range(first, n) if not white[f]), c)
+        out.add(clear)
+    return sorted(out)
+
+
+def settled_cuts(
+    luma: torch.Tensor, lit: torch.Tensor, cuts: list[int], blocked: set[int], cfg: dict[str, Any]
+) -> list[int]:
+    """The detector's cuts moved off effect onsets: `late_cuts`, then `cuts_after_whiteout`."""
+    moved = late_cuts(
+        luma, cuts, blocked, cfg["late_cut_same"], cfg["invert_cut_corr"], cfg["late_cut_frames"]
+    )
+    return cuts_after_whiteout(
+        lit, moved, blocked, cfg["whiteout_bright"], cfg["whiteout_flat"], cfg["whiteout_reach"]
+    )
+
+
 def sharpness(grey: torch.Tensor) -> list[float]:
     """Mean |gradient| per frame of a grey proxy (frames, h, w)."""
     k = torch.tensor([[[[-1.0, 0, 1]]]])

@@ -17,8 +17,8 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
 `copycut_analyzer.run`. Run heavy jobs one or two at a time, never more.
 
 **Where things stand on main**
-- Analyzer, 29 travel keys (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **544 of 801
-  matched, 874 produced: recall 0.679, precision 0.622** (2026-12-07; start of 2026-11-29:
+- Analyzer, 29 travel keys (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **548 of 801
+  matched, 868 produced: recall 0.684, precision 0.631** (2026-12-07; start of 2026-11-29:
   524 / 1023 / 0.654 / 0.512). Details per rule in `studio/eval/THRESHOLDS.md`.
 - Phone renderer: every template video layer can be drawn (939/939) once cut-outs use matte
   frames (ADR 0009, `matteFrames`); with the VP9-alpha cut-outs the matcher still writes, 878/939.
@@ -28,8 +28,9 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
 **Next work (largest first)**
 - Analyzer recall, ~290 misses: transitions the key draws as overlapping clips (~90: v17's mask
   and polygon wipes ~46, tile reveals v8/v32, rect/ellipse wipes v12/v24, smeared dissolves
-  v23/v33/v31; each needs its own reveal fit); timing 2-3 frames off (~80: v25's two-frame grade
-  before each cut, v18's montage, v31's blends); hard cuts missed under motion or smear (~25:
+  v23/v33/v31; each needs its own reveal fit); timing 2-3 frames off (~60 regions: v25's two-frame grade
+  before some cuts, v18's smeared montage, v31/v33's 2-frame dissolves; simple frame rules are
+  mostly used up, see `studio/eval/THRESHOLDS.md` 2026-12-07); hard cuts missed under motion or smear (~25:
   v15 126/165, v21 146/249, v23 372/427, v24 269). Unmatched pops: 62 (v7 15, v14 9, v25 6, v21 6).
 - Short clips: 67 unmatched two-frame and 49 three-frame clips (montage double cuts, v11 stutter).
 - `run.py` is at 495/500 lines: new analyzer logic goes in its own module with one call.

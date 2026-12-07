@@ -48,6 +48,21 @@ def test_a_cut_on_an_effect_onset_moves_to_the_frame_where_the_footage_changes()
     assert effects.late_cuts(grid, [4], {4}, 0.8, 0.6, 2) == [4]  # a negative window's cut
 
 
+def test_a_cut_before_a_white_out_moves_to_the_frame_where_it_clears() -> None:
+    gen = torch.Generator().manual_seed(0)
+    old, new = (torch.rand(1, 4, 6, generator=gen) * 200 for _ in range(2))
+    white = torch.full((1, 4, 6), 248.0)
+    # v25's 228: a hard grade on the old shot, one white frame, then the next shot
+    lit = torch.cat([old] * 3 + [(old - 100).clamp(0, 255) * 2.3] + [white] + [new] * 3)
+    assert effects.cuts_after_whiteout(lit, [3], set(), 220, 30, 1) == [5]
+    assert effects.cuts_after_whiteout(lit, [3, 5], set(), 220, 30, 1) == [5]  # one cut, not two
+    assert effects.cuts_after_whiteout(lit, [2], set(), 220, 30, 1) == [2]  # too far before it
+    assert effects.cuts_after_whiteout(lit, [4], {4}, 220, 30, 1) == [4]
+    # the pipeline calls both rules through settled_cuts
+    cfg = {**CFG, "whiteout_reach": 1}
+    assert effects.settled_cuts(lit.flatten(1), lit, [3], set(), cfg) == [5]
+
+
 def test_flash_collapses_the_detector_cuts_into_one_cut_with_whips() -> None:
     # 1000 ms = 30 frames. Negative frames 28-33, the detector cut at 28 (negative on), 30
     # (the real cut, mid-whip) and 34 (negative off).
