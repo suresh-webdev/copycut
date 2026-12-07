@@ -294,6 +294,11 @@ steady stretches (4 key cuts, 2 false: +3 regions for +6 produced); one-frame fa
 blend at residual ratios 0.35-0.97, limit 0.25); insets as an interior rectangle of changed
 grid cells with a still border (1 of the 12 missed insets, 3 false).
 
+The numbers above were measured without the one-frame rule. Merged on top of it (2026-12-07,
+all 29 keys): **535 of 801, 920 produced: recall 0.668, precision 0.582** (before: 526, 928,
+0.657, 0.567). Per Reel: v14 16/47 -> 22/42, v22 17/28 -> 18/27, v23 17/27 -> 18/27, v26 2/18
+-> 3/18, v31 19/31 -> 19/30, v34 9/14 -> 9/13; no Reel loses a match; Himachal eval passes.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

@@ -17,23 +17,16 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
 `copycut_analyzer.run`. Run heavy jobs one or two at a time, never more.
 
 **Where things stand on main**
-- Analyzer, 29 travel keys (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **526 of 801
-  matched, 928 produced: recall 0.657, precision 0.567** (start of 2026-11-29: 524 / 1023 / 0.654
-  / 0.512). Details per rule in `studio/eval/THRESHOLDS.md`.
+- Analyzer, 29 travel keys (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **535 of 801
+  matched, 920 produced: recall 0.668, precision 0.582** (2026-12-07; start of 2026-11-29:
+  524 / 1023 / 0.654 / 0.512). Details per rule in `studio/eval/THRESHOLDS.md`.
 - Phone renderer: every template video layer can be drawn (939/939) once cut-outs use matte
   frames (ADR 0009, `matteFrames`); with the VP9-alpha cut-outs the matcher still writes, 878/939.
   Emulator vs Remotion per segment: 0.975-0.997 SSIM Y (plain-footage control ~0.9875).
 - Web text is drawn without macOS font smoothing; reconstructions unchanged (mean 0.9880).
 
 **Ready on branches, not on main (finish in this order)**
-1. **Analyzer recall: cuts moved off an effect's onset** (`effects.late_cuts`), branch
-   `worktree-agent-ae1a7b635963d24c8`, commit `16e6a39` (rebased onto `cc6ef70`, run.py conflict
-   resolved: `late_cuts` then `no_single_frames`). Alone it gave 524 → 532 matched, precision
-   0.521, no key losing a match. Checkpoint before merging: run all 29 keys on the combined code
-   and confirm ≥ 532 matched with precision ≥ 0.567 and no key losing a match vs main, plus
-   `make eval` (Himachal 76/76 cuts, 5/5 cut-outs). The branch tip `5980ae6` is an unverified
-   WIP (the next timing rule, started); drop or finish it.
-2. **Web text mattes use the bundled fonts**, branch `worktree-agent-a5adddc7422967163`, WIP
+1. **Web text mattes use the bundled fonts**, branch `worktree-agent-a5adddc7422967163`, WIP
    `a4f8c25` (unverified). Bug, measured: a text matte is an SVG data image, which cannot see
    the page's FontFace fonts, so it uses the machine's own fonts (Mac Arial, 4 px taller than the
    bundled Arimo on a 144 px title) while drawn text uses the bundled ones; the phone matches the
@@ -41,7 +34,7 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
    Checkpoints: matte vs drawn text of the same layer within 1 px (Arial 900, Georgia, League
    Gothic, Impact=Anton), v28 reconstruction not below its recorded value by > 0.001, then the
    phone-vs-web text-matte segments (0.979 / 0.976 today) close to the 0.9875 control.
-3. **Analyzer precision: false cuts that split one key clip** (~250 produced regions, the largest
+2. **Analyzer precision: false cuts that split one key clip** (~250 produced regions, the largest
    precision pool), branch `worktree-agent-ac7a70b71a91ce213`, WIP `107dd46` (unverified, just
    started). Patterns: footage that stutters every 3 frames (v11 537-609), montage beats cut twice
    2-3 frames apart (v18, v25, v7), v6 451-681. Only REMOVE cuts, in its own function.
