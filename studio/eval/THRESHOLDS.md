@@ -299,6 +299,13 @@ all 29 keys): **535 of 801, 920 produced: recall 0.668, precision 0.582** (befor
 0.657, 0.567). Per Reel: v14 16/47 -> 22/42, v22 17/28 -> 18/27, v23 17/27 -> 18/27, v26 2/18
 -> 3/18, v31 19/31 -> 19/30, v34 9/14 -> 9/13; no Reel loses a match; Himachal eval passes.
 
+2026-12-07, motion is not a cut (`spurious.motion_not_cuts`, `[cuts] same_picture` 0.97 /
+`same_goes_on` 0.6 / `same_holds` 0.9): **544 of 801, 874 produced: recall 0.679, precision
+0.622** (before: 535, 920, 0.668, 0.582). Per Reel (matched/produced): v6 34/58 -> 35/52, v11
+21/31 -> 21/23, v12 2/26 -> 3/21, v18 13/45 -> 14/39, v19 15/24 -> 17/21, v23 18/27 -> 19/25,
+v28 18/20 -> 19/19, v31 19/30 -> 21/25, fewer produced on v7, v13, v24, v26, v30, v33; no Reel
+loses a match; Himachal eval unchanged (76/76 cuts, no false cut).
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

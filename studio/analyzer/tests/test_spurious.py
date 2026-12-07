@@ -33,3 +33,15 @@ def test_no_clip_lasts_one_frame() -> None:
     # is effects.py's to settle
     assert cuts == [21, 32, 50, 70, 71]
     assert kept == pops[1:]  # a pop on the frame before a cut is that cut arriving
+
+
+def test_a_spike_that_keeps_the_picture_and_keeps_changing_is_motion() -> None:
+    change = [0.0, 0.1, 0.9, 0.1, 0.1, 0.5, 0.4, 0.1, 0.6, 0.5, 0.1, 0.6, 0.1, 0.1]
+    unlike = {(2, 1), (9, 8)}  # frame pairs showing different pictures
+
+    def alike(a: int, b: int) -> float:
+        return 0.3 if (a, b) in unlike else 0.99
+
+    # 2: a cut. 5: motion starting. 8: the picture changes on the next frame (a cut seen one
+    # frame early). 11: the picture stays but the change falls straight back (a match cut)
+    assert spurious.motion_not_cuts([2, 5, 8, 11], change, alike, CFG.cuts) == [2, 8, 11]

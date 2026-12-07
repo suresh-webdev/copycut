@@ -334,13 +334,11 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
     luma = torch.tensor(
         profiles.luma_grid(src, profiles.Box(0, 0, width, height), fx["grid_cols"], fx["grid_rows"])
     )
+    alike = functools.partial(effects.likeness, luma)
     cut_frames = cuts.recovered_cuts(
-        change,
-        raw_band,
-        cuts.full_cuts(change, raw_band, cfg.cuts),
-        functools.partial(effects.likeness, luma),
-        cfg.cuts,
+        change, raw_band, cuts.full_cuts(change, raw_band, cfg.cuts), alike, cfg.cuts
     )
+    cut_frames = spurious.motion_not_cuts(cut_frames, change, alike, cfg.cuts)
     band = layout.fix_dark_footage(
         raw_band, _clip_segments(episodes, cut_frames), cfg.layout["dark_fix_tolerance_px"],
         cfg.layout["still_edge_px"], cfg.layout["still_dark_fix_tolerance_px"],

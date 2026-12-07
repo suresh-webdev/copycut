@@ -2,12 +2,13 @@
 
 A column pop is a rectangle of change, and so are a subject crossing a still shot, a wipe's
 leading edge and a panel that arrives washed out before it settles: none is a panel. A cut
-seen on two consecutive frames leaves a clip one frame long, which no editor placed.
+seen on two consecutive frames leaves a clip one frame long, which no editor placed. A burst
+of motion spikes like a cut while the picture stays.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from .cuts import Pop
@@ -87,3 +88,30 @@ def no_single_frames(
     held = {f for start, end in effects for f in range(start, end + 1)}
     cuts = [c for c in cut_frames if c in held or c + 1 not in cut_frames]
     return cuts, [p for p in pops if p.frame + 1 not in cuts]
+
+
+def motion_not_cuts(
+    cut_frames: list[int],
+    change: list[float],
+    alike: Callable[[int, int], float],
+    cfg: dict[str, Any],
+) -> list[int]:
+    """The cuts without the spikes of motion. `change`: share of the band that changed per
+    frame; `alike(a, b)`: correlation of frames a and b (coarse luma grid).
+
+    A cut shows another picture and the change falls back to the shot's motion on the next
+    frame. A spike that keeps the picture (`same_picture`), whose change goes on at
+    `same_goes_on` of it on the next frame, with the picture still there (`same_holds`), is
+    motion starting: footage that stutters (v11: every third frame moves), a whip or zoom
+    setting off, a subject crossing. The next frame showing another picture is left alone: a
+    flash or negative frame before a cut (v14) and a cut one frame late (v8's 253) read so."""
+    return [
+        c
+        for c in cut_frames
+        if not (
+            0 < c < len(change) - 1
+            and alike(c, c - 1) >= cfg["same_picture"]
+            and change[c + 1] >= cfg["same_goes_on"] * change[c]
+            and alike(c + 1, c) >= cfg["same_holds"]
+        )
+    ]

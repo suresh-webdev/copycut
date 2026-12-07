@@ -17,21 +17,15 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
 `copycut_analyzer.run`. Run heavy jobs one or two at a time, never more.
 
 **Where things stand on main**
-- Analyzer, 29 travel keys (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **535 of 801
-  matched, 920 produced: recall 0.668, precision 0.582** (2026-12-07; start of 2026-11-29:
+- Analyzer, 29 travel keys (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **544 of 801
+  matched, 874 produced: recall 0.679, precision 0.622** (2026-12-07; start of 2026-11-29:
   524 / 1023 / 0.654 / 0.512). Details per rule in `studio/eval/THRESHOLDS.md`.
 - Phone renderer: every template video layer can be drawn (939/939) once cut-outs use matte
   frames (ADR 0009, `matteFrames`); with the VP9-alpha cut-outs the matcher still writes, 878/939.
   Emulator vs Remotion per segment: 0.975-0.997 SSIM Y (plain-footage control ~0.9875).
 - Web text is drawn without macOS font smoothing; reconstructions unchanged (mean 0.9880).
 
-**Ready on branches, not on main (finish in this order)**
-1. **Analyzer precision: false cuts that split one key clip** (~250 produced regions, the largest
-   precision pool), branch `worktree-agent-ac7a70b71a91ce213`, WIP `107dd46` (unverified, just
-   started). Patterns: footage that stutters every 3 frames (v11 537-609), montage beats cut twice
-   2-3 frames apart (v18, v25, v7), v6 451-681. Only REMOVE cuts, in its own function.
-
-**Next work after that (largest first)**
+**Next work (largest first)**
 - Analyzer recall, ~290 misses: transitions the key draws as overlapping clips (~90: v17's mask
   and polygon wipes ~46, tile reveals v8/v32, rect/ellipse wipes v12/v24, smeared dissolves
   v23/v33/v31; each needs its own reveal fit); timing 2-3 frames off (~80: v25's two-frame grade
