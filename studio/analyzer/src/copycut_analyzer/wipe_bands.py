@@ -1,4 +1,5 @@
-"""Recover slanted parallel bands revealed one at a time from a black frame (pure)."""
+"""Recover reveals built band by band (pure): slanted bands lighting a black frame, and the
+three columns of a frame taken over one at a time."""
 
 from __future__ import annotations
 
@@ -146,3 +147,82 @@ def apply_wipes(template: dict[str, Any], runs: list[WipeRun], fps: int) -> None
             })  # fmt: skip
         template["layers"] = [la for la in layers if la["id"] not in removed] + added
         template["warnings"] = [w for w in template["warnings"] if w.get("layerId") not in removed]
+
+
+@dataclass(frozen=True, slots=True)
+class ColumnRun:
+    end: int
+    columns: tuple[tuple[int, int], ...]  # (first frame, which third from the left)
+
+
+def detect_columns(grey: torch.Tensor, fps: int, cfg: dict[str, Any]) -> list[ColumnRun]:
+    """Each third of the frame replaced once, one at a time with the other two undisturbed."""
+    width = grey.shape[2]
+    thirds = [slice(round(width * i / 3) + 1, round(width * (i + 1) / 3) - 1) for i in range(3)]
+    changed = (grey.to(torch.int16).diff(dim=0).abs() > cfg["strip_cut_pixel"]).float()
+    shares = torch.stack([changed[:, :, t].mean(dim=(1, 2)) for t in thirds], dim=1).tolist()
+    gap = round(cfg["wipe_gap_seconds"] * fps)
+    runs: list[ColumnRun] = []
+    taken: list[tuple[int, int]] = []
+    for frame, share in enumerate(shares, start=1):
+        on = [i for i, s in enumerate(share) if s >= cfg["column_on"]]
+        off = [i for i, s in enumerate(share) if s <= cfg["column_off"]]
+        if taken and frame - taken[-1][0] > gap and len(taken) < 3:
+            taken = []
+        if len(taken) == 3 and len(on) >= 2:
+            runs.append(ColumnRun(frame, tuple(taken)))
+            taken = []
+        elif len(on) == 1 and len(off) == 2:
+            if on[0] in {i for _, i in taken}:
+                taken = []  # a third changing again is footage moving, not a takeover
+            taken.append((frame, on[0]))
+        elif len(on) >= 2:
+            taken = []
+    return runs
+
+
+def _has_column(layers: list[dict[str, Any]], starts: list[int], slack: int) -> bool:
+    """A narrow layer already starts with one of the columns: another path has this reveal."""
+    for la in layers:
+        if la["type"] != "video_region" or all(abs(la["startMs"] - s) > slack for s in starts):
+            continue
+        shape = la.get("mask", la["geometry"])["keyframes"][0]
+        if shape["w"] < 0.4:
+            return True
+    return False
+
+
+def apply_columns(template: dict[str, Any], runs: list[ColumnRun], fps: int) -> None:
+    """Lay each column over what is playing; the clips cut inside the run are the columns."""
+    for run in runs:
+        start, end = ms(run.columns[0][0], fps), ms(run.end, fps)
+        layers = template["layers"]
+        video = [la for la in layers if la["type"] == "video_region"]
+        starts = [ms(frame, fps) for frame, _ in run.columns]
+        if _has_column(layers, starts, ms(1, fps)) or any(
+            la["startMs"] < start < la["endMs"] < end for la in video
+        ):
+            continue
+        removed = {la["id"] for la in video if start <= la["startMs"] and la["endMs"] <= end}
+        added = []
+        for frame, third in run.columns:
+            layer_id = f"column_reveal_{frame}_{third + 1}"
+            added.append({
+                "id": layer_id, "type": "video_region", "startMs": ms(frame, fps), "endMs": end,
+                "zIndex": 2,
+                "geometry": {"fit": "cover", "keyframes": [{
+                    "tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1,
+                }]},
+                "mask": {"keyframes": [{"tMs": 0, "x": third / 3, "y": 0, "w": 1 / 3, "h": 1}]},
+                "slot": {"slotId": layer_id, "source": None, "signature": {
+                    "role": "transition", "minContinuousMs": end - ms(frame, fps),
+                }},
+            })  # fmt: skip
+        template["layers"] = [la for la in layers if la["id"] not in removed] + added
+        template["warnings"] = [w for w in template["warnings"] if w.get("layerId") not in removed]
+
+
+def apply(template: dict[str, Any], grey: torch.Tensor, fps: int, cfg: dict[str, Any]) -> None:
+    # wipes first: a column may take over a finished wipe
+    apply_wipes(template, detect_wipes(grey, fps, cfg), fps)
+    apply_columns(template, detect_columns(grey, fps, cfg), fps)

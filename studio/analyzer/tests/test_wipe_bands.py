@@ -42,3 +42,28 @@ def test_slanted_bands_from_black_become_polygon_clips(slope: float, edges: list
 
 def test_columns_are_not_a_slanted_wipe() -> None:
     assert wipe_bands.detect_wipes(_reel(0.0, [1.0, 0.75, 0.5, 0.25, 0.0]), 30, CFG) == []
+
+
+def _takeover(order: tuple[int, ...]) -> torch.Tensor:
+    frame = torch.zeros(60, 96, dtype=torch.uint8)
+    frames = [frame] * 3
+    for third in order:
+        frame = frame.clone()
+        frame[:, 32 * third : 32 * (third + 1)] = (frame[:, 32 * third :][:, :32] + 100) % 250
+        frames += [frame] * 5
+    return torch.stack([*frames, *[torch.full((60, 96), 255, dtype=torch.uint8)] * 3])
+
+
+def test_thirds_taken_over_in_turn_become_masked_columns() -> None:
+    (run,) = wipe_bands.detect_columns(_takeover((1, 2, 0)), 30, CFG)
+    assert run == wipe_bands.ColumnRun(18, ((3, 1), (8, 2), (13, 0)))
+    template = {"layers": [], "warnings": []}
+    wipe_bands.apply_columns(template, [run], 30)
+    assert [la["mask"]["keyframes"][0]["x"] for la in template["layers"]] == [1 / 3, 2 / 3, 0]
+    layers = template["layers"]
+    wipe_bands.apply_columns(template, [run], 30)  # columns another path found are left alone
+    assert template["layers"] == layers
+
+
+def test_one_third_changing_again_is_not_a_takeover() -> None:
+    assert wipe_bands.detect_columns(_takeover((1, 1, 0)), 30, CFG) == []

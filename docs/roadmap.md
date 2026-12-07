@@ -17,8 +17,8 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
 `copycut_analyzer.run`. Run heavy jobs one or two at a time, never more.
 
 **Where things stand on main**
-- Analyzer, 29 travel keys (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **561 of 801
-  matched, 873 produced: recall 0.700, precision 0.643** (2026-12-07; start of 2026-11-29:
+- Analyzer, 29 travel keys (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **566 of 801
+  matched, 877 produced: recall 0.707, precision 0.645** (2026-12-07; start of 2026-11-29:
   524 / 1023 / 0.654 / 0.512). Details per rule in `studio/eval/THRESHOLDS.md`.
 - Phone renderer: every template video layer can be drawn (939/939) once cut-outs use matte
   frames (ADR 0009, `matteFrames`); with the VP9-alpha cut-outs the matcher still writes, 878/939.

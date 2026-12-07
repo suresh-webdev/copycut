@@ -446,7 +446,7 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
     if mosaic is None and len(episodes) > 1:
         strip_proxy = signatures.grey_proxy(src, width, height, cfg.layout["strip_probe_width"])
         strip_runs.apply_runs(template, strip_runs.detect_runs(strip_proxy, fps, cfg.layout), fps)
-        wipe_bands.apply_wipes(template, wipe_bands.detect_wipes(strip_proxy, fps, cfg.layout), fps)
+        wipe_bands.apply(template, strip_proxy, fps, cfg.layout)
     if mosaic is None:  # a mosaic's tiles are grid.py's
         insets.apply_insets(template, src, width, height, fps, flashes, cfg.insets)
     expand_presets(template)  # presets → tracks (ADR 0003)

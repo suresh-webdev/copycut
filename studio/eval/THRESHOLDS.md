@@ -322,6 +322,12 @@ other of the 29 references, so it is proven on one Reel only. v17 reconstruction
 template over the wipes (frames 110-163 / 297-349): SSIM mean 0.9787 / 0.9825 -> 0.9916 / 0.9918,
 worst 0.90 / 0.92 -> 0.985 / 0.986. Himachal eval unchanged.
 
+2026-12-07, thirds taken over in turn (`wipe_bands.detect_columns`, `[layout] column_on` 0.60 /
+`column_off` 0.15): **566 of 801, 877 produced: recall 0.707, precision 0.645** (before: 561,
+873). Only v17 changes: 52/58 -> 57/62. It also detects v6's and v15's column reveals, which
+other paths already emit and are left alone. Open: the keys describe the same effect as narrow
+boxes (v6, v15) and as masked full-frame clips (v17); v6's three columns miss for that alone.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

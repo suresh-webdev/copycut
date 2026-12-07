@@ -34,6 +34,8 @@ wipe_gap_seconds = 0.6      # ... each at most this long after the one before ..
 wipe_keep = 0.85            # ... while this share of what is already lit stays lit
 wipe_fit = 0.45             # worst overlap (IoU) of a new band's pixels with its slanted band (v17: 0.50 corner band, 0.77)
 wipe_min_slope = 0.2        # flatter is a column (or row) layout, not a slanted one
+column_on = 0.60            # thirds taken over in turn: share of a third changing (strip_cut_pixel) as it is replaced (v17: 0.65-1.0) ...
+column_off = 0.15           # ... while each other third changes at most this (v17: 0-0.09)
 
 [cuts]
 pixel_change = 12           # a pixel "changed" if it differs from the previous frame by more than this
