@@ -375,6 +375,14 @@ hidden under the next one. The next clip fades in over them (`tracks.opacity`), 
 scorer artefact and no 586; counting only visible frames changes nothing. In v33 the fade is
 plainly visible; in v31 the reference finishes it 1-2 frames before the key does.
 
+2026-12-07, two unseen references (`travel-references/test1.mp4`, `test2.mp4`, local; shot changes
+marked by eye before the run, no keys). Shot changes found: test1 48 of 49 (one extra), test2 21
+of 26 (no extra), 92% together, against 89% of cut starts on the 29 keys. Missed: test1 frame 309
+(dark shot); test2 199/212/222 (glitch), 393 (tile reveal), 465 (dissolve). Text: 1 of 4 right
+(animated title read as junk, both corner labels missed, junk strings added). test2's fade to
+black is written as a shrinking mask, with no warning. Reconstruction SSIM (0.990, 0.994) cannot
+see missed cuts. About 40 s per Reel.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction
