@@ -32,7 +32,7 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
   crossbar, column and tile reveals ~23; its diagonal wipes from black are done, tile reveals v8/v32, rect/ellipse wipes v12/v24, smeared dissolves
   v23/v33/v31; each needs its own reveal fit); timing 2-3 frames off (~60 regions: v25's two-frame grade
   before some cuts, v18's smeared montage, v31/v33's 2-frame dissolves; simple frame rules are
-  used up, and some are key or scorer artefacts, see `studio/eval/THRESHOLDS.md` 2026-12-07); hard cuts missed under motion or smear (~25:
+  used up, and a few are key errors, see `studio/eval/THRESHOLDS.md` 2026-12-07); hard cuts missed under motion or smear (~25:
   v15 126/165, v21 146/249, v23 372/427, v24 269). Unmatched pops: 62 (v7 15, v14 9, v25 6, v21 6).
 - Short clips: 67 unmatched two-frame and 49 three-frame clips (montage double cuts, v11 stutter).
 - `run.py` is at 495/500 lines: new analyzer logic goes in its own module with one call.

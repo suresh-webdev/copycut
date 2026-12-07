@@ -369,10 +369,11 @@ Mostly two cuts 2-3 frames apart around a short effect, with the key keeping one
 depends on the effect, and slivers that must stay look the same to simple measures. Best rules:
 merge into the next clip (3 frames or fewer, next 6+, correlation >= 0.4) +3 (v22, v24, v27);
 merge a partly burnt-white frame back +2 (v13 only); merge when the old picture returns 0 net.
-All rest on a handful of cases. Not rule misses: 6 of 51 disputed boundaries are where the
-picture does not change (v31 x4, v32, v33), mostly a key clip running 2 frames hidden under the
-next; counting visible spans only would give 586 (scorer unchanged). v6 frame 296 and v8 frame
-291 look 2 frames late in the keys: the new picture starts at 294 and 289 (keys unchanged).
+All rest on a handful of cases. v6 frame 296 and v8 frame 291 look 2 frames late in the keys:
+the new picture starts at 294 and 289 (keys unchanged). Correction: v31/v33 key clips do not run
+hidden under the next one. The next clip fades in over them (`tracks.opacity`), so there is no
+scorer artefact and no 586; counting only visible frames changes nothing. In v33 the fade is
+plainly visible; in v31 the reference finishes it 1-2 frames before the key does.
 
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
