@@ -364,6 +364,16 @@ MIT, the weights sit in that repo with no statement of their own, and the traini
 (ClipShots, TRECVID) carry no commercial terms. Tested with a third-party PyTorch conversion,
 not checked against the author's weights.
 
+2026-12-07, timing misses (54 regions 2-3 frames off), offline on the 580 outputs, nothing adopted.
+Mostly two cuts 2-3 frames apart around a short effect, with the key keeping one of them; which one
+depends on the effect, and slivers that must stay look the same to simple measures. Best rules:
+merge into the next clip (3 frames or fewer, next 6+, correlation >= 0.4) +3 (v22, v24, v27);
+merge a partly burnt-white frame back +2 (v13 only); merge when the old picture returns 0 net.
+All rest on a handful of cases. Not rule misses: 6 of 51 disputed boundaries are where the
+picture does not change (v31 x4, v32, v33), mostly a key clip running 2 frames hidden under the
+next; counting visible spans only would give 586 (scorer unchanged). v6 frame 296 and v8 frame
+291 look 2 frames late in the keys: the new picture starts at 294 and 289 (keys unchanged).
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction
