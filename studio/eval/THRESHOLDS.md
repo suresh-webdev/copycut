@@ -353,6 +353,17 @@ windows. Keeping the outgoing clip 2 frames past a cut whose frame is a blend: +
 shot-transition model (TransNetV2, root `CLAUDE.md` §5.1) is the next thing to try; it is a new
 dependency and needs approval.
 
+2026-12-07, TransNetV2 (offline on the 29 references, CPU ~108 s in all), not adopted. As a cut
+detector alone it is far below ours: 501 of 762 key cut starts at its loosest (extra 140), ours
+680 (extra 156). It does locate dissolves (17 of 20; tile reveals 0 of 22, rect wipes 2 of 13).
+Region matches on top of 580: splitting a clip where it runs 4+ frames and we have no boundary
++8, no key loses (879 produced); adding its hard cuts >= 0.8 as well +9 net (v14 loses one);
+dropping our cuts it does not see -24 or worse. Thresholds were tuned on the same 29 keys, so +8
+is an upper estimate. Not worth a new dependency whose weights licence is also unclear: code is
+MIT, the weights sit in that repo with no statement of their own, and the training videos
+(ClipShots, TRECVID) carry no commercial terms. Tested with a third-party PyTorch conversion,
+not checked against the author's weights.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

@@ -27,7 +27,7 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
 
 **Next work (largest first)**
 - Soft transitions: hand-written blend fits do not work on moving footage (`THRESHOLDS.md`
-  2026-12-07). Decide on TransNetV2 as a dependency before trying again.
+  2026-12-07). TransNetV2 tested and not adopted: +8 matches, weights licence unclear.
 - Analyzer recall, ~290 misses: transitions the key draws as overlapping clips (~75: v17's
   crossbar, column and tile reveals ~23; its diagonal wipes from black are done, tile reveals v8/v32, rect/ellipse wipes v12/v24, smeared dissolves
   v23/v33/v31; each needs its own reveal fit); timing 2-3 frames off (~60 regions: v25's two-frame grade
