@@ -343,6 +343,16 @@ frames from a key cut (timing). Tried and dropped, offline: merging every unchan
 (v12 and v24 lose matches at their wipe edges) and merging colour / black-and-white flicker (no
 gain, v14 loses one).
 
+2026-12-07, transition fitting, offline, nothing adopted (580 of 801 stays). The keys' soft
+transitions are four problems: rectangle wipes (13 pairs: v12, v24; soft moving edges), smeared
+dissolves (12: v31, v33), plain dissolves (8: v23, v33, v21) and tile reveals (8: v8, v32, v9).
+v23's dissolves ramp cleanly but cause no change spike, so the fade fit never runs on them.
+Scanning every window of 4-20 frames for a blend of two frozen frames cannot tell them from
+camera motion: of 12 key dissolves the strict settings find 1, the loosest 4 with 252 false
+windows. Keeping the outgoing clip 2 frames past a cut whose frame is a blend: +1. A learned
+shot-transition model (TransNetV2, root `CLAUDE.md` §5.1) is the next thing to try; it is a new
+dependency and needs approval.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction
