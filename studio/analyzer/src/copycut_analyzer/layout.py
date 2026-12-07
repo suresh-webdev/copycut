@@ -178,12 +178,14 @@ def band_keyframes(
 
 def inset_columns(
     occupancy: list[bytes], band: list[Band | None], box_height: int, frames: range,
-    row_fill: float, min_margin: float,
+    row_fill: float, min_margin: float, max_lit: float,
 ) -> tuple[int, int] | None:  # fmt: skip
     """Pure: (x0, x1) of footage narrower than the frame over `frames` (a photo framed on the
     background), from each column's median fill. A column's fill is relative to that frame's
     band height (a thin band at the top of a tall box still fills its columns). None when the
-    footage spans the width or the margins are under `min_margin` of it."""
+    footage spans the width, the margins are under `min_margin` of it, or they are not the dark
+    background: more than `max_lit` of either lit on the median frame (dark footage at the sides
+    of a full-frame clip leaves its columns unfilled too)."""
     usable = []
     for f in frames:
         b = band[f] if f < len(band) else None
@@ -200,6 +202,11 @@ def inset_columns(
     x0, x1 = filled.index(True), width - filled[::-1].index(True)
     if x0 < min_margin * width or width - x1 < min_margin * width:
         return None
+    # two columns of slack at the picture's own edges
+    for side in (slice(0, max(1, x0 - 2)), slice(min(width - 1, x1 + 2), width)):
+        lit = sorted(sum(row[side]) / len(row[side]) for row in usable)
+        if lit[len(lit) // 2] > max_lit * 255:
+            return None
     return x0, x1
 
 
@@ -215,7 +222,9 @@ def narrow_insets(
         if la["type"] != "video_region" or la.get("zIndex", 0) != 0 or "cutout" in la:
             continue
         frames = range(round(la["startMs"] * fps / 1000), round(la["endMs"] * fps / 1000))
-        cols = inset_columns(occupancy, band, box_h, frames, cfg["row_fill"], cfg["inset_margin"])
+        cols = inset_columns(
+            occupancy, band, box_h, frames, cfg["row_fill"], cfg["inset_margin"], cfg["inset_lit"]
+        )
         if cols is None:
             continue
         x, w = round(cols[0] / box_w, 4), round((cols[1] - cols[0]) / box_w, 4)

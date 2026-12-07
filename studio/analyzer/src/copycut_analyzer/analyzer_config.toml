@@ -13,6 +13,7 @@ max_drift_frames = 1.0
 background_luma = 14        # 8-bit luma at or below this counts as background
 row_fill = 0.6              # a row belongs to a footage band if this share of it is not background
 inset_margin = 0.02         # a clip whose footage leaves dark margins this wide on both sides is an inset (framed photo)
+inset_lit = 0.05            # ... with at most this share of each margin lit on its median frame (v3's framed photos: 0.00; dark footage: 0.1+)
 min_episode_frames = 3      # shorter flashes of content are ignored
 dark_fix_tolerance_px = 6   # a band edge this far inside its neighbours' trend is dark footage, not layout
 still_edge_px = 2           # neighbours' edges this close on both sides of a clip: the layout is not moving there ...

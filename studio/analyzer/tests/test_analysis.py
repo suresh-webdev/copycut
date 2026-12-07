@@ -427,16 +427,18 @@ def test_a_photo_framed_on_the_background_is_an_inset() -> None:
     framed = bytes(255 if 30 <= x < 70 else 0 for x in range(100))
     full = bytes([255] * 100)
     band = [(0, 50)] * 5
-    assert layout.inset_columns([framed] * 5, band, 50, range(5), 0.6, 0.02) == (30, 70)
-    assert layout.inset_columns([full] * 5, band, 50, range(5), 0.6, 0.02) is None
+    assert layout.inset_columns([framed] * 5, band, 50, range(5), 0.6, 0.02, 0.05) == (30, 70)
+    assert layout.inset_columns([full] * 5, band, 50, range(5), 0.6, 0.02, 0.05) is None
+    dim = bytes(80 if v == 0 else v for v in framed)  # unfilled, but footage shows in the margins
+    assert layout.inset_columns([dim] * 5, band, 50, range(5), 0.6, 0.02, 0.05) is None
     # a dark frame or two inside the clip does not decide it (median over the clip)
-    assert layout.inset_columns([full, framed, full], band, 50, range(3), 0.6, 0.02) is None
+    assert layout.inset_columns([full, framed, full], band, 50, range(3), 0.6, 0.02, 0.05) is None
 
 
 def test_a_thin_band_across_the_width_is_not_an_inset() -> None:
     # v1: a band 5 rows tall in a 50-row box fills only 10% of each column, all the way across
     thin = bytes([26] * 100)
-    assert layout.inset_columns([thin] * 5, [(0, 5)] * 5, 50, range(5), 0.6, 0.02) is None
+    assert layout.inset_columns([thin] * 5, [(0, 5)] * 5, 50, range(5), 0.6, 0.02, 0.05) is None
 
 
 def test_repeated_frames_do_not_make_every_change_a_cut() -> None:

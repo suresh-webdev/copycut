@@ -328,6 +328,12 @@ worst 0.90 / 0.92 -> 0.985 / 0.986. Himachal eval unchanged.
 other paths already emit and are left alone. Open: the keys describe the same effect as narrow
 boxes (v6, v15) and as masked full-frame clips (v17); v6's three columns miss for that alone.
 
+2026-12-07, an inset's margins must be the dark background (`layout.inset_columns`, `[layout]
+inset_lit` 0.05): **576 of 801, 877 produced: recall 0.719, precision 0.657** (before: 566,
+877). `narrow_insets` had shrunk full-frame clips with dark sides to narrow boxes: of 36 boxes it
+narrowed on the 29 keys, 35 are no longer narrowed. Per Reel (matched): v6 +1, v8 +1, v14 +1,
+v20 +2, v25 +4, v32 +1; no Reel loses one. v3's three framed photos (no key) are still narrowed.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction
