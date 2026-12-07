@@ -96,22 +96,38 @@ def motion_not_cuts(
     alike: Callable[[int, int], float],
     cfg: dict[str, Any],
 ) -> list[int]:
-    """The cuts without the spikes of motion. `change`: share of the band that changed per
-    frame; `alike(a, b)`: correlation of frames a and b (coarse luma grid).
+    """The cuts without the spikes of motion and flicker. `change`: share of the band that
+    changed per frame; `alike(a, b)`: correlation of frames a and b (coarse luma grid).
 
     A cut shows another picture and the change falls back to the shot's motion on the next
     frame. A spike that keeps the picture (`same_picture`), whose change goes on at
     `same_goes_on` of it on the next frame, with the picture still there (`same_holds`), is
     motion starting: footage that stutters (v11: every third frame moves), a whip or zoom
     setting off, a subject crossing. The next frame showing another picture is left alone: a
-    flash or negative frame before a cut (v14) and a cut one frame late (v8's 253) read so."""
+    flash or negative frame before a cut (v14) and a cut one frame late (v8's 253) read so.
+
+    A flicker spikes once and settles: at most `flicker_change` of the band changes, and the
+    picture is the same on the cut, the frame after it, and `flicker_reach` frames either side."""
+    last = len(change) - 1
+    reach = cfg["flicker_reach"]
+
+    def motion(c: int) -> bool:
+        return bool(
+            change[c + 1] >= cfg["same_goes_on"] * change[c]
+            and alike(c + 1, c) >= cfg["same_holds"]
+        )
+
+    def flicker(c: int) -> bool:
+        return bool(
+            change[c] <= cfg["flicker_change"]
+            and alike(c + 1, c) >= cfg["same_holds"]
+            and alike(min(last, c + reach), max(0, c - 1 - reach)) >= cfg["flicker_holds"]
+        )
+
     return [
         c
         for c in cut_frames
         if not (
-            0 < c < len(change) - 1
-            and alike(c, c - 1) >= cfg["same_picture"]
-            and change[c + 1] >= cfg["same_goes_on"] * change[c]
-            and alike(c + 1, c) >= cfg["same_holds"]
+            0 < c < last and alike(c, c - 1) >= cfg["same_picture"] and (motion(c) or flicker(c))
         )
     ]

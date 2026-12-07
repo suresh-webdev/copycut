@@ -334,6 +334,15 @@ inset_lit` 0.05): **576 of 801, 877 produced: recall 0.719, precision 0.657** (b
 narrowed on the 29 keys, 35 are no longer narrowed. Per Reel (matched): v6 +1, v8 +1, v14 +1,
 v20 +2, v25 +4, v32 +1; no Reel loses one. v3's three framed photos (no key) are still narrowed.
 
+2026-12-07, a flicker is not a cut (`spurious.motion_not_cuts`, `[cuts] flicker_change` 0.6 /
+`flicker_reach` 6 / `flicker_holds` 0.7): **580 of 801, 869 produced: recall 0.724, precision
+0.667** (before: 576, 877). v6 36/52 -> 38/49, v11 21/23 -> 22/22, v18 14/39 -> 15/35; no Reel
+loses a match; Himachal eval unchanged. This reverses one earlier test expectation: a one-off
+spike on an unchanged picture was kept as a match cut. Of 108 false cuts before it, 47 are 2-3
+frames from a key cut (timing). Tried and dropped, offline: merging every unchanged-picture cut
+(v12 and v24 lose matches at their wipe edges) and merging colour / black-and-white flicker (no
+gain, v14 loses one).
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

@@ -43,5 +43,20 @@ def test_a_spike_that_keeps_the_picture_and_keeps_changing_is_motion() -> None:
         return 0.3 if (a, b) in unlike else 0.99
 
     # 2: a cut. 5: motion starting. 8: the picture changes on the next frame (a cut seen one
-    # frame early). 11: the picture stays but the change falls straight back (a match cut)
-    assert spurious.motion_not_cuts([2, 5, 8, 11], change, alike, CFG.cuts) == [2, 8, 11]
+    # frame early). 11: the picture stays and the change falls straight back (a flicker)
+    assert spurious.motion_not_cuts([2, 5, 8, 11], change, alike, CFG.cuts) == [2, 8]
+
+
+def test_a_flicker_that_leaves_the_picture_in_place_is_not_a_cut() -> None:
+    change = [0.0] * 30
+    change[10], change[20] = 0.4, 0.8  # a small flicker; a change over most of the band
+
+    def alike(a: int, b: int) -> float:
+        return 0.99
+
+    assert spurious.motion_not_cuts([10, 20], change, alike, CFG.cuts) == [20]
+
+    def moved_on(a: int, b: int) -> float:
+        return 0.2 if a - b > 1 else 0.99  # another picture a few frames either side
+
+    assert spurious.motion_not_cuts([10], change, moved_on, CFG.cuts) == [10]

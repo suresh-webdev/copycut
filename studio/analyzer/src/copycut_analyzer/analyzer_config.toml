@@ -67,6 +67,10 @@ same_goes_on = 0.6          # ... whose change goes on at this share of it on th
 same_holds = 0.9            # ... with that frame still alike is motion starting, not a cut (spurious.motion_not_cuts; 29 keys offline:
                             # 42 false cuts, no key start or end; nearest key boundaries: v24's 19 goes on at 0.56 (a wipe ending,
                             # dropped at 0.5 with its region), v18's 76 at 0.48, v31's 241 is alike 0.96)
+flicker_change = 0.6        # a cut keeping the picture (same_picture) that changes at most this share of the band ...
+flicker_reach = 6           # ... with the frames this far either side of it ...
+flicker_holds = 0.7         # ... still alike by this much is a flicker, not a cut (v6, v18; 29 keys offline: 8 cuts, no key
+                            # match lost; without this check v12's and v24's wipe edges go too)
 
 [regions]                   # a new region (e.g. a strip) covering part of the band
 min_band_share = 0.4        # only looked for while the band is at least this share of its full height
