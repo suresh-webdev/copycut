@@ -1,5 +1,8 @@
+import torch
+
 from copycut_analyzer import florence_text as ft
 
+CFG = {"steady_reads": 3, "replace_inside": 0.8}
 BOX = (300, 450, 1080, 600)  # 150 px tall in a 1078 px frame: big overlay text
 
 
@@ -9,7 +12,7 @@ def test_one_word_read_in_consecutive_samples_is_one_text_with_its_best_reading(
         (12, [("ACCIDENT", (305, 452, 1078, 602))]),
         (24, []),  # gone
     ]
-    [seen] = ft.link(samples, 4, 1078, 0.08)
+    [seen] = ft.link(samples, 4, 1078, 0.08, 0.15)
     assert (seen.words, seen.first, seen.last, seen.count) == ("ACCIDENT", 0, 12, 2)
 
 
@@ -20,11 +23,11 @@ def test_scene_text_and_misreadings_are_dropped() -> None:
         (12, [("CALIFORNIA", (600, 700, 760, 730)), ("O", (892, 300, 905, 340))]),
         (24, [("O", (892, 300, 905, 340))]),
     ]
-    assert ft.link(samples, 4, 1078, 0.08) == []
+    assert ft.link(samples, 4, 1078, 0.08, 0.15) == []
 
 
 def test_a_big_word_on_screen_for_one_sample_is_kept() -> None:
-    [seen] = ft.link([(0, [("HEAVEN", BOX)]), (12, [])], 4, 1078, 0.08)
+    [seen] = ft.link([(0, [("HEAVEN", BOX)]), (12, [])], 4, 1078, 0.08, 0.15)
     assert seen.words == "HEAVEN"
 
 
@@ -32,19 +35,85 @@ def test_text_invented_on_a_dark_frame_is_dropped() -> None:
     # Himachal: "WWW.BLOGSPOT.COM" in a box as tall as the frame, read on dark frames
     tall = (100, 0, 300, 1280)
     samples = [(0, [("WWW.BLOGSPOT.COM", tall)]), (12, [("WWW.BLOGSPOT.COM", tall)])]
-    assert ft.link(samples, 4, 1280, 0.08) == []
+    assert ft.link(samples, 4, 1280, 0.08, 0.15) == []
 
 
 def test_wide_repeated_word_can_be_a_display_title() -> None:
     tall = (20, 20, 980, 470)
     samples = [(1, [("JAPAN", tall)]), (7, [("JAPAN", tall)])]
-    assert ft.link(samples[:1], 4, 1000, 0.08, 1000) == []
-    [seen] = ft.link(samples, 4, 1000, 0.08, 1000)
+    assert ft.link(samples[:1], 4, 1000, 0.08, 0.15, 1000) == []
+    [seen] = ft.link(samples, 4, 1000, 0.08, 0.15, 1000)
     assert seen.words == "JAPAN" and seen.count == 2
-    assert ft.link(samples, 4, 1000, 0.08, 1600) == []  # too narrow for a display title
+    assert ft.link(samples, 4, 1000, 0.08, 0.15, 1600) == []  # too narrow for a display title
 
 
 def test_small_steady_vending_machine_labels_stay_in_the_footage() -> None:
     button = (850, 470, 905, 493)
     readings = [(0, [("COLD", button)]), (12, [("COLD", button)]), (24, [("COLD", button)])]
-    assert ft.link(readings, 4, 718, 0.08) == []
+    assert ft.link(readings, 4, 718, 0.08, 0.15) == []
+
+
+def test_a_title_changing_font_every_few_frames_stays_one_text_with_its_usual_reading() -> None:
+    # v16: the box grows and shrinks with each font; each reading overlaps the one before
+    boxes = [(465, 321, 808, 404), (424, 298, 860, 410), (352, 307, 928, 411), (341, 292, 933, 408)]
+    words = ["Konkan", "konkah", "KONKAN", "Konkan"]
+    samples = [(6 * i, [(w, b)]) for i, (w, b) in enumerate(zip(words, boxes, strict=True))]
+    [seen] = ft.link(samples, 4, 720, 0.08, 0.15)
+    assert (seen.words, seen.first, seen.last, seen.count) == ("Konkan", 0, 18, 4)
+    assert seen.box == (424, 307, 928, 410)  # each side's (upper) median
+
+
+def test_many_letters_read_in_a_narrow_box_are_invented() -> None:
+    narrow = (867, 444, 883, 599)  # test3: a 16 px sliver of a building
+    samples = [(0, [("TELTELTELTIL", narrow)]), (6, [("TELTELTELTIL", narrow)])]
+    assert ft.link(samples, 4, 720, 0.08, 0.15) == []
+
+
+def test_text_colour_is_what_differs_from_around_the_box_not_the_brightest() -> None:
+    crop = torch.full((40, 100, 3), 0, dtype=torch.uint8)
+    crop[...] = torch.tensor([190, 210, 235], dtype=torch.uint8)  # bright sky
+    crop[10:30, 10:90] = torch.tensor([200, 30, 30], dtype=torch.uint8)  # red letters
+    assert ft.ink_colour(crop, 0.2) == (200, 30, 30)
+
+
+def test_a_textured_title_becomes_black_letters_with_small_holes_closed() -> None:
+    crop = torch.full((40, 100, 3), 220, dtype=torch.uint8)
+    crop[10:30, 10:90] = torch.tensor([200, 30, 30], dtype=torch.uint8)
+    crop[18:21, 40:43] = torch.tensor([250, 220, 40], dtype=torch.uint8)  # a star on the letter
+    mask = ft.ink_mask(crop, (200, 30, 30), 90, 5)
+    assert mask.shape == (40, 100, 3)
+    assert int(mask[19, 41, 0]) == 0 and int(mask[15, 50, 0]) == 0  # star filled, letter black
+    assert int(mask[2, 2, 0]) == 255  # background white
+
+
+def test_a_steady_reading_replaces_a_pixel_layer_only_when_it_reads_otherwise_or_is_brief() -> None:
+    seen = ft.Seen("Konkan", (424, 307, 860, 410), 162, 312, 19)
+    inks = {"type": "text", "text": "INKS", "startMs": 5400, "endMs": 8367}
+    brief = {"type": "text", "text": "Konkan", "startMs": 10300, "endMs": 10433}
+    whole = {"type": "text", "text": "KONKAN", "startMs": 5400, "endMs": 10400}
+    assert ft._replaces(seen, [inks, brief], (5400, 10500), CFG)
+    assert not ft._replaces(seen, [whole], (5400, 10500), CFG)
+    assert not ft._replaces(ft.Seen("Konkan", seen.box, 162, 168, 2), [inks], (5400, 5600), CFG)
+    # Himachal: a scrambled start read steadily must not replace the whole measured title
+    title = {"type": "text", "text": "HIMACHAL", "startMs": 3967, "endMs": 13400}
+    assert not ft._replaces(ft.Seen("BVIVC2AN", seen.box, 119, 138, 4), [title], (3967, 4600), CFG)
+    # v2: a sign in the footage over the first half of the subtitle
+    subtitle = {"type": "text", "text": "Malaysia", "startMs": 267, "endMs": 1467}
+    sign = ft.Seen("MUST REPORT TO RECEPTIONIST", seen.box, 8, 28, 4)
+    assert not ft._replaces(sign, [subtitle], (267, 933), CFG)
+
+
+def test_a_title_keeps_its_place_when_a_narrow_font_follows_a_wide_one() -> None:
+    wide, narrow = (341, 292, 933, 408), (497, 325, 778, 392)  # v16 frames 240 and 252
+    samples = [(240, [("Konkan", wide)]), (252, [("Konkan", narrow)])]
+    [seen] = ft.link(samples, 4, 720, 0.08, 0.15)
+    assert (seen.first, seen.last, seen.count) == (240, 252, 2)
+
+
+def test_letter_masks_compare_by_overlap() -> None:
+    a = torch.full((10, 10, 3), 255, dtype=torch.uint8)
+    b = a.clone()
+    a[2:8, 2:8] = 0
+    b[2:8, 4:8] = 0
+    assert ft.mask_iou(a, b) == 24 / 36
+    assert ft.mask_iou(a, torch.full((10, 10, 3), 255, dtype=torch.uint8)) == 0.0

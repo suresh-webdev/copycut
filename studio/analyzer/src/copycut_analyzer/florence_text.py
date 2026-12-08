@@ -3,16 +3,20 @@
 [models.florence2], loaded offline). Runs with the other model steps in `run.main`.
 
 1. A frame every `sample_ms`: Florence-2 `<OCR_WITH_REGION>` gives each line and its box.
-2. Readings of one text in consecutive samples (similar words, boxes overlapping by half)
-   are linked. Only overlay-like text is kept (`_overlay_like`): signs and T-shirts in the
-   footage move with the camera and are small; misreadings are often not Latin.
+2. Readings of one text in consecutive samples (similar words, at the box last read) are
+   linked; the most frequent reading and each side's median box are kept. A big text lasts
+   while its colour mask keeps the letters of the frame it was read on. Only overlay-like
+   text is kept (`_overlay_like`): signs and T-shirts in the footage move with the camera
+   and are small; misreadings are often not Latin or crowd a narrow box.
 3. Its start and end are snapped between samples to the frame where its box changes most
    (the text appearing or leaving changes the box at once).
 4. Texts the pixel paths already have (a layer whose centre is inside the box, overlapping in
-   time) are skipped: those paths measure colour, font and animation from the glyphs.
-5. Colour is the median of the box's brightest third; the font is the default family at
-   weight 700 (no glyph mask to match against). An image-filled or translucent fill is not in
-   the schema: each such layer carries an UNSUPPORTED_EFFECT warning instead.
+   time) are skipped: those paths measure colour, font and animation from the glyphs. A
+   steady reading replaces brief or differently read layers inside its time (`_replaces`).
+5. Colour is the median of the pixels farthest from the colour around the box; the font is
+   the default family at weight 700 (no glyph mask to match against). An image-filled or
+   translucent fill is not in the schema: each such layer carries an UNSUPPORTED_EFFECT
+   warning instead; a text read in fewer than `steady_reads` samples a LOW_CONFIDENCE one.
 6. Oversized display titles are verified by fixed chromatic glyphs. Their measured ink and
    precise span go to the foreground evidence check in title_mattes.py.
 """
@@ -28,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 import torch
+import torch.nn.functional as F
 
 from copycut_media import MediaLimits
 
@@ -135,38 +140,68 @@ def _similar(a: str, b: str) -> bool:
     return SequenceMatcher(None, a.lower(), b.lower()).ratio() >= 0.6
 
 
-def link(samples: list[tuple[int, list[tuple[str, tuple[int, int, int, int]]]]],
-         min_alnum_single: int, frame_height: int, big_text: float,
+Box = tuple[int, int, int, int]
+
+
+def _same_place(a: Box, b: Box) -> bool:
+    """Boxes overlapping by half, or each centred inside the other (a font change resizes a
+    title around its centre: v16's narrow fonts after wide ones)."""
+
+    def inside(p: Box, q: Box) -> bool:
+        return q[0] <= (p[0] + p[2]) / 2 <= q[2] and q[1] <= (p[1] + p[3]) / 2 <= q[3]
+
+    return _overlap(a, b) >= 0.5 or (inside(a, b) and inside(b, a))
+
+
+def vote(readings: list[str]) -> str:
+    """The most frequent reading; a tie goes to the longest (a letter misread in one sample
+    is often right in another)."""
+    return max(readings, key=lambda r: (readings.count(r), len(r)))
+
+
+def median_box(boxes: list[Box]) -> Box:
+    """Each side's median: a title whose font changes every few frames keeps its centre."""
+    sides = [sorted(b[i] for b in boxes)[len(boxes) // 2] for i in range(4)]
+    return sides[0], sides[1], sides[2], sides[3]
+
+
+def link(samples: list[tuple[int, list[tuple[str, Box]]]], min_alnum_single: int,
+         frame_height: int, big_text: float, min_letter_width: float,
          frame_width: int | None = None) -> list[Seen]:  # fmt: skip
-    """Pure: readings in consecutive samples of one text → one Seen. The longest reading is
-    kept (a letter misread in one sample is often right in another)."""
-    open_: list[Seen] = []
-    done: list[Seen] = []
+    """Pure: readings in consecutive samples of one text → one Seen with the voted reading
+    and the median box. Each reading is matched to the box last read, so a text whose size
+    changes from sample to sample (v16's font cycling) stays one text."""
+    open_: list[tuple[list[str], list[Box], int, int]] = []  # readings, boxes, first, last
+    done: list[tuple[list[str], list[Box], int, int]] = []
     for frame, lines in samples:
-        still: list[Seen] = []
+        still = []
         for words, box in lines:
             match = next(
-                (s for s in open_ if _overlap(s.box, box) >= 0.5 and _similar(s.words, words)), None
-            )
+                (t for t in open_
+                 if _same_place(t[1][-1], box) and _similar(vote(t[0]), words)),
+                None,
+            )  # fmt: skip
             if match is not None:
                 open_.remove(match)
-                best = words if len(words) > len(match.words) else match.words
-                still.append(Seen(best, match.box, match.first, frame, match.count + 1))
+                still.append(([*match[0], words], [*match[1], box], match[2], frame))
             else:
-                still.append(Seen(words, box, frame, frame, 1))
+                still.append(([words], [box], frame, frame))
         done.extend(open_)  # not read again in this sample: it has ended
         open_ = still
     done.extend(open_)
+    seen = [Seen(vote(r), median_box(b), first, last, len(r)) for r, b, first, last in done]
     sure = [
         s
-        for s in done
-        if _overlay_like(s, min_alnum_single, frame_height, big_text)
+        for s in seen
+        if _overlay_like(s, min_alnum_single, frame_height, big_text, min_letter_width)
         or (frame_width is not None and _display_title(s, frame_width, frame_height))
     ]
     return sorted(sure, key=lambda s: (s.first, s.box[1]))
 
 
-def _overlay_like(s: Seen, min_alnum: int, frame_height: int, big_text: float = 0.08) -> bool:
+def _overlay_like(
+    s: Seen, min_alnum: int, frame_height: int, big_text: float, min_letter_width: float
+) -> bool:
     """Overlay text, not scene text or a misreading: a line-sized box, mostly Latin letters or
     digits, and either read at the same place in two samples (scene text moves with the
     camera) or big with `min_alnum` letters (kinetic words can last a single sample)."""
@@ -175,6 +210,8 @@ def _overlay_like(s: Seen, min_alnum: int, frame_height: int, big_text: float = 
         return False  # a box as tall as the frame: the model inventing text on a dark frame
     if len(alnum) < 2 or sum(ch.isascii() for ch in alnum) < 0.9 * len(alnum):
         return False
+    if s.box[2] - s.box[0] < min_letter_width * (s.box[3] - s.box[1]) * len(alnum):
+        return False  # many letters in a narrow box: invented text (test3: "TELTEL..." 16 px wide)
     height = (s.box[3] - s.box[1]) / frame_height
     return (s.count >= 2 and height >= big_text / 2) or (
         height >= big_text and len(alnum) >= min_alnum
@@ -260,8 +297,9 @@ def _edge(src: Path, box: tuple[int, int, int, int], lo: int, hi: int, fps: int)
 def florence_text_layers(
     src: Path, template: dict[str, Any], width: int, height: int, fps: int, frames: int,
     cfg: dict[str, Any], models: dict[str, Any], first_number: int,
-) -> tuple[list[dict[str, Any]], list[TitleSeed]]:  # fmt: skip
-    """Text layers for stylised text the pixel paths did not find (see the module docstring)."""
+) -> tuple[list[dict[str, Any]], list[TitleSeed], list[str]]:  # fmt: skip
+    """Text layers for stylised text the pixel paths did not find (see the module docstring),
+    and the ids of pixel-path layers they replace."""
     reader = Florence(model_dir(models))
     step = max(1, round(cfg["sample_ms"] * fps / 1000))
     samples = []
@@ -269,14 +307,25 @@ def florence_text_layers(
         rgb = _frame(src, f, fps)
         if rgb.numel() == width * height * 3:
             samples.append((f, reader.read(rgb.view(height, width, 3))))
+    found = link(samples, cfg["min_alnum_single"], height, cfg["big_text"],
+                 cfg["min_letter_width"], width)  # fmt: skip
     del reader  # free the GPU for the next model (SAM 2.1 ran out of MPS memory after this)
     gc.collect()
     if torch.backends.mps.is_available():
         torch.mps.empty_cache()
+    fills: dict[Seen, tuple[int, ...]] = {}
+    for i, seen in enumerate(found):
+        x0, y0, x1, y1 = seen.box
+        mid = _frame(src, (seen.first + seen.last) // 2, fps).view(height, width, 3)
+        fills[seen] = ink_colour(mid[y0:y1, x0:x1], cfg["ink_share"])
+        if y1 - y0 >= cfg["big_text"] * height:
+            found[i] = _extend(src, seen, fills[seen], step, frames, (width, height), fps, cfg)
+            fills[found[i]] = fills[seen]
     have = [la for la in template["layers"] if la["type"] == "text"]
     layers: list[dict[str, Any]] = []
     title_seeds = []
-    for seen in link(samples, cfg["min_alnum_single"], height, cfg["big_text"], width):
+    replaced: list[str] = []
+    for seen in found:
         display = _display_title(seen, width, height)
         layer_id = f"text_{first_number + len(layers)}"
         title = _precise_title(src, seen, width, height, fps, frames, layer_id) if display else None
@@ -288,18 +337,19 @@ def florence_text_layers(
         if title is not None:
             start, end = title.start, title.end
             x0, y0, x1, y1 = title.box
-        if any(
-            x0 <= la["position"]["x"] * width <= x1 and y0 <= la["position"]["y"] * height <= y1
+        under = [
+            la for la in [*have, *layers]
+            if x0 <= la["position"]["x"] * width <= x1 and y0 <= la["position"]["y"] * height <= y1
             and la["startMs"] < ms(end, fps) and ms(start, fps) < la["endMs"]
-            for la in [*have, *layers]
-        ):  # fmt: skip
+        ]  # fmt: skip
+        span = ms(start, fps), ms(end, fps)
+        if under and (any(la in layers for la in under)
+                      or not _replaces(seen, under, span, cfg)):  # fmt: skip
             continue
+        replaced += [la["id"] for la in under]
+        have = [la for la in have if la not in under]
         if title is None:
-            crop = _frame(src, (seen.first + seen.last) // 2, fps).view(height, width, 3)[
-                y0:y1, x0:x1
-            ]
-            luma = crop.float() @ torch.tensor([0.299, 0.587, 0.114])
-            fill = tuple(crop[luma >= luma.flatten().quantile(2 / 3)].median(dim=0).values.tolist())
+            fill = fills[seen]
         else:
             fill = title.colour
             title_seeds.append(title)
@@ -314,8 +364,90 @@ def florence_text_layers(
                       "sizeRel": round((y1 - y0) / cfg["cap_height_ratio"] / height, 4),
                       "color": colour, "letterSpacing": 0.0, "align": "center"},
             "animation": {"in": "none", "out": "none", "durationMs": 0},
+            "_reads": seen.count,
         })  # fmt: skip
-    return layers, title_seeds
+    return layers, title_seeds, replaced
+
+
+def _replaces(
+    seen: Seen, under: list[dict[str, Any]], span: tuple[int, int], cfg: dict[str, Any]
+) -> bool:
+    """A text the pixel paths already have keeps their layer: they measure font, colour and
+    animation from the glyphs. Florence's text (shown over `span`, ms) replaces them only when
+    read alike in `steady_reads` samples and each lies `replace_inside` within that time and
+    reads otherwise or covers under half of it (v16: a font-cycling "Konkan" read as "INKS").
+    Other layers stay: Himachal's scrambling "HIMACHAL" read "BVIVC2AN" for its first 0.6 s,
+    v2's subtitle half under a sign in the footage."""
+    if seen.count < cfg["steady_reads"]:
+        return False
+    for la in under:
+        length = la["endMs"] - la["startMs"]
+        inside = min(la["endMs"], span[1]) - max(la["startMs"], span[0])
+        if inside < cfg["replace_inside"] * length:
+            return False
+        if _similar(la["text"], seen.words) and length >= (span[1] - span[0]) / 2:
+            return False
+    return True
+
+
+def ink_colour(crop: torch.Tensor, share: float) -> tuple[int, ...]:
+    """Pure: the text's fill in an (h, w, 3) crop of its box: the median of the `share` of
+    the pixels farthest from the colour around the box's edge. The brightest third took the
+    sky behind test3's red title; a thin font fills less than a third of its box (v16)."""
+    c = crop.float()
+    ring = torch.cat([c[:2].reshape(-1, 3), c[-2:].reshape(-1, 3),
+                      c[:, :2].reshape(-1, 3), c[:, -2:].reshape(-1, 3)])  # fmt: skip
+    far = (c - ring.median(dim=0).values).abs().sum(-1)
+    ink = c[far >= far.flatten().quantile(1 - share)]
+    return tuple(int(v) for v in ink.median(dim=0).values.tolist())
+
+
+def ink_mask(
+    crop: torch.Tensor, fill: tuple[int, ...], distance: float, close: int
+) -> torch.Tensor:
+    """Pure: black letters on white from the pixels near the fill colour, small holes (stars,
+    texture) closed: Florence reads a textured title from this when it misses it in the frame."""
+    near = (crop.float() - torch.tensor(fill, dtype=torch.float32)).abs().sum(-1) <= distance
+    m = near.float()[None, None]
+    k = close | 1
+    m = -F.max_pool2d(-F.max_pool2d(m, k, 1, k // 2), k, 1, k // 2)
+    black = torch.where(m[0, 0] > 0, 0, 255).to(torch.uint8)
+    return black[..., None].expand(-1, -1, 3).contiguous()
+
+
+def mask_iou(a: torch.Tensor, b: torch.Tensor) -> float:
+    """Pure: intersection over union of the black letters of two `ink_mask` images."""
+    x, y = a[..., 0] == 0, b[..., 0] == 0
+    union = int((x | y).sum())
+    return int((x & y).sum()) / union if union else 0.0
+
+
+def _extend(src: Path, seen: Seen, fill: tuple[int, ...], step: int, frames: int,
+            size: tuple[int, int], fps: int, cfg: dict[str, Any]) -> Seen:  # fmt: skip
+    """A big text's samples before and after: still there while its colour mask keeps the
+    letters of the frame it was read on (test3's flag-textured "CHINA" is read in one sample
+    of six; re-reading the mask gives "CXITA", "FAITH", so only its shape is compared)."""
+    width, height = size
+    x0, y0, x1, y1 = seen.box
+    close = round(cfg["mask_close"] * (y1 - y0))
+
+    def mask(f: int) -> torch.Tensor | None:
+        rgb = _frame(src, f, fps)
+        if rgb.numel() != width * height * 3:
+            return None
+        return ink_mask(rgb.view(height, width, 3)[y0:y1, x0:x1], fill, cfg["mask_distance"], close)
+
+    ref = mask(seen.first)
+    ends = {-1: seen.first, 1: seen.last}
+    for direction in (-1, 1):
+        f = ends[direction] + direction * step
+        while ref is not None and 0 <= f < frames:
+            m = mask(f)
+            if m is None or mask_iou(ref, m) < cfg["mask_same"]:
+                break
+            ends[direction] = f
+            f += direction * step
+    return Seen(seen.words, seen.box, ends[-1], ends[1], seen.count)
 
 
 def add_to_template(src: Path, template: dict[str, Any], cfg: AnalyzerConfig) -> list[TitleSeed]:
@@ -327,17 +459,24 @@ def add_to_template(src: Path, template: dict[str, Any], cfg: AnalyzerConfig) ->
     frames = round(template["meta"]["durationMs"] * fps / 1000)
     numbers = [int(la["id"].rsplit("_", 1)[1]) for la in template["layers"]
                if la["type"] == "text" and la["id"].rsplit("_", 1)[-1].isdigit()]  # fmt: skip
-    found, titles = florence_text_layers(
+    found, titles, replaced = florence_text_layers(
         src, template, info.width, info.height, fps, frames,
         cfg.florence_text, cfg.models, max(numbers, default=0) + 1,
     )  # fmt: skip
     found = [layer for layer in found if not is_preview_watermark(layer)]
+    template["layers"] = [la for la in template["layers"] if la["id"] not in replaced]
+    template["warnings"] = [w for w in template["warnings"] if w.get("layerId") not in replaced]
     template["layers"].extend(found)
     for la in found:
+        if la.pop("_reads") < cfg.florence_text["steady_reads"]:
+            template["warnings"].append({
+                "code": "LOW_CONFIDENCE", "layerId": la["id"],
+                "message": "The words were read in only one or two frames: check the spelling.",
+            })  # fmt: skip
         template["warnings"].append({
             "code": "UNSUPPORTED_EFFECT", "layerId": la["id"],
             "message": "OCR text uses an approximate font and solid fill. "
             "Translucent, textured or outlined styling may need review.",
         })  # fmt: skip
-    print(f"florence text: {len(found)} layers")
+    print(f"florence text: {len(found)} layers, {len(replaced)} pixel-path layers replaced")
     return [title for title in titles if any(t["id"] == title.layer_id for t in found)]

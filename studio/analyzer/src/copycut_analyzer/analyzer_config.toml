@@ -238,6 +238,13 @@ files = ["added_tokens.json", "config.json", "generation_config.json", "merges.t
 sample_ms = 200              # one frame read this often (~1 s each on an M-series CPU); kinetic words last ~500 ms
 min_alnum_single = 4         # a text read in only one sample needs this many letters/digits ...
 big_text = 0.08              # ... and to be at least this tall (share of the frame): scene text is small
+min_letter_width = 0.15      # a line's box is at least this x its height wide per letter (test3: 80 letters in a 16 px box were invented)
+steady_reads = 3             # read alike in this many samples, a text replaces a pixel-path layer that reads otherwise (v16's font-cycling "Konkan" read as "INKS")
+replace_inside = 0.8         # ... lying at least this share inside its time (v16's "INKS": 1.0; v2's subtitle under a sign: 0.55, kept)
+mask_distance = 90           # a big text is still on screen in the samples around it while the pixels within this RGB distance (sum) of its fill ...
+mask_close = 0.06            # ... (holes up to this share of its height closed: test3's flag stars on "CHINA") ...
+mask_same = 0.5              # ... overlap the letters of the frame it was read on by this IoU (test3: ~0.8 while shown, 0 after)
+ink_share = 0.2              # a text's fill: the median of this share of its box farthest from the colour around the box (v16's thin fonts fill ~20%)
 font = "Helvetica Neue"      # no glyph mask to match fonts against: this family, weight 700 (FONT_APPROXIMATED)
 cap_height_ratio = 0.72      # box height / font size (Florence boxes hug caps and descenders)
 
