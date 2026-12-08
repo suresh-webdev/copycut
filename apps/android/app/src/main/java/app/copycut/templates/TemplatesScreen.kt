@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,7 +24,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Pick a template; the Reel is made from your Ready videos (ADR 0005). */
 @Composable
-fun TemplatesScreen(vm: TemplatesViewModel, onProject: (String) -> Unit, modifier: Modifier = Modifier) {
+fun TemplatesScreen(
+    vm: TemplatesViewModel,
+    onProject: (String) -> Unit,
+    onAddVideos: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Templates", style = MaterialTheme.typography.titleLarge)
@@ -31,6 +38,7 @@ fun TemplatesScreen(vm: TemplatesViewModel, onProject: (String) -> Unit, modifie
             style = MaterialTheme.typography.bodySmall,
         )
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        state.fit?.let { FitCard(it, onAddVideos = { vm.dismissFit(); onAddVideos() }, onClose = vm::dismissFit) }
         if (state.loading) CircularProgressIndicator()
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.templates, key = { it.id }) { t ->
@@ -51,5 +59,35 @@ fun TemplatesScreen(vm: TemplatesViewModel, onProject: (String) -> Unit, modifie
             }
         }
         if (!state.loading && state.templates.isEmpty()) TextButton(vm::refresh) { Text("Retry") }
+    }
+}
+
+/** The videos do not fit the template: the score and the shots to film, instead of a poor Reel. */
+@Composable
+private fun FitCard(fit: TemplateFit, onAddVideos: () -> Unit, onClose: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "${fit.templateId.replace('_', ' ')}: ${fit.percent}% match",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Text(
+                "Your videos suit ${fit.suitable} of ${fit.shots} shots. This template needs ${fit.needPercent}%, " +
+                    "so the Reel was not made. Add more suitable videos:",
+            )
+            LazyColumn(Modifier.heightIn(max = 240.dp)) {
+                items(fit.missing) { shot ->
+                    Text(
+                        "• at ${"%.1f".format(shot.atMs / 1000.0)} s: ${shot.text} (${"%.1f".format(shot.lengthMs / 1000.0)} s)",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onAddVideos) { Text("Add videos") }
+                TextButton(onClose) { Text("Close") }
+            }
+        }
     }
 }

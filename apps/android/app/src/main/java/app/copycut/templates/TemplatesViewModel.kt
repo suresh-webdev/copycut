@@ -29,6 +29,7 @@ data class TemplatesState(
     val loading: Boolean = true,
     val making: String? = null, // template id being made
     val error: String? = null,
+    val fit: TemplateFit? = null, // the last template the videos did not fit well enough
 )
 
 /**
@@ -72,7 +73,7 @@ class TemplatesViewModel(
             _state.update { it.copy(error = "Add a few videos in My videos first and wait until they are Ready.") }
             return
         }
-        _state.update { it.copy(making = template.id, error = null) }
+        _state.update { it.copy(making = template.id, error = null, fit = null) }
         viewModelScope.launch {
             val app = getApplication<Application>()
             val bundle = File(app.cacheDir, "match.zip")
@@ -96,6 +97,12 @@ class TemplatesViewModel(
                             onDone(s.getString("projectId"))
                             return@launch
                         }
+                        "unsuitable" -> {
+                            // no project was made, so there is nothing to preview or export
+                            jobId = null
+                            _state.update { it.copy(fit = parseFit(template.id, s.getJSONObject("fit"))) }
+                            return@launch
+                        }
                         "failed" -> error("match failed")
                     }
                     delay(POLL_MS)
@@ -111,6 +118,8 @@ class TemplatesViewModel(
             }
         }
     }
+
+    fun dismissFit() = _state.update { it.copy(fit = null) }
 
     companion object {
         private const val POLL_MS = 1_500L

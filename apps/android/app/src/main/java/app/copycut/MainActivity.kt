@@ -109,7 +109,12 @@ private fun AppRoot(auth: Auth) {
         Box(Modifier.padding(padding)) {
             when (tab) {
                 0 -> LibraryScreen(library, Modifier.statusBarsPadding())
-                1 -> TemplatesScreen(templates, onProject = { id -> editor.open(id); tab = 2 }, Modifier.statusBarsPadding())
+                1 -> TemplatesScreen(
+                    templates,
+                    onProject = { id -> editor.open(id); tab = 2 },
+                    onAddVideos = { tab = 0 },
+                    Modifier.statusBarsPadding(),
+                )
                 else -> EditorScreen(editor, onAccount = if (auth.configured) ({ account = true }) else null)
             }
         }
