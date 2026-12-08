@@ -34,9 +34,11 @@ out = pathlib.Path(a["--out"]) / "abc"; out.mkdir(parents=True)
 
 # stands in for `python -m copycut_footage.match_job`: the template itself is a valid result
 FAKE_MATCH = """
-import sys, shutil
+import os, pathlib, sys, shutil
 a = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 shutil.copyfile(a["--template"], a["--out"])
+if os.environ.get("FAKE_FIT"):  # the match job's fit report, when a test sets one
+    pathlib.Path(a["--out"]).with_name("fit.json").write_text(os.environ["FAKE_FIT"])
 """
 # stands in for `python -m copycut_media.render_job`
 FAKE_RENDER = """
@@ -208,6 +210,23 @@ def test_a_match_becomes_the_users_project_and_leaves_nothing(
     assert project.status_code == 200
     assert client.get(f"/v1/projects/{state['projectId']}", headers=BOB).status_code == 404
     assert client.get(f"/v1/match/{job}", headers=ALICE).status_code == 404  # job is gone
+
+
+def test_footage_that_does_not_fit_makes_no_project(
+    env: tuple[TestClient, LocalJobRunner, Clock], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _, _ = env
+    unfit = {"ok": False, "percent": 40, "needPercent": 80, "suitable": 2, "shots": 5}
+    monkeypatch.setenv("FAKE_FIT", json.dumps(unfit))
+    made = client.post("/v1/match", headers=ALICE, json={"templateId": "himachal_v1"}).json()
+    client.put(made["upload"]["url"], headers=ALICE, content=b"profiles-bundle")
+    for _ in range(200):
+        state = client.get(f"/v1/match/{made['jobId']}", headers=ALICE).json()
+        if state["status"] not in {"running", "awaiting_upload", "ready"}:
+            break
+        time.sleep(0.05)
+    assert state["status"] == "unsuitable" and state["fit"] == unfit
+    assert "projectId" not in state and not (tmp_path / made["jobId"]).exists()
 
 
 def test_a_render_uses_the_uploaded_pieces_and_leaves_nothing(

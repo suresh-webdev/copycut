@@ -382,7 +382,13 @@ def get_match(job_id: str, user: CurrentUser, runner: jobs.Jobs, store: Store) -
     if result is None:
         return jobs.body(job)
     doc = migrate(json.loads(result.read_text("utf-8")))
+    report = result.with_name("fit.json")
+    fit = json.loads(report.read_text("utf-8")) if report.is_file() else None
     runner.delete(job.id)
+    if fit is not None and not fit["ok"]:
+        # the footage does not fit the template: no project, so nothing can be rendered
+        log.info("match.unsuitable job_id=%s", job.id)
+        return {**jobs.body(job), "status": "unsuitable", "fit": fit}
     if check_project(doc):
         return {**jobs.body(job), "status": "failed"}
     sp = store.create(user.id, doc)
