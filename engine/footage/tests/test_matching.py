@@ -18,6 +18,7 @@ from copycut_footage.fill import (
     FootageAsset,
     describe_needed,
     fill_project,
+    template_fit,
 )
 from copycut_footage.match import build_candidates, match
 from copycut_footage.scoring import (
@@ -153,6 +154,53 @@ def test_fill_project_fills_weak_fits_and_leaves_only_gated_slots_empty(
         if warning["code"] == "FOOTAGE_MISSING":
             assert by_id[warning["layerId"]]["slot"]["source"] is None
     assert template["kind"] == "template"  # input untouched
+
+
+def test_a_pick_unlike_the_reference_shot_is_reported_not_suitable(
+    template: dict[str, Any],
+) -> None:
+    asset = FootageAsset("clip_01", 600_000, 1920, 1080, 30.0, "clip_01.mp4")
+    first, second = [
+        la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la
+    ][:2]
+    seen, other = torch.tensor([1.0, 0.0]), torch.tensor([0.0, 1.0])
+    picks: dict[str, Candidate | None] = {}
+    for layer, look in ((first, seen), (second, other)):
+        length = layer["endMs"] - layer["startMs"]
+        picks[layer["slot"]["slotId"]] = Candidate(
+            Window("clip_01", 0, length), 0.9, _stats(), look=look
+        )
+    refs = {f"{la['slot']['slotId']}_mid": seen for la in (first, second)}
+    project, _ = fill_project(template, [asset], picks, CFG, refs=refs)
+    flagged = [
+        w["layerId"] for w in project["warnings"] if w["message"].startswith("Not suitable video")
+    ]
+    assert flagged == [second["id"]]
+    fit = template_fit(project, CFG)
+    flagged_shot = next(la for la in project["layers"] if la["id"] == second["id"])
+    assert flagged_shot["startMs"] in [m["atMs"] for m in fit["missing"]]
+    assert fit["suitable"] + len(fit["missing"]) == fit["shots"]
+    assert not fit["ok"]  # the other shots got no footage at all
+
+
+def test_the_video_is_made_from_80_percent_suitable_shots(template: dict[str, Any]) -> None:
+    shots = [
+        {"id": f"s{i}", "type": "video_region", "startMs": i, "endMs": i + 1, "slot": {}}
+        for i in range(10)
+    ]
+
+    def fit(unsuitable: int) -> bool:
+        warnings = [
+            {
+                "code": "FOOTAGE_WEAK",
+                "layerId": f"s{i}",
+                "message": "Not suitable video for this shot. ",
+            }
+            for i in range(unsuitable)
+        ]
+        return bool(template_fit({"layers": shots, "warnings": warnings}, CFG)["ok"])
+
+    assert fit(2) and not fit(3)
 
 
 def test_a_cut_out_adapts_when_its_clip_has_no_subject_to_cut_out(

@@ -55,6 +55,7 @@ from .fill import (
     preroll_warm_flashes,
     refused_at_the_cut,
     telling_reason,
+    template_fit,
 )
 from .fit import sideways
 from .grade import GradeConfig, grade_from_profiles
@@ -194,7 +195,7 @@ def match_profiles(
                 for asset, in_ms, out_ms in spans)
         ]  # fmt: skip
     picks = assign(slots, candidates, cfg)
-    project, summary = fill_project(template, assets, picks, cfg)
+    project, summary = fill_project(template, assets, picks, cfg, refs=refs)
     if summary.missing or any(
         layer["type"] == "shape" and layer["id"].startswith("warm_flash_")
         for layer in project["layers"]
@@ -442,8 +443,23 @@ def main() -> None:
         f"{summary.adapted} edits adapted to the footage"
     )
     print(f"project: {args.out / 'project.json'}")
-    if summary.missing:
-        message = "Insufficient suitable footage. Please upload more videos."
+    fit = template_fit(project, cfg)
+    print(
+        f"template fit: {fit['percent']}% "
+        f"({fit['suitable']} of {fit['shots']} shots have suitable footage)"
+    )
+    if not fit["ok"]:
+        message = "\n".join(
+            [
+                f"Not enough suitable videos for this template (needs {fit['needPercent']}%). "
+                "Please upload more videos:",
+                *(
+                    f"  - at {shot['atMs'] / 1000:.1f} s: {shot['text']}, "
+                    f"{shot['lengthMs'] / 1000:.1f} s"
+                    for shot in fit["missing"]
+                ),
+            ]
+        )
         if args.render:
             raise SystemExit(message)
         print(message)

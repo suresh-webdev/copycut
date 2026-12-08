@@ -25,7 +25,7 @@ from copycut_schema.migrate import migrate
 
 from .config import MatchConfig
 from .content import read_npz
-from .fill import FootageAsset
+from .fill import FootageAsset, template_fit
 from .match import match_profiles
 from .profile import Profile, load
 from .soundtrack import read_soundtrack
@@ -113,10 +113,11 @@ def main() -> None:
         project, summary, _ = match_profiles(template, clips, cfg, refs, soundtrack)
     validate_project(project)
     args.out.write_text(json.dumps(project), encoding="utf-8")
+    # the server reads this next to the result: an unfit match never becomes a project
+    fit = template_fit(project, cfg)
+    args.out.with_name("fit.json").write_text(json.dumps(fit), encoding="utf-8")
     print(f"slots: {summary.good} good, {summary.usable} usable, {summary.missing} empty")
-
-    if summary.missing:
-        print("Insufficient suitable footage. Please upload more videos.")
+    print(f"fit: {fit['percent']}%")
 
 
 if __name__ == "__main__":

@@ -272,5 +272,8 @@ cutout_unmade = 0.65     # a window on which a cut-out around the slot would not
                         # its subject missing at its moment, a person on the plate under it, no source handles): score x this
                         # it adapts (fill.py, EDIT_ADAPTED), e.g. no clear person to cut out
 good = 0.70
+start_share = 0.8       # the video is made only when at least this share of the template's shots got suitable footage
+unsuitable_look = 0.56  # a pick whose picture is less like the reference shot than this (SigLIP cosine) is
+                        # reported "Not suitable video"; the clip stays so the user may override. One Reel's baseline
 min_quality = 0.2       # basic quality gate, equivalent to blur under ~7.8. Static/pan slots
                         # use the camera path gate and carry a filming note on motion fallback.

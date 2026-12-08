@@ -17,6 +17,7 @@ from copycut_schema import refresh_upscale_warnings
 from .assign import Candidate
 from .candidates import Shot
 from .config import MatchConfig
+from .content import Vectors
 
 _SHOT = {
     "extreme_wide": "a very wide",
@@ -73,6 +74,33 @@ def describe_needed(layer: dict[str, Any]) -> str:
     return (f"Needs {text}." + (f" In the original: {notes}" if notes else ""))[:MAX_MESSAGE]
 
 
+def template_fit(project: dict[str, Any], cfg: MatchConfig) -> dict[str, Any]:
+    """How well the uploads fit the template: whether to make the video, and what to add.
+    `ok` needs no empty shot and at least `start_share` of the shots with suitable footage."""
+    warnings = project["warnings"]
+    empty = {w["layerId"] for w in warnings if w["code"] == "FOOTAGE_MISSING"}
+    poor = empty | {w["layerId"] for w in warnings if w["message"].startswith(NOT_SUITABLE)}
+    shots = [la for la in project["layers"] if la["type"] == "video_region" and "cutout" not in la]
+    missing = [
+        {
+            "atMs": la["startMs"],
+            "lengthMs": la["endMs"] - la["startMs"],
+            "text": describe_needed(la).removeprefix("Needs ").split(", at least")[0],
+        }
+        for la in sorted(shots, key=lambda la: la["startMs"])
+        if la["id"] in poor
+    ]
+    share = (len(shots) - len(missing)) / max(1, len(shots))
+    return {
+        "ok": share >= cfg.start_share and not any(la["id"] in empty for la in shots),
+        "percent": int(share * 100),
+        "needPercent": round(cfg.start_share * 100),
+        "suitable": len(shots) - len(missing),
+        "shots": len(shots),
+        "missing": missing,
+    }
+
+
 _KIND = {"person": "person", "people": "group of people"}
 
 
@@ -107,6 +135,18 @@ def _adapt_cutouts(
     return dropped
 
 
+NOT_SUITABLE = "Not suitable video for this shot. "
+
+
+def _looks_unlike(pick: Candidate, slot_id: str, refs: Vectors | None, floor: float) -> bool:
+    """No picture of the reference shot resembles the pick. Unknown without both embeddings."""
+    names = (f"{slot_id}_{part}" for part in ("start", "mid", "end"))
+    known = [refs[n] for n in names if refs and n in refs]
+    if pick.look is None or not known:
+        return False
+    return max(float(v @ pick.look) for v in known) < floor
+
+
 def fill_project(
     template: dict[str, Any],
     assets: list[FootageAsset],
@@ -114,6 +154,7 @@ def fill_project(
     cfg: MatchConfig,
     project_id: str = "matched",
     crops: dict[str, dict[str, float]] | None = None,
+    refs: Vectors | None = None,
 ) -> tuple[dict[str, Any], MatchSummary]:
     """Pure: template + footage + assignment → project and a summary of the outcome. `crops`
     (slotId → source-relative crop, fit.subject_crop) reframes slots onto their subject."""
@@ -176,7 +217,16 @@ def fill_project(
             slot["source"]["crop"] = crop
         if pick.stabilization is not None:
             slot["source"]["stabilize"] = pick.stabilization.to_json()
-        if pick.motion_mismatch is not None:
+        if _looks_unlike(pick, slot["slotId"], refs, cfg.unsuitable_look):
+            usable += 1
+            warnings.append(
+                {
+                    "code": "FOOTAGE_WEAK",
+                    "layerId": layer["id"],
+                    "message": (NOT_SUITABLE + describe_needed(layer))[:MAX_MESSAGE],
+                }
+            )
+        elif pick.motion_mismatch is not None:
             usable += 1
             warnings.append(
                 {"code": "FOOTAGE_WEAK", "layerId": layer["id"], "message": pick.motion_mismatch}
