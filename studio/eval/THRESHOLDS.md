@@ -406,6 +406,10 @@ v14 162 and 167 matching the key's band layers, v7 79 and 84 real washed-out str
 key leaves out; v14's 2 and 18 missed (see the analyzer notes). The 15% minimum height drops a
 white cut-out along v13's bottom edge.
 
+2026-12-08, outward-filling wipes and their flashes (`wipe_bands`): v7 7 -> 12 of its key regions
+(40 -> 37 produced), its five diagonal band flashes on the key's frames, the wipe ending at 184
+(key 185); v17 unchanged (57 of 62); no other Reel finds a wipe. 29 keys: 587 of 801.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

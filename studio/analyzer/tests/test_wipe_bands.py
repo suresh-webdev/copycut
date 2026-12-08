@@ -67,3 +67,29 @@ def test_thirds_taken_over_in_turn_become_masked_columns() -> None:
 
 def test_one_third_changing_again_is_not_a_takeover() -> None:
     assert wipe_bands.detect_columns(_takeover((1, 1, 0)), 30, CFG) == []
+
+
+def test_bands_filling_outward_arrive_white_and_become_flashes() -> None:
+    """v7: centre band first, then left, right, ...; each white for 3 frames before its footage."""
+    h, w, slope = 170, 96, -0.5
+    y = ((torch.arange(h) + 0.5) / h).view(-1, 1)
+    x = ((torch.arange(w) + 0.5) / w).view(1, -1)
+    u = x - slope * y
+    spans = [(0.6, 0.9), (0.3, 0.6), (0.9, 1.2), (0.0, 0.3), (1.2, 1.5)]
+    shown = torch.zeros(h, w, dtype=torch.uint8)
+    frames = [torch.full((h, w), 200, dtype=torch.uint8)] * 3
+    for number, (lo, hi) in enumerate(spans):
+        band = (u >= lo) & (u < hi)
+        frames += [torch.where(band, torch.tensor(240).byte(), shown)] * 3
+        shown = torch.where(band, torch.tensor(80 + 15 * number).byte(), shown)
+        frames += [shown] * 3
+    reel = torch.stack([*frames, *[torch.full((h, w), 255, dtype=torch.uint8)] * 3])
+    (run,) = wipe_bands.detect_wipes(reel, 30, CFG)
+    assert [f for f, _, _ in run.bands] == [3 + 6 * i for i in range(5)]
+    assert [len(f) for f in run.flashes] == [3] * 5
+    template = {"layers": [], "warnings": []}
+    wipe_bands.apply_wipes(template, [run], 30)
+    flashes = [la for la in template["layers"] if la["type"] == "shape"]
+    clips = [la for la in template["layers"] if la["type"] == "video_region"]
+    assert len(flashes) == len(clips) == 5
+    assert all(c["startMs"] == f["endMs"] for c, f in zip(clips, flashes, strict=True))

@@ -9,6 +9,8 @@ from typing import Any
 
 import torch
 
+from copycut_schema.preset_ops import move_layer_edges
+
 from .build import ms
 
 
@@ -17,6 +19,23 @@ class WipeRun:
     end: int
     slope: float  # a band is the pixels with lo <= x - slope * y <= hi (x, y in 0-1)
     bands: tuple[tuple[int, float, float], ...]  # (first frame, lo, hi)
+    flashes: tuple[
+        tuple[float, ...], ...
+    ] = ()  # per band: white opacity of each pale frame it arrives with
+
+
+def _side_by_side(spans: list[tuple[float, float]], cfg: dict[str, Any]) -> bool:
+    """Bands that fill outward in any order (v7: centre, left, right, ...): none overlaps another
+    and each new one lands next to one already there."""
+    for k, (lo, hi) in enumerate(spans[1:], start=1):
+        earlier = spans[:k]
+        if any(lo < b - cfg["wipe_touch"] and a + cfg["wipe_touch"] < hi for a, b in earlier):
+            return False
+        if not any(
+            abs(lo - b) <= cfg["wipe_touch"] or abs(a - hi) <= cfg["wipe_touch"] for a, b in earlier
+        ):
+            return False
+    return True
 
 
 def _solid(mask: torch.Tensor) -> torch.Tensor:
@@ -78,14 +97,34 @@ def _tile(spans: list[tuple[float, float]], slope: float) -> list[tuple[float, f
 
 
 def _end(grey: torch.Tensor, after: int, bands: list[torch.Tensor], cfg: dict[str, Any]) -> int:
-    """First frame after `after` that replaces most bands at once, or goes black."""
+    """First frame after `after` that replaces most bands at once, or goes black, or by which
+    sudden changes (each over `wipe_jump` of the frame) have covered the frame (v7: rows
+    taking over a third at a time)."""
+    jumped = torch.zeros_like(grey[0], dtype=torch.bool)
     for f in range(after + 1, len(grey)):
         changed = (grey[f].int() - grey[f - 1].int()).abs() > cfg["strip_cut_pixel"]
         replaced = sum(bool(changed[band].float().mean() >= 0.5) for band in bands)
         black = float((grey[f] > cfg["strip_luma"]).float().mean()) < cfg["wipe_min_step"]
-        if black or replaced >= 0.8 * len(bands):
+        if changed.float().mean() >= cfg["wipe_jump"]:
+            jumped |= changed
+        if black or replaced >= 0.8 * len(bands) or jumped.float().mean() >= cfg["wipe_cover"]:
             return f
     return len(grey)
+
+
+def _flash(
+    grey: torch.Tensor, frame: int, band: torch.Tensor, cfg: dict[str, Any]
+) -> tuple[float, ...]:
+    """The white a band arrives in (v7: 3-4 frames at luma 235, then its footage), as opacity
+    against the picture it settles on; () when it arrives with its footage."""
+    level = [float(grey[f][band].float().mean()) for f in range(frame, min(len(grey), frame + 9))]
+    pale = 0
+    while pale < len(level) - 1 and level[pale] >= cfg["wipe_flash_luma"]:
+        pale += 1
+    if not 0 < pale < len(level):
+        return ()
+    base = level[pale]
+    return tuple(round(min(1.0, (v - base) / (255 - base)), 2) for v in level[:pale])
 
 
 def detect_wipes(grey: torch.Tensor, fps: int, cfg: dict[str, Any]) -> list[WipeRun]:
@@ -106,14 +145,18 @@ def detect_wipes(grey: torch.Tensor, fps: int, cfg: dict[str, Any]) -> list[Wipe
         slope, worst, spans = _fit([mask for _, mask in steps])
         middles = [(lo + hi) / 2 for lo, hi in spans]
         moves = [b - a for a, b in pairwise(middles)]
-        ordered = all(m > 0 for m in moves) or all(m < 0 for m in moves)
+        ordered = (
+            all(m > 0 for m in moves) or all(m < 0 for m in moves) or _side_by_side(spans, cfg)
+        )
         if abs(slope) < cfg["wipe_min_slope"] or worst < cfg["wipe_fit"] or not ordered:
             f += 1
             continue
-        end = _end(grey, steps[-1][0], [mask for _, mask in steps], cfg)
+        masks = [mask for _, mask in steps]
+        flashes = tuple(_flash(grey, frame, mask, cfg) for frame, mask in steps)
+        end = _end(grey, steps[-1][0] + len(flashes[-1]), masks, cfg)
         tiled = zip(steps, _tile(spans, slope), strict=True)
         bands = tuple((frame, lo, hi) for (frame, _), (lo, hi) in tiled)
-        runs.append(WipeRun(end, slope, bands))
+        runs.append(WipeRun(end, slope, bands, flashes))
         f = end
     return runs
 
@@ -125,24 +168,41 @@ def apply_wipes(template: dict[str, Any], runs: list[WipeRun], fps: int) -> None
         layers = template["layers"]
         old = [la for la in layers if la["type"] == "video_region"
                and la["startMs"] < end and la["endMs"] > start]  # fmt: skip
-        if any(la["startMs"] < start or la["endMs"] > end for la in old):
+        if any(la["startMs"] < start for la in old):
             continue
-        removed = {la["id"] for la in old}
+        for la in old:  # a clip running on past the wipe starts where it ends
+            if la["endMs"] > end and "mask" not in la and "tracks" not in la:
+                move_layer_edges(la, end, la["endMs"])
+        removed = {la["id"] for la in old if la["startMs"] < end}
+        if any(la["endMs"] > end for la in old if la["id"] in removed):
+            continue
         added = []
-        for number, (frame, lo, hi) in enumerate(run.bands, start=1):
+        flashes = run.flashes or tuple(() for _ in run.bands)
+        for number, ((frame, lo, hi), flash) in enumerate(zip(run.bands, flashes, strict=True), 1):
             layer_id = f"band_wipe_{run.bands[0][0]}_{number}"
             points = [[lo, 0], [hi, 0], [hi + run.slope, 1], [lo + run.slope, 1]]
+            clip = {"shape": "polygon", "points": [[round(px, 3), py] for px, py in points]}
+            first = ms(frame + len(flash), fps)
+            if flash:
+                added.append({
+                    "id": f"{layer_id}_flash", "type": "shape", "zIndex": 30,
+                    "startMs": ms(frame, fps), "endMs": first,
+                    "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1}]},
+                    "clip": clip, "tracks": {"clipProgress": [{"tMs": 0, "v": 0.9999}],
+                    "opacity": [{"tMs": ms(frame + k, fps) - ms(frame, fps), "v": max(0.0, v),
+                                 "ease": "hold"} for k, v in enumerate(flash)]},
+                    "fill": {"kind": "solid", "color": "#FFF7E8"},
+                })  # fmt: skip
             added.append({
-                "id": layer_id, "type": "video_region", "startMs": ms(frame, fps), "endMs": end,
+                "id": layer_id, "type": "video_region", "startMs": first, "endMs": end,
                 "geometry": {"fit": "cover", "keyframes": [{
                     "tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1,
                 }]},
-                "clip": {"shape": "polygon",
-                         "points": [[round(px, 3), py] for px, py in points]},
+                "clip": clip,
                 # a clip at full progress is not applied at all (renderer clipAt)
                 "tracks": {"clipProgress": [{"tMs": 0, "v": 0.9999}]},
                 "slot": {"slotId": layer_id, "source": None, "signature": {
-                    "role": "transition", "minContinuousMs": end - ms(frame, fps),
+                    "role": "transition", "minContinuousMs": end - first,
                 }},
             })  # fmt: skip
         template["layers"] = [la for la in layers if la["id"] not in removed] + added
