@@ -154,6 +154,28 @@ def test_a_sign_moves_with_the_picture_a_title_holds_still() -> None:
     assert not moves_with_footage(_panning(8, still_box=True), hole, 3.0, 0.8)
 
 
+def test_an_animated_title_moving_more_than_the_picture_is_not_a_sign() -> None:
+    hole = (40, 30, 60, 20)
+    frames = _panning(8, still_box=False)
+    g = torch.Generator().manual_seed(1)
+    for f in frames:
+        f[30:50, 40:100] = torch.rand(20, 60, generator=g) * 255  # a title flickering in place
+    assert not moves_with_footage(frames, hole, 3.0, 0.8)
+
+
 def test_over_a_still_picture_a_text_is_left_undecided() -> None:
     still = _panning(1, still_box=False).expand(8, -1, -1).clone()
     assert not moves_with_footage(still, (40, 30, 60, 20), 3.0, 0.8)
+
+
+def test_a_zooming_title_is_judged_at_its_smallest_and_largest_box() -> None:
+    # v6: "ALIVE" grows from 214 to 283 px in a 720 px frame (median 32%, past the 30% cap)
+    boxes = [(425, 241, 837, 455), (425, 239, 846, 466), (391, 219, 876, 483), (374, 210, 905, 493)]
+    [seen] = ft.link([(6 * i, [("ALIVE", b)]) for i, b in enumerate(boxes)], 4, 720, 0.08, 0.15)
+    assert seen.heights == (214, 283)
+    # v28: a small title read many times, its largest box 52 px in a 1280 px frame
+    small = [(177, 659, 548, 711), (204, 656, 522, 700), (204, 656, 522, 700)]
+    [seen] = ft.link(
+        [(6 * i, [("Through My Lens", b)]) for i, b in enumerate(small)], 4, 1280, 0.08, 0.15
+    )
+    assert seen.words == "Through My Lens"

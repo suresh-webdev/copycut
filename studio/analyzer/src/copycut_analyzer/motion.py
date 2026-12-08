@@ -10,6 +10,7 @@ reported as a zoom.
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Any
 
 import torch
@@ -118,7 +119,9 @@ def moves_with_footage(
     the picture around it? Phase shifts of the box against those of its surround (box
     flattened): a title holds still over a moving picture, a sign in the footage moves along
     (v2's rules board: 14.9 px a step inside, 14.9 around; test3's "Welcome to": 1.4 vs 4.7).
-    Undecided, and so False, while the surround moves under `min_around` pixels a step."""
+    An animated title moves more than its surround (v14's "NEW YORK CITY": 79.6 vs 37.9), so a
+    sign moves within `alike` of it either way. Undecided, and so False, while the surround
+    moves under `min_around` pixels a step."""
     x, y, w, h = hole
     if len(frames) < 3:
         return False
@@ -130,4 +133,23 @@ def moves_with_footage(
         return sum(abs(dx) + abs(dy) for dx, dy in phase_shifts(stack)) / (len(stack) - 1)
 
     around = step(outer)
-    return around >= min_around and step(inner) >= alike * around
+    return around >= min_around and alike * around <= step(inner) <= around / alike
+
+
+def text_in_footage(
+    src: Path, box: tuple[int, int, int, int], start: int, end: int, fps: int,
+    size: tuple[int, int], cfg: dict[str, Any],
+) -> bool:  # fmt: skip
+    """A sign or screen in the footage: its box moves with the picture around it (a box
+    height of margin), measured on every other frame of up to `scene_frames`."""
+    from .overlay_text import _crop_frames  # here: overlay_text -> signatures -> motion
+
+    x0, y0, x1, y1 = box
+    m = y1 - y0
+    X0, Y0, X1, Y1 = max(0, x0 - m), max(0, y0 - m), min(size[0], x1 + m), min(size[1], y1 + m)
+    rgb = _crop_frames(
+        src, (X0, Y0, X1 - X0, Y1 - Y0), start, min(end, start + cfg["scene_frames"]), fps
+    )
+    grey = rgb.float().mean(-1)[::2]
+    hole = (x0 - X0, y0 - Y0, x1 - x0, y1 - y0)
+    return moves_with_footage(grey, hole, cfg["scene_around"], cfg["scene_alike"])

@@ -38,7 +38,7 @@ from copycut_media import MediaLimits
 from .build import is_preview_watermark, ms
 from .config import AnalyzerConfig
 from .ingest import ingest
-from .motion import moves_with_footage
+from .motion import text_in_footage
 from .overlay_text import _crop_frames
 from .title_occlusion import TitleSeed, ink_colour, ink_mask, mask_iou, measure_ink
 
@@ -55,6 +55,10 @@ class Seen:
     first: int  # first and last sampled frame it was read on
     last: int
     count: int
+    heights: tuple[int, int] = (0, 0)  # smallest and largest box read (a title may zoom)
+
+    def height_range(self) -> tuple[int, int]:
+        return self.heights if self.heights[1] else (self.box[3] - self.box[1],) * 2
 
 
 class Florence:
@@ -189,7 +193,11 @@ def link(samples: list[tuple[int, list[tuple[str, Box]]]], min_alnum_single: int
         done.extend(open_)  # not read again in this sample: it has ended
         open_ = still
     done.extend(open_)
-    seen = [Seen(vote(r), median_box(b), first, last, len(r)) for r, b, first, last in done]
+    seen = [
+        Seen(vote(r), median_box(b), first, last, len(r),
+             (min(x[3] - x[1] for x in b), max(x[3] - x[1] for x in b)))
+        for r, b, first, last in done
+    ]  # fmt: skip
     sure = [
         s
         for s in seen
@@ -206,13 +214,14 @@ def _overlay_like(
     digits, and either read at the same place in two samples (scene text moves with the
     camera) or big with `min_alnum` letters (kinetic words can last a single sample)."""
     alnum = [ch for ch in s.words if ch.isalnum()]
-    if s.box[3] - s.box[1] > MAX_LINE_HEIGHT * frame_height:
+    low, high = s.height_range()  # a zooming title: judged at its smallest and largest
+    if low > MAX_LINE_HEIGHT * frame_height:
         return False  # a box as tall as the frame: the model inventing text on a dark frame
     if len(alnum) < 2 or sum(ch.isascii() for ch in alnum) < 0.9 * len(alnum):
         return False
     if s.box[2] - s.box[0] < min_letter_width * (s.box[3] - s.box[1]) * len(alnum):
         return False  # many letters in a narrow box: invented text (test3: "TELTEL..." 16 px wide)
-    height = (s.box[3] - s.box[1]) / frame_height
+    height = high / frame_height
     return (s.count >= 2 and height >= big_text / 2) or (
         height >= big_text and len(alnum) >= min_alnum
     )
@@ -339,7 +348,14 @@ def florence_text_layers(
         start = _edge(src, seen.box, max(0, seen.first - step), seen.first, fps)
         end = _edge(src, seen.box, seen.last, min(frames - 1, seen.last + step), fps)
         x0, y0, x1, y1 = seen.box
-        if title is None and _in_footage(src, seen.box, start, end, fps, (width, height), cfg):
+        low, high = seen.height_range()
+        resized = high > (1 + cfg["scene_resize"]) * low  # a zooming title, not a sign
+        size = (width, height)
+        if (
+            title is None
+            and not resized
+            and text_in_footage(src, seen.box, start, end, fps, size, cfg)
+        ):
             continue
         if title is not None:
             start, end = title.start, title.end
@@ -395,21 +411,6 @@ def contradicted(
     return other >= reads and 2 * other >= len(inside)
 
 
-def _in_footage(src: Path, box: Box, start: int, end: int, fps: int, size: tuple[int, int],
-                cfg: dict[str, Any]) -> bool:  # fmt: skip
-    """A sign or screen in the footage: its box moves with the picture around it (a box
-    height of margin), measured on every other frame of up to `scene_frames`."""
-    x0, y0, x1, y1 = box
-    m = y1 - y0
-    X0, Y0, X1, Y1 = max(0, x0 - m), max(0, y0 - m), min(size[0], x1 + m), min(size[1], y1 + m)
-    rgb = _crop_frames(
-        src, (X0, Y0, X1 - X0, Y1 - Y0), start, min(end, start + cfg["scene_frames"]), fps
-    )
-    grey = rgb.float().mean(-1)[::2]
-    hole = (x0 - X0, y0 - Y0, x1 - x0, y1 - y0)
-    return moves_with_footage(grey, hole, cfg["scene_around"], cfg["scene_alike"])
-
-
 def _replaces(
     seen: Seen, under: list[dict[str, Any]], span: tuple[int, int], cfg: dict[str, Any]
 ) -> bool:
@@ -456,7 +457,7 @@ def _extend(src: Path, seen: Seen, fill: tuple[int, ...], step: int, frames: int
                 break
             ends[direction] = f
             f += direction * step
-    return Seen(seen.words, seen.box, ends[-1], ends[1], seen.count)
+    return Seen(seen.words, seen.box, ends[-1], ends[1], seen.count, seen.heights)
 
 
 def add_to_template(src: Path, template: dict[str, Any], cfg: AnalyzerConfig) -> list[TitleSeed]:
