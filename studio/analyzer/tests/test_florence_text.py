@@ -117,3 +117,16 @@ def test_letter_masks_compare_by_overlap() -> None:
     b[2:8, 4:8] = 0
     assert ft.mask_iou(a, b) == 24 / 36
     assert ft.mask_iou(a, torch.full((10, 10, 3), 255, dtype=torch.uint8)) == 0.0
+
+
+def test_a_pixel_text_florence_reads_as_other_big_words_is_dropped() -> None:
+    # v5 at 60 fps: "fic." over the kinetic words "I THINK" / "I DIED" (0.117-0.817 s)
+    fic = {"type": "text", "text": "fic.", "startMs": 117, "endMs": 817,
+           "position": {"x": 0.4557, "y": 0.5087}}  # fmt: skip
+    words = (332, 450, 1127, 603)
+    samples = [(12, [("I THINK", (169, 446, 1374, 619))]), (24, [("IDIEI", words)]),
+               (36, [("IDIEL", words)]), (48, [("-", (859, 522, 868, 538))])]  # fmt: skip
+    assert ft.contradicted(fic, samples, (1916, 1078), 60, 0.08, 2)
+    assert not ft.contradicted(fic, samples[:1] + samples[3:], (1916, 1078), 60, 0.08, 2)
+    read_too = [*samples, (40, [("fic.", words)])]
+    assert not ft.contradicted(fic, read_too, (1916, 1078), 60, 0.08, 2)

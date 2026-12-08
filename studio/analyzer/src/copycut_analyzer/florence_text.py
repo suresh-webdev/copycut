@@ -32,7 +32,6 @@ from pathlib import Path
 from typing import Any
 
 import torch
-import torch.nn.functional as F
 
 from copycut_media import MediaLimits
 
@@ -40,7 +39,7 @@ from .build import is_preview_watermark, ms
 from .config import AnalyzerConfig
 from .ingest import ingest
 from .overlay_text import _crop_frames
-from .title_occlusion import TitleSeed, measure_ink
+from .title_occlusion import TitleSeed, ink_colour, ink_mask, mask_iou, measure_ink
 
 TIMEOUT_S = 600
 MAX_LINE_HEIGHT = 0.3  # no text line is taller than this share of the frame (as text.py)
@@ -322,9 +321,14 @@ def florence_text_layers(
             found[i] = _extend(src, seen, fills[seen], step, frames, (width, height), fps, cfg)
             fills[found[i]] = fills[seen]
     have = [la for la in template["layers"] if la["type"] == "text"]
+    reads = cfg["contradicting_reads"]
+    replaced = [
+        la["id"] for la in have
+        if contradicted(la, samples, (width, height), fps, cfg["big_text"], reads)
+    ]  # fmt: skip
+    have = [la for la in have if la["id"] not in replaced]
     layers: list[dict[str, Any]] = []
     title_seeds = []
-    replaced: list[str] = []
     for seen in found:
         display = _display_title(seen, width, height)
         layer_id = f"text_{first_number + len(layers)}"
@@ -369,6 +373,25 @@ def florence_text_layers(
     return layers, title_seeds, replaced
 
 
+def contradicted(
+    layer: dict[str, Any], samples: list[tuple[int, list[tuple[str, Box]]]],
+    size: tuple[int, int], fps: int, big_text: float, reads: int,
+) -> bool:  # fmt: skip
+    """Pure: a pixel-path text Florence never reads, while in at least `reads` samples, and
+    half of those inside its time, it reads other big text at the layer's centre (v5: "fic."
+    where the kinetic words "I THINK", "I DIED" are; Himachal's "HIMACHAL" is read there)."""
+    width, height = size
+    cx, cy = layer["position"]["x"] * width, layer["position"]["y"] * height
+    inside = [lines for f, lines in samples if layer["startMs"] <= ms(f, fps) <= layer["endMs"]]
+    other = 0
+    for lines in inside:
+        here = [(w, b) for w, b in lines if b[0] <= cx <= b[2] and b[1] <= cy <= b[3]]
+        if any(_similar(w, layer["text"]) for w, _ in here):
+            return False
+        other += any(b[3] - b[1] >= big_text * height for _, b in here)
+    return other >= reads and 2 * other >= len(inside)
+
+
 def _replaces(
     seen: Seen, under: list[dict[str, Any]], span: tuple[int, int], cfg: dict[str, Any]
 ) -> bool:
@@ -388,38 +411,6 @@ def _replaces(
         if _similar(la["text"], seen.words) and length >= (span[1] - span[0]) / 2:
             return False
     return True
-
-
-def ink_colour(crop: torch.Tensor, share: float) -> tuple[int, ...]:
-    """Pure: the text's fill in an (h, w, 3) crop of its box: the median of the `share` of
-    the pixels farthest from the colour around the box's edge. The brightest third took the
-    sky behind test3's red title; a thin font fills less than a third of its box (v16)."""
-    c = crop.float()
-    ring = torch.cat([c[:2].reshape(-1, 3), c[-2:].reshape(-1, 3),
-                      c[:, :2].reshape(-1, 3), c[:, -2:].reshape(-1, 3)])  # fmt: skip
-    far = (c - ring.median(dim=0).values).abs().sum(-1)
-    ink = c[far >= far.flatten().quantile(1 - share)]
-    return tuple(int(v) for v in ink.median(dim=0).values.tolist())
-
-
-def ink_mask(
-    crop: torch.Tensor, fill: tuple[int, ...], distance: float, close: int
-) -> torch.Tensor:
-    """Pure: black letters on white from the pixels near the fill colour, small holes (stars,
-    texture) closed: Florence reads a textured title from this when it misses it in the frame."""
-    near = (crop.float() - torch.tensor(fill, dtype=torch.float32)).abs().sum(-1) <= distance
-    m = near.float()[None, None]
-    k = close | 1
-    m = -F.max_pool2d(-F.max_pool2d(m, k, 1, k // 2), k, 1, k // 2)
-    black = torch.where(m[0, 0] > 0, 0, 255).to(torch.uint8)
-    return black[..., None].expand(-1, -1, 3).contiguous()
-
-
-def mask_iou(a: torch.Tensor, b: torch.Tensor) -> float:
-    """Pure: intersection over union of the black letters of two `ink_mask` images."""
-    x, y = a[..., 0] == 0, b[..., 0] == 0
-    union = int((x | y).sum())
-    return int((x & y).sum()) / union if union else 0.0
 
 
 def _extend(src: Path, seen: Seen, fill: tuple[int, ...], step: int, frames: int,
