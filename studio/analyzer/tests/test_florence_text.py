@@ -1,6 +1,7 @@
 import torch
 
 from copycut_analyzer import florence_text as ft
+from copycut_analyzer.motion import moves_with_footage
 
 CFG = {"steady_reads": 3, "replace_inside": 0.8}
 BOX = (300, 450, 1080, 600)  # 150 px tall in a 1078 px frame: big overlay text
@@ -130,3 +131,29 @@ def test_a_pixel_text_florence_reads_as_other_big_words_is_dropped() -> None:
     assert not ft.contradicted(fic, samples[:1] + samples[3:], (1916, 1078), 60, 0.08, 2)
     read_too = [*samples, (40, [("fic.", words)])]
     assert not ft.contradicted(fic, read_too, (1916, 1078), 60, 0.08, 2)
+
+
+def _panning(n: int, still_box: bool) -> torch.Tensor:
+    """A textured picture panning 4 px a frame; a 20 x 60 text box at (40, 30) either holds
+    still (a title) or pans with it (a sign)."""
+    g = torch.Generator().manual_seed(0)
+    world = torch.nn.functional.avg_pool2d(torch.rand(1, 1, 80, 200, generator=g) * 255, 3, 1, 1)
+    text = torch.rand(20, 60, generator=g) * 255
+    frames = []
+    for i in range(n):
+        f = world[0, 0, :, 4 * i : 4 * i + 120].clone()
+        if still_box:
+            f[30:50, 40:100] = text
+        frames.append(f)
+    return torch.stack(frames)
+
+
+def test_a_sign_moves_with_the_picture_a_title_holds_still() -> None:
+    hole = (40, 30, 60, 20)
+    assert moves_with_footage(_panning(8, still_box=False), hole, 3.0, 0.8)
+    assert not moves_with_footage(_panning(8, still_box=True), hole, 3.0, 0.8)
+
+
+def test_over_a_still_picture_a_text_is_left_undecided() -> None:
+    still = _panning(1, still_box=False).expand(8, -1, -1).clone()
+    assert not moves_with_footage(still, (40, 30, 60, 20), 3.0, 0.8)

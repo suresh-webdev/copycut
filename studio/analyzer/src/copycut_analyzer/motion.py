@@ -109,3 +109,25 @@ def camera_motion(
     if jitter >= cfg["handheld_rate"]:
         return {"type": "handheld", "speed": speed(jitter)}
     return {"type": "static", "speed": "slow"}
+
+
+def moves_with_footage(
+    frames: torch.Tensor, hole: tuple[int, int, int, int], min_around: float, alike: float
+) -> bool:
+    """Pure: does the text box `hole` (x, y, w, h) inside a (n, h, w) grey stack move with
+    the picture around it? Phase shifts of the box against those of its surround (box
+    flattened): a title holds still over a moving picture, a sign in the footage moves along
+    (v2's rules board: 14.9 px a step inside, 14.9 around; test3's "Welcome to": 1.4 vs 4.7).
+    Undecided, and so False, while the surround moves under `min_around` pixels a step."""
+    x, y, w, h = hole
+    if len(frames) < 3:
+        return False
+    inner = frames[:, y : y + h, x : x + w]
+    outer = frames.clone()
+    outer[:, y : y + h, x : x + w] = outer.mean()
+
+    def step(stack: torch.Tensor) -> float:
+        return sum(abs(dx) + abs(dy) for dx, dy in phase_shifts(stack)) / (len(stack) - 1)
+
+    around = step(outer)
+    return around >= min_around and step(inner) >= alike * around

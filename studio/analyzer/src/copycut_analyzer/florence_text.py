@@ -38,6 +38,7 @@ from copycut_media import MediaLimits
 from .build import is_preview_watermark, ms
 from .config import AnalyzerConfig
 from .ingest import ingest
+from .motion import moves_with_footage
 from .overlay_text import _crop_frames
 from .title_occlusion import TitleSeed, ink_colour, ink_mask, mask_iou, measure_ink
 
@@ -338,6 +339,8 @@ def florence_text_layers(
         start = _edge(src, seen.box, max(0, seen.first - step), seen.first, fps)
         end = _edge(src, seen.box, seen.last, min(frames - 1, seen.last + step), fps)
         x0, y0, x1, y1 = seen.box
+        if title is None and _in_footage(src, seen.box, start, end, fps, (width, height), cfg):
+            continue
         if title is not None:
             start, end = title.start, title.end
             x0, y0, x1, y1 = title.box
@@ -390,6 +393,21 @@ def contradicted(
             return False
         other += any(b[3] - b[1] >= big_text * height for _, b in here)
     return other >= reads and 2 * other >= len(inside)
+
+
+def _in_footage(src: Path, box: Box, start: int, end: int, fps: int, size: tuple[int, int],
+                cfg: dict[str, Any]) -> bool:  # fmt: skip
+    """A sign or screen in the footage: its box moves with the picture around it (a box
+    height of margin), measured on every other frame of up to `scene_frames`."""
+    x0, y0, x1, y1 = box
+    m = y1 - y0
+    X0, Y0, X1, Y1 = max(0, x0 - m), max(0, y0 - m), min(size[0], x1 + m), min(size[1], y1 + m)
+    rgb = _crop_frames(
+        src, (X0, Y0, X1 - X0, Y1 - Y0), start, min(end, start + cfg["scene_frames"]), fps
+    )
+    grey = rgb.float().mean(-1)[::2]
+    hole = (x0 - X0, y0 - Y0, x1 - x0, y1 - y0)
+    return moves_with_footage(grey, hole, cfg["scene_around"], cfg["scene_alike"])
 
 
 def _replaces(
