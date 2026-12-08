@@ -308,6 +308,8 @@ flash_share = 0.8            # ... over this share of the footage box or a colum
                              # a little text on the flash passes, a ridge in a bright sky does not) ...
 flash_rise = 50              # ... this much brighter than the frame before (other thirds within half of it) ...
 flash_settle = 3             # ... and ends where its light stops falling by more than this per frame
+band_flash_height = [0.15, 0.45]  # a bar along the top or bottom flashing alone covers this share of the frame's height (v14: 0.23/0.28, v7: 0.33)
+band_flash_rest = 0.1       # ... while at most this share of the other rows changes by half a flash
 flash_same_shot = 0.8        # grid correlation across a flash at which it sits inside one shot (its cuts go)
 
 grey_width = 96              # mono.py: frames are judged at this width

@@ -352,3 +352,79 @@ def add_flash_layers(
             "fill": {"kind": "solid", "color": "#FFF7E8"},
             "tracks": {"opacity": keys},
         })  # fmt: skip
+
+
+class BandFlash(NamedTuple):
+    start: int
+    end: int  # first frame after the light
+    y0: float  # rows lit, in frame units (full width)
+    y1: float
+    opacity: list[float]
+
+
+def band_flashes(grey: torch.Tensor, cfg: dict[str, Any], fps: int) -> list[BandFlash]:
+    """Pure: bars along the top or bottom of the frame (`grey`: (frames, rows, cols) luma of the
+    whole frame) that light in one frame while the rest holds and go out within `flash_max_ms`:
+    v14's red bars around its panel, v7's strips arriving washed out. Lit rows follow the white
+    flash rules (`flash_bright`, `flash_share`, `flash_rise`); a band is `band_flash_height`
+    of the frame (thinner is a white cut-out at the edge, taller is a full flash)."""
+    g = grey.float()
+    n, h, _ = g.shape
+    lit = (g > cfg["flash_bright"]).float().mean(2) >= cfg["flash_share"]
+    rows = g.mean(2)
+    longest = round(cfg["flash_max_ms"] * fps / 1000)
+    low, high = cfg["band_flash_height"]
+    out: list[BandFlash] = []
+    for f in range(1, n - 1):
+        rise = rows[f] - rows[f - 1]
+        on = (lit[f] & (rise >= cfg["flash_rise"])).tolist()
+        for top in (True, False):
+            run = on if top else on[::-1]
+            k = next((i for i, v in enumerate(run) if not v), h)
+            if not low <= k / h <= high:
+                continue
+            span = slice(0, k) if top else slice(h - k, h)
+            rest = torch.ones(h, dtype=torch.bool)
+            rest[span] = False
+            if (rise[rest].abs() >= cfg["flash_rise"] / 2).float().mean() > cfg["band_flash_rest"]:
+                continue  # the rest of the picture changed too: a cut or a full flash
+            level = rows[:, span].mean(1)
+            end = f + 1
+            while end < n - 1 and level[end] - level[f - 1] >= cfg["flash_rise"]:
+                end += 1
+            if end - f > longest or any(b.start <= f < b.end for b in out):
+                continue
+            base = float(level[end])
+            alpha = [
+                round(min(1.0, (float(level[i]) - base) / (255 - base)), 2) for i in range(f, end)
+            ]
+            out.append(BandFlash(f, end, span.start / h, span.stop / h, alpha))
+    return out
+
+
+def add_band_flash_layers(
+    template: dict[str, Any], grey: torch.Tensor, fps: int, cfg: dict[str, Any]
+) -> None:
+    """Band flashes as near-white shapes, skipping frames a full flash already lights."""
+    lit = {
+        f
+        for la in template["layers"]
+        if la["id"].startswith("flash_")
+        for f in range(round(la["startMs"] * fps / 1000), round(la["endMs"] * fps / 1000))
+    }
+    for fl in band_flashes(grey, cfg, fps):
+        if fl.start in lit:
+            continue
+        box = {"tMs": 0, "x": 0.0, "y": round(fl.y0, 4), "w": 1.0, "h": round(fl.y1 - fl.y0, 4)}
+        keys = [
+            {"tMs": ms(fl.start + k, fps) - ms(fl.start, fps), "v": max(0.0, a), "ease": "hold"}
+            for k, a in enumerate(fl.opacity)
+        ]
+        side = "top" if fl.y0 == 0 else "low"
+        template["layers"].append({
+            "id": f"flash_{fl.start}_{side}", "type": "shape", "zIndex": 30,
+            "startMs": ms(fl.start, fps), "endMs": ms(fl.end, fps),
+            "geometry": {"keyframes": [box]},
+            "fill": {"kind": "solid", "color": "#FFF7E8"},
+            "tracks": {"opacity": keys},
+        })  # fmt: skip

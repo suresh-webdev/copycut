@@ -132,3 +132,24 @@ def test_a_cut_to_a_bright_shot_a_textured_sky_or_a_white_card_is_no_flash() -> 
 def test_sharpness_in_stretches_equals_frame_by_frame() -> None:
     grey = (torch.rand(150, 24, 32, generator=torch.Generator().manual_seed(2)) * 255).byte()
     assert effects.sharpness(grey) == [effects.sharpness(g[None])[0] for g in grey]
+
+
+def test_a_bar_lighting_alone_at_the_top_is_a_band_flash() -> None:
+    from copycut_analyzer.config import AnalyzerConfig
+
+    cfg = AnalyzerConfig.load().effects
+    grey = torch.full((8, 40, 30), 90, dtype=torch.uint8)
+    grey[3, :10] = 245  # the top quarter flashes for one frame
+    grey[6, 30:] = 245  # the bottom quarter too, later
+    found = effects.band_flashes(grey, cfg, 30)
+    assert [(f.start, f.end, f.y0, f.y1) for f in found] == [(3, 4, 0.0, 0.25), (6, 7, 0.75, 1.0)]
+
+
+def test_a_whole_picture_brightening_is_no_band_flash() -> None:
+    from copycut_analyzer.config import AnalyzerConfig
+
+    cfg = AnalyzerConfig.load().effects
+    grey = torch.full((8, 40, 30), 90, dtype=torch.uint8)
+    grey[3:5] = 245  # a cut to a white shot
+    grey[3, 10:] = 200
+    assert effects.band_flashes(grey, cfg, 30) == []

@@ -430,6 +430,7 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
     layout.drop_lopsided_masks(template, cfg.layout["mask_off_centre"])
     layout.narrow_insets(template, occupancy_cols, band, (box.w, box.h), fps, cfg.layout)
     effects.add_flash_layers(template, flashes, fps, (box.y / height, box.h / height))
+    effects.add_band_flash_layers(template, signatures.grey_proxy(src, width, height, 96), fps, fx)
     if windows:
         sharp = effects.sharpness(
             signatures.grey_proxy(src, width, height, cfg.overlay_text["proxy_width"])

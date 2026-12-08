@@ -401,6 +401,11 @@ dull colour footage. Bright arrivals (a clip starting up to 1.7x brighter, keys 
 50 of 353 other clip starts are as bright, and v30's keyed arrival at 124 starts darker, so they
 are not detected. White flashes were already found (v9, v14, v18, v25).
 
+2026-12-08, edge band flashes (`effects.band_flashes`): 4 found on the 29 keys + test2/test3,
+v14 162 and 167 matching the key's band layers, v7 79 and 84 real washed-out strip arrivals the
+key leaves out; v14's 2 and 18 missed (see the analyzer notes). The 15% minimum height drops a
+white cut-out along v13's bottom edge.
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction
