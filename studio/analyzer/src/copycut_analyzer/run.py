@@ -31,6 +31,7 @@ from . import (
     cutouts,
     cuts,
     effects,
+    endings,
     film_burn,
     florence_text,
     grid,
@@ -40,6 +41,7 @@ from . import (
     panel_intro,
     profiles,
     signatures,
+    smears,
     spurious,
     strip_runs,
     text,
@@ -162,13 +164,13 @@ def _anchor(
 def measure_text(
     src: Path, m_band: list[layout.Band | None], width: int, height: int, fps: int,
     occupancy: list[bytes], cfg: dict[str, Any],
-) -> list[dict[str, Any]]:  # fmt: skip
-    """Text layers: found on a text-only frame, each timed by following its own glyphs."""
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:  # fmt: skip
+    """Text layers (and warnings) from a text-only frame, each timed by following its glyphs."""
     alone = [m_band[i] is None and any(occupancy[i]) for i in range(len(occupancy))]
     # the last frame of the first text-only run that holds text (a fade in from black also
     # reads as "text only" but is empty: v3 frames 10-17, its title is on black at 93)
     groups: list[text.TextGroup] = []
-    f = 0
+    f = last_alone = 0
     while not groups and True in alone[f:]:
         last_alone = alone.index(True, f)
         while last_alone + 1 < len(alone) and alone[last_alone + 1]:
@@ -176,9 +178,9 @@ def measure_text(
         rgb = profiles.frame_rgb(src, last_alone, width, height)
         groups = text.find_groups(rgb, width, height, cfg)
         f = last_alone + 1
+    words, groups, unread = text.read_groups(src, last_alone, groups, cfg["read_conf"])
     if not groups:
-        return []
-    words = [text.read_text(src, last_alone, g) or "TEXT" for g in groups]
+        return [], unread
     fonts = match_fonts(
         [RefText(w, g.x0, g.y0, g.x1, g.y1) for w, g in zip(words, groups, strict=True)],
         [text.ink_coverage(rgb, width, g) for g in groups],
@@ -238,7 +240,7 @@ def measure_text(
                 "animation": animation,
             }
         )
-    return layers
+    return layers, unread
 
 
 def _soft_transitions(
@@ -336,6 +338,7 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
         profiles.luma_grid(src, profiles.Box(0, 0, width, height), fx["grid_cols"], fx["grid_rows"])
     )
     alike = functools.partial(effects.likeness, luma)
+    fade, raw_band = endings.hold_fade(raw_band, luma, cfg.layout)
     cut_frames = cuts.recovered_cuts(
         change, raw_band, cuts.full_cuts(change, raw_band, cfg.cuts), alike, cfg.cuts
     )
@@ -344,6 +347,7 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
         raw_band, _clip_segments(episodes, cut_frames), cfg.layout["dark_fix_tolerance_px"],
         cfg.layout["still_edge_px"], cfg.layout["still_dark_fix_tolerance_px"],
     )  # fmt: skip
+    band = endings.mirror_bars(band, raw_band, height, cfg.layout)
 
     top, bottom = footage_box(band)
     box = profiles.Box(0, top, width, bottom - top)
@@ -398,7 +402,7 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
         cut_frames, pops, ((w.start, w.end) for w in windows)
     )
     soft = _soft_transitions(src, box, band, episodes, cut_frames, pops, width, cfg.transitions)
-    texts = measure_text(src, band, width, height, fps, occupancy, cfg.text)
+    texts, unread = measure_text(src, band, width, height, fps, occupancy, cfg.text)
     over = overlay_text.overlay_text_layers(
         src, width, height, fps, cfg.overlay_text, cfg.text, len(texts) + 1
     )
@@ -420,6 +424,9 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
     )  # fmt: skip
     template = build_template(measured, template_id, cfg.layout, cfg.mood, cfg.audio)
     occupancy_cols = profiles.occupancy_columns(src, box, cfg.layout["background_luma"])
+    endings.add_fade(template, fade, fps)
+    template["warnings"] += unread
+    layout.drop_lopsided_masks(template, cfg.layout["mask_off_centre"])
     layout.narrow_insets(template, occupancy_cols, band, (box.w, box.h), fps, cfg.layout)
     effects.add_flash_layers(template, flashes, fps, (box.y / height, box.h / height))
     if windows:
@@ -449,6 +456,7 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
         wipe_bands.apply(template, strip_proxy, fps, cfg.layout)
     if mosaic is None:  # a mosaic's tiles are grid.py's
         insets.apply_insets(template, src, width, height, fps, flashes, cfg.insets)
+        smears.add_transitions(template, src, (width, height), fps, len(band), cfg.grid, cfg.smears)
     expand_presets(template)  # presets → tracks (ADR 0003)
     apply_reference_layout(src, template)
     validate_project(template)

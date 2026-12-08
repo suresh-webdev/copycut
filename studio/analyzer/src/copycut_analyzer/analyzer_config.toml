@@ -12,8 +12,15 @@ max_drift_frames = 1.0
 [layout]
 background_luma = 14        # 8-bit luma at or below this counts as background
 row_fill = 0.6              # a row belongs to a footage band if this share of it is not background
+mask_off_centre = 0.03      # a full-frame clip's mask whose top and bottom bars differ by more than this is dark footage
 inset_margin = 0.02         # a clip whose footage leaves dark margins this wide on both sides is an inset (framed photo)
 inset_lit = 0.05            # ... with at most this share of each margin lit on its median frame (v3's framed photos: 0.00; dark footage: 0.1+)
+sliver = 0.1                # endings.py: a band this share of the footage box or less, ...
+sliver_off_centre = 0.02    # ... centred within this share of the height, is bars closing to the middle
+sliver_min_steps = 5        # ... when the bar edge passes through at least this many places
+fade_out_level = 0.35       # a closing fade dims the bright level to this share with the picture still full (v19's evening light only reaches 0.44) ...
+fade_out_full = 0.9         # ... full meaning at least this share of the band it started with
+fade_out_min_frames = 6     # ... over at least this many frames
 min_episode_frames = 3      # shorter flashes of content are ignored
 dark_fix_tolerance_px = 6   # a band edge this far inside its neighbours' trend is dark footage, not layout
 still_edge_px = 2           # neighbours' edges this close on both sides of a clip: the layout is not moving there ...
@@ -117,6 +124,7 @@ font_render_ptsize = 48     # with font_render_dpi = 300 the em is 200 px: well 
 font_render_dpi = 300
 font_min_score = 0.5        # glyph-shape soft IoU below this means no candidate fits: report the default
 font_min_height_px = 24     # text shorter than this (ink height) takes the Reel-wide best family
+read_conf = 60              # a word on the bare background is kept from this Tesseract confidence (0-100): real titles read 83-97, lights and marks mostly under 60
 present_contrast = 20       # glyphs must be this much brighter than their surroundings
 scramble_change = 0.02      # share of a text box that must change for it to count as animating
 appear_luma = 40            # a pixel this bright on the bare background shows text is on screen (low, so fade-ins count from their first frame)
@@ -238,6 +246,9 @@ switch_change = 12           # a tile switches when its mean change is above thi
 switch_rise = 3.0            # ... and this many times its change on the frame before
 reveal_gap = 3               # switches at most this many frames apart belong to one reveal
 reveal_share = 0.5           # a reveal switches at least this share of the tiles
+brief_line_share = 0.6       # tile_reveals.py: grid lines that show only during a transition cover this share of their length ...
+brief_min_frames = 4         # ... for at least this many frames ...
+brief_max_seconds = 2.0      # ... and at most this long (longer is a layout, grid.py's)
 
 [insets]                     # footage popping in over a running clip, not frame-tall (insets.py): v6/v13's ring of cells, v7's rows
 proxy_width = 160            # colour proxy of the whole frame (px); height keeps the ratio
@@ -261,6 +272,22 @@ snap = 0.025                 # edges this close to a half, third or quarter of t
 seam = 2.5                   # kept when its border scores this at both ends (cells and rows >= 2.67; tiles of one incoming picture <= 2.05 by the end)
 seam_frames = 3              # ... as the median over this many frames at each end
 seam_scale = 4               # ... read on a grey frame this many times the proxy (at proxy size texture hides the border)
+
+[smears]                     # blur, swipe and zoom-blur transitions (smears.py). Tuned on the 29 keys: starting points
+width = 320                  # frames are compared at this width
+window_frames = 12           # a frame's sharpness is judged against this many frames either side
+blurred = 0.35               # an episode needs a frame keeping less than this share of that detail ...
+deep = 0.25                  # ... and one under this, and runs while frames keep less than `softening`
+softening = 0.65
+min_frames = 3
+max_frames = 24
+ramp = 0.6                   # detail next to the shot change is at most this share of where the blur began
+same_shot = 0.55             # pictures either side correlating less than this are two shots
+flat_spread = 14             # a frame this plain (flash, black) says nothing about blur
+dark_share = 0.5             # nor does one that is mostly black
+motion_px = [3, 6, 10, 15, 22, 30, 45]          # strengths tried, in pixels of the small frame
+radial = [0.05, 0.1, 0.2, 0.3, 0.45, 0.65, 1.0]
+blur_px = [0.7, 1.2, 2, 3, 5]
 
 [effects]                    # picture effects on full-frame Reels (effects.py): v2's negative flash + whip
 grid_cols = 16               # luma grid per frame for the negative test

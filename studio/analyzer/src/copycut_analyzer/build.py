@@ -164,16 +164,16 @@ def _apply_soft(
             outgoing["endMs"] = fade_end
             outgoing["slot"]["signature"]["minContinuousMs"] += fade_end - ms(start, m.fps)
             duration = fade_end - ms(soft.start, m.fps)
-            _preset(incoming, "fade_in", 0, duration)
+            add_preset(incoming, "fade_in", 0, duration)
         else:  # a dip: out to black up to the cut, in from black after it
             out_len = outgoing["endMs"] - outgoing["startMs"]
-            _preset(
+            add_preset(
                 outgoing, "fade_out", out_len - (ms(start, m.fps) - ms(soft.start, m.fps)), out_len
             )
-            _preset(incoming, "fade_in", 0, ms(soft.end, m.fps) - ms(start, m.fps))
+            add_preset(incoming, "fade_in", 0, ms(soft.end, m.fps) - ms(start, m.fps))
 
 
-def _preset(layer: dict[str, Any], name: str, frm: int, to: int) -> None:
+def add_preset(layer: dict[str, Any], name: str, frm: int, to: int) -> None:
     """Keep a measured opacity transition inside the shot and after its preceding fade."""
     previous = layer.get("presets", [])
     start = max(frm, previous[-1]["toMs"] if previous else 0)

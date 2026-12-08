@@ -131,3 +131,11 @@ def test_held_frame_and_text_states_a_piece_at_a_time_equal_the_whole(
     assert any(whole[0]) and set(whole[1]) == {0, 1}
     monkeypatch.setattr(o, "VALUES_AT_ONCE", 40 * 16 * 3 * 5)  # 5 rows, 3 frames at once
     assert (o.held_frame(frames, 12, 0.6), o.text_states(frames, glyph, ink, cfg)) == whole
+
+
+def test_marks_and_unsure_words_are_left_out_of_a_bare_background_reading() -> None:
+    header = "level\tpage\tblock\tpar\tline\tword\tleft\ttop\twidth\theight\tconf\ttext"
+    rows = [(">>", 57, 0), ("Konkan", 83, 100), ("-:", 21, 400)]
+    tsv = "\n".join([header, *(f"5\t1\t1\t1\t1\t1\t{x}\t0\t200\t40\t{c}\t{w}" for w, c, x in rows)])
+    assert text.sure_words(tsv, 60) == ("Konkan", 83.0, (100, 300))
+    assert text.sure_words(tsv.replace("Konkan", "4"), 60) is None

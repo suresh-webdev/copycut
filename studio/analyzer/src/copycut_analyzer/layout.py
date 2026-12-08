@@ -230,3 +230,16 @@ def narrow_insets(
         x, w = round(cols[0] / box_w, 4), round((cols[1] - cols[0]) / box_w, 4)
         for k in [*la["geometry"]["keyframes"], *(la.get("mask") or {}).get("keyframes", [])]:
             k["x"], k["w"] = x, w
+
+
+def drop_lopsided_masks(template: dict[str, Any], off_centre: float) -> None:
+    """Bars closing over a full-frame clip come in from both sides. A mask shrinking from one
+    side only is dark footage (a night sky, a dark roof) read as the background."""
+    for layer in template["layers"]:
+        box = layer.get("geometry", {}).get("keyframes", [{}])[0]
+        if "mask" not in layer or box.get("w", 0) < 0.99 or box.get("h", 0) < 0.99:
+            continue
+        shrunk = [k for k in layer["mask"]["keyframes"] if k["h"] < 0.98]
+        even = sum(abs(2 * k["y"] + k["h"] - 1) <= off_centre for k in shrunk)
+        if even < len(shrunk) / 2:
+            del layer["mask"]

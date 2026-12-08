@@ -14,7 +14,7 @@ import pytest
 from copycut_analyzer import audio, cuts, layout, text
 from copycut_analyzer.build import (
     Measured,
-    _preset,
+    add_preset,
     build_template,
     canvas_size,
     is_preview_watermark,
@@ -475,9 +475,9 @@ def test_panel_needs_a_stationary_edge_during_its_own_shot() -> None:
 
 def test_detected_fades_fit_short_shots_without_overlapping() -> None:
     layer: dict[str, Any] = {"startMs": 100, "endMs": 200}
-    _preset(layer, "fade_in", 0, 60)
-    _preset(layer, "fade_out", -20, 120)
-    _preset(layer, "fade_in", 120, 150)
+    add_preset(layer, "fade_in", 0, 60)
+    add_preset(layer, "fade_out", -20, 120)
+    add_preset(layer, "fade_in", 120, 150)
     assert layer["presets"] == [
         {"name": "fade_in", "fromMs": 0, "toMs": 60},
         {"name": "fade_out", "fromMs": 60, "toMs": 100},

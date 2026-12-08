@@ -382,6 +382,16 @@ of 26 (no extra), 92% together, against 89% of cut starts on the 29 keys. Missed
 (animated title read as junk, both corner labels missed, junk strings added). test2's fade to
 black is written as a shrinking mask, with no warning. Reconstruction SSIM (0.990, 0.994) cannot
 see missed cuts. About 40 s per Reel.
+Correction (2026-12-08): `test1.mp4` is byte-identical to `templates/videos/v16.mp4`, a practice
+Reel, so it was not unseen and the 92% is withdrawn. Unseen results are test2 (21 of 26) and a
+third reference, test3, marked the same way before its run (37 of 43, 86%, all 6 white flashes).
+
+2026-12-08, endings, tile reveals, text gate and blur transitions: 29 keys **582 of 801, 873
+produced** (before: 580, 869), Himachal eval unchanged. Blur on the keys is weak: about 1 in 5 of
+their blur frames found and 1 in 3 detections on one (prototype without the mostly-black-frame
+skip). Of 14 sampled detections with no key blur, 8 were real swipes or zoom blurs the keys do
+not record; the others were soft or dim shots and wipes over black (now skipped). Thresholds are
+starting points tuned on these Reels, so each blur carries LOW_CONFIDENCE.
 
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 

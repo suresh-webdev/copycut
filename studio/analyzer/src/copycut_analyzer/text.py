@@ -11,7 +11,7 @@ from __future__ import annotations
 import itertools
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import median
 from typing import Any
@@ -137,18 +137,35 @@ def clean_ocr(raw: str) -> str:
     return " ".join(words)
 
 
-def read_text(
-    src: Path, frame: int, group: TextGroup, pad: int = 10, scales: tuple[int, ...] = (4, 2, 1)
-) -> str | None:
-    """OCR one group. None when Tesseract is not installed or reads nothing. Tesseract reads
-    best at a certain glyph size: each enlargement in `scales` is tried and the reading with
-    the highest mean word confidence kept (4x alone read nothing of v3's 90 px "MUNNAR")."""
-    if shutil.which("tesseract") is None:
+def sure_words(tsv: str, min_conf: float) -> tuple[str, float, tuple[int, int] | None] | None:
+    """Pure: (line, mean confidence, pixel span) of a Tesseract TSV page's confident words;
+    None when fewer than two letters or digits remain (marks and lights read as text). The
+    span is given only when words were dropped: the line's box then has to shrink to it."""
+    rows = [c for c in (r.split("\t") for r in tsv.splitlines()[1:])
+            if len(c) >= 12 and c[11].strip() and float(c[10]) >= 0]  # fmt: skip
+    kept = [c for c in rows if float(c[10]) >= min_conf and any(ch.isalnum() for ch in c[11])]
+    line = clean_ocr(" ".join(c[11].strip() for c in kept))
+    if sum(ch.isalnum() for ch in line) < 2:
         return None
+    span = (min(int(c[6]) for c in kept), max(int(c[6]) + int(c[8]) for c in kept))
+    mean = sum(float(c[10]) for c in kept) / len(kept)
+    return line, mean, span if len(kept) < len(rows) else None
+
+
+def read_group(
+    src: Path, frame: int, group: TextGroup, min_conf: float,
+    pad: int = 10, scales: tuple[int, ...] = (4, 2, 1),
+) -> tuple[str, TextGroup] | None:  # fmt: skip
+    """OCR one group: its words and its box around them, or None when nothing is read for
+    sure. Without Tesseract the text is "TEXT". Tesseract reads best at a certain glyph size:
+    each enlargement in `scales` is tried and the most confident reading kept (4x alone read
+    nothing of v3's 90 px "MUNNAR")."""
+    if shutil.which("tesseract") is None:
+        return "TEXT", group
     x, y = max(0, group.x0 - pad), max(0, group.y0 - pad)
     w, h = group.x1 - group.x0 + 2 * pad, group.y1 - group.y0 + 2 * pad
     crop = f"crop='min({w},iw-{x})':'min({h},ih-{y})':{x}:{y}"  # the pad can pass the edge
-    best: tuple[float, str] | None = None
+    best: tuple[float, str, TextGroup] | None = None
     for scale in scales:
         # enlarge and invert: OCR engines are trained on dark text over a light page
         graph = f"select=eq(n\\,{frame}),{crop},scale=iw*{scale}:ih*{scale}:flags=lanczos,negate"
@@ -161,12 +178,26 @@ def read_text(
             ["tesseract", "stdin", "stdout", "--psm", "7", "-l", "eng", "tsv"],
             input=image, capture_output=True, check=False, timeout=OCR_TIMEOUT_S,
         )  # fmt: skip
-        words, confs = [], []
-        for row in out.stdout.decode("utf-8", "replace").splitlines()[1:]:
-            cols = row.split("\t")
-            if len(cols) >= 12 and cols[11].strip() and float(cols[10]) >= 0:
-                words.append(cols[11].strip())
-                confs.append(float(cols[10]))
-        if words and (best is None or sum(confs) / len(confs) > best[0]):
-            best = (sum(confs) / len(confs), " ".join(words))
-    return clean_ocr(best[1]) if best else None
+        read = sure_words(out.stdout.decode("utf-8", "replace"), min_conf)
+        if read is None or (best is not None and read[1] <= best[0]):
+            continue
+        box = group
+        if read[2] is not None:
+            left, right = (x + round(edge / scale) for edge in read[2])
+            box = replace(group, x0=max(group.x0, left), x1=min(group.x1, right), glyph_gaps=())
+        best = (read[1], read[0], box)
+    return (best[1], best[2]) if best else None
+
+
+def read_groups(
+    src: Path, frame: int, groups: list[TextGroup], min_conf: float
+) -> tuple[list[str], list[TextGroup], list[dict[str, str]]]:
+    """(words, boxes, warnings) of the groups that read for sure."""
+    reads = [read_group(src, frame, g, min_conf) for g in groups]
+    found = [r for r in reads if r]
+    warnings = []
+    if len(found) < len(reads):
+        message = f"{len(reads) - len(found)} bright shape(s) on a black screen could not be "
+        message += "read as text and were left out."
+        warnings.append({"code": "LOW_CONFIDENCE", "message": message})
+    return [r[0] for r in found], [r[1] for r in found], warnings
