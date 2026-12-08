@@ -310,6 +310,14 @@ flash_rise = 50              # ... this much brighter than the frame before (oth
 flash_settle = 3             # ... and ends where its light stops falling by more than this per frame
 flash_same_shot = 0.8        # grid correlation across a flash at which it sits inside one shot (its cuts go)
 
+grey_width = 96              # mono.py: frames are judged at this width
+grey_spread = 1.5            # a clip's colours all within this of its middle colour (U/V units) are black-and-white
+grey_lit = 40                # pixels this bright (any channel) carry colour
+grey_lit_share = 0.2         # a frame needs this share of them ...
+grey_white = 225             # pixels this bright in every channel are washed out ...
+grey_white_share = 0.35      # ... and a frame this full of them says nothing about colour
+grey_luma = [50, 200]        # ... and a mean brightness in this range, else it says nothing about colour
+
 [overlay_text]               # text drawn over moving footage (overlay_text.py): full-frame Reels
 proxy_width = 480            # grey proxy for finding candidates (the box is then read at full size)
 window_ms = 200              # a glyph stem must hold still this long to count (kinetic words last ~300 ms)

@@ -393,6 +393,14 @@ skip). Of 14 sampled detections with no key blur, 8 were real swipes or zoom blu
 not record; the others were soft or dim shots and wipes over black (now skipped). Thresholds are
 starting points tuned on these Reels, so each blur carries LOW_CONFIDENCE.
 
+2026-12-08, black-and-white (`mono.py`), per frame on the 29 keys: 146 key grey frames, 127
+found, 74 on both (recall 0.51, precision 0.58). Of the extra frames most are real: v13 7-12 and
+v14's washed-out grey shots, which the keys ramp to 0.85 only. Missed: tinted grades with a red
+subject or title kept in colour (v12, v18, v23), which no colour-spread threshold separates from
+dull colour footage. Bright arrivals (a clip starting up to 1.7x brighter, keys v30, v7, v19):
+50 of 353 other clip starts are as bright, and v30's keyed arrival at 124 starts darker, so they
+are not detected. White flashes were already found (v9, v14, v18, v25).
+
 ## Reconstruction of the hand keys (baseline 2026-11-25)
 
 Each travel key rebuilt from its own reference (`python -m copycut_eval.reconstruction

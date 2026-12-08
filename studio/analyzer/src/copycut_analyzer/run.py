@@ -37,6 +37,7 @@ from . import (
     grid,
     insets,
     layout,
+    mono,
     overlay_text,
     panel_intro,
     profiles,
@@ -437,13 +438,8 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
     mosaic = grid.find_grid(src, width, height, fps, len(band), cfg.grid)
     if mosaic is not None:
         grey = signatures.grey_proxy(src, width, height, cfg.overlay_text["proxy_width"])
-        grid.apply_grid(
-            template,
-            mosaic,
-            grid.reveals(grid.tile_changes(grey, mosaic), cfg.grid),
-            fps,
-            collage_probe=grey,
-        )
+        found = grid.reveals(grid.tile_changes(grey, mosaic), cfg.grid)
+        grid.apply_grid(template, mosaic, found, fps, collage_probe=grey)
     add_warm_flashes(template, episodes, measured.colour, fps, cfg.transitions)
     film_burn.add_burn_layers(template, burns, fps)
     if mosaic is None and any(b is None for b in band[:fps]):
@@ -457,6 +453,7 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
     if mosaic is None:  # a mosaic's tiles are grid.py's
         insets.apply_insets(template, src, width, height, fps, flashes, cfg.insets)
         smears.add_transitions(template, src, (width, height), fps, len(band), cfg.grid, cfg.smears)
+    mono.add_grey(template, src, (width, height), fps, fx)  # on the final clips
     expand_presets(template)  # presets → tracks (ADR 0003)
     apply_reference_layout(src, template)
     validate_project(template)

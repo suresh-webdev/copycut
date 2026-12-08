@@ -52,6 +52,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
 | `endings.py` | The Reel's ending (inside `analyze`): a fade to black (the band's bright pixels ramp down to the end while it stays full height) becomes `fade_out` instead of a shrinking mask, and bars closing from top and bottom to a centred sliver are mirrored (`mirror_bars`). |
 | `tile_reveals.py` | Tile transitions whose grid lines show only for a moment (3x3 to 6x6): tile order from each tile's arrival, drawn as a `tiles` clip plus a brief `grid` shape. Lines must cover `[grid] brief_line_share` of their length (v26's panel edges reach 0.41, real grids 0.75+). Tiles without lines (v8) are not found. |
 | `smears.py` | Blur, swipe and zoom-blur transitions (last, with tile reveals; skipped on a mosaic): edge detail drops and drains toward a shot change (`ramps`: a shot that is merely soft stays level). Kind, angle and strength are fitted by drawing each candidate as the renderer does. A shot change hidden inside a blur splits the clip, sharing its mask. Weak (see `studio/eval/THRESHOLDS.md`): every blur it writes carries LOW_CONFIDENCE. Dividing detail by frame contrast was tried and lost most real blurs. |
+| `mono.py` | Black-and-white clips (last, before presets expand): inside each clip's box, the median distance of lit pixels' colour from the middle colour (`[effects] grey_spread`); dark, washed-out and flash/burn/cut-out frames take their neighbours' state; written as a held `grayscale` track. 29 keys: 74 of 146 key grey frames (v13, v19 whole; v25 flickers); tinted grades with a coloured subject or title (v12, v18, v23) and gradual drains (v14, v18) are missed. |
 | `run.py` | The pipeline and CLI. Templates are written as 1.1 (ADR 0003): every step emits presets and blocks itself (`fade_in`/`fade_out`, `negative`, `zoom_blur_in/out`, tiles `clip` + `reveal`, a `grid` shape layer, `silhouette_white`); `build_template` and `run.main` expand them before validating. A step that moves a clip edge uses `copycut_schema.preset_ops.move_layer_edges` so its windows follow. |
 
 ## Beyond the benchmark family (2026-11-18, five more Reels in `templates/videos/v1-v5.mp4`)
@@ -82,7 +83,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
   frame before a repeat (`cuts._previous`); v5 went from 123 clips to 45.
 - **Stylised text** (`florence_text.py`, v5): "I THINK", "I DIED", "ACCIDENT", "HEAVEN" found;
   "CUZ", "MUST", "THIS" (mostly hidden by the presenter) are not.
-- Not yet: italic and sepia/black-and-white DETECTION (the schema and renderer have them),
+- Not yet: italic, sepia, tinted black-and-white and bright-arrival flash DETECTION (`mono.py` finds plain grey) (the schema and renderer have them),
   glitch / flash / star-wipe detection (v5), text behind the subject (v5), picture-in-picture
   that moves or grows (v5 at 4.5 s: still read as pops), v3's sliding collage, cut-outs that
   leave the band (v1).
