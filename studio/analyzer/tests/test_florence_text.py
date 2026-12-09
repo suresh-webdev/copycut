@@ -179,3 +179,10 @@ def test_a_zooming_title_is_judged_at_its_smallest_and_largest_box() -> None:
         [(6 * i, [("Through My Lens", b)]) for i, b in enumerate(small)], 4, 1280, 0.08, 0.15
     )
     assert seen.words == "Through My Lens"
+
+
+def test_a_line_growing_word_by_word_keeps_its_earlier_reading_before_it() -> None:
+    my = {"type": "text", "text": "my", "startMs": 1000, "endMs": 1333}
+    assert ft._grows_into(my, "my Eyes off", 1300)
+    assert not ft._grows_into(my, "Eyes off", 1300)  # not its words
+    assert not ft._grows_into({**my, "startMs": 1400}, "my Eyes off", 1300)  # began later

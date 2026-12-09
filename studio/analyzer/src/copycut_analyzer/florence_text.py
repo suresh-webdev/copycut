@@ -27,7 +27,6 @@ import gc
 import os
 import subprocess
 from dataclasses import dataclass
-from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +39,7 @@ from .config import AnalyzerConfig
 from .ingest import ingest
 from .motion import text_in_footage
 from .overlay_text import _crop_frames
+from .text_rules import _grows_into, _replaces, _similar, contradicted
 from .title_occlusion import TitleSeed, ink_colour, ink_mask, mask_iou, measure_ink
 
 TIMEOUT_S = 600
@@ -138,10 +138,6 @@ def _overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> floa
     intersection = ix * iy
     union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - intersection
     return intersection / union if union > 0 else 0.0
-
-
-def _similar(a: str, b: str) -> bool:
-    return SequenceMatcher(None, a.lower(), b.lower()).ratio() >= 0.6
 
 
 Box = tuple[int, int, int, int]
@@ -327,7 +323,7 @@ def florence_text_layers(
         x0, y0, x1, y1 = seen.box
         mid = _frame(src, (seen.first + seen.last) // 2, fps).view(height, width, 3)
         fills[seen] = ink_colour(mid[y0:y1, x0:x1], cfg["ink_share"])
-        if y1 - y0 >= cfg["big_text"] * height:
+        if y1 - y0 >= cfg["big_text"] * height and seen.count < cfg["steady_reads"]:
             found[i] = _extend(src, seen, fills[seen], step, frames, (width, height), fps, cfg)
             fills[found[i]] = fills[seen]
     have = [la for la in template["layers"] if la["type"] == "text"]
@@ -366,9 +362,13 @@ def florence_text_layers(
             and la["startMs"] < ms(end, fps) and ms(start, fps) < la["endMs"]
         ]  # fmt: skip
         span = ms(start, fps), ms(end, fps)
+        growing = [la for la in under if la in layers and _grows_into(la, seen.words, span[0])]
+        under = [la for la in under if la not in growing]
         if under and (any(la in layers for la in under)
                       or not _replaces(seen, under, span, cfg)):  # fmt: skip
             continue
+        for la in growing:  # v11: "my", then "my Eyes off": the line grows word by word
+            la["endMs"] = span[0]
         replaced += [la["id"] for la in under]
         have = [la for la in have if la not in under]
         if title is None:
@@ -392,51 +392,13 @@ def florence_text_layers(
     return layers, title_seeds, replaced
 
 
-def contradicted(
-    layer: dict[str, Any], samples: list[tuple[int, list[tuple[str, Box]]]],
-    size: tuple[int, int], fps: int, big_text: float, reads: int,
-) -> bool:  # fmt: skip
-    """Pure: a pixel-path text Florence never reads, while in at least `reads` samples, and
-    half of those inside its time, it reads other big text at the layer's centre (v5: "fic."
-    where the kinetic words "I THINK", "I DIED" are; Himachal's "HIMACHAL" is read there)."""
-    width, height = size
-    cx, cy = layer["position"]["x"] * width, layer["position"]["y"] * height
-    inside = [lines for f, lines in samples if layer["startMs"] <= ms(f, fps) <= layer["endMs"]]
-    other = 0
-    for lines in inside:
-        here = [(w, b) for w, b in lines if b[0] <= cx <= b[2] and b[1] <= cy <= b[3]]
-        if any(_similar(w, layer["text"]) for w, _ in here):
-            return False
-        other += any(b[3] - b[1] >= big_text * height for _, b in here)
-    return other >= reads and 2 * other >= len(inside)
-
-
-def _replaces(
-    seen: Seen, under: list[dict[str, Any]], span: tuple[int, int], cfg: dict[str, Any]
-) -> bool:
-    """A text the pixel paths already have keeps their layer: they measure font, colour and
-    animation from the glyphs. Florence's text (shown over `span`, ms) replaces them only when
-    read alike in `steady_reads` samples and each lies `replace_inside` within that time and
-    reads otherwise or covers under half of it (v16: a font-cycling "Konkan" read as "INKS").
-    Other layers stay: Himachal's scrambling "HIMACHAL" read "BVIVC2AN" for its first 0.6 s,
-    v2's subtitle half under a sign in the footage."""
-    if seen.count < cfg["steady_reads"]:
-        return False
-    for la in under:
-        length = la["endMs"] - la["startMs"]
-        inside = min(la["endMs"], span[1]) - max(la["startMs"], span[0])
-        if inside < cfg["replace_inside"] * length:
-            return False
-        if _similar(la["text"], seen.words) and length >= (span[1] - span[0]) / 2:
-            return False
-    return True
-
-
 def _extend(src: Path, seen: Seen, fill: tuple[int, ...], step: int, frames: int,
             size: tuple[int, int], fps: int, cfg: dict[str, Any]) -> Seen:  # fmt: skip
-    """A big text's samples before and after: still there while its colour mask keeps the
-    letters of the frame it was read on (test3's flag-textured "CHINA" is read in one sample
-    of six; re-reading the mask gives "CXITA", "FAITH", so only its shape is compared)."""
+    """A big text read in few samples, the samples before and after: still there while its
+    colour mask keeps the letters of the frame it was read on (test3's flag-textured "CHINA"
+    is read in one sample of six; re-reading the mask gives "CXITA", "FAITH", so only its
+    shape is compared). Not for texts read steadily: white letters over a bright sky match
+    their mask before they appear (v11's growing line ran back to 0 s)."""
     width, height = size
     x0, y0, x1, y1 = seen.box
     close = round(cfg["mask_close"] * (y1 - y0))
