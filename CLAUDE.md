@@ -4,9 +4,9 @@ COPY CUT - claude md
 
 This file tells Claude Code how to build and work in this repository. Read it fully before making changes.
 
-> **Next session, first task:** `docs/roadmap.md` §0.5 — replace one-type-per-edit with
-> composable edit blocks + data presets (ADR first, needs approval). Do it before adding any new
-> effect, transition or detector.
+> **Next session, first task:** read `docs/roadmap.md` "Pick up here" for current status and next
+> work. Edits are composable blocks + data presets (ADR 0003, §0.5): add a new effect as a preset
+> file, not a new type, transition or detector.
 
 ## 1. What we are building
 
