@@ -393,6 +393,16 @@ skip). Of 14 sampled detections with no key blur, 8 were real swipes or zoom blu
 not record; the others were soft or dim shots and wipes over black (now skipped). Thresholds are
 starting points tuned on these Reels, so each blur carries LOW_CONFIDENCE.
 
+2026-12-10, cuts inside busy footage (`cuts._dip_cuts`, `[cuts] dip_*`): 29 keys **592 of 801,
+877 produced: recall 0.739, precision 0.675** (before, flashes on wipe bands and bars included:
+587, 870). Of 18 key hard cuts with no boundary within 2 frames, 6 broke the picture on one frame
+while the band was already busy (likeness to the frame before -0.04 to 0.66, neighbours 0.75+).
+Offline on the cached signals: 7 key cuts added, 1 extra (v12's sepia lift at 441); without the
+two-frame hold v6's and v14's white flashes came too. Rerun of the 9 Reels it touches: v12, v22
+(+2), v23, v30 gain a region, v8 adds 2 unmatched. Himachal eval unchanged (76/76, no false cut).
+Still missed: v15 126/165, v23 372, v19 130 (the picture never breaks: dissolves or smears the
+keys draw as cuts), v21 146 and v17 359 (no change in the band: likely key errors).
+
 2026-12-08, black-and-white (`mono.py`), per frame on the 29 keys: 146 key grey frames, 127
 found, 74 on both (recall 0.51, precision 0.58). Of the extra frames most are real: v13 7-12 and
 v14's washed-out grey shots, which the keys ramp to 0.85 only. Missed: tinted grades with a red

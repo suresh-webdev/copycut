@@ -139,6 +139,7 @@ def recovered_cuts(
                 before -= 1
             if alike(i, before) < cfg["run_end_same_shot"]:
                 cuts.add(i)
+    cuts |= _dip_cuts(fraction, band, cuts, alike, cfg)
     hard = sorted(cuts)
     cadences: list[tuple[int, int, int, int]] = []  # found cuts, period, first cut, last cut
     for period in range(2, cfg["cadence_max_period"] + 1):
@@ -171,6 +172,33 @@ def recovered_cuts(
                 and abs(alike(beat, beat - 1)) < cfg["cadence_likeness"]
             )
     return _lead_cuts(fraction, band, cuts, alike, cfg)
+
+
+def _dip_cuts(
+    fraction: list[float],
+    band: list[Band | None],
+    cuts: set[int],
+    alike: Callable[[int, int], float],
+    cfg: dict[str, Any],
+) -> set[int]:
+    """Cuts inside busy footage (v22's 290, v23's 405, v30's 196): the band already changes
+    a lot, so the cut does not spike, but the picture breaks on that one frame only: it is
+    unlike the frame before while that frame matched its own predecessor, and the new picture
+    holds for the next two frames without the old one coming back (a flash goes away again,
+    something crossing the shot leaves the same view; a duplicate frame is skipped)."""
+    out: set[int] = set()
+    for i in range(2, len(fraction) - 3):
+        after = i + 2 if fraction[i + 1] < DUPLICATE else i + 1
+        holds = (alike(i - 1, i - 2), alike(after, i), alike(after + 1, after))
+        if (
+            fraction[i] >= cfg["dip_fraction"]
+            and all(band[j] is not None for j in range(i - 2, after + 2))
+            and not {i - 1, i + 1} & cuts
+            and max(abs(alike(i, i - 1)), abs(alike(after, i - 1))) <= cfg["dip_likeness"]
+            and min(holds) >= cfg["dip_holds"]
+        ):
+            out.add(i)
+    return out
 
 
 def _lead_cuts(
