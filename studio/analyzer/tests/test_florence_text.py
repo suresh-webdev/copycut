@@ -186,3 +186,16 @@ def test_a_line_growing_word_by_word_keeps_its_earlier_reading_before_it() -> No
     assert ft._grows_into(my, "my Eyes off", 1300)
     assert not ft._grows_into(my, "Eyes off", 1300)  # not its words
     assert not ft._grows_into({**my, "startMs": 1400}, "my Eyes off", 1300)  # began later
+
+
+def test_a_brief_reading_off_the_middle_is_a_sign_unless_its_line_grows() -> None:
+    cfg = {"steady_reads": 3, "brief_off_centre": 0.15}
+    cola = ft.Seen("CocaCola", (980, 340, 1180, 400), 100, 104, 1)  # v14, 960 px wide x 2
+    assert ft.brief_sign(cola, [cola], 1400, cfg)
+    centred = ft.Seen("ACCIDENT", (257, 440, 1664, 609), 60, 96, 2)
+    assert not ft.brief_sign(centred, [centred], 1916, cfg)
+    steady = ft.Seen("RIVA", (1011, 0, 1131, 59), 482, 606, 12)
+    assert not ft.brief_sign(steady, [steady], 1276, cfg)
+    my = ft.Seen("my", (389, 381, 495, 425), 30, 36, 2)
+    line = ft.Seen("my Eyes off", (383, 325, 860, 435), 42, 144, 18)
+    assert not ft.brief_sign(my, [my, line], 1276, cfg)

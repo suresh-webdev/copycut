@@ -38,11 +38,15 @@ def contradicted(
     return other >= reads and 2 * other >= len(inside)
 
 
+def _words_within(short: str, long: str) -> bool:
+    """Pure: every word of `short` is in `long` (a line growing word by word)."""
+    return set(short.lower().split()) <= set(long.lower().split())
+
+
 def _grows_into(layer: dict[str, Any], words: str, start_ms: int) -> bool:
     """Pure: an earlier reading of a line still growing word by word: its words all in the
     longer reading, and it began first."""
-    have = set(words.lower().split())
-    return layer["startMs"] < start_ms and set(layer["text"].lower().split()) <= have
+    return layer["startMs"] < start_ms and _words_within(layer["text"], words)
 
 
 def _replaces(
@@ -64,3 +68,17 @@ def _replaces(
         if _similar(la["text"], seen.words) and length >= (span[1] - span[0]) / 2:
             return False
     return True
+
+
+def brief_sign(seen: Seen, found: list[Seen], width: int, cfg: dict[str, Any]) -> bool:
+    """Read in fewer than `steady_reads` samples, its centre more than `brief_off_centre` of
+    the width from the middle: a sign in a still shot (29 keys: v22's vending machine, v14's
+    shop fronts). Not when a later reading there holds its words: a line still growing
+    (v11's "my" before "my Eyes off")."""
+    x = (seen.box[0] + seen.box[2]) / 2
+    if seen.count >= cfg["steady_reads"] or abs(x / width - 0.5) <= cfg["brief_off_centre"]:
+        return False
+    return not any(
+        o.first > seen.first and o.box[0] <= x <= o.box[2] and _words_within(seen.words, o.words)
+        for o in found
+    )

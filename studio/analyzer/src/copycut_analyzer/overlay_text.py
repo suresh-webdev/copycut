@@ -201,7 +201,7 @@ def line_masks(held: bytes, width: int, height: int, cfg: dict[str, Any]) -> lis
 
 def ocr_words(tsv: str) -> tuple[str, float] | None:
     """Pure: (line, mean word confidence) from a Tesseract TSV page; None when nothing was
-    read or the line is mostly marks (texture read as text)."""
+    read, the line is mostly marks (texture read as text) or one character."""
     words, confs = [], []
     for row in tsv.splitlines()[1:]:
         cols = row.split("\t")
@@ -210,7 +210,10 @@ def ocr_words(tsv: str) -> tuple[str, float] | None:
         words.append(cols[11].strip())
         confs.append(float(cols[10]))
     line = "".join(words)
-    if not words or sum(ch.isalnum() for ch in line) < 0.7 * len(line):
+    alnum = sum(ch.isalnum() for ch in line)
+    if not words or alnum < 0.7 * len(line):
+        return None
+    if alnum < 2:  # one character, as `text.sure_words`: a plate or logo held in frame (v23)
         return None
     return text.clean_ocr(" ".join(words)), sum(confs) / len(confs)
 

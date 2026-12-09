@@ -21,6 +21,7 @@ def test_ocr_keeps_the_whole_line_and_its_mean_confidence() -> None:
 def test_ocr_rejects_texture_read_as_marks_or_short_bits() -> None:
     assert o.ocr_words(_tsv(("|", 90.0), ("\\.", 90.0))) is None
     assert o.ocr_words(_tsv()) is None
+    assert o.ocr_words(_tsv(("4", 95.0))) is None  # v23: a number plate held in frame
 
 
 def test_spans_bridge_short_gaps_and_unknown_frames_and_drop_blips() -> None:

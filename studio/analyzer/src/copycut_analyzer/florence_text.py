@@ -39,7 +39,7 @@ from .config import AnalyzerConfig
 from .ingest import ingest
 from .motion import text_in_footage
 from .overlay_text import _crop_frames
-from .text_rules import _grows_into, _replaces, _similar, contradicted
+from .text_rules import _grows_into, _replaces, _similar, brief_sign, contradicted
 from .title_occlusion import TitleSeed, ink_colour, ink_mask, mask_iou, measure_ink
 
 TIMEOUT_S = 600
@@ -314,6 +314,10 @@ def florence_text_layers(
             samples.append((f, reader.read(rgb.view(height, width, 3))))
     found = link(samples, cfg["min_alnum_single"], height, cfg["big_text"],
                  cfg["min_letter_width"], width)  # fmt: skip
+    found = [  # before any frame is decoded for them
+        s for s in found
+        if _display_title(s, width, height) or not brief_sign(s, found, width, cfg)
+    ]  # fmt: skip
     del reader  # free the GPU for the next model (SAM 2.1 ran out of MPS memory after this)
     gc.collect()
     if torch.backends.mps.is_available():
