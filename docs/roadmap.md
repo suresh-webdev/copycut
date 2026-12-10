@@ -8,16 +8,21 @@ strength of code that compiles.
 State when this was written: everything below the "Done" line in each folder's `CLAUDE.md` is
 built and committed; `make check`, `make guardrails` and `make eval` pass.
 
-## Pick up here (status 2026-11-29)
+## Pick up here (status 2026-12-10)
 
-Goal: replicate the reference templates with users' footage at ~99%: the analyzer matches the
-hand keys, the phone renderer matches the web renderer. Measuring tools live in the session
+Goal: replicate the reference templates with users' footage: the analyzer finds the cuts a
+viewer sees, the phone renderer matches the web renderer. Analyzer target (owner, 2026-12-10):
+visible cuts on the 29 keys (region start frames, ±1 frame, one-to-one, `copycut_eval.cuts.
+score_cuts`) recall ≥ 0.95 with a false rate ≤ 0.10; whole-region matching (`match_panels`) is a
+diagnostic only, since a region also fails on key conventions no viewer sees (invisible overlaps,
+glitch frames given to one clip; `studio/eval/THRESHOLDS.md` 2026-12-10). Measuring tools live in the session
 scratchpad (`structure.py`, `cmp29.py`, `heavy.sh` = shared 2-slot queue with an 8 GB watchdog
 on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_compare` and
 `copycut_analyzer.run`. Run heavy jobs one or two at a time, never more.
 
 **Where things stand on main**
-- Analyzer, 29 travel keys (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **592 of 801
+- Analyzer, 29 travel keys, visible cuts: **687 of 763 within ±1 frame (recall 0.900), 157 extra
+  of 844 (false rate 0.186)** (2026-12-10). Diagnostic, regions (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **592 of 801
   matched, 877 produced: recall 0.739, precision 0.675** (2026-12-10; start of 2026-11-29:
   524 / 1023 / 0.654 / 0.512). Details per rule in `studio/eval/THRESHOLDS.md`.
 - Phone renderer: every template video layer can be drawn (939/939) once cut-outs use matte

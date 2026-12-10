@@ -518,3 +518,12 @@ cut whose frame is >= 0.88 alike to the one before when the other cut is <= 0.75
 AutoShot (CVPR-W 2023, built for short videos) both have MIT code but weights with no stated
 terms (AutoShot's only on Baidu Pan) trained on platform videos without a licence, so neither can
 be approved (root CLAUDE.md §10).
+
+2026-12-10, analyzer target changed by the owner: visible cuts on the 29 travel keys, not whole
+regions. Metric: distinct start frames (> 0) of every video region that is not a cut-out or matte,
+key vs analyzer, `copycut_eval.cuts.score_cuts` with ±1 frame (the same rule as Himachal's
+`cut_recall`). Baseline: 687 of 763 (recall 0.900), 157 extra of 844 (false rate 0.186). Target:
+recall >= 0.95, false rate <= 0.10. Worst Reels: v12 6/14 (17 extra), v26 7/12, v24 10/16, v33
+9/14, v18 23/32, v8 16/21 (20 extra), v7 22/28. `match_panels` stays as a diagnostic. Two suspected
+key errors were checked and are real: v21 146 is a jump cut (same tripod view, a second figure),
+v17 359 a cut in the side strips (the middle is black).
