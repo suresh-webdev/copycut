@@ -476,3 +476,15 @@ font drew half again too wide. Fixed 2026-11-25 with the bundled League Gothic (
 fitted to the reference's ink box on a render: v19 title frames 0.848 -> 0.921 (Reel 0.9817 ->
 0.9876), v25 0.803 -> 0.900 (Reel 0.9732 -> 0.9808). v25's letters are also stretched 1.5x
 vertically, beyond any font; matching that needs a text scale in the schema.
+
+2026-12-10, "view kept across a cut", tried and not adopted. Short clips on the 29 keys are
+mostly the analyzer's own: it finds 56 of the keys' 61 clips of 2-3 frames, but writes 73 more
+that match nothing (40 an extra cut 2-3 frames after a real one, 12 a dissolve the key draws as
+overlapping clips cut into fragments, 12 pops with no key box, 9 inside one key clip). Rule tried:
+drop a cut when, one and two frames on, the view correlates >= 0.95 with the view one and two
+frames before. On the whole-frame grid it broke a letterboxed synthetic test (the bars dominate
+the correlation). On the footage-box grid the 29 keys went 592 / 877 -> 592 / 872 (v12's 38 lost,
+v25 gained one), but Himachal lost 16 of 76 cuts: the box is the band's largest extent, so while
+the band is narrow the grid is mostly black (177-199), and a strip changing beside unchanged
+strips keeps the box correlated (16, 32). A per-frame band crop would fix the first, not the
+second; not worth it for 5 boundaries.
