@@ -58,6 +58,9 @@ otio-fcp-adapter = { where = ["engine/exporter"], why = "OTIO plugin: Final Cut 
 torch = { where = ["studio/analyzer", "engine/footage"], why = "runs the self-hosted SAM 2.1 and SigLIP 2 models" }
 transformers = { where = ["studio/analyzer", "engine/footage"], why = "loads SAM 2.1 (video segmentation) and SigLIP 2 (image embeddings) from local weights" }
 torchvision = { where = ["studio/analyzer", "engine/footage"], why = "required by the official SAM 2 / SigLIP 2 pre-processing in transformers (BSD-3)" }
+# Approved 2026-12-10 by the product owner (ADR 0009): transformers' EdgeTAM loads its RepViT
+# image backbone through timm. Desktop/worker only; the phone runs the exported model.
+timm = { where = ["engine/footage"], why = "image backbone of the EdgeTAM cut-out model in transformers (Apache-2.0, Hugging Face)" }
 pillow = { where = ["studio/analyzer"], why = "image I/O for the model pre-processing (HPND licence)" }
 # Model weights approved 2026-12-10 by the product owner (ADR 0009): EdgeTAM (Meta, Apache-2.0
 # code and weights, ~56 MB) for cut-outs on the phone, via the transformers conversion

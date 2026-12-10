@@ -8,6 +8,7 @@ dependencies = [
   "copycut-schema",
   "torch>=2.5,<3",
   "torchvision>=0.20",
+  "timm>=1.0.20,<2",
   "transformers>=4.57,<6",
 ]
 
