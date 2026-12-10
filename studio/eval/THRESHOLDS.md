@@ -503,3 +503,18 @@ too (113). Rule tried offline: move each cut to the first frame already like the
 (within 2-3 frames, correlation 0.8-0.9 with the shot settled): 4-6 cuts move onto a key boundary,
 28-66 correct ones move off it, because the keys cut on the first frame of new footage even when
 it is blurred.
+
+2026-12-10, research on the remaining misses (209 of 801), nothing adopted. By what the analyzer
+has there: 113 start right and end wrong (58 end early on an extra cut inside the key clip, 31
+end where the key draws an overlapping transition, 24 end late on a missed cut), 45 end right and
+start wrong, 21 both ends wrong, 30 no analyzer region with the box (mostly v7's and v26's
+panels). Of the 58 extra cuts, the key draws nothing at 26 (motion, speed ramps or key errors),
+the next shot arriving 2-3 frames early over part of the picture at 15, and a track on the clip
+(grade, invert, smear, clipProgress) at the rest. Close cut pairs (2-3 frames apart): 75 are both
+real (v16, v17, v25, v28, v32 montages), 37 have one real cut, 13 none; the luma-grid signals
+overlap fully. SigLIP 2 frame embeddings (approved model, offline on the pairs' frames): drop the
+cut whose frame is >= 0.88 alike to the one before when the other cut is <= 0.75: 592 / 877 ->
+594 / 867, tuned on the same keys, so not adopted. Learned shot detectors: TransNetV2 (above) and
+AutoShot (CVPR-W 2023, built for short videos) both have MIT code but weights with no stated
+terms (AutoShot's only on Baidu Pan) trained on platform videos without a licence, so neither can
+be approved (root CLAUDE.md §10).
