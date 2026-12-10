@@ -59,6 +59,10 @@ torch = { where = ["studio/analyzer", "engine/footage"], why = "runs the self-ho
 transformers = { where = ["studio/analyzer", "engine/footage"], why = "loads SAM 2.1 (video segmentation) and SigLIP 2 (image embeddings) from local weights" }
 torchvision = { where = ["studio/analyzer", "engine/footage"], why = "required by the official SAM 2 / SigLIP 2 pre-processing in transformers (BSD-3)" }
 pillow = { where = ["studio/analyzer"], why = "image I/O for the model pre-processing (HPND licence)" }
+# Model weights approved 2026-12-10 by the product owner (ADR 0009): EdgeTAM (Meta, Apache-2.0
+# code and weights, ~56 MB) for cut-outs on the phone, via the transformers conversion
+# yonigozlan/EdgeTAM-hf, verified tensor for tensor against Meta's facebook/EdgeTAM checkpoint.
+# Pinned in analyzer_config.toml [models.edgetam]; no new package (transformers has EdgeTAM).
 # Model weights approved 2026-11-18: Florence-2 base (MIT, florence-community conversion, no remote
 # code) for stylised text the classic paths miss. Pinned in analyzer_config.toml [models.florence2].
 

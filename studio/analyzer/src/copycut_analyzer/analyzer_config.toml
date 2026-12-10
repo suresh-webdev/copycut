@@ -220,6 +220,19 @@ files = ["config.json", "model.safetensors", "preprocessor_config.json", "specia
 "tokenizer.model" = "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
 "tokenizer_config.json" = "14afe629fe4959b9e0d51e1852b8d9f7ad074f90a1a7125a4fcdd17f06e78fc8"
 
+[models.edgetam]             # EdgeTAM: cut-outs made on the phone (ADR 0009, chosen by the product owner 2026-12-10)
+repo = "yonigozlan/EdgeTAM-hf"  # transformers conversion of facebook/EdgeTAM 14d7ecc (edgetam.pt), checked 2026-12-10:
+revision = "c266ce53b3fc00f0f495b583f6a116c4e57f53bb"  # every tensor bit-exact to Meta's (4 point embeddings stacked, k/v split)
+licence = "Apache-2.0 (code and weights)"
+files = ["config.json", "model.safetensors", "preprocessor_config.json", "processor_config.json", "video_preprocessor_config.json"]
+
+[models.edgetam.sha256]
+"config.json" = "0827d003132f67efc496928f4fe5dd4125fcac518950c4eabe1d1f85e245c82a"
+"model.safetensors" = "8858f8e4757b0b96dab8763f296ecffd845efbbbf698f64163cfa20a63d5fff4"
+"preprocessor_config.json" = "247f7be8f3979e98bc8e89b94c3e6542f6f1506070c97fbcc983f53a64a9bf86"
+"processor_config.json" = "f8a68e865cfad115c1c2763f3d93eca7b1c622da06da2a9273eb437fb2389b6d"
+"video_preprocessor_config.json" = "0b05a4bdcd7bb31e7bc12d5882e6a4f4ea7fcc8063d2240ab225e57561658233"
+
 [models.florence2]           # Florence-2 base: finds and reads stylised text (image-filled, translucent, behind a subject)
 repo = "florence-community/Florence-2-base"   # the transformers-native conversion: no remote code
 revision = "00921df66db728a9ceb750f5eca43e5c203a2051"

@@ -1,8 +1,10 @@
 # ADR 0009 — Cut-outs made on the phone
 
-**Status:** proposed · 2026-11-28 (asked for by the product owner: "maintaining quality as well as
-handling it within the phone itself"); §3-5 (edge filter, matte format, both renderers) approved
-by the product owner 2026-11-28; the model choice (§2, §6) waits for the comparison below.
+**Status:** accepted · 2026-12-10. Proposed 2026-11-28 (asked for by the product owner:
+"maintaining quality as well as handling it within the phone itself"); §3-5 (edge filter, matte
+format, both renderers) approved 2026-11-28; the model choice (§2, §6) and the replacement of
+gates 1-2 below (see "Proposed change to the gates" at the end) approved by the product owner
+2026-12-10: EdgeTAM + connected-region cleanup, subject to the blind review in that change.
 Refines ADR 0006 §2 ("Cut the subject out") and its gate 4.
 
 ## Context
@@ -116,3 +118,14 @@ prompts, and (b) a blind side-by-side review of the cut-outs where the two model
 (IoU < 0.9), by the product owner, on the private footage locally: the phone model must be
 judged as good or better on ≥ 80% of them. Model choice: **EdgeTAM + connected-region cleanup**,
 unless that review fails it (then SAM 2.1 tiny, reviewed the same way).
+
+**Decision 2026-12-10 (product owner):** the proposed change is accepted. Gates 1 and 2 above
+are replaced by (a) the same `matte_ok` decision as SAM 2.1 small on ≥ 85% of prompts (EdgeTAM +
+cleanup: 36/42 = 86%, met) and (b) the product owner's blind side-by-side review of the prompts
+where the two models disagree (IoU < 0.9): EdgeTAM judged as good or better on ≥ 80%. Gates 3-5
+stand. Weights pinned in `analyzer_config.toml` `[models.edgetam]`: the transformers conversion
+`yonigozlan/EdgeTAM-hf`, checked tensor for tensor against Meta's `facebook/EdgeTAM` (all 982
+tensors equal; 4 point embeddings stacked into one, 4 key/value weights split in two).
+On the desktop, transformers' EdgeTAM loads its RepViT image backbone through `timm`
+(Apache-2.0), which is not yet an approved dependency: needed for the review and the phone export
+(§6 order step 3); the phone itself runs the exported model (LiteRT or ExecuTorch), not timm.
