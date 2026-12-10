@@ -488,3 +488,18 @@ v25 gained one), but Himachal lost 16 of 76 cuts: the box is the band's largest 
 the band is narrow the grid is mostly black (177-199), and a strip changing beside unchanged
 strips keeps the box correlated (16, 32). A per-frame band crop would fix the first, not the
 second; not worth it for 5 boundaries.
+
+2026-12-10, timing 2-3 frames off, looked at, nothing adopted. 58 key regions have an analyzer
+region with the same box 2-3 frames off (mostly the end, 2 frames early). 27 of those sides are
+an extra cut just before a real one that is also found (the short-clip fragments above); 37 are a
+boundary in another place, about 31 cuts. Of those: ~15 are the keys' short overlaps (v30, v31,
+v33, v9): the incoming clip starts on the analyzer's cut, the outgoing one runs on 2-3 frames
+under it, but a dissolve fit on the luma grid shows the new shot already at 85-100% on the first
+frame (v31 161-163, 188-190, 347-349), so the visible cut is where the analyzer puts it and the
+extra frames follow a key convention, not the pixels. Real multi-frame dissolves: about 4 (v24
+75-78, v33 49-51 and 112-115). The rest are transition frames the keys assign to one side or the
+other: v25's glitch frames go to the outgoing clip (170), v18's smear onset to the outgoing clip
+too (113). Rule tried offline: move each cut to the first frame already like the incoming shot
+(within 2-3 frames, correlation 0.8-0.9 with the shot settled): 4-6 cuts move onto a key boundary,
+28-66 correct ones move off it, because the keys cut on the first frame of new footage even when
+it is blurred.
