@@ -25,7 +25,9 @@ Editor: `make recreate` once (creates the sample project and media in `build/rec
 
 ## Rules
 
-- Every route except `/healthz` depends on `CurrentUser`.
+- Every route except `/healthz` and the dev editor page (`/dev/editor`: static HTML, no data, 404
+  outside dev) depends on `CurrentUser`; `tests/test_routes.py` checks every route of the app,
+  so a new route without auth or without an owner check on `{project_id}` fails the tests.
 - Every resource lookup goes through `_owned()`: missing and not-yours both return 404.
 - Every project body goes through `check_project` from `copycut_schema` before it is stored, and
   is stored as 1.1 (`copycut_schema.migrate`: edits as presets and blocks, ADR 0003).
