@@ -33,3 +33,19 @@ V33 should give motion start 125, blend start 133, and settle 138.
 These timings were checked against rendered experiments with replacement footage.
 Neither an arbitrary moving edge nor a weak translation fit is sufficient to
 generate a clean subject cutout. Keep the existing fallback when the fit is weak.
+
+To preview a subject-first rise **after matching footage**, use the opt-in
+desktop draft command. It needs local pinned Florence-2 and EdgeTAM weights,
+a full-frame 16:9 cut with exact 30 fps replacement footage, and enough footage
+before the cut. A 29.97 fps replacement keeps the original edit: the draft
+doesn't yet reconcile its source clock with the 30 fps matte clock.
+
+```sh
+.venv/bin/python -m copycut_eval.rise_draft --project build/match/project.json \
+  --reference reference.mp4 --media build/match/public --out build/subject-rise-draft
+```
+
+The resulting `props.json` and `public` directory are ready for the local
+renderer. `subject-rise.json` says whether the effect was applied or why the
+original edit was preserved. No files in the input project are modified.
+This does not enable the effect on Android or in the API.
