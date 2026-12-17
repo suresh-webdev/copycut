@@ -135,18 +135,23 @@ FrameReader = Callable[[Path, int, int], np.ndarray | None]
 
 
 def make_masker(
-    models: Path, read_frames: FrameReader, size: tuple[int, int] = (W, H)
+    models: Path,
+    read_frames: FrameReader,
+    size: tuple[int, int] = (W, H),
+    diagnostics: dict[str, Any] | None = None,
 ) -> Callable[[Path, int, int], list[np.ndarray] | None]:
     """Load pinned local models only after geometry, timing and media checks pass."""
     width, height = size
 
+    def record(reason: str, subject_count: int | None = None) -> None:
+        if diagnostics is not None:
+            diagnostics["maskStatus"] = reason
+            if subject_count is not None:
+                diagnostics["subjectCount"] = subject_count
+
     def run(path: Path, offset: int, count: int) -> list[np.ndarray] | None:
         import hashlib
         import tomllib
-
-        import torch
-
-        from copycut_footage.describe import Florence
 
         cfg = (
             Path(__file__).resolve().parents[2]
@@ -159,12 +164,23 @@ def make_masker(
                 try:
                     with (folder / f).open("rb") as file:
                         if hashlib.file_digest(file, "sha256").hexdigest() != checksum:
+                            record("model_checksum_mismatch")
                             return None
                 except OSError:
+                    record("model_file_unavailable")
                     return None
-        frames = read_frames(path, offset, count)
-        if frames is None or frames.shape != (count, height, width, 3):
+        try:
+            frames = read_frames(path, offset, count)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            record("frame_sampling_failed")
             return None
+        if frames is None or frames.shape != (count, height, width, 3):
+            record("frame_sampling_failed")
+            return None
+        import torch
+
+        from copycut_footage.describe import Florence
+
         torch.set_num_threads(2)
         det = Florence(models / "florence2", 1)
         sample_frames = detection_frames(count)
@@ -173,6 +189,7 @@ def make_masker(
         for i in sample_frames:
             boxes = det._run("<OD>", torch.from_numpy(frames[i]))
             if not isinstance(boxes, dict):
+                record("invalid_detector_output")
                 return None
             rows.append(
                 {
@@ -189,6 +206,7 @@ def make_masker(
         if torch.backends.mps.is_available():
             torch.mps.empty_cache()
         if plan["status"] != "selected":
+            record(plan["status"])
             return None
         from transformers import EdgeTamVideoModel, Sam2VideoProcessor
 
@@ -219,16 +237,22 @@ def make_masker(
                         [out.pred_masks], original_sizes=[[height, width]], binarize=False
                     )[0]
                     outputs[out.frame_idx] = masks.float().cpu().reshape(-1, height, width).numpy()
-        return checked_masks(outputs, count, plan["boxes"], size)
+        masks = checked_masks(outputs, count, plan["boxes"], size)
+        record("tracked" if masks is not None else "unstable_mask", len(plan["boxes"]))
+        return masks
 
     def apply(path: Path, offset: int, count: int) -> list[np.ndarray] | None:
         import os
 
+        if diagnostics is not None:
+            diagnostics.pop("maskStatus", None)
+            diagnostics.pop("subjectCount", None)
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["TRANSFORMERS_OFFLINE"] = "1"
         try:
             return run(path, offset, count)
         except (RuntimeError, ValueError, OSError, ImportError, subprocess.SubprocessError):
+            record("model_execution_failed")
             return None
 
     return apply

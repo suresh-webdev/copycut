@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from copycut_eval.rise_draft import compile_draft
-from copycut_eval.rise_subject import detection_frames, select
+from copycut_eval.rise_subject import detection_frames, make_masker, select
 
 
 def example():
@@ -197,3 +197,14 @@ def test_portrait_tracks_each_person_with_a_separate_box():
         0 <= left < right < 360 and 0 <= top < bottom < 640
         for left, top, right, bottom in plan["boxes"]
     )
+
+
+def test_missing_models_report_reason_without_sampling(tmp_path: Path):
+    details = {}
+
+    def unexpected(*_):
+        raise AssertionError("missing model files should skip frame sampling")
+
+    masker = make_masker(tmp_path, unexpected, diagnostics=details)
+    assert masker(tmp_path / "clip.mp4", 1, 6) is None
+    assert details == {"maskStatus": "model_file_unavailable"}

@@ -50,5 +50,7 @@ source frames, not from a separately timed FFmpeg decode. Pass
 
 The resulting `props.json` and `public` directory are ready for the local
 renderer. `subject-rise.json` says whether the effect was applied or why the
-original edit was preserved. No files in the input project are modified.
+original edit was preserved. When the mask step runs, it also records
+`maskStatus` to distinguish cases like unavailable models, sampling failure,
+ambiguous subjects and unstable masks. No files in the input project are modified.
 This does not enable the effect on Android or in the API.

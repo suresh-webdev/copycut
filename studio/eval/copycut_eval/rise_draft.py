@@ -249,12 +249,18 @@ def main() -> None:
     report = inspect(args.reference)
     size = sampling_size(project["meta"]["width"], project["meta"]["height"]) or (640, 360)
     reader = make_frame_reader(args.out, args.browser_executable, size)
+    diagnostics: Json = {}
     r = compile_draft(
-        project, report["subjectLeads"], args.media, make_masker(args.models, reader, size)
+        project,
+        report["subjectLeads"],
+        args.media,
+        make_masker(args.models, reader, size, diagnostics),
     )
     args.out.joinpath("project.json").write_text(json.dumps(r.project, indent=2))
     args.out.joinpath("props.json").write_text(json.dumps({"project": r.project}, indent=2))
-    args.out.joinpath("subject-rise.json").write_text(json.dumps({"status": r.status}, indent=2))
+    args.out.joinpath("subject-rise.json").write_text(
+        json.dumps({"status": r.status, **diagnostics}, indent=2)
+    )
     dst = args.out / "public"
     dst.mkdir()
     for asset in project["assets"]:
