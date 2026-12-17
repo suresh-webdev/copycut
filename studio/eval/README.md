@@ -37,7 +37,8 @@ generate a clean subject cutout. Keep the existing fallback when the fit is weak
 To preview a subject-first rise **after matching footage**, use the opt-in
 desktop draft command. It needs pinned local Florence-2 and EdgeTAM weights,
 the installed desktop renderer with local Chrome or Chromium, a full-frame
-16:9 cut on a 30 fps timeline, and enough footage before the cut. The source
+16:9 or 9:16 cut on a 30 fps timeline, and enough footage before the cut. The
+replacement clip must match the timeline's aspect ratio. The source
 may be 30 or 29.97 fps: the masks are computed from the renderer's actual
 source frames, not from a separately timed FFmpeg decode. Pass
 `--browser-executable` if Chrome isn't in its usual location.

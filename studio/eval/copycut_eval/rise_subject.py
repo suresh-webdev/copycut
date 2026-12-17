@@ -43,39 +43,49 @@ def overlap(a: list[float], b: list[float]) -> float:
     return it / max(1, area(a) + area(b) - it)
 
 
-def usable(row: dict[str, Any], anchor: bool = False) -> tuple[str, list[float]] | None:
+def usable(
+    row: dict[str, Any], size: tuple[int, int], anchor: bool = False
+) -> tuple[str, list[float]] | None:
+    width, height = size
     a = row["xyxy"]
     kind = LABELS.get(row["label"].strip().casefold())
     min_area = 0.039 if kind == "person" else 0.024
-    if not kind or not min_area <= area(a) / (W * H) <= (0.72 if kind == "sculpture" else 0.44):
+    if not kind or not min_area <= area(a) / (width * height) <= (
+        0.72 if kind == "sculpture" else 0.44
+    ):
         return None
-    if a[0] < 0.018 * W or a[2] > 0.982 * W or a[1] < 0.025 * H:
+    if a[0] < 0.018 * width or a[2] > 0.982 * width or a[1] < 0.025 * height:
         return None
-    if anchor and a[3] > (0.982 if kind == "person" else 0.975) * H:
+    if anchor and a[3] > (0.982 if kind == "person" else 0.975) * height:
         return None
     return kind, a
 
 
-def select(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def select(rows: list[dict[str, Any]], size: tuple[int, int] = (W, H)) -> dict[str, Any]:
+    width, height = size
     choices = []
     lo, mid, hi = rows
     for row in mid["boxes"]:
-        found = usable(row, anchor=True)
+        found = usable(row, size, anchor=True)
         if not found:
             continue
         kind, b = found
         scores = [
             max(
-                (overlap(b, ok[1]) for d in sample["boxes"] if (ok := usable(d)) and ok[0] == kind),
+                (
+                    overlap(b, ok[1])
+                    for d in sample["boxes"]
+                    if (ok := usable(d, size)) and ok[0] == kind
+                ),
                 default=0.0,
             )
             for sample in (lo, hi)
         ]
         if min(scores) < 0.55:
             continue
-        size = area(b) / (W * H)
-        central = 1 - abs((b[0] + b[2]) / (2 * W) - 0.5) * 0.65
-        choices.append((size * central * min(scores), kind, b))
+        area_fraction = area(b) / (width * height)
+        central = 1 - abs((b[0] + b[2]) / (2 * width) - 0.5) * 0.65
+        choices.append((area_fraction * central * min(scores), kind, b))
     choices.sort(reverse=True)
     if not choices:
         return {"status": "no_stable_subject", "boxes": []}
@@ -84,7 +94,7 @@ def select(rows: list[dict[str, Any]]) -> dict[str, Any]:
     for other, k, a in choices[1:]:
         if overlap(a, b) > 0.28:
             continue
-        central_gap = abs((a[0] + a[2] - b[0] - b[2]) / (2 * W))
+        central_gap = abs((a[0] + a[2] - b[0] - b[2]) / (2 * max(width, height)))
         if k == "person" and kind == "person" and central_gap < 0.22 and other > 0.40 * score:
             if len(selected) == 2:
                 return {"status": "ambiguous_group", "boxes": []}
@@ -95,13 +105,13 @@ def select(rows: list[dict[str, Any]]) -> dict[str, Any]:
     def padded(a: list[float]) -> list[int]:
         dx = (a[2] - a[0]) * 0.015 + 3
         dy = (a[3] - a[1]) * 0.03 + 3
-        if a[2] - a[0] > 0.85 * W:
+        if a[2] - a[0] > 0.85 * width:
             dx = dy = 3
         return [
             max(0, math.floor(a[0] - dx)),
             max(0, math.floor(a[1] - dy)),
-            min(W - 1, math.ceil(a[2] + dx)),
-            min(H - 1, math.ceil(a[3] + dy)),
+            min(width - 1, math.ceil(a[2] + dx)),
+            min(height - 1, math.ceil(a[3] + dy)),
         ]
 
     return {
@@ -125,9 +135,10 @@ FrameReader = Callable[[Path, int, int], np.ndarray | None]
 
 
 def make_masker(
-    models: Path, read_frames: FrameReader
+    models: Path, read_frames: FrameReader, size: tuple[int, int] = (W, H)
 ) -> Callable[[Path, int, int], list[np.ndarray] | None]:
     """Load pinned local models only after geometry, timing and media checks pass."""
+    width, height = size
 
     def run(path: Path, offset: int, count: int) -> list[np.ndarray] | None:
         import hashlib
@@ -152,7 +163,7 @@ def make_masker(
                 except OSError:
                     return None
         frames = read_frames(path, offset, count)
-        if frames is None or frames.shape != (count, H, W, 3):
+        if frames is None or frames.shape != (count, height, width, 3):
             return None
         torch.set_num_threads(2)
         det = Florence(models / "florence2", 1)
@@ -172,7 +183,7 @@ def make_masker(
                     ],
                 }
             )
-        plan = select(rows)
+        plan = select(rows, size)
         del det
         gc.collect()
         if torch.backends.mps.is_available():
@@ -205,10 +216,10 @@ def make_masker(
                     session, start_frame_idx=anchor, reverse=reverse
                 ):
                     masks = proc.post_process_masks(
-                        [out.pred_masks], original_sizes=[[H, W]], binarize=False
+                        [out.pred_masks], original_sizes=[[height, width]], binarize=False
                     )[0]
-                    outputs[out.frame_idx] = masks.float().cpu().reshape(-1, H, W).numpy()
-        return checked_masks(outputs, count, plan["boxes"])
+                    outputs[out.frame_idx] = masks.float().cpu().reshape(-1, height, width).numpy()
+        return checked_masks(outputs, count, plan["boxes"], size)
 
     def apply(path: Path, offset: int, count: int) -> list[np.ndarray] | None:
         import os
@@ -224,22 +235,26 @@ def make_masker(
 
 
 def checked_masks(
-    outputs: dict[int, np.ndarray], count: int, boxes: list[list[int]]
+    outputs: dict[int, np.ndarray],
+    count: int,
+    boxes: list[list[int]],
+    size: tuple[int, int] = (W, H),
 ) -> list[np.ndarray] | None:
+    width, height = size
     if set(outputs) != set(range(count)):
         return None
     binary = []
     for i in range(count):
         logits = outputs[i]
-        if logits.shape != (len(boxes), H, W) or not np.isfinite(logits).all():
+        if logits.shape != (len(boxes), height, width) or not np.isfinite(logits).all():
             return None
         parts = logits > 0
         for part in parts:
             _, x = np.where(part)
             if (
                 not len(x)
-                or x.min() <= 0.012 * W
-                or x.max() >= 0.99 * W
+                or x.min() <= 0.012 * width
+                or x.max() >= 0.99 * width
                 or not 0.012 < part.mean() < 0.43
             ):
                 return None

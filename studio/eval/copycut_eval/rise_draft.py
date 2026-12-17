@@ -57,6 +57,14 @@ def plain_full_frame(layer: Json, meta: Json) -> bool:
     )
 
 
+def sampling_size(width: int, height: int) -> tuple[int, int] | None:
+    if width * 9 == height * 16:
+        return 640, 360
+    if width * 16 == height * 9:
+        return 360, 640
+    return None
+
+
 def supported_source_rate(fps: float | None) -> bool:
     return fps == 30 or (fps is not None and abs(fps - 30000 / 1001) < 0.001)
 
@@ -114,7 +122,7 @@ def compile_draft(project: Json, events: list[Json], media: Path, masker: Masker
         return fallback("unsupported_asset")
     if (
         plate.get("width", 0) * meta["height"] != plate.get("height", 0) * meta["width"]
-        or meta["width"] * 9 != meta["height"] * 16
+        or sampling_size(meta["width"], meta["height"]) is None
     ):
         return fallback("unsupported_crop")
     uri = plate.get("uri", "")
@@ -239,8 +247,11 @@ def main() -> None:
     validate_project(project)
     args.out.mkdir()
     report = inspect(args.reference)
-    reader = make_frame_reader(args.out, args.browser_executable)
-    r = compile_draft(project, report["subjectLeads"], args.media, make_masker(args.models, reader))
+    size = sampling_size(project["meta"]["width"], project["meta"]["height"]) or (640, 360)
+    reader = make_frame_reader(args.out, args.browser_executable, size)
+    r = compile_draft(
+        project, report["subjectLeads"], args.media, make_masker(args.models, reader, size)
+    )
     args.out.joinpath("project.json").write_text(json.dumps(r.project, indent=2))
     args.out.joinpath("props.json").write_text(json.dumps({"project": r.project}, indent=2))
     args.out.joinpath("subject-rise.json").write_text(json.dumps({"status": r.status}, indent=2))

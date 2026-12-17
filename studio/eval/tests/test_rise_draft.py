@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from copycut_eval.rise_draft import compile_draft
-from copycut_eval.rise_subject import detection_frames
+from copycut_eval.rise_subject import detection_frames, select
 
 
 def example():
@@ -163,3 +163,37 @@ def test_renderer_rounding_keeps_a_lead_that_starts_on_frame_zero(tmp_path: Path
     result = compile_draft(project, [fitted], tmp_path, masker)
     assert result.status == "applied"
     assert result.project["assets"][-1]["derivedFrom"]["offsetMs"] == 0
+
+
+def test_portrait_draft_requires_a_portrait_matte(tmp_path: Path):
+    project = example()
+    source = tmp_path / "incoming.mp4"
+    source.touch()
+    project["meta"].update(width=360, height=640)
+    project["assets"][1].update(width=720, height=1280)
+    wrong = np.full((90, 160), 255, np.uint8)
+    right = np.full((160, 90), 255, np.uint8)
+    result = compile_draft(project, [event()], tmp_path, lambda *_: [wrong] * 10)
+    assert result.status == "misaligned_mask"
+    assert result.project is project
+    result = compile_draft(project, [event()], tmp_path, lambda *_: [right] * 10)
+    assert result.status == "applied"
+    assert (result.project["assets"][-1]["width"], result.project["assets"][-1]["height"]) == (
+        90,
+        160,
+    )
+
+
+def test_portrait_tracks_each_person_with_a_separate_box():
+    boxes = [
+        {"label": "person", "xyxy": [35, 210, 158, 590]},
+        {"label": "person", "xyxy": [170, 235, 293, 585]},
+    ]
+    rows = [{"frame": i, "boxes": boxes} for i in (2, 4, 6)]
+    plan = select(rows, (360, 640))
+    assert plan["status"] == "selected"
+    assert len(plan["boxes"]) == 2
+    assert all(
+        0 <= left < right < 360 and 0 <= top < bottom < 640
+        for left, top, right, bottom in plan["boxes"]
+    )

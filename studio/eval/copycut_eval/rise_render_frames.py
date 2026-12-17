@@ -15,14 +15,21 @@ from .rise_draft import Json, link_media, ms
 from .rise_subject import FrameReader, H, W
 
 
-def sampling_project(offset: int, count: int) -> Json:
+def sampling_project(offset: int, count: int, size: tuple[int, int] = (W, H)) -> Json:
     """Play the source window without styling, using the renderer's source clock."""
+    width, height = size
     duration = ms(count)
     return {
         "schemaVersion": "1.1",
         "id": "subject_rise_sample",
         "kind": "project",
-        "meta": {"fps": 30, "durationMs": duration, "width": W, "height": H, "styleFamily": "test"},
+        "meta": {
+            "fps": 30,
+            "durationMs": duration,
+            "width": width,
+            "height": height,
+            "styleFamily": "test",
+        },
         "provenance": {"createdBy": "analyzer"},
         "background": {"type": "solid", "color": "#000000"},
         "assets": [
@@ -31,8 +38,8 @@ def sampling_project(offset: int, count: int) -> Json:
                 "kind": "video",
                 "uri": "source.mp4",
                 "durationMs": ms(offset + count),
-                "width": W,
-                "height": H,
+                "width": width,
+                "height": height,
             }
         ],
         "layers": [
@@ -60,7 +67,9 @@ def sampling_project(offset: int, count: int) -> Json:
     }
 
 
-def make_frame_reader(work: Path, browser: Path | None) -> FrameReader:
+def make_frame_reader(
+    work: Path, browser: Path | None, size: tuple[int, int] = (W, H)
+) -> FrameReader:
     root = Path(__file__).resolve().parents[3] / "engine" / "renderer"
     remotion = root / "node_modules/.bin/remotion"
     candidates = [
@@ -77,7 +86,7 @@ def make_frame_reader(work: Path, browser: Path | None) -> FrameReader:
             public = here / "public"
             link_media(path, public / "source.mp4")
             props = here / "props.json"
-            props.write_text(json.dumps({"project": sampling_project(offset, count)}))
+            props.write_text(json.dumps({"project": sampling_project(offset, count, size)}))
             output = here / "frames"
             subprocess.run(
                 [
