@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .localized_rises import localized_rises
 from .rise_models import decode_fit, fit
 
 
@@ -284,7 +285,12 @@ def inspect(path: Path) -> dict:
             start = band["motionStart"]
             if start is not None and band["direction"] == "up":
                 score_fit(band, images, start, band["start"], band["end"])
-    return {"reference": path.name, "subjectLeads": leads, "bandedBlends": bands}
+    return {
+        "reference": path.name,
+        "subjectLeads": leads,
+        "bandedBlends": bands,
+        "localizedLeads": localized_rises(proxy),
+    }
 
 
 def score_fit(event: dict, frames: np.ndarray, start: int, blend: int, end: int) -> None:

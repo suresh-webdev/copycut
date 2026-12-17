@@ -54,3 +54,8 @@ original edit was preserved. When the mask step runs, it also records
 `maskStatus` to distinguish cases like unavailable models, sampling failure,
 ambiguous subjects and unstable masks. No files in the input project are modified.
 This does not enable the effect on Android or in the API.
+
+The reference inspector also reports experimental `localizedLeads` for a small
+subject moving up over a nearly static background. It checks whether the
+changed pixels actually match the incoming shot at shrinking vertical offsets.
+These diagnostics do **not** feed the draft or enable the effect in the app.
