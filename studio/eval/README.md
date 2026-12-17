@@ -35,10 +35,12 @@ Neither an arbitrary moving edge nor a weak translation fit is sufficient to
 generate a clean subject cutout. Keep the existing fallback when the fit is weak.
 
 To preview a subject-first rise **after matching footage**, use the opt-in
-desktop draft command. It needs local pinned Florence-2 and EdgeTAM weights,
-a full-frame 16:9 cut with exact 30 fps replacement footage, and enough footage
-before the cut. A 29.97 fps replacement keeps the original edit: the draft
-doesn't yet reconcile its source clock with the 30 fps matte clock.
+desktop draft command. It needs pinned local Florence-2 and EdgeTAM weights,
+the installed desktop renderer with local Chrome or Chromium, a full-frame
+16:9 cut on a 30 fps timeline, and enough footage before the cut. The source
+may be 30 or 29.97 fps: the masks are computed from the renderer's actual
+source frames, not from a separately timed FFmpeg decode. Pass
+`--browser-executable` if Chrome isn't in its usual location.
 
 ```sh
 .venv/bin/python -m copycut_eval.rise_draft --project build/match/project.json \

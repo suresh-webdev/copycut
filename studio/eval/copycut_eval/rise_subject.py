@@ -121,7 +121,12 @@ def detection_frames(count: int) -> tuple[int, int, int]:
     return anchor - step, anchor, anchor + step
 
 
-def make_masker(models: Path) -> Callable[[Path, int, int], list[np.ndarray] | None]:
+FrameReader = Callable[[Path, int, int], np.ndarray | None]
+
+
+def make_masker(
+    models: Path, read_frames: FrameReader
+) -> Callable[[Path, int, int], list[np.ndarray] | None]:
     """Load pinned local models only after geometry, timing and media checks pass."""
 
     def run(path: Path, offset: int, count: int) -> list[np.ndarray] | None:
@@ -146,36 +151,9 @@ def make_masker(models: Path) -> Callable[[Path, int, int], list[np.ndarray] | N
                             return None
                 except OSError:
                     return None
-        cmd = [
-            "ffmpeg",
-            "-nostdin",
-            "-v",
-            "error",
-            "-threads",
-            "1",
-            "-ss",
-            f"{offset / 1000:.3f}",
-            "-i",
-            str(path),
-            "-map",
-            "0:v:0",
-            "-an",
-            "-vf",
-            f"fps=30,scale={W}:{H}:flags=area",
-            "-frames:v",
-            str(count),
-            "-threads",
-            "1",
-            "-f",
-            "rawvideo",
-            "-pix_fmt",
-            "rgb24",
-            "pipe:1",
-        ]
-        raw = subprocess.run(cmd, check=True, capture_output=True, timeout=45).stdout
-        if len(raw) != W * H * 3 * count:
+        frames = read_frames(path, offset, count)
+        if frames is None or frames.shape != (count, H, W, 3):
             return None
-        frames = np.frombuffer(raw, dtype=np.uint8).reshape(count, H, W, 3).copy()
         torch.set_num_threads(2)
         det = Florence(models / "florence2", 1)
         sample_frames = detection_frames(count)

@@ -66,7 +66,7 @@ def test_subject_rise_keeps_source_clock_and_original_layers(tmp_path: Path):
     image = np.full((90, 160), 255, np.uint8)
 
     def masker(path, offset, count):
-        assert (path, offset, count) == (source, 300, 10)
+        assert (path, offset, count) == (source, 9, 10)
         return [image] * count
 
     draft = compile_draft(project, [event()], tmp_path, masker)
@@ -107,14 +107,59 @@ def test_short_detection_window_never_wraps_to_end():
     assert detection_frames(10) == (2, 4, 6)
 
 
-def test_fractional_fps_preserves_the_original_draft(tmp_path: Path):
+def test_ntsc_source_uses_renderer_frame_offsets(tmp_path: Path):
     project = example()
-    (tmp_path / "incoming.mp4").touch()
+    source = tmp_path / "incoming.mp4"
+    source.touch()
     project["assets"][1]["fps"] = 30000 / 1001
+    # 217 ms rounds to frame 7. The six-frame lead starts at frame 1.
+    project["layers"][1]["slot"]["source"].update(inMs=217, outMs=817)
+    image = np.full((90, 160), 255, np.uint8)
 
-    def unexpected(*_):
-        raise AssertionError("fractional-fps footage must not use the 30 fps mask clock")
+    def masker(path, offset, count):
+        assert (path, offset, count) == (source, 1, 10)
+        return [image] * count
 
-    result = compile_draft(project, [event()], tmp_path, unexpected)
+    result = compile_draft(project, [event()], tmp_path, masker)
+    assert result.status == "applied"
+    assert result.project["assets"][-1]["derivedFrom"]["offsetMs"] == 33
+
+
+def test_unverified_source_rate_preserves_the_original_draft(tmp_path: Path):
+    project = example()
+    project["assets"][1]["fps"] = 25
+    result = compile_draft(project, [event()], tmp_path, lambda *_: None)
     assert result.status == "unsupported_asset"
     assert result.project is project
+
+
+def test_source_time_map_preserves_the_original_draft(tmp_path: Path):
+    project = example()
+    project["layers"][1]["timeMap"] = [{"tMs": 0, "v": 1}]
+    result = compile_draft(project, [event()], tmp_path, lambda *_: None)
+    assert result.project is project
+    assert result.status == "no_uncropped_replacement"
+
+
+def test_renderer_rounding_keeps_a_lead_that_starts_on_frame_zero(tmp_path: Path):
+    project = example()
+    source = tmp_path / "incoming.mp4"
+    source.touch()
+    left, right = project["layers"]
+    left["endMs"] = right["startMs"] = 467
+    left["slot"]["signature"]["minContinuousMs"] = 467
+    left["slot"]["source"]["outMs"] = 967
+    right["slot"]["signature"]["minContinuousMs"] = 733
+    right["slot"]["source"].update(inMs=50, outMs=783)
+    fitted = event()
+    fitted["cut"] = 14
+    fitted["fit"]["params"] = [[0, 0, 0, 0, dy] for dy in (0.25, 0.15, 0)]
+    matte = np.full((90, 160), 255, np.uint8)
+
+    def masker(path, offset, count):
+        assert (path, offset, count) == (source, 0, 10)
+        return [matte] * count
+
+    result = compile_draft(project, [fitted], tmp_path, masker)
+    assert result.status == "applied"
+    assert result.project["assets"][-1]["derivedFrom"]["offsetMs"] == 0

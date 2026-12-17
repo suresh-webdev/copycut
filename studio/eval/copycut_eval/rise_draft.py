@@ -32,6 +32,11 @@ def ms(frame: int) -> int:
     return (frame * 1000 + 15) // 30
 
 
+def frame(ms_value: int) -> int:
+    """30 fps round-half-up rule used by the desktop renderer."""
+    return (ms_value * 30 + 500) // 1000
+
+
 def as_local(root: Path, uri: str) -> Path | None:
     candidate = Path(uri)
     if candidate.is_absolute() or ".." in candidate.parts or ":" in uri:
@@ -50,6 +55,10 @@ def plain_full_frame(layer: Json, meta: Json) -> bool:
         and 0 <= layer["startMs"] < layer["endMs"] <= meta["durationMs"]
         and not any(k in layer for k in ("mask", "clip", "transitionIn", "transitionOut", "cutout"))
     )
+
+
+def supported_source_rate(fps: float | None) -> bool:
+    return fps == 30 or (fps is not None and abs(fps - 30000 / 1001) < 0.001)
 
 
 def compile_draft(project: Json, events: list[Json], media: Path, masker: Masker) -> Result:
@@ -79,14 +88,21 @@ def compile_draft(project: Json, events: list[Json], media: Path, masker: Masker
 
     incoming = right[0]
     source = incoming.get("slot", {}).get("source")
-    if not source or source.get("crop") or incoming.get("stabilization"):
+    if (
+        not source
+        or source.get("crop")
+        or source.get("stabilize")
+        or incoming.get("stabilization")
+        or incoming.get("geometry", {}).get("sourceTurn")
+        or incoming.get("timeMap")
+    ):
         return fallback("no_uncropped_replacement")
     if incoming.get("tracks", {}).keys() - {"motionSmear", "smearAngle"}:
         return fallback("unsupported_tracks")
     plate = next((a for a in project["assets"] if a["id"] == source["assetId"]), None)
     if (
         not plate
-        or plate.get("fps") != 30
+        or not supported_source_rate(plate.get("fps"))
         or plate.get("alpha")
         or plate.get("hdr")
         not in (
@@ -106,10 +122,12 @@ def compile_draft(project: Json, events: list[Json], media: Path, masker: Masker
     if path is None:
         return fallback("missing_local_replacement")
 
-    head = ms(cut) - ms(start)
+    offset_frame = frame(source["inMs"]) - (cut - start)
     length = ms(end) - ms(start)
-    offset = source["inMs"] - head
-    if offset < 0 or offset + length > min(plate["durationMs"], source["outMs"]):
+    offset = ms(offset_frame)
+    if offset_frame < 0 or ms(offset_frame + end - start) > min(
+        plate["durationMs"], source["outMs"]
+    ):
         return fallback("short_replacement")
 
     tag = f"subject_rise_{start}"
@@ -122,7 +140,7 @@ def compile_draft(project: Json, events: list[Json], media: Path, masker: Masker
     if len(shifts) != cut - start + 1 or any(not 0 <= q <= 0.55 for q in shifts):
         return fallback("bad_motion_fit")
 
-    masks = masker(path, offset, end - start)
+    masks = masker(path, offset_frame, end - start)
     if (
         masks is None
         or len(masks) != end - start
@@ -201,6 +219,7 @@ def link_media(source: Path, target: Path) -> None:
 
 def main() -> None:
     from .reference_rises import inspect
+    from .rise_render_frames import make_frame_reader
     from .rise_subject import make_masker
 
     p = argparse.ArgumentParser(description=__doc__)
@@ -213,13 +232,15 @@ def main() -> None:
         "--out", required=True, type=Path, help="new directory for draft and draft media"
     )
     p.add_argument("--models", type=Path, default=Path("~/.cache/copycut/models").expanduser())
+    p.add_argument("--browser-executable", type=Path, help="local Chrome or Chromium")
     args = p.parse_args()
     payload = json.loads(args.project.read_text())
     project = payload.get("project", payload)
     validate_project(project)
     args.out.mkdir()
     report = inspect(args.reference)
-    r = compile_draft(project, report["subjectLeads"], args.media, make_masker(args.models))
+    reader = make_frame_reader(args.out, args.browser_executable)
+    r = compile_draft(project, report["subjectLeads"], args.media, make_masker(args.models, reader))
     args.out.joinpath("project.json").write_text(json.dumps(r.project, indent=2))
     args.out.joinpath("props.json").write_text(json.dumps({"project": r.project}, indent=2))
     args.out.joinpath("subject-rise.json").write_text(json.dumps({"status": r.status}, indent=2))
