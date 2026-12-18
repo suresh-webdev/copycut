@@ -59,3 +59,20 @@ The reference inspector also reports experimental `localizedLeads` for a small
 subject moving up over a nearly static background. It checks whether the
 changed pixels actually match the incoming shot at shrinking vertical offsets.
 These diagnostics do **not** feed the draft or enable the effect in the app.
+
+To score a blind review, label each short test clip **before** running the
+detector. Use zero-based frames on the 30 fps proxy: first visible foreground
+motion, background cut, and first settled frame. Use `null` for a reviewed clip
+with no rise. For example, `{"positive.mp4":{"firstVisible":25,"cut":32,"settled":38},"cut.mp4":null}`.
+
+```sh
+.venv/bin/python -m copycut_eval.reference_rises positive.mp4 cut.mp4 > build/rise-results.jsonl
+.venv/bin/python -m copycut_eval.rise_blind_score labels.json build/rise-results.jsonl
+```
+
+The scorer checks only `localizedLeads`, reports signed timing errors, and
+distinguishes misses, extra predictions, and false alarms. Exit codes: 0 for a
+passing set with a positive, 1 for a failed check, and 2 for a negative-only set
+or invalid input (see the verdict or error). A negative-only set is useful
+evidence against false alarms, not a rollout gate. Keep synthetic and real
+holdouts separate; a timing pass does not verify the replacement render.
