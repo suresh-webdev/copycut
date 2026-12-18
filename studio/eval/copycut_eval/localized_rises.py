@@ -34,7 +34,7 @@ def localized_rises(proxy: np.ndarray) -> list[LocalizedLead]:
     h, w = proxy.shape[1:3]
     count = h * w
     cut_strength = np.abs(np.diff(proxy, axis=0)).mean(axis=(1, 2, 3))
-    proposals = []
+    proposals: list[LocalizedLead] = []
     for cut in (np.flatnonzero(cut_strength > 0.15) + 1).tolist():
         if not 13 <= cut <= len(proxy) - 11:
             continue
@@ -77,7 +77,10 @@ def localized_rises(proxy: np.ndarray) -> list[LocalizedLead]:
             continue
         shifts = [row[1] for row in track]
         steps = -np.diff(shifts)
-        if min(steps) < 1 or max(steps) > 2 * min(steps) + 1 or shifts[0] - shifts[-1] < h * 0.20:
+        travel = shifts[0] - shifts[-1]
+        # Easing can make the first or last step much smaller than the others.
+        # Reject a track dominated by a single jump rather than expecting constant speed.
+        if min(steps) < 1 or 2 * max(steps) > travel or travel < h * 0.20:
             continue
         if shifts[-1] > h * 0.16 or track[0][3] - track[-1][3] < h * 0.18:
             continue

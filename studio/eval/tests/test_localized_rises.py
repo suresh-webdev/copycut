@@ -36,3 +36,23 @@ def test_local_subject_matches_incoming_shot_before_the_cut():
 def test_plain_cut_reverse_motion_and_unrelated_shape_are_not_rises():
     for negative in ("cut", "reverse", "unrelated"):
         assert localized_rises(clip(negative)) == []
+
+
+def test_eased_rise_is_accepted_but_a_single_large_jump_is_not():
+    for shifts, expected in (
+        ([42, 39, 34, 26, 16, 7, 3], True),
+        ([42, 32, 23, 15, 9, 5, 2], True),
+        ([42, 41, 40, 39, 16, 8, 4], False),
+    ):
+        frames = clip("cut")
+        for frame, shift in enumerate(shifts, 25):
+            top, bottom = 20 + shift, min(64, 51 + shift)
+            frames[frame, top:bottom, 15:23] = frames[-1, 20 : bottom - shift, 15:23]
+        results = localized_rises(frames)
+        if expected:
+            assert len(results) == 1
+            result = results[0]
+            assert (result["firstVisible"], result["cut"], result["settled"]) == (25, 32, 38)
+            assert result["shifts"] == shifts
+        else:
+            assert results == []
