@@ -106,3 +106,12 @@ threshold alone would not distinguish those events or account for the
 foreground's freeze-frame flicker. Evaluate flash, foreground motion, and
 background change separately before revising the detector. Once used to tune a
 new approach, treat this case as development evidence, not its holdout.
+
+The separate `python -m copycut_eval.whip_rises reference.mp4` diagnostic
+checks centered tracks with brightness-independent patch matching and separates
+the first matching subject frame, the background whip, and the first settled
+frame. It reports **first matched**, not first visible: the earliest flashed
+frames can be visible without enough recognizable subject pixels. This command
+does not change either detector used by the desktop draft or app. The publisher
+case was used during development; a new positive is needed for independent
+validation.
