@@ -185,3 +185,14 @@ very faint pixels in the rise are not a confident match. This is a
 manual-anchor experiment, not a blind detection pass and not a render
 approval. Neither automatic detector consumes it. The next accuracy gate is
 selecting the foreground anchor and patch without a box or timestamp.
+
+### Cut scoring for short montages
+
+Cut scoring counts the **maximum** one-to-one matches within the frame
+tolerance. With reference cuts at 10 and 11 and predictions at 9 and 10,
+both predictions are valid at ±1 frame (9→10 and 10→11). Matching the
+closest first would give frame 10 to the first reference cut, causing a
+false miss and false alarm. The sorted earliest-compatible matching uses
+each prediction once and does not alter the tolerance. Replaying the saved
+Himachal and 29 travel structure snapshots returned the same match counts
+as before; this is a scoring correction, not an analyzer recall improvement.
