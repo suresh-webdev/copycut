@@ -81,3 +81,28 @@ passing set with a positive, 1 for a failed check, and 2 for a negative-only set
 or invalid input (see the verdict or error). A negative-only set is useful
 evidence against false alarms, not a rollout gate. Keep synthetic and real
 holdouts separate; a timing pass does not verify the replacement render.
+
+### Publisher holdout: rise with flash, flicker, and background whip
+
+The official [DaowiFX DaVinci Resolve preview](https://elements.envato.com/mask-transitions-for-davinci-resolve-drag-drop-4Z4Y43Z)
+shows a foreground subject rising out of the bottom before the background whips
+to the next shot. This is a publisher-edited stress case, not a sample of an
+unadorned rise. Do not add the preview, excerpt, stills, or soundtrack to Git.
+
+Using the publicly downloadable preview with SHA-256
+`98f73d2739b3cea80f2a7b194eca783463761b6391b42a85cd4c3f1e41baa0b3`,
+make a silent excerpt at 30 fps with
+`fps=30,trim=start_frame=555:end_frame=620,setpts=PTS-STARTPTS,scale=640:360`.
+The manually reviewed excerpt labels are first visible **23**, background whip
+onset **31**, and first clean incoming background **37** (full preview frames
+578/586/592 in the 30 fps proxy). Here the scorer's `cut` label is the first
+background change, not the later hard switch to the clean incoming background.
+
+The frozen diagnostic at `bdb5d5b` reported **no lead** on either the excerpt or
+the untouched full preview. The localized path generated a cut candidate only
+at the appearance flash (frame 23, mean RGB delta 0.186); the actual background
+whip from frames 31–37 never exceeded 0.115 per frame. Lowering the hard-cut
+threshold alone would not distinguish those events or account for the
+foreground's freeze-frame flicker. Evaluate flash, foreground motion, and
+background change separately before revising the detector. Once used to tune a
+new approach, treat this case as development evidence, not its holdout.
