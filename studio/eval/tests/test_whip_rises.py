@@ -37,3 +37,28 @@ def test_track_is_independent_of_flash_and_background_whip():
 @pytest.mark.parametrize("mode", ["cut", "flash", "reverse", "distractor", "whip"])
 def test_no_rise_is_reported_without_one_matching_upward_track(mode: str):
     assert whip_rises(clip(mode)) == []
+
+
+def test_explaining_does_not_change_detections() -> None:
+    from copycut_eval.whip_rises import WhipCheck
+
+    checks: list[WhipCheck] = []
+    frames = clip("rise")
+    assert whip_rises(frames, checks=checks) == whip_rises(frames)
+    assert [c for c in checks if c["reason"] == "accepted"] == [
+        {
+            "settledCandidate": 37,
+            "backgroundChange": 31,
+            "reason": "accepted",
+            "trackFrames": [25, 26, 27, 28, 29, 30],
+            "shifts": [28, 17, 10, 5, 2, 2],
+        }
+    ]
+
+
+def test_explaining_reports_a_whip_without_subject_evidence() -> None:
+    from copycut_eval.whip_rises import WhipCheck
+
+    checks: list[WhipCheck] = []
+    assert whip_rises(clip("whip"), checks=checks) == []
+    assert any(c["settledCandidate"] == 37 and c["reason"] == "too_few_matches" for c in checks)

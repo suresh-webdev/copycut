@@ -18,6 +18,14 @@ class WhipLead(TypedDict):
     minCorrelation: float
 
 
+class WhipCheck(TypedDict):
+    settledCandidate: int
+    backgroundChange: int | None
+    reason: str
+    trackFrames: list[int]
+    shifts: list[int]
+
+
 def _correlation(a: np.ndarray, b: np.ndarray) -> float:
     a = a - a.mean()
     b = b - b.mean()
@@ -25,7 +33,7 @@ def _correlation(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.sum(a * b) / length)
 
 
-def whip_rises(proxy: np.ndarray) -> list[WhipLead]:
+def whip_rises(proxy: np.ndarray, *, checks: list[WhipCheck] | None = None) -> list[WhipLead]:
     """Diagnose a narrow family on the inspector's 64 by 38 proxy. No render actions."""
     if proxy.ndim != 4 or proxy.shape[1:] != (64, 38, 3) or len(proxy) < 24:
         return []
@@ -37,9 +45,19 @@ def whip_rises(proxy: np.ndarray) -> list[WhipLead]:
     for settled in (np.flatnonzero(delta > 0.085) + 1).tolist():
         if not 19 <= settled < len(frames) - 4:
             continue
+        check: WhipCheck = {
+            "settledCandidate": settled,
+            "backgroundChange": None,
+            "reason": "unsettled_incoming",
+            "trackFrames": [],
+            "shifts": [],
+        }
+        if checks is not None:
+            checks.append(check)
         new = frames[settled + 1 : settled + 4].mean(axis=0)
         if min(_correlation(top[i], new[:16]) for i in range(settled, settled + 4)) < 0.94:
             continue
+        check["reason"] = "no_distinct_stable_outgoing"
         old = top[settled - 18 : settled - 14].mean(axis=0)
         if (
             _correlation(old, new[:16]) > 0.82
@@ -55,8 +73,10 @@ def whip_rises(proxy: np.ndarray) -> list[WhipLead]:
             ),
             None,
         )
+        check["reason"] = "no_sustained_background_change"
         if change is None:
             continue
+        check["backgroundChange"] = change
         track: list[tuple[int, int, float]] = []
         for f in range(change - 9, change):
             if _correlation(top[f], old) < 0.89:
@@ -72,15 +92,19 @@ def whip_rises(proxy: np.ndarray) -> list[WhipLead]:
                 track.append((f, dy, scores[dy]))
         shifts = [q[1] for q in track]
         # A held frame can repeat at publication frame rates, but a rise must still progress.
-        if (
-            len(shifts) < 4
-            or shifts[0] < 18
-            or shifts[-1] > 5
-            or any(a < b for a, b in pairwise(shifts))
-            or len(set(shifts)) < 4
-            or track[-1][0] < change - 3
-            or track[-1][0] - track[0][0] > len(track) + 1
-        ):
+        check["trackFrames"] = [q[0] for q in track]
+        check["shifts"] = shifts
+        if len(shifts) < 4:
+            check["reason"] = "too_few_matches"
+        elif shifts[0] < 18 or shifts[-1] > 5:
+            check["reason"] = "missing_travel_endpoints"
+        elif any(a < b for a, b in pairwise(shifts)) or len(set(shifts)) < 4:
+            check["reason"] = "no_progressive_rise"
+        elif track[-1][0] < change - 3 or track[-1][0] - track[0][0] > len(track) + 1:
+            check["reason"] = "track_has_gaps"
+        else:
+            check["reason"] = "accepted"
+        if check["reason"] != "accepted":
             continue
         results.append(
             {
@@ -100,11 +124,17 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("references", nargs="+", type=Path)
-    for path in parser.parse_args().references:
-        print(
-            json.dumps({"reference": path.name, "whipLeads": whip_rises(decode_proxy(path))}),
-            flush=True,
-        )
+    parser.add_argument("--explain", action="store_true", help="include rejected candidates")
+    args = parser.parse_args()
+    for path in args.references:
+        checks: list[WhipCheck] | None = [] if args.explain else None
+        report: dict[str, object] = {
+            "reference": path.name,
+            "whipLeads": whip_rises(decode_proxy(path), checks=checks),
+        }
+        if checks is not None:
+            report["whipChecks"] = checks
+        print(json.dumps(report), flush=True)
 
 
 if __name__ == "__main__":

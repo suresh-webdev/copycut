@@ -151,3 +151,16 @@ control. Treat this as a failed independent stress test, not as evidence for
 activation. No detector thresholds or rendering defaults changed. The next
 experiment should check whether motion compensation and shorter measured
 subject travel can recover the rise without accepting the pop-in control.
+
+Use `python -m copycut_eval.whip_rises --explain reference.mp4` to add
+`whipChecks` to the report without changing `whipLeads`. Each check gives the
+candidate settled frame, tentative background change, matched frame offsets
+and the first rejection reason. On the moving-water excerpt, the right settled
+frame (**49**) was found, but gradual water motion made the tentative background
+change **41** instead of labeled **45**. The centered patch returned offsets
+**38, 35, 36, 36, 37, 36** on frames 32–37, never approaching the settled
+position. This is not a usable subject track. A close-up shows the subject
+rises quickly near the start and holds before the wipe; it doesn't keep rising
+until the background changes. A follow-on experiment should test localized
+subject patches before the whip and distinguish a held subject from a pop-in;
+loosening the travel check alone would accept the spurious patch.
