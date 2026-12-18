@@ -252,7 +252,7 @@ def main() -> None:
     diagnostics: Json = {}
     r = compile_draft(
         project,
-        report["subjectLeads"],
+        [dict(lead) for lead in report["subjectLeads"]],
         args.media,
         make_masker(args.models, reader, size, diagnostics),
     )

@@ -2,11 +2,18 @@
 
 import subprocess
 from pathlib import Path
+from typing import TypedDict, cast
 
 import numpy as np
 
 
-def decode_fit(file: Path):
+class RiseFit(TypedDict):
+    params: list[list[float]]
+    baseline: float
+    fitted: float
+
+
+def decode_fit(file: Path) -> np.ndarray:
     cmd = [
         "ffmpeg",
         "-v",
@@ -23,15 +30,20 @@ def decode_fit(file: Path):
         "rawvideo",
         "pipe:1",
     ]
-    return np.frombuffer(subprocess.check_output(cmd), np.uint8).reshape(-1, 60, 80, 3) / 255.0
+    return cast(
+        np.ndarray,
+        np.frombuffer(subprocess.check_output(cmd), np.uint8).reshape(-1, 60, 80, 3) / 255.0,
+    )
 
 
-def smooth(t):
+def smooth(t: np.ndarray) -> np.ndarray:
     t = np.clip(t, 0, 1)
-    return t * t * (3 - 2 * t)
+    return cast(np.ndarray, t * t * (3 - 2 * t))
 
 
-def fit(frames, start, blend_start, end, *, allow_shift=True):
+def fit(
+    frames: np.ndarray, start: int, blend_start: int, end: int, *, allow_shift: bool = True
+) -> RiseFit | None:
     """Fit the displaced plate and a soft convex edge; score on withheld columns."""
     h, w = frames.shape[1:3]
     A = frames[start - 1]
@@ -42,7 +54,7 @@ def fit(frames, start, blend_start, end, *, allow_shift=True):
     shifted = [B[np.maximum(0, np.arange(h) - i)] for i in range(len(shifts))]
     blur = max(0.025, 1.5 / h)
 
-    def learn(holdout):
+    def learn(holdout: int) -> list[tuple[np.ndarray, float, float]] | None:
         # Search backwards, anchoring at the known settled plate.
         last = np.array([0.76, 0.20, 0.5, 0.17, 0.0])
         out = []
@@ -66,7 +78,14 @@ def fit(frames, start, blend_start, end, *, allow_shift=True):
             tr = (np.arange(w) % 3) != holdout
             test = ~tr
 
-            def residual(q, cols, t=t, last=last, F=F, iy=iy):
+            def residual(
+                q: np.ndarray,
+                cols: np.ndarray,
+                t: int = t,
+                last: np.ndarray = last,
+                F: np.ndarray = F,
+                iy: np.ndarray = iy,
+            ) -> float:
                 shoulder, depth, center, width, shift = q
                 if not (
                     0.58 <= shoulder <= 1.18
@@ -116,8 +135,8 @@ def fit(frames, start, blend_start, end, *, allow_shift=True):
             last = p
         return out[::-1]
 
-    fits = [learn(i) for i in range(3)]
-    if any(batch is None for batch in fits):
+    fits = [batch for i in range(3) if (batch := learn(i)) is not None]
+    if len(fits) != 3:
         return None
     params = np.median([np.array([a[0] for a in batch]) for batch in fits], axis=0)
     old, new = (float(np.mean([[p[k] for p in batch[:-1]] for batch in fits])) for k in (1, 2))

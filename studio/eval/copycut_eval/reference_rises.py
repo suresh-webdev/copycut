@@ -6,14 +6,45 @@ import os
 import subprocess
 from itertools import pairwise
 from pathlib import Path
+from typing import NotRequired, TypedDict, cast
 
 import numpy as np
 
-from .localized_rises import localized_rises
-from .rise_models import decode_fit, fit
+from .localized_rises import LocalizedLead, localized_rises
+from .rise_models import RiseFit, decode_fit, fit
 
 
-def decode_proxy(file: Path):
+class FitEvidence(TypedDict):
+    fit: NotRequired[RiseFit | None]
+    staticMAE: NotRequired[float | None]
+    status: NotRequired[str]
+
+
+class SubjectLead(FitEvidence):
+    start: int
+    cut: int
+    settled: int
+
+
+class BandedBlend(FitEvidence):
+    start: int
+    end: int
+    direction: str
+    cv_improvement: float
+    row_breaks: list[float]
+    opacity: list[list[float]]
+    cv_mae: list[float]
+    motionStart: NotRequired[int | None]
+
+
+class RiseReport(TypedDict):
+    reference: str
+    subjectLeads: list[SubjectLead]
+    bandedBlends: list[BandedBlend]
+    localizedLeads: list[LocalizedLead]
+
+
+def decode_proxy(file: Path) -> np.ndarray:
     r = subprocess.check_output(
         [
             os.environ.get("FFMPEG", "ffmpeg"),
@@ -30,10 +61,13 @@ def decode_proxy(file: Path):
             "pipe:1",
         ]
     )
-    return np.frombuffer(r, np.uint8).reshape(-1, 64, 48, 3)[:, :, 5:-5].astype(np.float32) / 255
+    return cast(
+        np.ndarray,
+        np.frombuffer(r, np.uint8).reshape(-1, 64, 48, 3)[:, :, 5:-5].astype(np.float32) / 255,
+    )
 
 
-def discover(a):
+def discover(a: np.ndarray) -> list[tuple[int, int, str, list[float], list[float]]]:
     out = []
     for s in range(5, len(a) - 11):
         # The active image must hold nearly still while compositing. Restrict this
@@ -53,8 +87,8 @@ def discover(a):
             E = np.sum(D * D, axis=(1, 2))
             P = np.sum((a[s - 1 : e + 1] - A) * D, axis=(2, 3))
 
-            def alpha(rows, lo, hi, P, E):
-                return P[rows, lo:hi].sum(axis=-1) / max(E[lo:hi].sum(), 1e-6)
+            def alpha(rows: slice, lo: int, hi: int, P: np.ndarray, E: np.ndarray) -> np.ndarray:
+                return cast(np.ndarray, P[rows, lo:hi].sum(axis=-1) / max(E[lo:hi].sum(), 1e-6))
 
             for reverse in (False, True):
                 if reverse:
@@ -83,7 +117,7 @@ def discover(a):
     return out
 
 
-def fit_bands(a, s, e, direction):
+def fit_bands(a: np.ndarray, s: int, e: int, direction: str) -> BandedBlend | None:
     if direction == "down":
         a = a[:, ::-1]
     F = a[s:e]
@@ -98,10 +132,10 @@ def fit_bands(a, s, e, direction):
         P = np.sum(X * V[None], axis=(2, 3))
         E = np.sum(V * V, axis=(1, 2))
 
-        def scalar(lo, hi, f, P=P, E=E):
+        def scalar(lo: int, hi: int, f: int, P: np.ndarray = P, E: np.ndarray = E) -> float:
             return float(np.clip(P[f, lo:hi].sum() / max(E[lo:hi].sum(), 1e-6), 0, 1))
 
-        def loss(v, f, P=P, E=E):
+        def loss(v: np.ndarray, f: int, P: np.ndarray = P, E: np.ndarray = E) -> float:
             return float(np.sum(E * v * v - 2 * P[f] * v))
 
         codes = []
@@ -145,7 +179,7 @@ def fit_bands(a, s, e, direction):
     score, q, k, values, err = min(outcomes, key=lambda x: x[0])
     if any(abs(x - y) > 4 for x, y in zip(outcomes[0][1:3], outcomes[1][1:3], strict=True)):
         return None
-    return dict(
+    return BandedBlend(
         start=s,
         end=e,
         direction=direction,
@@ -156,10 +190,10 @@ def fit_bands(a, s, e, direction):
     )
 
 
-def banded_blends(a):
+def banded_blends(a: np.ndarray) -> tuple[int, list[BandedBlend]]:
     proposed = discover(a)
     results = [d for s, e, b, *_ in proposed if (d := fit_bands(a, s, e, b)) is not None]
-    keep = []
+    keep: list[BandedBlend] = []
     for c in sorted(results, key=lambda x: x["cv_improvement"], reverse=True):
         if not any(c["start"] < v["end"] and v["start"] < c["end"] for v in keep):
             keep.append(c)
@@ -203,7 +237,7 @@ def motion_onset(frames: np.ndarray, blend_start: int, direction: str) -> int | 
     return fronts[0][0]
 
 
-def verdict(fit, static):
+def verdict(fit: RiseFit | None, static: float) -> str:
     if fit is None:
         return "no_motion_fit"
     dy = [p[4] for p in fit["params"][:-1]]
@@ -214,7 +248,7 @@ def verdict(fit, static):
     return "moving_rise"
 
 
-def subject_lead_proposals(proxy):
+def subject_lead_proposals(proxy: np.ndarray) -> list[SubjectLead]:
     d = (
         np.abs(np.diff(proxy.astype(np.float32), axis=0))
         .mean(axis=(2, 3))
@@ -226,7 +260,7 @@ def subject_lead_proposals(proxy):
     sharpness = np.abs(np.diff(g, axis=1)).mean(axis=(1, 2)) / np.maximum(
         0.001, np.abs(np.diff(g, axis=2)).mean(axis=(1, 2))
     )
-    out = []
+    out: list[SubjectLead] = []
     for ci in range(9, len(d) - 9):
         if t[ci] < 0.18 or t[ci] < 3 * max(0.02, np.median(t[ci - 3 : ci])):
             continue
@@ -271,18 +305,18 @@ def subject_lead_proposals(proxy):
     return out
 
 
-def inspect(path: Path) -> dict:
+def inspect(path: Path) -> RiseReport:
     proxy = decode_proxy(path)
     leads = subject_lead_proposals(proxy)
     bands = banded_blends(proxy)[1]
     for band in bands:
         band["motionStart"] = motion_onset(proxy, band["start"], band["direction"])
-    if leads or any(b["motionStart"] is not None and b["direction"] == "up" for b in bands):
+    if leads or any(b.get("motionStart") is not None and b["direction"] == "up" for b in bands):
         images = decode_fit(path)
         for lead in leads:
             score_fit(lead, images, lead["start"], lead["cut"], lead["settled"])
         for band in bands:
-            start = band["motionStart"]
+            start = band.get("motionStart")
             if start is not None and band["direction"] == "up":
                 score_fit(band, images, start, band["start"], band["end"])
     return {
@@ -293,14 +327,12 @@ def inspect(path: Path) -> dict:
     }
 
 
-def score_fit(event: dict, frames: np.ndarray, start: int, blend: int, end: int) -> None:
+def score_fit(event: FitEvidence, frames: np.ndarray, start: int, blend: int, end: int) -> None:
     moving = fit(frames, start, blend, end)
     stationary = fit(frames, start, blend, end, allow_shift=False)
-    event.update(
-        fit=moving,
-        staticMAE=stationary["fitted"] if stationary else None,
-        status=verdict(moving, stationary["fitted"]) if moving and stationary else "unfit",
-    )
+    event["fit"] = moving
+    event["staticMAE"] = stationary["fitted"] if stationary else None
+    event["status"] = verdict(moving, stationary["fitted"]) if moving and stationary else "unfit"
 
 
 def main() -> None:
