@@ -115,3 +115,39 @@ frames can be visible without enough recognizable subject pixels. This command
 does not change either detector used by the desktop draft or app. The publisher
 case was used during development; a new positive is needed for independent
 validation.
+
+For a labeled flash-and-whip review, run the frozen diagnostic before tuning
+and score its JSONL with the same label format:
+
+```sh
+.venv/bin/python -m copycut_eval.whip_rises positive.mp4 control.mp4 > build/whip-results.jsonl
+.venv/bin/python -m copycut_eval.rise_blind_score labels.json build/whip-results.jsonl --detector whip
+```
+
+The signed `firstVisible` error is the first **matched** frame minus the first
+**visibly rising** frame in the labels, so it measures usable tracking lag.
+The signed `cut` error compares the detected background change with labeled
+whip onset. A repeat run on the publisher case above checks the scoring setup,
+not independent accuracy.
+
+### Independent review: smaller foreground rise over moving water
+
+The publicly downloadable
+[KTM300EXC Mask Object Transitions preview](https://elements.envato.com/mask-object-transitions-ae-5PFHDKY)
+(SHA-256 `ed6dd8a4324e0e1c5910e7984a6e1b21dc7da4fe39182d24f973692695bd8310`)
+is from a different author. In the 30 fps proxy, a monochrome woman rises a short
+distance from the bottom while the surfer and water are still moving. The
+background then smears vertically before the new shot clears. This is a harder,
+related case: the opening cutout fades in and the outgoing plate is not static.
+Manual labels before running the frozen detector: first visible **871**,
+background change **885**, clean frame **889**. The excerpt is
+`fps=30,trim=start_frame=840:end_frame=915,setpts=PTS-STARTPTS,scale=640:360`;
+its labels are **31/45/49**. The gym-to-dancer excerpt (frames 630–699) is a
+negative: the outlined dancer pops in rather than gradually rising.
+
+The frozen detector at `7545671` emitted no leads on either excerpt or on the
+full preview. Scoring reports a **miss** on the smaller rise and a **clear**
+control. Treat this as a failed independent stress test, not as evidence for
+activation. No detector thresholds or rendering defaults changed. The next
+experiment should check whether motion compensation and shorter measured
+subject travel can recover the rise without accepting the pop-in control.
