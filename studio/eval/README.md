@@ -164,3 +164,24 @@ rises quickly near the start and holds before the wipe; it doesn't keep rising
 until the background changes. A follow-on experiment should test localized
 subject patches before the whip and distinguish a held subject from a pop-in;
 loosening the travel check alone would accept the spurious patch.
+
+A manual anchor can test whether the foreground motion itself is recoverable
+without the background. Coordinates are `X Y W H` in a 320×180 grayscale
+proxy at 30 fps. Pick the anchor on a frame where the foreground has already
+risen but the old scene is still visible; end is exclusive.
+
+```sh
+.venv/bin/python -m copycut_eval.whip_patch surfer-to-woman.mp4 \
+  --anchor 35 --box 155 54 24 25 --start 27 --end 42
+.venv/bin/python -m copycut_eval.whip_patch gym-pop-control.mp4 \
+  --anchor 34 --box 172 52 41 38 --start 25 --end 45
+```
+
+With those hand-picked subject boxes, the moving-water clip tracks two upward
+steps on frames **31–33** (vertical offsets **31 → 5 → −5** relative to
+frame 35) and then holds within about one pixel from frame 35 through 41. The
+control reports no upward span; its cutout moves mostly sideways. Earlier,
+very faint pixels in the rise are not a confident match. This is a
+manual-anchor experiment, not a blind detection pass and not a render
+approval. Neither automatic detector consumes it. The next accuracy gate is
+selecting the foreground anchor and patch without a box or timestamp.
