@@ -8,13 +8,18 @@ import json
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from PIL import Image
 
 from copycut_schema import validate_project
+
+if TYPE_CHECKING:
+    from .reference_rises import RiseReport
+
 
 Json = dict[str, Any]
 Masker = Callable[[Path, int, int], list[np.ndarray] | None]
@@ -67,6 +72,36 @@ def sampling_size(width: int, height: int) -> tuple[int, int] | None:
 
 def supported_source_rate(fps: float | None) -> bool:
     return fps == 30 or (fps is not None and abs(fps - 30000 / 1001) < 0.001)
+
+
+def draft_events(report: RiseReport, *, localized: bool = False) -> list[Json]:
+    if not localized:
+        return [dict(lead) for lead in report["subjectLeads"]]
+    leads = report["localizedLeads"]
+    if len(leads) != 1:
+        return []
+    lead = leads[0]
+    start, cut = lead["firstVisible"], lead["cut"]
+    offsets = lead["shifts"]
+    # Do not invent motion for gaps before the first tracked frame.
+    if (
+        start != lead["firstMatched"]
+        or len(offsets) < 4
+        or len(offsets) != cut - start
+        or not all(0 < q < 48 for q in offsets)
+        or any(a <= b for a, b in pairwise(offsets))
+    ):
+        return []
+    return [
+        {
+            "start": start,
+            "cut": cut,
+            "settled": lead["settled"],
+            "status": "moving_rise",
+            # Diagnostic displacement is measured on the 64-row proxy.
+            "localizedShifts": [q / 64 for q in offsets] + [0.0],
+        }
+    ]
 
 
 def compile_draft(project: Json, events: list[Json], media: Path, masker: Masker) -> Result:
@@ -143,9 +178,13 @@ def compile_draft(project: Json, events: list[Json], media: Path, masker: Masker
         a["id"] == tag for a in project["assets"]
     ):
         return fallback("existing_subject_rise")
-    fitted = (event.get("fit") or {}).get("params", [])
-    shifts = [row[4] for row in fitted]
-    if len(shifts) != cut - start + 1 or any(not 0 <= q <= 0.55 for q in shifts):
+    if "localizedShifts" in event:
+        shifts = event["localizedShifts"]
+        max_shift = 0.75
+    else:
+        shifts = [row[4] for row in (event.get("fit") or {}).get("params", [])]
+        max_shift = 0.55
+    if len(shifts) != cut - start + 1 or any(not 0 <= q <= max_shift for q in shifts):
         return fallback("bad_motion_fit")
 
     masks = masker(path, offset_frame, end - start)
@@ -241,6 +280,9 @@ def main() -> None:
     )
     p.add_argument("--models", type=Path, default=Path("~/.cache/copycut/models").expanduser())
     p.add_argument("--browser-executable", type=Path, help="local Chrome or Chromium")
+    p.add_argument(
+        "--localized-rise", action="store_true", help="opt in to the experimental localized rise"
+    )
     args = p.parse_args()
     payload = json.loads(args.project.read_text())
     project = payload.get("project", payload)
@@ -249,10 +291,10 @@ def main() -> None:
     report = inspect(args.reference)
     size = sampling_size(project["meta"]["width"], project["meta"]["height"]) or (640, 360)
     reader = make_frame_reader(args.out, args.browser_executable, size)
-    diagnostics: Json = {}
+    diagnostics: Json = {"riseMode": "localized"} if args.localized_rise else {}
     r = compile_draft(
         project,
-        [dict(lead) for lead in report["subjectLeads"]],
+        draft_events(report, localized=args.localized_rise),
         args.media,
         make_masker(args.models, reader, size, diagnostics),
     )

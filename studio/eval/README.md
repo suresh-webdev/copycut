@@ -58,7 +58,12 @@ This does not enable the effect on Android or in the API.
 The reference inspector also reports experimental `localizedLeads` for a small
 subject moving up over a nearly static background. It checks whether the
 changed pixels actually match the incoming shot at shrinking vertical offsets.
-These diagnostics do **not** feed the draft or enable the effect in the app.
+The default draft does not consume these results. For a controlled local
+preview, add `--localized-rise` to the desktop draft command. It requires
+exactly one localized lead, all pre-cut frames tracked, an exact matched
+full-frame cut, and reliable replacement masks. This preview reuses measured
+upward offsets but fades the overlay out after the cut; it does not reconstruct
+post-cut blur or automatically enable anything in the app.
 
 To score a blind review, label each short test clip **before** running the
 detector. Use zero-based frames on the 30 fps proxy: first visible foreground

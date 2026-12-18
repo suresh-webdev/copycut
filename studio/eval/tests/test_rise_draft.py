@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from copycut_eval.rise_draft import compile_draft
+from copycut_eval.rise_draft import compile_draft, draft_events
 from copycut_eval.rise_subject import detection_frames, make_masker, select
 
 
@@ -208,3 +208,43 @@ def test_missing_models_report_reason_without_sampling(tmp_path: Path):
     masker = make_masker(tmp_path, unexpected, diagnostics=details)
     assert masker(tmp_path / "clip.mp4", 1, 6) is None
     assert details == {"maskStatus": "model_file_unavailable"}
+
+
+def test_localized_draft_is_opt_in_and_preserves_measured_motion(tmp_path: Path):
+    project = example()
+    (tmp_path / "incoming.mp4").touch()
+    lead = {
+        "firstVisible": 12,
+        "firstMatched": 12,
+        "cut": 18,
+        "settled": 22,
+        "shifts": [42, 35, 29, 20, 9, 3],
+        "maxMatchError": 0.035,
+    }
+    report = {
+        "reference": "clip.mp4",
+        "subjectLeads": [],
+        "bandedBlends": [],
+        "localizedLeads": [lead],
+    }
+    image = np.full((90, 160), 255, np.uint8)
+
+    def masker(*_):
+        return [image] * 10
+
+    assert compile_draft(project, draft_events(report), tmp_path, masker).project is project
+    result = compile_draft(project, draft_events(report, localized=True), tmp_path, masker)
+    assert result.status == "applied"
+    assert result.project["layers"][:-1] == project["layers"]
+    assert [key["v"] for key in result.project["layers"][-1]["tracks"]["y"]] == [
+        *(q / 64 for q in lead["shifts"]),
+        0,
+        0,
+        0,
+        0,
+    ]
+    lead["firstMatched"] += 1
+    assert draft_events(report, localized=True) == []
+    lead["firstMatched"] -= 1
+    report["localizedLeads"].append(lead)
+    assert draft_events(report, localized=True) == []
