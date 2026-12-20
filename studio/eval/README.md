@@ -315,3 +315,22 @@ correct timing and a technically accepted matte did not yield a clean
 silhouette. Keep the shortlist off Android. Compare a mask-quality gate on
 this failed visual example and the previously accepted Japan sample before
 considering default use. Ignored local evidence: `build/launch-v33-holdout`.
+
+### Silhouette quality probe
+
+`copycut_eval.silhouette_quality.measure_silhouette` measures disconnected
+foreground and small gaps in the upper part of a silhouette. It accepts
+8-bit alpha normalized without stretching (384-pixel long side in this
+replay). The gap metric scores the change after a small square closing on
+a copy; it never fills any region in the real matte. The caller provides
+any rejection limits; neither the renderer nor the matcher uses this probe.
+
+An exploratory 4% upper-gap / 8% detached-foreground rule flagged two of
+14 technically accepted V33 cutouts (24 frames). The second-gallery failure
+scored 5.35% upper gaps; the previously reviewed Japan opening scored 2.49%
+and passed. A separate Japan silhouette with a visibly fragmented shoulder
+scored 11.60% detached foreground. Ordinary open arm space passed the
+synthetic control. This small replay is not a false-rejection or coverage
+estimate: validate against independently reviewed examples and different
+poses before using it to choose footage. Local replay measurements are in
+`build/launch-v33-mask-qc`.
