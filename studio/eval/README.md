@@ -441,3 +441,26 @@ pose. It is a framing experiment, not a launch-quality replacement or a
 reason to apply the crop automatically. Product code, Android, defaults,
 and the source gallery were unchanged. Review artifacts and per-frame
 deltas are in `build/launch-v32-framing`.
+
+### Android launch preview: V33 gradient and shipping path
+
+The 30 top-level templates contain 41 gradient shape layers across seven
+templates (V7, V12, V14, V22, V25, V27, V33). None match the current Kotlin
+planner's `warm_flash_` ID gate. That planner is called by the debug render
+activity, not by the shipping editor, so this is not evidence that the
+shipping preview silently drops gradients.
+
+On existing V33 replacement footage, rendered frames 100–115 with and
+without only the `glow_102` layer in Remotion. Only authored frames 102–113
+changed. At frame 108 the blue wash was visually obvious, with a mean
+absolute RGB difference of 32.0/255. Local evidence is in
+`build/launch-v33-glow-parity`.
+
+The app editor requests the API preview unconditionally when adopting a
+project. The API currently exposes that preview runner only for development
+with a configured media folder. No production matched-project preview
+is wired, and the server's replacement-footage export is a separate path.
+The three preview API tests passed, including the documented 404 without
+a preview configuration. Prioritize a real matched-project preview using
+the same compositor as export, and keep gradient and timing cases as
+acceptance checks. There is no production or Android change in this pass.
