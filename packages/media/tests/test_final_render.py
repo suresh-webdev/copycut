@@ -150,3 +150,45 @@ def test_a_failed_render_is_retried_once_then_given_up(
     monkeypatch.setattr(final_render.subprocess, "run", broken)
     with pytest.raises(subprocess.CalledProcessError):
         final_render.render(project, tmp_path, tmp_path / "again.mp4", tmp_path)
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_matte_sequence_stages_only_declared_grayscale_frames(tmp_path: Path) -> None:
+    media = tmp_path / "source"
+    matte = media / "subject"
+    matte.mkdir(parents=True)
+    frame = matte / "000000.png"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=white:s=32x32",
+         "-vf", "format=gray", "-frames:v", "1", str(frame)],
+        check=True,
+    )  # fmt: skip
+    (matte / "extra.txt").write_text("not staged")
+    public = tmp_path / "public"
+    project = {"assets": [{"uri": "subject", "matteFrames": {"count": 1}}]}
+    assert prepare_media(project, media, public) == 0
+    assert (public / "subject/000000.png").read_bytes() == frame.read_bytes()
+    assert not (public / "subject/extra.txt").exists()
+
+
+@pytest.mark.parametrize("escaped", [False, True])
+def test_missing_or_outside_matte_frame_is_not_staged(tmp_path: Path, escaped: bool) -> None:
+    media = tmp_path / "source"
+    matte = media / "subject"
+    matte.mkdir(parents=True)
+    if escaped:
+        outside = tmp_path / "outside.png"
+        outside.write_bytes(b"x")
+        (matte / "000000.png").symlink_to(outside)
+    with pytest.raises(ValueError, match="asset media is unavailable"):
+        prepare_media(
+            {"assets": [{"uri": "subject", "matteFrames": {"count": 1}}]},
+            media,
+            tmp_path / "public",
+        )
+
+
+def test_declared_matte_without_media_is_not_silently_ignored(tmp_path: Path) -> None:
+    project = {"assets": [{"matteFrames": {"count": 1}}]}
+    with pytest.raises(ValueError, match="invalid matte sequence"):
+        prepare_media(project, tmp_path, tmp_path / "public")

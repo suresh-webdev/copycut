@@ -52,3 +52,19 @@ picked footage pieces, although the matched project retains unpicked gallery
 options. An unpicked clip without an uploaded file must not break the export.
 An actual missing timeline input is still a failure; no effect is dropped to
 make the export pass.
+
+### Pre-generated subject masks
+
+For a validated project that already has a matte-frame asset, the final renderer
+stages its declared sequence of grayscale PNGs individually. It checks paths,
+format and consistent dimensions rather than treating the matte directory as a
+single video file. The Android upload allowlist is unchanged; this does not
+generate a matte archive or let a phone upload one.
+
+Local verification used the previously approved portrait musician cutout with a
+generated 13-frame matte and two replacement clips. The 58-frame delivery output
+and the output rendered after rebasing on an uploaded clip piece (after preparing
+the same trusted mask locally) had identical decoded full-size frame hashes.
+The mask changed the rise frames, without full-frame blackouts or a shift after
+the pre-cut rise. This checks the shared delivery renderer and rebase path only;
+Android matching and export do not yet generate the masks.

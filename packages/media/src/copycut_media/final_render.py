@@ -127,11 +127,33 @@ def _tone_map(source: Path, destination: Path, hdr: str) -> None:
     )
 
 
+def _stage_matte(
+    media_dir: Path, public_dir: Path, uri: str, count: int, limits: MediaLimits
+) -> None:
+    """Copy only the declared sequence; each frame uses the regular media path/probe checks."""
+    if not uri or count < 1:
+        raise ValueError("invalid matte sequence")
+    size: tuple[int | None, int | None] | None = None
+    for i in range(count):
+        source, relative = media_path(media_dir, f"{uri}/{i:06d}.png")
+        info = probe(source, limits)
+        current = info.width, info.height
+        if info.kind != "image" or info.video_codec != "png" or info.pix_fmt != "gray":
+            raise ValueError("matte frame must be an 8-bit grayscale PNG")
+        if size is not None and current != size:
+            raise ValueError("matte frames must have the same dimensions")
+        size = current
+        _link_or_copy(source, public_dir / relative)
+
+
 def prepare_media(project: dict[str, Any], media_dir: Path, public_dir: Path) -> int:
     hdr_count = 0
     limits = MediaLimits.load()
     for index, asset in enumerate(project.get("assets", [])):
         uri = asset.get("uri")
+        if matte := asset.get("matteFrames"):
+            _stage_matte(media_dir, public_dir, uri or "", matte["count"], limits)
+            continue
         if not uri:
             continue
         source, relative = media_path(media_dir, uri)
