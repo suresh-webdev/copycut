@@ -334,3 +334,22 @@ synthetic control. This small replay is not a false-rejection or coverage
 estimate: validate against independently reviewed examples and different
 poses before using it to choose footage. Local replay measurements are in
 `build/launch-v33-mask-qc`.
+
+### Silhouette probe on other template effects
+
+The unchanged V33 limits flagged none of 40 frames across 11 already-bound
+cutouts drawn from seven other templates. This includes 39 solid white
+silhouette frames and one negative-effect control. Visual review showed the
+V13 raised-arm opening and V15 bag/arm gaps passed, but the second frame of
+V8's jeep-stop silhouette had visibly torn coverage around the raised arm
+and still passed (1.81% upper gap, 0.55% disconnected). This is a false
+negative, not evidence that the existing limits are ready to reject clips.
+
+A diagnostic local-window variant measured 42.9% lost coverage in a small,
+mostly occupied part of the V8 mask; the next largest frame in this replay
+measured 16.8%. The variant uses a square about 30% of subject height and
+requires at least 55% occupied area after closing. This was explored after
+seeing the failure. Freeze its settings and check independent counterexamples,
+including hands, carried objects, and natural openings, before promoting it.
+No app behavior or thresholds changed. Ignored local evidence:
+`build/launch-silhouette-holdout`.
