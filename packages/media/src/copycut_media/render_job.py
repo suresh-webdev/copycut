@@ -28,12 +28,34 @@ from .probe import MediaRejected, probe
 _FILE = re.compile(r"^clip_[0-9]{2,3}\.(mp4|mov|m4v)$")
 
 
+def _used_assets(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """Keep timeline inputs and their dependencies, not unused gallery choices."""
+    assets: list[dict[str, Any]] = doc.get("assets", [])
+    by_id = {asset["id"]: asset for asset in assets}
+    needed = {
+        source["assetId"]
+        for layer in doc["layers"]
+        if layer["type"] == "video_region" and (source := layer["slot"].get("source"))
+    }
+    if music := (doc.get("music") or {}).get("assetId"):
+        needed.add(music)
+    queue = list(needed)
+    while queue:
+        asset = by_id.get(queue.pop(), {})
+        parent = (asset.get("derivedFrom") or {}).get("assetId")
+        if parent and parent not in needed:
+            needed.add(parent)
+            queue.append(parent)
+    return [asset for asset in assets if asset["id"] in needed]
+
+
 def rebase(project: dict[str, Any], pieces: dict[str, tuple[int, str, int]]) -> dict[str, Any]:
     """Pure: the project with each clip replaced by its piece. `pieces`: assetId → (start of
     the piece in the original ms, piece file name, piece duration ms). Every slot (and anything
     derived from the clip) shifts by that start; a moment the piece does not cover is refused,
     never guessed (continuity: one asset, one continuous interval)."""
     doc = copy.deepcopy(project)
+    doc["assets"] = _used_assets(doc)
     frame = 1000 / float(doc["meta"]["fps"])  # probed durations can be a frame short
     for asset in doc.get("assets", []):
         if asset["id"] in pieces:

@@ -101,3 +101,28 @@ def test_delivery_watermark_stays_in_frame_above_the_edit(width: int, height: in
     assert 0 <= box["x"] < box["x"] + box["w"] < 1
     assert 0 <= box["y"] < box["y"] + box["h"] < 1
     assert mark["position"]["x"] == box["x"] + box["w"] / 2
+
+
+def test_rebase_drops_unselected_gallery_clips_without_altering_the_edit() -> None:
+    project = _project()
+    unused = {"id": "unused", "kind": "video", "durationMs": 5000, "uri": "unused.mp4"}
+    project["assets"].append(unused)
+    before = json.dumps(project)
+    result = rebase(project, {"clip_01": (39_800, "clip_01.mp4", 5500)})
+
+    assert [a["id"] for a in result["assets"]] == ["clip_01", "cut_alpha"]
+    assert [layer["id"] for layer in result["layers"]] == [
+        layer["id"] for layer in project["layers"]
+    ]
+    assert json.dumps(project) == before
+
+
+def test_rebase_keeps_a_used_mattes_parent_and_the_soundtrack() -> None:
+    project = _project()
+    project["layers"] = project["layers"][2:]
+    project["assets"].append({"id": "song", "kind": "audio", "uri": "song.m4a"})
+    project["music"] = {"assetId": "song"}
+    result = rebase(project, {"clip_01": (39_800, "clip_01.mp4", 5500)})
+
+    assert [a["id"] for a in result["assets"]] == ["clip_01", "cut_alpha", "song"]
+    assert result["assets"][1]["derivedFrom"]["offsetMs"] == 1200

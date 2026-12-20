@@ -45,3 +45,10 @@ change to media handling. The worker was exercised locally with a two-shot
 portrait project: all 30 frames contain the mark and the unmarked region matches
 the control within normal encoding variation. Android gallery-to-export still
 needs an end-to-end check on a real device.
+
+The matched export worker stages only assets referenced by the edit, plus its
+soundtrack and any ancestor needed by a derived asset. The phone sends only
+picked footage pieces, although the matched project retains unpicked gallery
+options. An unpicked clip without an uploaded file must not break the export.
+An actual missing timeline input is still a failure; no effect is dropped to
+make the export pass.
