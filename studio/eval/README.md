@@ -297,3 +297,21 @@ checks, and both anchors use the same gallery. This measures technical
 acceptance, not new rendered fidelity, handset speed, or Android parity.
 The local scripts and reports are in ignored `build/launch-v33-shortlist`.
 No app behavior or dependencies changed.
+
+### V33 shortlist holdout: different gallery and matched export
+
+The seven-clip temple/coast gallery shared zero source hashes with the Japan
+study. Profile matching filled all 15 primary slots. The shortlist ranked the
+only technically accepted opening cutout first; the default and other five
+windows failed. At the closing cutout, all seven failed: five without a
+subject, one wrong shape, and one rejected by the existing guard for a
+person already appearing in the background. No fallback was forced.
+
+The opening cutout survived piece rebasing, the delivery watermark and the
+full 386-frame 1440×1080 render. In a lossless mask-on/off check, only frame
+27 changed; the other six sampled frames were identical and none went black.
+Visual review still found conspicuous holes around the head and raised arm:
+correct timing and a technically accepted matte did not yield a clean
+silhouette. Keep the shortlist off Android. Compare a mask-quality gate on
+this failed visual example and the previously accepted Japan sample before
+considering default use. Ignored local evidence: `build/launch-v33-holdout`.
