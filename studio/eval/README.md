@@ -223,3 +223,27 @@ candidate filtering and template assembly but disappeared during inset
 classification. The template then held the outgoing shot instead of retaining
 the insert. This is evidence about these controls, not the real-reel accuracy
 gate or a replacement-render quality check.
+
+### Cutout coverage after Android matching
+
+Check the current catalog key against the JSON emitted by the profile-only
+matching worker Android calls:
+
+```sh
+.venv/bin/python -m copycut_eval.matched_cutout_coverage \
+  --template templates/travel_v33.json --project build/launch-cutout-match-check/v33/project.json
+```
+
+A cutout must still have its layer and a source backed by alpha or matte frames.
+A named layer with no source does not count as reproduced; neither does a full
+unmasked clip. Exit 1 indicates uncovered authored cutouts. Success establishes
+asset binding only; it does not establish matte correctness, precise timing,
+or handset/export parity.
+
+On the December 20 local replay from 33 existing Japan gallery profiles,
+Android's matching worker scored both V33 and V24 at 100% footage fit, filling
+all 15 and 17 main slots respectively. Both passed the matching gate, but had
+zero of two and zero of ten authored cutouts bound. The profile-only worker
+has no source pixels for matte generation, and the current delivery worker does
+not fill those layers. Continue with one selected cutout through the actual
+export worker before claiming this effect family is preserved end to end.
