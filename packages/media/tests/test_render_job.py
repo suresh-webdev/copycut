@@ -78,3 +78,26 @@ def test_a_piece_that_is_not_a_video_is_refused(tmp_path: Path) -> None:
         z.writestr("clip_01.mp4", b"not a video")
     with pytest.raises(MediaRejected):  # probed before anything decodes it
         unpack(bundle, tmp_path / "out")
+
+
+@pytest.mark.parametrize(("width", "height"), [(1080, 1920), (1920, 1080), (1080, 1080)])
+def test_delivery_watermark_stays_in_frame_above_the_edit(width: int, height: int) -> None:
+    from copycut_media.render_job import with_watermark
+
+    project = _project()
+    project["meta"].update(width=width, height=height)
+    project["layers"][0].update(id="copycut_export_brand_plate", zIndex=70)
+    before = json.dumps(project)
+    result = with_watermark(project)
+    plate, mark = result["layers"][-2:]
+
+    assert json.dumps(project) == before
+    assert result["layers"][:-2] == project["layers"]
+    assert len({layer["id"] for layer in result["layers"]}) == len(result["layers"])
+    assert (plate["zIndex"], mark["zIndex"]) == (71, 72)
+    assert (mark["startMs"], mark["endMs"]) == (0, project["meta"]["durationMs"])
+    assert (mark["text"], mark["editable"]) == ("Made with CopyCut", False)
+    box = plate["geometry"]["keyframes"][0]
+    assert 0 <= box["x"] < box["x"] + box["w"] < 1
+    assert 0 <= box["y"] < box["y"] + box["h"] < 1
+    assert mark["position"]["x"] == box["x"] + box["w"] / 2

@@ -60,6 +60,48 @@ def rebase(project: dict[str, Any], pieces: dict[str, tuple[int, str, int]]) -> 
     return doc
 
 
+def with_watermark(project: dict[str, Any]) -> dict[str, Any]:
+    """Return a delivery-only copy with the brand above every template layer."""
+    layers = project["layers"]
+    used = {layer["id"] for layer in layers}
+    base_id, index = "copycut_export_brand", 1
+    while base_id in used or f"{base_id}_plate" in used:
+        index += 1
+        base_id = f"copycut_export_brand_{index}"
+
+    width, height = (int(project["meta"][k]) for k in ("width", "height"))
+    short = min(width, height)
+    badge_w, badge_h = 0.265 * short / width, 0.052 * short / height
+    x, y = 1 - 0.055 * short / width - badge_w, 0.865 - badge_h / 2
+    z = max((layer.get("zIndex", 0) for layer in layers), default=0) + 1
+    span = {"startMs": 0, "endMs": project["meta"]["durationMs"]}
+    plate = {
+        **span,
+        "id": f"{base_id}_plate",
+        "type": "shape",
+        "zIndex": z,
+        "geometry": {"keyframes": [{"tMs": 0, "x": x, "y": y, "w": badge_w, "h": badge_h}]},
+        "fill": {"kind": "solid", "color": "#111111"},
+        "tracks": {"opacity": [{"tMs": 0, "v": 0.62, "ease": "hold"}]},
+    }
+    mark = {
+        **span,
+        "id": base_id,
+        "type": "text",
+        "zIndex": z + 1,
+        "text": "Made with CopyCut",
+        "editable": False,
+        "position": {"x": x + badge_w / 2, "y": y + badge_h / 2},
+        "style": {
+            "fontFamily": "Arial",
+            "weight": 700,
+            "sizeRel": 0.023 * short / height,
+            "color": "#FFFFFF",
+        },
+    }
+    return {**project, "layers": [*layers, plate, mark]}
+
+
 def unpack(bundle: Path, into: Path) -> dict[str, tuple[int, str, int]]:
     """Checked extraction and probing; returns the pieces for `rebase`."""
     limits = MediaLimits.load()
@@ -100,7 +142,7 @@ def main() -> None:
             project = rebase(loaded.get("project", loaded), unpack(args.bundle, media))
         except (ValueError, KeyError, TypeError, zipfile.BadZipFile, MediaRejected) as e:
             raise SystemExit(f"rejected: {e}") from None
-        render(project, media, args.out, args.renderer)
+        render(with_watermark(project), media, args.out, args.renderer)
 
 
 if __name__ == "__main__":

@@ -33,3 +33,15 @@ and enforces limits BEFORE anything decodes or transcodes it.
 - Final canvas dimensions come from project `meta` (the reference's ratio, short side 1080);
   the renderer never overrides them.
 - ffprobe calls use an argv list with a timeout; never build shell strings.
+
+## Branded match exports
+
+The uploaded-pieces worker adds a small “Made with CopyCut” watermark on a
+contrasting plate, above the edit for the duration of the final MP4. The layers
+are added after rebasing, to the delivery copy only. Stored projects, desktop
+editor previews, editor-overlay exports and the generic render path are unchanged.
+This is launch branding, not a premium entitlement, posting workflow, or a
+change to media handling. The worker was exercised locally with a two-shot
+portrait project: all 30 frames contain the mark and the unmarked region matches
+the control within normal encoding variation. Android gallery-to-export still
+needs an end-to-end check on a real device.
