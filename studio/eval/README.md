@@ -255,3 +255,21 @@ plus the Android handle, clamped to that source. All 12 authored V33/V24
 cutout intervals fit inside the current piece ranges in the 33-clip Japan
 replay. This is a source-window check, not proof of a usable or accurately
 sampled matte; no Android upload behavior changed.
+
+### V33 silhouette with alternate footage
+
+In the December 20 Japan-gallery replay, testing the actual V33 opening
+silhouette frame on each candidate separated shot fit from subject fit. The
+default pick and the first 14 distinct alternatives were rejected. Of 32
+tested windows (one per eligible asset, including the default), eight passed
+the existing offline Florence/SAM checks; omissions were 15 with no subject,
+five too small, and four with the wrong shape. No thresholds changed.
+
+The first accepted alternate retained the original V33 timeline and its
+authored one-frame silhouette. Rendered side by side with the same replacement
+clip and mask off, the eleven lossless frames 24–34 differed only at frame 27.
+No frame in that window went fully black. Artifacts and per-window decisions
+are in the ignored `build/launch-v33-alternates` directory. This establishes
+that one authored effect can survive a better footage choice. It does not
+enable retries on Android, verify the entire reel, or make 32 model calls per
+slot a production recommendation.
