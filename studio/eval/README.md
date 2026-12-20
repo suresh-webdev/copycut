@@ -247,3 +247,11 @@ zero of two and zero of ten authored cutouts bound. The profile-only worker
 has no source pixels for matte generation, and the current delivery worker does
 not fill those layers. Continue with one selected cutout through the actual
 export worker before claiming this effect family is preserved end to end.
+
+Add `--piece-handles-ms 500` to check the existing Android upload ranges
+without requesting extra media. The report compares each linked cutout's
+source interval with the continuous source piece computed from used shots
+plus the Android handle, clamped to that source. All 12 authored V33/V24
+cutout intervals fit inside the current piece ranges in the 33-clip Japan
+replay. This is a source-window check, not proof of a usable or accurately
+sampled matte; no Android upload behavior changed.

@@ -40,3 +40,34 @@ def test_template_with_no_cutouts_has_no_cutout_failures() -> None:
     result = coverage({"layers": []}, {"layers": []})
     assert result.authored == 0
     assert not (result.bound or result.unmasked or result.empty or result.absent)
+
+
+def test_piece_windows_report_missing_lead_without_upgrading_it_to_coverage() -> None:
+    from copycut_eval.matched_cutout_coverage import piece_windows
+
+    project = {
+        "assets": [{"id": "clip", "durationMs": 4000}],
+        "layers": [
+            {
+                "id": "shot",
+                "type": "video_region",
+                "startMs": 1000,
+                "endMs": 2000,
+                "slot": {"slotId": "s", "source": {"assetId": "clip", "inMs": 2000, "outMs": 3000}},
+            },
+            {
+                "id": "lead",
+                "type": "video_region",
+                "startMs": 400,
+                "endMs": 900,
+                "cutout": {"continues": "s"},
+                "slot": {"slotId": "m", "source": None},
+            },
+        ],
+    }
+    assert piece_windows(project)["lead"] == {
+        "status": "out_of_piece",
+        "neededMs": [1400, 1900],
+        "pieceMs": [1500, 3500],
+    }
+    assert piece_windows(project, 600)["lead"]["status"] == "covered"
