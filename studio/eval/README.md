@@ -364,3 +364,27 @@ scored V32 frames stayed below 30%, but visual review found visible gaps in
 an intro subject and broken shoulder coverage in the outfit shot. The
 combined rule is therefore an additional diagnostic, not a reliable general
 rejection rule. Local replay: `build/launch-silhouette-frozen`.
+
+### Short-lived mask loss between frames
+
+In a local diagnostic, the neighboring alpha frames are translation-aligned
+with the middle frame. A small erosion removes uncertain edges from the area
+where both neighbors agree; the missing share measures how much of that area
+vanishes in the middle frame. It does not fill or change any pixels. With
+first and last frames explicitly unmeasured, 31 of 75 decoded frames across
+28 assets had both neighbors.
+
+| Reviewed frame | Missing agreed area | Visual finding |
+| --- | ---: | --- |
+| V32 intro, second frame | 4.29% | Transient torso holes |
+| V18 `subject_199`, second frame | 2.21% | Transient shoulder/edge loss |
+| V32 outfit, second frame | 1.21% | Existing shoulder gap worsens |
+| V13 raised arm, second frame | 0.11% | Ordinary pose change |
+
+The synthetic translating silhouette with a stable arm opening scored zero;
+adding a one-frame hole triggered the diagnostic. The three visible cases
+were the highest scores in this replay, but this is not an independent
+threshold calibration. Persistent defects, the one-frame V33 flash, and
+the last frame of the two-frame V8 mask cannot be fixed by this comparison.
+Use it to select frames for a re-prompt experiment, not to automatically fill
+missing pixels or to reject footage. Evidence: `build/launch-silhouette-temporal`.
