@@ -464,3 +464,26 @@ The three preview API tests passed, including the documented 404 without
 a preview configuration. Prioritize a real matched-project preview using
 the same compositor as export, and keep gradient and timing cases as
 acceptance checks. There is no production or Android change in this pass.
+
+### V33 matched footage: half-size preview replay
+
+Replayed the existing staged, rebased V33 replacement-footage delivery
+fixture through the same Remotion composition at scale 0.5, H.264 CRF 22.
+Compared 720×540 preview with the 1440×1080 export downscaled for comparison.
+Both contain 386 frames at 30 fps (12.867 s). Preview was 4.79 MB versus
+32.13 MB, but took 75.88 s locally with concurrency 3 and read the same
+1.22 GB of local source pieces. This is a size and parity check, not an
+upload or end-to-end latency benchmark. There was no audio in either file.
+
+The frame-27 silhouette and the V33 glow matched visually in sampled
+pairs. Mean luma SSIM was 0.970, worst 0.910 on frame 110 in the whip.
+Existing silhouette defects remained. The label on the late transition
+is a fixture artifact: the holdout setup stripped the other slot's
+cutout marker while leaving it unfilled, causing the renderer's regular
+template placeholder on both renders. Do not use these frames as launch
+quality evidence. Local evidence: `build/launch-v33-worker-preview`.
+
+Use the same compositor for preview and export, but do not simply send
+the export-size pieces on every preview. Measure preview-sized used
+source intervals next, retaining source aspect ratio, exact timing,
+crop and mask coordinates. No app, server endpoint, or defaults changed.
