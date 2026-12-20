@@ -388,3 +388,21 @@ threshold calibration. Persistent defects, the one-frame V33 flash, and
 the last frame of the two-frame V8 mask cannot be fixed by this comparison.
 Use it to select frames for a re-prompt experiment, not to automatically fill
 missing pixels or to reject footage. Evidence: `build/launch-silhouette-temporal`.
+
+### V32: verify visibility before repairing a mask
+
+A lossless mask-on/off render confirmed the intro silhouette appears only on
+frames 0, 2, 4 and 6. The biggest raw-mask dropout is on frame 1, an authored
+invisible frame, so it does not need repair. The exact-frame box re-prompts
+also failed to recover meaningful area there.
+
+The outfit mask is visible on frames 170–172. Re-prompting its middle source
+frame and accepting only additions inside the aligned neighbors' shared
+interior reduced measured transient loss from 0.61% to 0.12%. A lossless
+WebM round-trip confirmed no decoded color or neighboring alpha changes;
+against an identically encoded control the final image changed only on
+frame 171. Visual inspection still showed the persistent shoulder gaps and
+stray white flecks on another person. The repair is too small to make this
+clip suitable. Prefer a different source with a clear single subject rather
+than applying this automatically. No product code or settings changed.
+Local evidence: `build/launch-v32-reprompt`.
