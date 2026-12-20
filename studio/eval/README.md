@@ -424,3 +424,20 @@ bottom like the authored outline, and looks suspended over the preceding
 shot. Add a framing/grounding comparison before preferring even a clean
 single-person clip. Android and default matching are unchanged. Local
 evidence: `build/launch-v32-outfit-choices`.
+
+### V32 outfit: shared crop check
+
+With the same garden-walk footage and alpha, applied the same normalized
+source crop (`x=.001, y=.11, w=.72, h=.72`) to the silhouette and its
+continuing shot. The first visible silhouette now touches the bottom
+of the frame rather than floating. Mask-on/off comparisons with the same
+crop differed only on frames 170–172; frames 168–169 also matched the
+uncropped render. The 35-frame continuing shot rendered without blackout
+and the cutout visibly aligned with the person when the background changed.
+
+This crop trades the floating appearance for a partially clipped foot
+through much of the continuing shot and does not reproduce the original
+pose. It is a framing experiment, not a launch-quality replacement or a
+reason to apply the crop automatically. Product code, Android, defaults,
+and the source gallery were unchanged. Review artifacts and per-frame
+deltas are in `build/launch-v32-framing`.
