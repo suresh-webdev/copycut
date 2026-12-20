@@ -406,3 +406,21 @@ stray white flecks on another person. The repair is too small to make this
 clip suitable. Prefer a different source with a clear single subject rather
 than applying this automatically. No product code or settings changed.
 Local evidence: `build/launch-v32-reprompt`.
+
+### V32 outfit: alternate source render
+
+Compared one continuous window per distinct candidate in the existing
+Japan gallery. The person/geometry shortlist found five technically viable
+windows among 31 tested; only one of those five had a single prominent
+person. Its garden-walk clip passed the existing offline Florence/SAM
+checks. A mask-on/off lossless render using the same replacement changed
+exactly frames 170–172, matching the authored flash; the neighboring four
+frames were identical and no sampled frame went black.
+
+The replacement removes the previous mask's stray white flecks and visible
+shoulder holes. It is **not** a final fidelity pass: the full-body figure
+ends at about 85% of the canvas on the pre-cut frame instead of reaching the
+bottom like the authored outline, and looks suspended over the preceding
+shot. Add a framing/grounding comparison before preferring even a clean
+single-person clip. Android and default matching are unchanged. Local
+evidence: `build/launch-v32-outfit-choices`.
