@@ -353,3 +353,14 @@ seeing the failure. Freeze its settings and check independent counterexamples,
 including hands, carried objects, and natural openings, before promoting it.
 No app behavior or thresholds changed. Ignored local evidence:
 `build/launch-silhouette-holdout`.
+
+The fixed local-gap measurement is now exposed by the same eval module;
+callers must explicitly pass a `local_gap_limit` to include it in a decision.
+In the 37-frame replay (18 assets), an exploratory 30% local limit caught
+V8's torn arm (42.94%) and the fractured V33 shoulder (34.63%). The older
+upper-gap measure was still needed for the V33 temple/coast failure (23.83%
+local), and the clean Japan opening passed all three metrics. Eleven newly
+scored V32 frames stayed below 30%, but visual review found visible gaps in
+an intro subject and broken shoulder coverage in the outfit shot. The
+combined rule is therefore an additional diagnostic, not a reliable general
+rejection rule. Local replay: `build/launch-silhouette-frozen`.

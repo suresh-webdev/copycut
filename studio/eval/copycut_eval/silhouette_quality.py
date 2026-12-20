@@ -8,10 +8,17 @@ from dataclasses import dataclass
 class SilhouetteQuality:
     upper_gap_share: float
     fragment_share: float
+    local_gap_share: float
 
-    def flagged(self, *, upper_gap_limit: float, fragment_limit: float) -> bool:
+    def flagged(
+        self, *, upper_gap_limit: float, fragment_limit: float, local_gap_limit: float | None = None
+    ) -> bool:
         """An explicit evaluation rule, not a renderer or matcher default."""
-        return self.upper_gap_share > upper_gap_limit or self.fragment_share > fragment_limit
+        return (
+            self.upper_gap_share > upper_gap_limit
+            or self.fragment_share > fragment_limit
+            or (local_gap_limit is not None and self.local_gap_share > local_gap_limit)
+        )
 
 
 def _windows(line: bytes, radius: int, minimum: int) -> bytes:
@@ -58,6 +65,28 @@ def _largest_component(rows: list[bytes]) -> int:
     return largest
 
 
+def _local_gap(rows: list[bytes], closed: list[bytes]) -> float:
+    """Find a dense patch with small breaks without penalizing wide open space."""
+    height, width = len(rows), len(rows[0])
+    side = max(4, round(height * 0.30))
+    stride = max(1, side // 3)
+    minimum = 0.55 * side * side
+    maximum = 0.0
+    for y in range(0, height, stride):
+        for x in range(0, width, stride):
+            patch = [row[x : x + side] for row in closed[y : y + side]]
+            occupied = sum(map(sum, patch))
+            if occupied < minimum:
+                continue
+            missing = sum(
+                candidate and not original
+                for patch_row, row in zip(patch, rows[y : y + side], strict=True)
+                for candidate, original in zip(patch_row, row[x : x + side], strict=True)
+            )
+            maximum = max(maximum, missing / occupied)
+    return maximum
+
+
 def measure_silhouette(alpha: bytes, width: int, height: int) -> SilhouetteQuality:
     """Measure an aspect-preserving, normalized 8-bit alpha frame; never edit its pixels."""
     if width < 1 or height < 1 or width * height != len(alpha):
@@ -76,10 +105,13 @@ def measure_silhouette(alpha: bytes, width: int, height: int) -> SilhouetteQuali
     blank = bytes(len(padded[0]))
     padded = [blank] * len(pad) + padded + [blank] * len(pad)
     closed = _square(_square(padded, radius, 1), radius, 2 * radius + 1)
+    aligned = [row[len(pad) : len(pad) + len(rows[0])] for row in closed[len(pad) : -len(pad)]]
     upper = round(0.4 * len(rows))
     missing = sum(
         filled and not original
-        for y, row in enumerate(rows[:upper], start=len(pad))
-        for filled, original in zip(closed[y][len(pad) : len(pad) + len(row)], row, strict=True)
+        for after, before in zip(aligned[:upper], rows[:upper], strict=True)
+        for filled, original in zip(after, before, strict=True)
     )
-    return SilhouetteQuality(missing / area, (area - _largest_component(rows)) / area)
+    return SilhouetteQuality(
+        missing / area, (area - _largest_component(rows)) / area, _local_gap(rows, aligned)
+    )
