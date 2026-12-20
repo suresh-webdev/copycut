@@ -273,3 +273,27 @@ are in the ignored `build/launch-v33-alternates` directory. This establishes
 that one authored effect can survive a better footage choice. It does not
 enable retries on Android, verify the entire reel, or make 32 model calls per
 slot a production recommendation.
+
+### V33 person cutout shortlist (local evaluation only)
+
+At the authored source frame, Apple Vision person rectangles were passed
+through the existing crop/placement gates and ranked by distance from the
+reference subject's on-screen width and height. Florence/SAM remained the
+final gate. The default and first five stock alternatives were checked
+against the first five shortlisted windows for each anchor.
+
+| V33 anchor | Windows scanned | Stock: first five alternates | Shortlist: first five | Mac decode + shortlist |
+| --- | ---: | ---: | ---: | ---: |
+| `subject_27` | 32 | 0/5 | 5/5 | 4.0 s |
+| `subject_353` | 31 | 0/5 | 5/5 | 2.9 s |
+
+The first shortlisted window passed for both anchors; their default picks
+failed. For the opening anchor, comparing against the complete earlier
+baseline shows the planning gate promoted seven of eight accepted windows.
+It missed one, so use the signal to rank rather than to permanently
+discard windows. The known frame-27 rendered choice moved from 15th stock
+alternate to 3rd shortlist candidate. These timings exclude final mask
+checks, and both anchors use the same gallery. This measures technical
+acceptance, not new rendered fidelity, handset speed, or Android parity.
+The local scripts and reports are in ignored `build/launch-v33-shortlist`.
+No app behavior or dependencies changed.
