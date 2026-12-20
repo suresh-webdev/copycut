@@ -196,3 +196,30 @@ false miss and false alarm. The sorted earliest-compatible matching uses
 each prediction once and does not alter the tolerance. Replaying the saved
 Himachal and 29 travel structure snapshots returned the same match counts
 as before; this is a scoring correction, not an analyzer recall improvement.
+
+### Rapid cuts and one-frame flashes
+
+Run the current analyzer, without changing its configuration, on two pairs of
+local continuous shots (each source needs at least two seconds):
+
+```sh
+.venv/bin/python -m copycut_eval.rapid_cuts \
+  --pair-a shot-a.mp4 shot-b.mp4 --pair-b shot-c.mp4 shot-d.mp4 \
+  --out build/rapid-cut-review
+```
+
+Each pair yields five 60-frame, 30 fps portrait controls. Encoded frames must
+decode pixel-for-pixel to the authored YUV frames before analysis. The manifest
+records cuts and flashes separately; the trace distinguishes initial candidates,
+settled cuts, and subsequent changes to the template's layer starts. Inspect
+exact timing even when the normal ±1-frame score passes. Keep media in build.
+
+Observed on December 20 with two pairs of local travel shots: both ordinary
+cuts stayed at frame 30 and both isolated flashes became an effect, not a
+cut. On both flash-at-cut fixtures, the effect stayed at 30 but the
+whiteout-settling stage moved the structural cut to 31. On one three-frame
+insert both exact boundaries survived. In the other, both 30 and 33 survived
+candidate filtering and template assembly but disappeared during inset
+classification. The template then held the outgoing shot instead of retaining
+the insert. This is evidence about these controls, not the real-reel accuracy
+gate or a replacement-render quality check.
