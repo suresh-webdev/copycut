@@ -57,6 +57,7 @@ def rebase(project: dict[str, Any], pieces: dict[str, tuple[int, str, int]]) -> 
     never guessed (continuity: one asset, one continuous interval)."""
     doc = copy.deepcopy(project)
     doc["assets"] = _used_assets(doc)
+    assets = {asset["id"]: asset for asset in doc["assets"]}
     frame = 1000 / float(doc["meta"]["fps"])  # probed durations can be a frame short
     for asset in doc.get("assets", []):
         if asset["id"] in pieces:
@@ -70,10 +71,18 @@ def rebase(project: dict[str, Any], pieces: dict[str, tuple[int, str, int]]) -> 
         if src is None:
             continue
         piece = pieces.get(src["assetId"])
-        derived = any(a["id"] == src["assetId"] and a.get("derivedFrom") for a in doc["assets"])
+        asset = assets.get(src["assetId"], {})
+        parent = asset.get("derivedFrom")
+        if asset.get("matteFrames"):
+            colour = pieces.get(parent["assetId"]) if parent else None
+            if colour is None:
+                raise ValueError("the original clip for a matte has no uploaded piece")
+            offset = parent["offsetMs"]  # already rebased above
+            if offset < 0 or offset + src["outMs"] > colour[2] + frame:
+                raise ValueError("an uploaded piece does not cover the matte colour frames")
         if piece is None:
-            if derived:
-                continue  # a cut-out's own alpha file: its parent offset moved above
+            if parent:
+                continue  # the derived asset stays on its own clock
             raise ValueError("a used clip has no uploaded piece")
         start, _, duration = piece
         src["inMs"] -= start

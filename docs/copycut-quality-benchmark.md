@@ -248,3 +248,10 @@ preparing or uploading clips rather than retrying or silently removing the
 effect. Unbound or unused cutouts don't block this path. Transport or
 server-side generation of masks is still needed. No production retention
 or delivery behavior was verified in this local check.
+
+Matte planning now keeps the original colour interval even when the cutout
+is the source clip's only use. The renderer refuses an uploaded interval
+that starts after the matte origin or ends before its required colour
+frames. A locally staged cutout with valid coverage matched all 58 decoded
+frames of the previous render; shifting the matte origin 33 ms before the
+uploaded piece was rejected. The phone still does not upload mask files.

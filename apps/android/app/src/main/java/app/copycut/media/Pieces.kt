@@ -13,7 +13,7 @@ data class Piece(val assetId: String, val key: String, val startMs: Long, val en
 /**
  * Pure: the pieces a project needs, one per used clip (continuity: one asset, one continuous
  * interval each — never stitched). Ranges are widened by [handleMs] and clamped to the clip.
- * Assets derived from another (cut-outs) are not pieces: they come from their parent.
+ * Matte frames get their colour from the original, so reserve its matching source interval.
  */
 fun piecesFor(project: JSONObject, handleMs: Long = PIECE_HANDLE_MS): List<Piece> {
     val assets = project.optJSONArray("assets") ?: return emptyList()
@@ -23,10 +23,16 @@ fun piecesFor(project: JSONObject, handleMs: Long = PIECE_HANDLE_MS): List<Piece
     for (i in 0 until layers.length()) {
         val src = layers.getJSONObject(i).optJSONObject("slot")?.optJSONObject("source") ?: continue
         val asset = byId[src.getString("assetId")] ?: continue
-        if (asset.has("derivedFrom")) continue
-        val r = ranges.getOrPut(asset.getString("id")) { longArrayOf(Long.MAX_VALUE, 0) }
-        r[0] = minOf(r[0], src.getLong("inMs"))
-        r[1] = maxOf(r[1], src.getLong("outMs"))
+        val parent = asset.optJSONObject("derivedFrom")
+        if (parent != null && !asset.has("matteFrames")) continue // self-contained alpha has its own colour
+        val id = parent?.getString("assetId") ?: asset.getString("id")
+        if (id !in byId) continue
+        val r = ranges.getOrPut(id) { longArrayOf(Long.MAX_VALUE, 0) }
+        // The renderer rounds the nonnegative matte origin separately from its selected frames.
+        val start = parent?.getLong("offsetMs") ?: src.getLong("inMs")
+        val end = (parent?.getLong("offsetMs") ?: 0L) + src.getLong("outMs")
+        r[0] = minOf(r[0], start)
+        r[1] = maxOf(r[1], end)
     }
     return ranges.map { (id, r) ->
         val a = byId.getValue(id)

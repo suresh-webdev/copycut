@@ -37,6 +37,18 @@ class PiecesTest {
     }
 
     @Test
+    fun includesTheParentRangeEvenWhenTheMatteIsItsOnlyUse() {
+        val doc = project()
+        val alpha = doc.getJSONArray("assets").getJSONObject(2)
+        alpha.put("matteFrames", JSONObject())
+        alpha.getJSONObject("derivedFrom").put("offsetMs", 10_000)
+        val layer = doc.getJSONArray("layers").getJSONObject(3)
+        layer.getJSONObject("slot").getJSONObject("source").put("inMs", 200)
+        doc.put("layers", org.json.JSONArray().put(layer))
+        assertEquals(listOf(Piece("clip_01", "k1", 10_000, 10_500)), piecesFor(doc, handleMs = 0))
+    }
+
+    @Test
     fun oneContinuousPiecePerUsedClipWithHandlesClampedToTheClip() {
         assertEquals(
             listOf(Piece("clip_01", "k1", 39_500, 45_500), Piece("clip_02", "k2", 0, 10_000)),

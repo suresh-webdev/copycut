@@ -60,6 +60,23 @@ def test_a_piece_that_misses_a_moment_or_a_missing_piece_is_refused() -> None:
         rebase(_project(), {})
 
 
+def test_rebase_requires_the_original_colour_window_for_a_matte() -> None:
+    project = _project()
+    project["assets"][1]["matteFrames"] = {"count": 15, "fps": 30}
+    project["layers"] = project["layers"][2:]
+    project["layers"][0]["slot"]["source"]["inMs"] = 200
+
+    with pytest.raises(ValueError, match="no uploaded piece"):
+        rebase(project, {})
+    with pytest.raises(ValueError, match="does not cover the matte"):
+        rebase(project, {"clip_01": (41_200, "clip_01.mp4", 500)})
+    with pytest.raises(ValueError, match="does not cover the matte"):
+        rebase(project, {"clip_01": (41_000, "clip_01.mp4", 400)})
+    result = rebase(project, {"clip_01": (40_800, "clip_01.mp4", 700)})
+    assert result["assets"][1]["derivedFrom"]["offsetMs"] == 200
+    assert result["layers"][0]["slot"]["source"]["inMs"] == 200
+
+
 @pytest.mark.parametrize("name", ["../evil.mp4", "clip_01.mp4/../x", "notes.txt", "clip_1.exe"])
 def test_bundles_with_unexpected_files_are_refused(tmp_path: Path, name: str) -> None:
     bundle = tmp_path / "b.zip"
