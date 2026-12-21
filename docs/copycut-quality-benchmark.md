@@ -153,3 +153,15 @@ The audit now reports how many input profiles carry reference-compatible
 vectors, separately from whether a template has reference vectors. The next
 comparison needs compatible vectors on both sides before tuning thresholds or
 concluding that the visual ranking does not work.
+
+**V34, visual vectors restored.** On the same seven coast/temple clips, adding
+only their cached 768-dimensional vectors changed 10 of 11 assignments.
+Adjacent same-source pairs fell from two to zero and all 344 frames and four
+black breaks held. It did not restore the waterfall ending: the two closer
+shots now show a green ridge and a built-up terrace. Their visual similarities
+were 0.773 and 0.680, above the generic 0.56 mismatch floor. The matcher called
+only three shots good and eight usable, but the coverage score still returned
+100%; usable warnings do not count against that score. The audit now lists
+weak main shots separately. Do not raise the generic threshold on this one
+gallery: first test an explicit ending-subject requirement against both
+galleries without waterfalls and a positive gallery with matching footage.

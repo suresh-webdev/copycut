@@ -40,6 +40,12 @@ def assess(
         after = actual.get(before["id"])
         if after is None or any(before[k] != after.get(k) for k in ("startMs", "endMs")):
             timing_errors.append(before["id"])
+    weak_ids = {
+        warning["layerId"]
+        for warning in project.get("warnings", [])
+        if warning["code"] == "FOOTAGE_WEAK"
+    }
+    weak_shots = [layer["id"] for layer in slots if layer["id"] in weak_ids]
     blockers = []
     if not fit["ok"]:
         blockers.append("gallery_fit")
@@ -50,6 +56,7 @@ def assess(
     return {
         "galleryFitPercent": fit["percent"],
         "mainShots": len(slots),
+        "weakMainShots": weak_shots,
         "timingErrors": timing_errors,
         "cutouts": asdict(mattes),
         "blockers": blockers,

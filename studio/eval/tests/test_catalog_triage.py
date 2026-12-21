@@ -22,3 +22,18 @@ def test_good_fit_and_unchanged_timing_qualify_only_for_device_trial() -> None:
     bad = assess({"layers": [shot]}, {"layers": [shot]}, {"ok": False, "percent": 60})
     assert bad["blockers"] == ["gallery_fit"]
     assert not bad["readyForDeviceTrial"]
+
+
+def test_coverage_score_does_not_hide_weak_main_shots() -> None:
+    shot = {"id": "main", "type": "video_region", "startMs": 0, "endMs": 500}
+    project = {
+        "layers": [shot],
+        "warnings": [
+            {"code": "FOOTAGE_WEAK", "layerId": "main"},
+            {"code": "FOOTAGE_WEAK", "layerId": "main"},
+            {"code": "FOOTAGE_WEAK", "layerId": "not_a_main_shot"},
+        ],
+    }
+    result = assess({"layers": [shot]}, project, {"ok": True, "percent": 100})
+    assert result["galleryFitPercent"] == 100
+    assert result["weakMainShots"] == ["main"]
