@@ -79,3 +79,11 @@ audio separately from the phone bundle, refuses tracks that do not cover the edi
 keeps the original soundtrack offset. A two-shot clip-bundle test put all three synthetic
 cues at the same times in export and preview, and all 30 export frames matched the silent
 control. The API does not select tracks or pass this flag yet; no catalog audio was added.
+
+For local API trials, set `COPYCUT_API_DEV_SOUNDTRACKS_DIR` to an operator-controlled folder.
+Name each rights-cleared AAC/M4A file `<sha256-of-the-template-json-bytes>.m4a` and keep
+registered files immutable so queued jobs and saved projects keep their selected track.
+The matching worker checks the exact revision before using it. Only matches made with
+this configuration carry the private track selection into both render jobs.
+A new template revision requires a new explicit file assignment. No track is selected
+by default, no files are bundled, and this does not enable a production queue.

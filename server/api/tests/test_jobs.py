@@ -3,6 +3,7 @@ everything gone after DELETE, "delete my data", or one hour."""
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -11,6 +12,7 @@ import time
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -34,9 +36,12 @@ out = pathlib.Path(a["--out"]) / "abc"; out.mkdir(parents=True)
 
 # stands in for `python -m copycut_footage.match_job`: the template itself is a valid result
 FAKE_MATCH = """
-import os, pathlib, sys, shutil
+import hashlib, os, pathlib, sys
 a = dict(zip(sys.argv[1::2], sys.argv[2::2]))
-shutil.copyfile(a["--template"], a["--out"])
+template = pathlib.Path(a["--template"]).read_bytes()
+if a.get("--template-revision"):
+    assert hashlib.sha256(template).hexdigest() == a["--template-revision"]
+pathlib.Path(a["--out"]).write_bytes(template)
 if os.environ.get("FAKE_FIT"):  # the match job's fit report, when a test sets one
     pathlib.Path(a["--out"]).with_name("fit.json").write_text(os.environ["FAKE_FIT"])
 """
@@ -45,7 +50,7 @@ FAKE_RENDER = """
 import sys, pathlib
 a = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 assert pathlib.Path(a["--project"]).is_file()
-pathlib.Path(a["--out"]).write_bytes(b"mp4")
+pathlib.Path(a["--out"]).write_bytes(b"audio-mp4" if a.get("--soundtrack") else b"mp4")
 """
 FAKE_PREVIEW_RENDER = """
 import sys, pathlib
@@ -54,7 +59,7 @@ a = dict(zip(sys.argv[1:-1:2], sys.argv[2:-1:2]))
 assert pathlib.Path(a["--project"]).is_file()
 out = pathlib.Path(a["--out"])
 assert out.suffix == ".mp4"
-out.write_bytes(b"preview")
+out.write_bytes(b"audio-preview" if a.get("--soundtrack") else b"preview")
 """
 REPO = Path(__file__).resolve().parents[3]
 
@@ -344,3 +349,69 @@ def test_get_project_snapshot_keeps_document_and_version_together() -> None:
     assert snapshot is not None
     store.update(first.id, {"value": "after"}, keep=10)
     assert snapshot.version == 1 and snapshot.doc["value"] == "before"
+
+
+def test_approved_soundtrack_is_pinned_to_the_matched_revision(
+    env: tuple[TestClient, LocalJobRunner, Clock], tmp_path: Path
+) -> None:
+    client, runner, _ = env
+    settings = app.dependency_overrides[get_settings]()
+    settings.templates_dir = tmp_path / "templates"
+    settings.templates_dir.mkdir()
+    settings.dev_soundtracks_dir = tmp_path / "soundtracks"
+    settings.dev_soundtracks_dir.mkdir()
+    template = settings.templates_dir / "himachal_v1.json"
+    original = (REPO / "templates/himachal_v1.json").read_bytes()
+    template.write_bytes(original)
+    revision = hashlib.sha256(original).hexdigest()
+    approved = settings.dev_soundtracks_dir / f"{revision}.m4a"
+    approved.touch()
+
+    def start_match() -> dict[str, Any]:
+        response = client.post(
+            "/v1/match", headers=ALICE, json={"templateId": "himachal_v1", "soundtrack": "other"}
+        )
+        assert response.status_code == 201 and str(approved) not in response.text
+        return response.json()
+
+    def finish(made: dict[str, Any]) -> dict[str, Any]:
+        client.put(made["upload"]["url"], headers=ALICE, content=b"profiles")
+        for _ in range(100):
+            state = client.get(f"/v1/match/{made['jobId']}", headers=ALICE).json()
+            if state["status"] not in {"running", "awaiting_upload"}:
+                return state
+            time.sleep(0.02)
+        raise AssertionError("match unfinished")
+
+    stale = start_match()
+    template.write_bytes(original + b" ")
+    assert finish(stale)["status"] == "failed"
+    silent = runner.get("alice", start_match()["jobId"])
+    assert silent is not None and silent.soundtrack is None
+    template.write_bytes(original)
+    matched = finish(start_match())
+    assert matched["status"] == "done"
+    template.write_bytes(original + b" ")  # does not alter an existing project's selection
+    pid = matched["projectId"]
+    doc = client.get(f"/v1/projects/{pid}", headers=ALICE)
+    assert str(approved) not in doc.text
+    for route in (f"/v1/projects/{pid}/render", f"/dev/projects/{pid}/preview-render?version=1"):
+        result = client.post(route, headers=ALICE)
+        assert result.status_code == 201 and str(approved) not in result.text
+        job = runner.get("alice", result.json()["jobId"])
+        assert job is not None and job.soundtrack == approved
+
+        assert (
+            client.put(result.json()["upload"]["url"], headers=ALICE, content=b"clips").status_code
+            == 200
+        )
+        for _ in range(100):
+            current = runner.get("alice", job.id)
+            if current is not None and current.status == "ready":
+                break
+            time.sleep(0.02)
+        else:
+            raise AssertionError("renderer did not receive the track")
+        endpoint = "dev/preview-render" if job.kind == "preview_render" else "v1/render"
+        video = client.get(f"/{endpoint}/{job.id}/video", headers=ALICE)
+        assert video.content == (b"audio-preview" if job.kind == "preview_render" else b"audio-mp4")

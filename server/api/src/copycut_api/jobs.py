@@ -65,6 +65,8 @@ class Job:
     kind: str = "analysis"
     template: Path | None = None  # match: template file; render or preview: renderer folder
     project_version: int | None = None
+    soundtrack: Path | None = None
+    template_revision: str | None = None
 
 
 class LocalJobRunner:
@@ -94,12 +96,14 @@ class LocalJobRunner:
         project: dict[str, Any] | None = None,
         *,
         project_version: int | None = None,
+        soundtrack: Path | None = None,
+        template_revision: str | None = None,
     ) -> Job:
         """A job awaiting its upload. `render` jobs snapshot the project they render."""
         self.sweep()
         job = Job(
             uuid.uuid4().hex, owner_id, self._clock(), "awaiting_upload",
-            kind, template, project_version,
+            kind, template, project_version, soundtrack, template_revision,
         )  # fmt: skip
         self._folder(job.id).mkdir(parents=True)
         if project is not None:
@@ -174,9 +178,13 @@ class LocalJobRunner:
                 args = ["--video", str(upload), "--out", str(folder / "profile")]
             elif job.kind == "match":
                 args = ["--template", str(job.template), "--bundle", str(upload), "--out", str(tmp)]
+                if job.template_revision is not None:
+                    args.extend(["--template-revision", job.template_revision])
             else:  # render: the pieces of footage the phone uploaded
                 args = ["--project", str(folder / "project.json"), "--bundle", str(upload),
                         "--out", str(tmp), "--renderer", str(job.template)]  # fmt: skip
+                if job.soundtrack is not None:
+                    args.extend(["--soundtrack", str(job.soundtrack)])
                 if job.kind == "preview_render":
                     args.append("--preview")
             subprocess.run(

@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 import uuid
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any, Protocol
 
 
@@ -15,10 +16,13 @@ class StoredProject:
     doc: dict[str, Any]
     version: int = 1
     history: list[dict[str, Any]] = field(default_factory=list)  # for undo
+    soundtrack: Path | None = None  # server-side match metadata, never serialized to clients
 
 
 class ProjectStore(Protocol):
-    def create(self, owner_id: str, doc: dict[str, Any]) -> StoredProject: ...
+    def create(
+        self, owner_id: str, doc: dict[str, Any], *, soundtrack: Path | None = None
+    ) -> StoredProject: ...
     def get(self, project_id: str) -> StoredProject | None: ...
     def list_for(self, owner_id: str) -> list[StoredProject]: ...
     def update(self, project_id: str, doc: dict[str, Any], keep: int) -> StoredProject: ...
@@ -31,10 +35,12 @@ class InMemoryProjectStore:
         self._lock = threading.Lock()
         self._items: dict[str, StoredProject] = {}
 
-    def create(self, owner_id: str, doc: dict[str, Any]) -> StoredProject:
+    def create(
+        self, owner_id: str, doc: dict[str, Any], *, soundtrack: Path | None = None
+    ) -> StoredProject:
         pid = f"proj_{uuid.uuid4().hex[:20]}"
         doc = {**doc, "id": pid}
-        sp = StoredProject(id=pid, owner_id=owner_id, doc=doc)
+        sp = StoredProject(id=pid, owner_id=owner_id, doc=doc, soundtrack=soundtrack)
         with self._lock:
             self._items[pid] = sp
         return sp

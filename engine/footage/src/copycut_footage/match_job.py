@@ -12,6 +12,7 @@ deletes the bundle and the work folder when the job ends. Prints ids and counts 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import tempfile
@@ -89,8 +90,15 @@ def main() -> None:
         "--embeddings", type=Path, help="reference vectors; defaults to a template sidecar"
     )
     ap.add_argument("--music", type=Path, help="approved soundtrack, defaults to a .m4a sidecar")
+    ap.add_argument("--template-revision", help="expected revision for catalog soundtrack binding")
     args = ap.parse_args()
-    template = migrate(json.loads(args.template.read_text("utf-8")))
+    template_data = args.template.read_bytes()
+    if (
+        args.template_revision
+        and hashlib.sha256(template_data).hexdigest() != args.template_revision
+    ):
+        raise SystemExit("template changed after soundtrack selection")
+    template = migrate(json.loads(template_data))
     with tempfile.TemporaryDirectory(prefix="copycut-match-") as tmp:
         work = Path(tmp)
         try:

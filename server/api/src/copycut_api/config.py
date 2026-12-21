@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     max_transfer_bytes: int = 200 * 1024 * 1024
     # Published templates users can fill (top-level *.json; relative to where the API starts).
     templates_dir: Path = Path("templates")
+    # Optional dev catalog: rights-cleared, immutable <template SHA-256>.m4a files.
+    dev_soundtracks_dir: Path | None = None
 
 
 @cache

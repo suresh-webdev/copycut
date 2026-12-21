@@ -6,6 +6,7 @@ Logs carry IDs only — never media, filenames, text content or PII (§10).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -370,7 +371,14 @@ def create_match(
     path = settings.templates_dir / f"{template_id}.json"
     if not _TEMPLATE_ID.match(template_id) or not path.is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such template")
-    job = runner.create(user.id, "match", path)
+    revision, soundtrack = None, None
+    if settings.env == "dev" and settings.dev_soundtracks_dir is not None:
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        catalog = settings.dev_soundtracks_dir.resolve()
+        candidate = catalog / f"{digest}.m4a"
+        if candidate.is_file() and candidate.resolve().parent == catalog:
+            revision, soundtrack = digest, candidate
+    job = runner.create(user.id, "match", path, soundtrack=soundtrack, template_revision=revision)
     return {**jobs.body(job), "upload": {"method": "PUT", "url": f"/dev/transfers/{job.id}"}}
 
 
@@ -391,7 +399,7 @@ def get_match(job_id: str, user: CurrentUser, runner: jobs.Jobs, store: Store) -
         return {**jobs.body(job), "status": "unsuitable", "fit": fit}
     if check_project(doc):
         return {**jobs.body(job), "status": "failed"}
-    sp = store.create(user.id, doc)
+    sp = store.create(user.id, doc, soundtrack=job.soundtrack)
     log.info("match.done job_id=%s project_id=%s", job.id, sp.id)
     return {**jobs.body(job), "status": "done", "projectId": sp.id}
 
@@ -410,7 +418,9 @@ def create_render(
 ) -> dict[str, Any]:
     """Render this version: upload one piece per used clip (the moments it uses) to `upload`."""
     sp = _owned(store, project_id, user.id)
-    job = runner.create(user.id, "render", settings.dev_renderer_dir, sp.doc)
+    job = runner.create(
+        user.id, "render", settings.dev_renderer_dir, sp.doc, soundtrack=sp.soundtrack
+    )
     return {**jobs.body(job), "upload": {"method": "PUT", "url": f"/dev/transfers/{job.id}"}}
 
 
@@ -455,7 +465,12 @@ def create_preview_render(
     if version != str(sp.version):
         raise HTTPException(status.HTTP_409_CONFLICT, "project version changed")
     job = runner.create(
-        user.id, "preview_render", settings.dev_renderer_dir, sp.doc, project_version=sp.version
+        user.id,
+        "preview_render",
+        settings.dev_renderer_dir,
+        sp.doc,
+        project_version=sp.version,
+        soundtrack=sp.soundtrack,
     )
     return {**jobs.body(job), "upload": {"method": "PUT", "url": f"/dev/transfers/{job.id}"}}
 
