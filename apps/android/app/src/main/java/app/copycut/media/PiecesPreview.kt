@@ -35,6 +35,7 @@ internal suspend fun previewWithPieces(
 ) {
     check(BuildConfig.DEBUG) { "piece previews are only available in debug builds" }
     require(destination.canonicalFile.parentFile == context.cacheDir.canonicalFile && !destination.exists())
+    checkPieceRenderSupported(project)
     val pieces = piecesFor(project)
     if (pieces.isEmpty()) throw ApiException("No clips to preview.")
     val work = kotlin.io.path.createTempDirectory(context.cacheDir.toPath(), "preview-pieces-").toFile()

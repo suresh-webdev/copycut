@@ -1,5 +1,6 @@
 package app.copycut.media
 
+import app.copycut.data.ApiException
 import org.json.JSONObject
 
 /** Extra footage kept around each piece (ms): frame-exact cuts never land on the piece's edge. */
@@ -30,5 +31,21 @@ fun piecesFor(project: JSONObject, handleMs: Long = PIECE_HANDLE_MS): List<Piece
     return ranges.map { (id, r) ->
         val a = byId.getValue(id)
         Piece(id, a.getString("uri"), maxOf(0, r[0] - handleMs), minOf(a.getLong("durationMs"), r[1] + handleMs))
+    }
+}
+
+/** The piece upload carries source clips, not the separate mask/alpha inputs. */
+internal fun checkPieceRenderSupported(project: JSONObject) {
+    val assets = project.optJSONArray("assets") ?: return
+    val derived = (0 until assets.length()).map { assets.getJSONObject(it) }
+        .filter { it.has("derivedFrom") }.map { it.getString("id") }.toSet()
+    if (derived.isEmpty()) return
+    val layers = project.getJSONArray("layers")
+    for (i in 0 until layers.length()) {
+        val source = layers.getJSONObject(i).optJSONObject("slot")?.optJSONObject("source")
+        val assetId = source?.optString("assetId") ?: continue
+        if (assetId in derived) {
+            throw ApiException("This edit uses a cutout mask that this preview and export path can’t include. Your clips weren’t uploaded.")
+        }
     }
 }

@@ -238,3 +238,13 @@ unfilled subject cutouts, before the user previews or exports. The saved
 100%-fit V24 and V33 matches would report ten and two missing cutouts,
 respectively. This does not generate masks or block export. Android
 unit tests and the debug build pass; device UI verification is pending.
+
+A synthetic API run confirmed a separate cutout delivery limit. Both piece
+routes rendered 58 frames without a bound mask and cleaned their job folders
+on DELETE. A direct local render with the PNG mask also rendered 58 frames.
+But a project referencing that mask failed on both piece routes because
+the clip-only upload had no mask frames. Android now explains this before
+preparing or uploading clips rather than retrying or silently removing the
+effect. Unbound or unused cutouts don't block this path. Transport or
+server-side generation of masks is still needed. No production retention
+or delivery behavior was verified in this local check.

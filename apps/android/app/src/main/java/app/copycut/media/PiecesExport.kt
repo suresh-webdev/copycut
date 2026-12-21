@@ -27,6 +27,7 @@ import org.json.JSONObject
 suspend fun exportWithPieces(
     context: Context, api: ApiClient, projectId: String, project: JSONObject, resolve: (String) -> Uri?,
 ): Uri {
+    checkPieceRenderSupported(project)
     val pieces = piecesFor(project)
     val work = File(context.cacheDir, "pieces").apply { deleteRecursively(); mkdirs() }
     var jobId: String? = null

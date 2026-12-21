@@ -1,7 +1,9 @@
 package app.copycut.media
 
+import app.copycut.data.ApiException
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class PiecesTest {
@@ -21,6 +23,18 @@ class PiecesTest {
         ]}
         """,
     )
+
+    @Test
+    fun aUsedCutoutIsRejectedBeforePreparingAnUpload() {
+        val doc = project()
+        val failure = assertThrows(ApiException::class.java) { checkPieceRenderSupported(doc) }
+        assertEquals(
+            "This edit uses a cutout mask that this preview and export path can’t include. Your clips weren’t uploaded.",
+            failure.message,
+        )
+        doc.getJSONArray("layers").getJSONObject(3).getJSONObject("slot").put("source", JSONObject.NULL)
+        checkPieceRenderSupported(doc) // the unused derived asset no longer blocks the render
+    }
 
     @Test
     fun oneContinuousPiecePerUsedClipWithHandlesClampedToTheClip() {
