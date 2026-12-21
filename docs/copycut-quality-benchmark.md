@@ -205,3 +205,10 @@ shapes, not V19's animated polygon `headlamp_trail`; it lists that layer
 as not drawn. This is a separate renderer limitation from choosing the
 wrong starting shot. Do not sign off V19 from desktop timing alone.
 Local comparisons and frame contact sheet: `build/launch-v19-visual`.
+
+The native renderer now handles solid polygon clipping with the transform,
+opacity, and screen blend used by the V19 light trail. The Android JVM
+regression checks frames 284–297, paint order, opacity, and rotation about
+the box center, and unsupported blends remain listed as not drawn. The debug
+build succeeds. A phone render and the wrong-footage fix are still needed
+before V19 can pass.

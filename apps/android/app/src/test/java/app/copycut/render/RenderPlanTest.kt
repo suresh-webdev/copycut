@@ -7,6 +7,38 @@ import org.junit.Test
 
 class RenderPlanTest {
     @Test
+    fun headlampPolygonKeepsFrameBoundsAndTransformsAroundTheBoxCenter() {
+        val project = JSONObject(
+            """{"meta":{"width":200,"height":100,"fps":30,"durationMs":10000},
+              "assets":[],"background":{"color":"#000000"},"layers":[
+                {"id":"headlamp_trail","type":"shape","startMs":9467,"endMs":9933,"blend":"screen","zIndex":8,
+                 "fill":{"kind":"solid","color":"#FFDCB1"},
+                 "clip":{"shape":"polygon","points":[[0,0],[1,0],[0.5,1]]},
+                 "tracks":{"clipProgress":[{"tMs":0,"v":0.5}],"scale":[{"tMs":0,"v":0.5}],
+                   "rotate":[{"tMs":0,"v":90}],"opacity":[{"tMs":0,"v":0.55}]}},
+                {"id":"unimplemented","type":"shape","startMs":9467,"endMs":9933,"blend":"multiply",
+                 "fill":{"kind":"solid","color":"#FFFFFF"},"clip":{"shape":"polygon","points":[[0,0],[1,0],[0.5,1]]}}
+              ]}""",
+        )
+        val plan = planFor(project)
+        val polygon = plan.polygons.single()
+        assertEquals(listOf("unimplemented (shape: stage 4)"), plan.notDrawn)
+        assertTrue(polygon.screen)
+        assertEquals(1, polygon.paint)
+        assertEquals(284L, polygon.startFrame)
+        assertEquals(298L, polygon.endFrame)
+        assertEquals(null, polygonFrame(polygon, 283, 30, 200, 100))
+        assertEquals(null, polygonFrame(polygon, 298, 30, 200, 100))
+        val look = checkNotNull(polygonFrame(polygon, 284, 30, 200, 100))
+        assertEquals(0.55f, look.opacity, 1e-6f)
+        assertEquals(3, look.points.size)
+        listOf(112.5 to 25.0, 112.5 to 75.0, 87.5 to 50.0).zip(look.points).forEach { (expected, actual) ->
+            assertEquals(expected.first, actual.first, 1e-6)
+            assertEquals(expected.second, actual.second, 1e-6)
+        }
+    }
+
+    @Test
     fun generatedWarmFlashKeepsFrameTimingAndOpacity() {
         val project = JSONObject(
             """{"meta":{"width":360,"height":640,"fps":30,"durationMs":1000},

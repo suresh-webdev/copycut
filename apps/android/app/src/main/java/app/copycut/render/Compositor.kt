@@ -94,13 +94,15 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     private var targetW = 0
     private var targetH = 0
 
-    private fun quad(program: Int, blend: Int?) {
+    private fun quad(program: Int, blend: Int?, screen: Boolean = false) {
         val position = GLES20.glGetAttribLocation(program, "aPos")
         GLES20.glEnableVertexAttribArray(position)
         GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, quad)
         if (blend != null) {
             GLES20.glEnable(GLES20.GL_BLEND)
-            GLES20.glBlendFunc(blend, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            // Premultiplied screen: src + dst * (1 - src), with normal alpha compositing.
+            if (screen) GLES20.glBlendFuncSeparate(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_COLOR, GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            else GLES20.glBlendFunc(blend, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         }
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         if (blend != null) GLES20.glDisable(GLES20.GL_BLEND)
@@ -110,16 +112,45 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     /** Premultiplied text pixels, one texel per output pixel at the text's place (frame px, y down). */
     fun drawText(text: DrawnText, opacity: Float) {
         val place = text.place ?: return
+        drawPremultiplied(text.texture, place, opacity)
+    }
+    private fun drawPremultiplied(texture: Int, place: android.graphics.Rect, opacity: Float, screen: Boolean = false) {
         if (opacity <= 0f) return
         val program = textProgram
         GLES20.glUseProgram(program)
         GLES20.glUniform4f(GLES20.glGetUniformLocation(program, "uBox"), 2f * place.left / outW - 1, 1 - 2f * place.top / outH,
             2f * place.right / outW - 1, 1 - 2f * place.bottom / outH)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, text.texture)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uText"), 0)
         GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uOpacity"), opacity)
-        quad(program, GLES20.GL_ONE)
+        quad(program, GLES20.GL_ONE, screen)
+    }
+    private val polygonTexture = IntArray(1)
+    fun drawPolygon(shape: PolygonFrame, color: Int, screen: Boolean) {
+        val left = kotlin.math.floor(shape.points.minOf { it.first }).toInt().coerceIn(0, outW)
+        val right = ceil(shape.points.maxOf { it.first }).toInt().coerceIn(0, outW)
+        val top = kotlin.math.floor(shape.points.minOf { it.second }).toInt().coerceIn(0, outH)
+        val bottom = ceil(shape.points.maxOf { it.second }).toInt().coerceIn(0, outH)
+        if (right <= left || bottom <= top) return
+        val path = Path().apply {
+            moveTo((shape.points[0].first - left).toFloat(), (shape.points[0].second - top).toFloat())
+            for ((x, y) in shape.points.drop(1)) lineTo((x - left).toFloat(), (y - top).toFloat())
+            close()
+        }
+        val bitmap = Bitmap.createBitmap(right - left, bottom - top, Bitmap.Config.ARGB_8888)
+        try {
+            Canvas(bitmap).drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+            if (polygonTexture[0] == 0) GLES20.glGenTextures(1, polygonTexture, 0)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, polygonTexture[0])
+            for (p in listOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_NEAREST)
+            for (p in listOf(GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_TEXTURE_WRAP_T)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_CLAMP_TO_EDGE)
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+            drawPremultiplied(polygonTexture[0], android.graphics.Rect(left, top, right, bottom), shape.opacity, screen)
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     fun drawFlash(flash: WarmFlash, opacity: Float) {

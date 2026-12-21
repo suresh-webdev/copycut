@@ -109,6 +109,10 @@ class FrameRenderer(private val assets: AssetManager) {
                         draws += flash.paint to { compositor.drawFlash(flash, flash.opacityAt(f, plan.fps)) }
                     }
                 }
+                for (polygon in plan.polygons) {
+                    val shape = polygonFrame(polygon, f, plan.fps, plan.width, plan.height) ?: continue
+                    draws += polygon.paint to { compositor.drawPolygon(shape, polygon.color, polygon.screen) }
+                }
                 for (item in titles) {
                     draws += item.paint to {
                         val frame = f - item.startFrame
