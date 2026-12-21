@@ -47,6 +47,15 @@ a = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 assert pathlib.Path(a["--project"]).is_file()
 pathlib.Path(a["--out"]).write_bytes(b"mp4")
 """
+FAKE_PREVIEW_RENDER = """
+import sys, pathlib
+assert sys.argv[-1] == "--preview"
+a = dict(zip(sys.argv[1:-1:2], sys.argv[2:-1:2]))
+assert pathlib.Path(a["--project"]).is_file()
+out = pathlib.Path(a["--out"])
+assert out.suffix == ".mp4"
+out.write_bytes(b"preview")
+"""
 REPO = Path(__file__).resolve().parents[3]
 
 
@@ -64,6 +73,7 @@ def env(tmp_path: Path) -> Iterator[tuple[TestClient, LocalJobRunner, Clock]]:
         "analysis": [sys.executable, "-c", FAKE],
         "match": [sys.executable, "-c", FAKE_MATCH],
         "render": [sys.executable, "-c", FAKE_RENDER],
+        "preview_render": [sys.executable, "-c", FAKE_PREVIEW_RENDER],
     }
     runner = LocalJobRunner(tmp_path, 3600, commands, clock)
     settings = Settings(
@@ -273,3 +283,64 @@ def test_an_unexpected_error_fails_the_job_instead_of_hanging(tmp_path: Path) ->
     assert got is not None and got.status == "failed"
     assert not (tmp_path / job.id / "upload").exists()
     assert not (tmp_path / job.id / "project.json").exists()
+
+
+def test_preview_render_is_version_pinned_owner_only_and_not_an_export(
+    env: tuple[TestClient, LocalJobRunner, Clock], tmp_path: Path
+) -> None:
+    client, _, _ = env
+    template = json.loads((REPO / "templates/himachal_v1.json").read_text())
+    project = client.post(
+        "/v1/projects", headers=ALICE, json={**template, "kind": "project"}
+    ).json()
+    pid = project["id"]
+    root = f"/dev/projects/{pid}/preview-render"
+    version = project["version"]
+    assert client.post(root, headers=ALICE).status_code == 422
+    assert client.post(f"{root}?version={version}", headers=BOB).status_code == 404
+    assert client.post(f"{root}?version={version + 1}", headers=ALICE).status_code == 409
+    assert not list(tmp_path.iterdir())
+    made = client.post(f"{root}?version={version}", headers=ALICE)
+    assert made.status_code == 201
+    data = made.json()
+    assert data["status"] == "awaiting_upload" and data["projectVersion"] == version
+    job = data["jobId"]
+    path = f"/dev/preview-render/{job}"
+    assert client.get(f"{path}/video", headers=ALICE).status_code == 409
+    assert client.get(path, headers=BOB).status_code == 404
+    assert client.put(data["upload"]["url"], headers=BOB, content=b"pieces").status_code == 404
+    assert client.get(f"/v1/render/{job}/video", headers=ALICE).status_code == 404
+
+    edited = client.post(
+        f"/v1/projects/{pid}/operations",
+        headers=ALICE,
+        json={"op": "edit_text", "layerId": "title_main", "text": "GOA"},
+    )
+    assert edited.status_code == 200 and edited.json()["version"] == version + 1
+    assert client.post(f"{root}?version={version}", headers=ALICE).status_code == 409
+    snapshot = json.loads((tmp_path / job / "project.json").read_text())
+    assert snapshot == project["project"]
+    assert client.put(data["upload"]["url"], headers=ALICE, content=b"pieces").status_code == 200
+    for _ in range(200):
+        result = client.get(path, headers=ALICE).json()
+        if result["status"] in {"ready", "failed"}:
+            break
+        time.sleep(0.05)
+    assert result == {"jobId": job, "status": "ready", "projectVersion": version}
+    assert [p.name for p in (tmp_path / job).iterdir()] == ["preview.mp4"]
+    assert client.get(f"{path}/video", headers=BOB).status_code == 404
+    video = client.get(f"{path}/video", headers=ALICE)
+    assert video.status_code == 200 and video.content == b"preview"
+    assert video.headers["Cache-Control"] == "no-store"
+    assert client.delete(path, headers=BOB).status_code == 404
+    assert client.delete(path, headers=ALICE).status_code == 204
+    assert not (tmp_path / job).exists()
+
+
+def test_get_project_snapshot_keeps_document_and_version_together() -> None:
+    store = InMemoryProjectStore()
+    first = store.create("alice", {"value": "before"})
+    snapshot = store.get(first.id)
+    assert snapshot is not None
+    store.update(first.id, {"value": "after"}, keep=10)
+    assert snapshot.version == 1 and snapshot.doc["value"] == "before"

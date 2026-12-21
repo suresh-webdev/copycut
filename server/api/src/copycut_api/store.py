@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import threading
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
 
@@ -41,7 +41,10 @@ class InMemoryProjectStore:
 
     def get(self, project_id: str) -> StoredProject | None:
         with self._lock:
-            return self._items.get(project_id)
+            sp = self._items.get(project_id)
+            # Versions and documents are replaced together under the lock. Hold a snapshot
+            # so a queued preview cannot label a newer document as an older version.
+            return None if sp is None else replace(sp, history=list(sp.history))
 
     def list_for(self, owner_id: str) -> list[StoredProject]:
         with self._lock:

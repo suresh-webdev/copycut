@@ -431,3 +431,50 @@ def get_render_video(job_id: str, user: CurrentUser, runner: jobs.Jobs) -> FileR
 @app.delete("/v1/render/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_render(job_id: str, user: CurrentUser, runner: jobs.Jobs) -> None:
     runner.delete(jobs.mine(runner, user.id, job_id, "render").id)
+
+
+@app.post(
+    "/dev/projects/{project_id}/preview-render",
+    status_code=status.HTTP_201_CREATED,
+    include_in_schema=False,
+)
+def create_preview_render(
+    project_id: str,
+    user: CurrentUser,
+    store: Store,
+    runner: jobs.Jobs,
+    settings: Config,
+    version: str | None = None,
+) -> dict[str, Any]:
+    """Explicit local job for the requested edit; never starts an upload itself."""
+    if settings.env != "dev":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
+    sp = _owned(store, project_id, user.id)
+    if version is None or not re.fullmatch(r"[1-9][0-9]*", version):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "project version required")
+    if version != str(sp.version):
+        raise HTTPException(status.HTTP_409_CONFLICT, "project version changed")
+    job = runner.create(
+        user.id, "preview_render", settings.dev_renderer_dir, sp.doc, project_version=sp.version
+    )
+    return {**jobs.body(job), "upload": {"method": "PUT", "url": f"/dev/transfers/{job.id}"}}
+
+
+@app.get("/dev/preview-render/{job_id}", include_in_schema=False)
+def get_preview_render(job_id: str, user: CurrentUser, runner: jobs.Jobs) -> dict[str, Any]:
+    return jobs.body(jobs.mine(runner, user.id, job_id, "preview_render"))
+
+
+@app.get("/dev/preview-render/{job_id}/video", include_in_schema=False)
+def get_preview_render_video(job_id: str, user: CurrentUser, runner: jobs.Jobs) -> FileResponse:
+    video = runner.result(jobs.mine(runner, user.id, job_id, "preview_render"))
+    if video is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not ready")
+    return FileResponse(video, media_type="video/mp4", headers={"Cache-Control": "no-store"})
+
+
+@app.delete(
+    "/dev/preview-render/{job_id}", status_code=status.HTTP_204_NO_CONTENT, include_in_schema=False
+)
+def delete_preview_render(job_id: str, user: CurrentUser, runner: jobs.Jobs) -> None:
+    runner.delete(jobs.mine(runner, user.id, job_id, "preview_render").id)

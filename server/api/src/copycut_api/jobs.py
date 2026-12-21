@@ -1,4 +1,4 @@
-"""Jobs that keep nothing (ADR 0005). Two kinds share one lifecycle:
+"""Jobs that keep nothing (ADR 0005). Jobs share one lifecycle:
 
 - analysis: the phone uploads a small proxy of one clip; the server builds its profile (ADR 0004)
   and the phone downloads it, then confirms with DELETE.
@@ -42,11 +42,17 @@ log = logging.getLogger("copycut.api.jobs")
 
 JOB_TIMEOUT_S = 1800
 UPLOAD = "upload"
-RESULTS = {"analysis": "profile.zip", "match": "project.json", "render": "video.mp4"}
+RESULTS = {
+    "analysis": "profile.zip",
+    "match": "project.json",
+    "render": "video.mp4",
+    "preview_render": "preview.mp4",
+}
 COMMANDS = {
     "analysis": [sys.executable, "-m", "copycut_footage.analyse"],
     "match": [sys.executable, "-m", "copycut_footage.match_job"],
     "render": [sys.executable, "-m", "copycut_media.render_job"],
+    "preview_render": [sys.executable, "-m", "copycut_media.render_job"],
 }
 
 
@@ -56,8 +62,9 @@ class Job:
     owner_id: str
     created: float  # wall clock, seconds
     status: str  # "awaiting_upload" | "running" | "ready" | "failed"
-    kind: str = "analysis"  # "analysis" | "match" | "render"
-    template: Path | None = None  # match: the template file; render: the renderer folder
+    kind: str = "analysis"
+    template: Path | None = None  # match: template file; render or preview: renderer folder
+    project_version: int | None = None
 
 
 class LocalJobRunner:
@@ -85,10 +92,15 @@ class LocalJobRunner:
         kind: str = "analysis",
         template: Path | None = None,
         project: dict[str, Any] | None = None,
+        *,
+        project_version: int | None = None,
     ) -> Job:
         """A job awaiting its upload. `render` jobs snapshot the project they render."""
         self.sweep()
-        job = Job(uuid.uuid4().hex, owner_id, self._clock(), "awaiting_upload", kind, template)
+        job = Job(
+            uuid.uuid4().hex, owner_id, self._clock(), "awaiting_upload",
+            kind, template, project_version,
+        )  # fmt: skip
         self._folder(job.id).mkdir(parents=True)
         if project is not None:
             (self._folder(job.id) / "project.json").write_text(json.dumps(project), "utf-8")
@@ -154,7 +166,8 @@ class LocalJobRunner:
 
     def _run(self, job: Job) -> None:
         folder = self._folder(job.id)
-        upload, tmp = folder / UPLOAD, folder / "result.tmp"
+        upload = folder / UPLOAD
+        tmp = folder / ("result.tmp.mp4" if job.kind == "preview_render" else "result.tmp")
         ok = False
         try:
             if job.kind == "analysis":
@@ -164,6 +177,8 @@ class LocalJobRunner:
             else:  # render: the pieces of footage the phone uploaded
                 args = ["--project", str(folder / "project.json"), "--bundle", str(upload),
                         "--out", str(tmp), "--renderer", str(job.template)]  # fmt: skip
+                if job.kind == "preview_render":
+                    args.append("--preview")
             subprocess.run(
                 [*self._cmds[job.kind], *args],
                 check=True, timeout=JOB_TIMEOUT_S, capture_output=True,
@@ -230,7 +245,10 @@ def mine(runner: LocalJobRunner, user_id: str, job_id: str, kind: str | None = N
 
 
 def body(job: Job) -> dict[str, Any]:
-    return {"jobId": job.id, "status": job.status}
+    result: dict[str, Any] = {"jobId": job.id, "status": job.status}
+    if job.project_version is not None:
+        result["projectVersion"] = job.project_version
+    return result
 
 
 @router.post("/v1/analysis", status_code=status.HTTP_201_CREATED)

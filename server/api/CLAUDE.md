@@ -39,3 +39,15 @@ Editor: `make recreate` once (creates the sample project and media in `build/rec
 - Preview and the `/dev/*` routes answer 404 unless `env == "dev"` and
   `COPYCUT_API_DEV_MEDIA_DIR` is set. Production previews go through the job queue (not wired).
 - "Delete my data" must delete everything: projects, preview/export files and analysis jobs here; media and profiles live on the phone (ADR 0005) and the app deletes them.
+
+### Dev clip-bundle previews
+
+`POST /dev/projects/{id}/preview-render?version=N` creates an owner-only
+job pinned to that edit version, or rejects a stale version before upload.
+It uses the existing local transfer path and preview worker. Poll
+`GET /dev/preview-render/{jobId}` (which echoes `projectVersion`), fetch
+`GET /dev/preview-render/{jobId}/video`, then delete the job. A client
+must not present the result as current after a newer edit. Preview and
+export jobs cannot be fetched through each other's routes. The shared
+upload limit, immediate input cleanup, deletion, and TTL still apply.
+There is no automatic upload, Android wiring, or production route change.
