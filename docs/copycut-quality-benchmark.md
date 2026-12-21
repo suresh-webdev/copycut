@@ -232,3 +232,9 @@ generated `project.json` with the existing debug RenderActivity fixture flow
 `out.mp4`. The desktop control and its re-encode pass; missing, shifted by
 one frame, mirrored, and normal-blended trails are rejected. This validates
 the checker, not Android output; no phone or emulator was used in this pass.
+
+The Android editor now shows a notice when a matched project contains
+unfilled subject cutouts, before the user previews or exports. The saved
+100%-fit V24 and V33 matches would report ten and two missing cutouts,
+respectively. This does not generate masks or block export. Android
+unit tests and the debug build pass; device UI verification is pending.

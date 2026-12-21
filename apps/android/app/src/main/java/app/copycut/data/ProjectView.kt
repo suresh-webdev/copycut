@@ -55,6 +55,9 @@ data class ProjectView(
     val footage: List<FootageItem>,
     val fps: Int = 30,
 ) {
+    /** The renderer omits unfilled cut-outs rather than hiding the footage underneath. */
+    val missingCutouts: Int get() = clips.count { it.isCutout && it.assetId == null }
+
     /** Whether Timing can move this clip by `deltaMs` and stay inside its footage. */
     fun canSlide(clip: ClipItem, deltaMs: Long): Boolean {
         val inMs = clip.inMs ?: return false

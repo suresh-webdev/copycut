@@ -60,6 +60,14 @@ class ProjectViewTest {
     }
 
     @Test
+    fun countsOnlyUnfilledCutoutsForTheEditorNotice() {
+        assertEquals(1, parseProject(project).missingCutouts)
+        project.getJSONArray("layers").getJSONObject(2).getJSONObject("slot")
+            .put("source", JSONObject("""{"assetId":"clip_cut","inMs":0,"outMs":500}"""))
+        assertEquals(0, parseProject(project).missingCutouts)
+    }
+
+    @Test
     fun onlyPlainVideoCountsAsFootage() {
         assertEquals(listOf(FootageItem("clip", 9000)), parseProject(project).footage)
     }

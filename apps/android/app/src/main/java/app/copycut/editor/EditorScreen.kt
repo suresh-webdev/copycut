@@ -107,6 +107,16 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
                     }
                 },
             )
+            val missingCutouts = view?.missingCutouts ?: 0
+            if (missingCutouts > 0) {
+                val label = if (missingCutouts == 1) "1 subject cutout" else "$missingCutouts subject cutouts"
+                Text(
+                    "This edit is missing $label.",
+                    color = Color(0xFFF0C674),
+                    fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), Alignment.Center) {
                 val id = state.projectId
                 val shown = state.shownVersion
