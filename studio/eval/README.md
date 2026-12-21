@@ -487,3 +487,28 @@ Use the same compositor for preview and export, but do not simply send
 the export-size pieces on every preview. Measure preview-sized used
 source intervals next, retaining source aspect ratio, exact timing,
 crop and mask coordinates. No app, server endpoint, or defaults changed.
+
+### V33 preview: smaller source intervals
+
+Re-encoded the seven existing rebased SDR source intervals to H.264 at
+540 px short side without changing their aspect ratios, decoded frame
+counts, per-frame presentation timestamps, or reported color tags.
+Kept the same project recipe and original experimental alpha asset;
+only each proxy's intrinsic dimensions changed in the render props.
+Candidate video bytes fell from 1,215 MB to 35.5 MB (97.1% lower);
+the unchanged alpha asset is not included in this count.
+
+At the same 720×540 setting both previews have 386 frames at 30 fps,
+with no timing shift in the sampled silhouette, blue glow, titles and
+cuts. Mean Y SSIM was 0.965 (min 0.910 on whip frame 104). This preserves
+the existing silhouette defects, not a fidelity sign-off. The proxy
+render took 26.52 s vs. 75.88 s from original sources, but creating the
+seven proxies serially took 49.67 s. The combined local time was about
+the same; the principal measured gain is fewer video bytes, not quicker
+first-time preview. No transfer, handset, HDR, audio, rotation, or VFR
+verification was performed. The late placeholder is unchanged because
+it is part of the existing local test fixture.
+
+Evidence and scripts: `build/launch-v33-proxy-preview`. Test the real
+Android intake/Media3 path and repeat preview reuse before choosing a
+launch implementation. No app, worker defaults or export changes.
