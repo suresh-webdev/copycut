@@ -16,6 +16,7 @@ import argparse
 import copy
 import json
 import re
+import shutil
 import tempfile
 import zipfile
 from pathlib import Path
@@ -80,6 +81,36 @@ def rebase(project: dict[str, Any], pieces: dict[str, tuple[int, str, int]]) -> 
         if src["inMs"] < 0 or src["outMs"] > duration + frame:
             raise ValueError("an uploaded piece does not cover a slot")
     return doc
+
+
+def stage_soundtrack(project: dict[str, Any], soundtrack: Path, media: Path) -> None:
+    """Attach server-selected audio; neither project JSON nor the uploaded ZIP chooses the path."""
+    music = project.get("music") or {}
+    if music.get("assetId") is not None:
+        raise ValueError("project already has a soundtrack")
+    info = probe(soundtrack, MediaLimits.load())
+    if info.kind != "audio" or not info.audio_codec or not info.duration_ms:
+        raise ValueError("approved soundtrack must be audio only")
+    offset = music.get("offsetMs", 0)
+    if (
+        type(offset) is not int
+        or offset < 0
+        or offset + project["meta"]["durationMs"] > info.duration_ms
+    ):
+        raise ValueError("approved soundtrack does not cover the edit")
+    # The bundle accepts only clip_*.mp4/mov/m4v and manifest.json. Keep audio separate.
+    suffix = soundtrack.suffix.lower()
+    if suffix not in {".m4a", ".wav", ".mp3", ".aac"}:
+        raise ValueError("unsupported approved soundtrack extension")
+    uri = f"template_soundtrack{suffix}"
+    asset_id = "template_soundtrack"
+    assets = project.setdefault("assets", [])
+    taken = {asset["id"] for asset in assets}
+    while asset_id in taken:
+        asset_id += "_"
+    shutil.copyfile(soundtrack, media / uri)
+    assets.append({"id": asset_id, "kind": "audio", "uri": uri, "durationMs": info.duration_ms})
+    project["music"] = {**music, "assetId": asset_id}
 
 
 def with_watermark(project: dict[str, Any]) -> dict[str, Any]:
@@ -164,6 +195,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--renderer", type=Path, required=True)
     ap.add_argument("--preview", action="store_true", help="local half-size preview from pieces")
+    ap.add_argument("--soundtrack", type=Path, help="trusted local audio selected by the server")
     args = ap.parse_args()
     loaded: dict[str, Any] = json.loads(args.project.read_text("utf-8"))
     dimensions: dict[str, tuple[int, int]] | None = {} if args.preview else None
@@ -172,6 +204,8 @@ def main() -> None:
         try:
             parts = unpack(args.bundle, media, preview_dimensions=dimensions)
             project = rebase(loaded.get("project", loaded), parts)
+            if args.soundtrack is not None:
+                stage_soundtrack(project, args.soundtrack, media)
         except (ValueError, KeyError, TypeError, zipfile.BadZipFile, MediaRejected) as e:
             raise SystemExit(f"rejected: {e}") from None
         if dimensions is not None:

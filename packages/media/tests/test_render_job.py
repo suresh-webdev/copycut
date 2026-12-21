@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import wave
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,7 @@ from typing import Any
 import pytest
 
 from copycut_media.probe import MediaRejected
-from copycut_media.render_job import rebase, unpack
+from copycut_media.render_job import rebase, stage_soundtrack, unpack
 
 
 def _project() -> dict[str, Any]:
@@ -179,3 +180,51 @@ def test_bundle_worker_selects_preview_without_changing_export(
     render_job.main()
     assert len(rendered) == 1 and not rendered[0].exists()
     assert json.loads(project_path.read_text()) == project
+
+
+def _soundtrack(path: Path) -> None:
+    with wave.open(str(path), "wb") as out:
+        out.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+        out.writeframes(bytes(8000 * 2 * 4))
+
+
+def test_stage_trusted_soundtrack_preserves_offset_and_timing(tmp_path: Path) -> None:
+    music = tmp_path / "approved.wav"
+    _soundtrack(music)
+    media = tmp_path / "pieces"
+    media.mkdir()
+    project = _project()
+    project["music"] = {"assetId": None, "offsetMs": 1000, "beatsMs": [500]}
+    layers_before = json.dumps(project["layers"])
+    stage_soundtrack(project, music, media)
+
+    assert project["music"] == {
+        "assetId": "template_soundtrack",
+        "offsetMs": 1000,
+        "beatsMs": [500],
+    }
+    assert json.dumps(project["layers"]) == layers_before
+    assert project["assets"][-1]["kind"] == "audio"
+    assert (media / project["assets"][-1]["uri"]).read_bytes() == music.read_bytes()
+
+
+def test_stage_refuses_track_that_ends_before_the_edit(tmp_path: Path) -> None:
+    music = tmp_path / "approved.wav"
+    _soundtrack(music)
+    project = _project()
+    project["music"] = {"offsetMs": 1001}
+    with pytest.raises(ValueError, match="does not cover"):
+        stage_soundtrack(project, music, tmp_path)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["approved.wav"]
+
+
+def test_uploaded_zip_cannot_supply_soundtrack(tmp_path: Path) -> None:
+    bundle = tmp_path / "parts.zip"
+    with zipfile.ZipFile(bundle, "w") as z:
+        z.writestr("manifest.json", '{"pieces": []}')
+        z.writestr("template_soundtrack.wav", "not from the catalog")
+    media = tmp_path / "pieces"
+    media.mkdir()
+    with pytest.raises(ValueError, match="unexpected file"):
+        unpack(bundle, media)
+    assert list(media.iterdir()) == []

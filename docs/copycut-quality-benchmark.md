@@ -73,3 +73,9 @@ others, use only rights-cleared tracks, bind them to specific catalog revisions 
 server-owned storage, then rerun the offset check through match, preview, and export.
 Keep designer cut timings fixed unless a separate editorial comparison approves changes.
 No creator audio or generated media belongs in git.
+
+The local pieces worker accepts explicit server-selected audio via `--soundtrack`. It stages
+audio separately from the phone bundle, refuses tracks that do not cover the edit, and
+keeps the original soundtrack offset. A two-shot clip-bundle test put all three synthetic
+cues at the same times in export and preview, and all 30 export frames matched the silent
+control. The API does not select tracks or pass this flag yet; no catalog audio was added.
