@@ -222,3 +222,13 @@ correctly rejected at 95%; the coast/temple gallery remains rejected at 75%.
 Both now ask for a vehicle shot showing its headlights. This experiment
 had no real positive headlight clip, so only the common matching fix is
 committed; the V19 catalog definition is unchanged.
+
+The synthetic V19 phone fixture is reproducible without any gallery media:
+`.venv/bin/python apps/android/tools/light_trail_fixture.py generate build/launch-v19-android-parity`.
+It writes the authored polygon on a solid background at 1440×1080. Render the
+generated `project.json` with the existing debug RenderActivity fixture flow
+(documented in `apps/android/CLAUDE.md`), then run the same script's
+`check REFERENCE CANDIDATE` with the generated `reference.mp4` and Android's
+`out.mp4`. The desktop control and its re-encode pass; missing, shifted by
+one frame, mirrored, and normal-blended trails are rejected. This validates
+the checker, not Android output; no phone or emulator was used in this pass.
