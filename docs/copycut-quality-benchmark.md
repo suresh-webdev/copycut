@@ -142,3 +142,14 @@ Both reported 100% fit. Keep V34 out of visual sign-off and inspect which
 matcher decisions let a nearby view or a wrong ending subject count as a
 good fit. Review contact sheets and report are local under
 `build/launch-v34-visual`; no reference or replacement footage is committed.
+
+**Why the V34 comparisons scored 100%.** A trace replay reproduced the exact
+shot selections. The reference had 768-dimensional visual vectors, but none
+of the 33 Japan or seven coast/temple profiles included visual vectors. The
+matcher could not run its visual mismatch or repeated-view checks for those
+choices. Both ending slots specify generic scenery with no required detail;
+their observed scores ranged from 0.8435 to 0.9404 without visual evidence.
+The audit now reports how many input profiles carry reference-compatible
+vectors, separately from whether a template has reference vectors. The next
+comparison needs compatible vectors on both sides before tuning thresholds or
+concluding that the visual ranking does not work.

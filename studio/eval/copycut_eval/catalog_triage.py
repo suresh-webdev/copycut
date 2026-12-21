@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import tempfile
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -68,6 +69,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="profiles-", dir=args.out.resolve().parent) as tmp:
         root = Path(tmp)
         clips = clips_from(unpack(args.profiles, root), root)
+        dimensions = Counter(prof.embeddings[0][1].numel() for _, prof in clips if prof.embeddings)
         for path in sorted(args.catalog.glob("*.json")):
             template = migrate(json.loads(path.read_bytes()))
             validate_project(template)
@@ -80,13 +82,21 @@ def main() -> None:
             project, _, _ = match_profiles(template, clips, cfg, refs)
             validate_project(project)
             fit = template_fit(project, cfg)
-            row = {"template": path.stem, "referenceVectors": refs is not None}
+            reference_dim = next(iter(refs.values())).numel() if refs else None
+            row = {
+                "template": path.stem,
+                "referenceVectors": bool(refs),
+                "clipsWithReferenceCompatibleVectors": (
+                    dimensions[reference_dim] if reference_dim is not None else 0
+                ),
+            }
             row.update(assess(template, project, fit))
             rows.append(row)
             print(path.stem, row["galleryFitPercent"], row["blockers"], flush=True)
     report = {
         "gallery": args.gallery,
         "clips": len(clips),
+        "clipVisualVectorDimensions": dict(dimensions),
         "templates": len(rows),
         "notVerified": ["visual_fidelity", "audio", "android_device", "production_render"],
         "results": rows,
