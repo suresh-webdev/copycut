@@ -99,3 +99,17 @@ sample keeps its existing preview behavior. No production API, automatic
 upload, or export changes. The button still needs an on-device end-to-end
 test with representative gallery clips; generated masks and template audio
 remain separate launch work.
+
+For a device timing check, generate two synthetic clips with
+`python apps/android/tools/preview_clip_fixture.py generate build/preview-fixture`.
+One carries a portrait display rotation; both have visible binary frame
+IDs and a test tone. With the debug app on a test device, stage one clip
+at the existing debug renderer fixture path `render/preview-source.mp4`.
+Start `.debug.RenderActivity` with `--ez previewClipFixture true` and the
+same `internalFixture` option as used for staging. Pull the resulting
+`render/preview-piece.mp4` and run
+`python apps/android/tools/preview_clip_fixture.py check PREVIEW_PIECE`
+(with `--portrait` for the rotated source). It requires frames 22 to 51
+with the exact sequence, 30 fps timestamps, expected 540 px short side,
+upright orientation and no copied audio. This debug mode only uses the
+fixed local fixture paths and never contacts the API.

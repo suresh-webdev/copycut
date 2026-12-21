@@ -2,11 +2,14 @@ package app.copycut.debug
 
 import android.app.Activity
 import android.os.Bundle
+import android.net.Uri
 import android.util.Log
 import android.widget.TextView
+import app.copycut.media.cutPreviewPiece
 import app.copycut.render.FrameRenderer
 import app.copycut.render.planFor
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +32,10 @@ class RenderActivity : Activity() {
         setContentView(status)
         val root = if (intent.getBooleanExtra("internalFixture", false)) filesDir else getExternalFilesDir(null)
         val dir = File(root, "render")
+        if (intent.getBooleanExtra("previewClipFixture", false)) {
+            runPreviewClipFixture(dir, status)
+            return
+        }
         scope.launch {
             val started = System.currentTimeMillis()
             val message = try {
@@ -42,6 +49,30 @@ class RenderActivity : Activity() {
             }
             Log.i(TAG, message)
             status.text = message
+        }
+    }
+
+    /** Fixed local input and output only. No gallery access, network, or server calls. */
+    private fun runPreviewClipFixture(dir: File, status: TextView) {
+        val source = File(dir, "preview-source.mp4")
+        val output = File(dir, "preview-piece.mp4")
+        scope.launch {
+            var success = false
+            try {
+                check(source.isFile) { "missing preview-source.mp4" }
+                output.delete()
+                cutPreviewPiece(this@RenderActivity, Uri.fromFile(source), 733, 1733, output)
+                check(output.isFile && output.length() > 0) { "no preview piece" }
+                success = true
+                status.text = "Preview fixture ready"
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "preview fixture failed", e)
+                status.text = "Preview fixture failed: ${e.javaClass.simpleName}"
+            } finally {
+                if (!success) output.delete()
+            }
         }
     }
 
