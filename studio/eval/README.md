@@ -512,3 +512,28 @@ it is part of the existing local test fixture.
 Evidence and scripts: `build/launch-v33-proxy-preview`. Test the real
 Android intake/Media3 path and repeat preview reuse before choosing a
 launch implementation. No app, worker defaults or export changes.
+
+### V33 preview: when a smaller source clip can be reused
+
+Android cannot reuse its existing analysis video as-is: the analysis
+flow deletes the temporary 540 px proxy after upload and retains the
+profile, not the video. The shipping export path still trims fresh
+original-quality pieces; it must continue using originals.
+
+Replayed real editor operations against the existing matched V33
+fixture and checked whether each still fit the seven cached intervals.
+Title, color, crop, a +100 ms slide, and a swap inside a cached range
+reused all seven; a swap outside a cached range reused six and needed
+one new interval. The coverage check also includes the used portions of
+derived mattes' parent sources. The worker's existing rebase kept
+absolute source times on each successful case. Local replay and
+per-operation results: `build/launch-v33-preview-reuse`.
+
+Prefer a short-lived preview-only cache on the phone, keyed by content
+identity, proxy settings and actual timestamp coverage. Keep the original
+start of a reused interval when rebasing onto it; a fit based only on
+clip ID or project version is insufficient. Footage reuse does not mean
+the old output can be shown after an edit, and a covered slide can still
+invalidate a derived mask. Respect media removal, sign-out and storage
+bounds; do not persist extra server copies. No cache, app change, or
+handset timing measurement is shipped by this check.
