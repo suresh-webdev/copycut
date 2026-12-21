@@ -165,3 +165,13 @@ only three shots good and eight usable, but the coverage score still returned
 weak main shots separately. Do not raise the generic threshold on this one
 gallery: first test an explicit ending-subject requirement against both
 galleries without waterfalls and a positive gallery with matching footage.
+
+**Draft waterfall requirement.** Using the existing required-detail filter
+on the last two slots, each V34 negative gallery correctly left both slots
+unfilled (81% fit and not eligible, versus 100% before). Adding one locally
+cached profile with waterfall captions filled the first slot in each gallery,
+but not the second. That is a positive control for the filter, not a visually
+reviewed full positive render. The catalog definition remains unchanged until
+a gallery with two suitable shots and actual visual review passes. Missing
+footage guidance now names the required detail instead of requesting generic
+scenery. Draft and replay output: `build/launch-v34-detail-gate`.

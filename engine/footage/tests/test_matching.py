@@ -282,6 +282,13 @@ def test_missing_footage_is_described_in_plain_language(template: dict[str, Any]
     assert "0.5 s" in text and len(text) <= 500
 
 
+def test_missing_footage_names_the_required_detail(template: dict[str, Any]) -> None:
+    layer = next(la for la in template["layers"] if la["id"] == "feat_04")
+    layer["slot"]["signature"]["requiredDetails"] = ["waterfall"]
+    text = describe_needed(layer)
+    assert "showing waterfall" in text.split(", at least")[0]
+
+
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 def test_end_to_end_on_generated_footage(
     template: dict[str, Any],
