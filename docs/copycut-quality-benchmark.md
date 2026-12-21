@@ -49,3 +49,27 @@ Use still frames to locate defects such as broken mask edges, clipped text, and 
 For Travel Cinematic, start with 0–5.3 s for the opening and destination payoff, 5.3–10.9 s for the middle sequence and empty-slot interval, and 10.9 s to the end for pacing and the closing hold. The 0.7-second cut previews in the existing footage evaluator are useful for quick cut inspection. Use longer review ranges when a beat or sequence extends beyond that window.
 
 For a candidate that preserves timeline timing, add `--reference path/to/reference.mp4` for each `--render` to measure overlap between black and freeze intervals of the same type. Keep the overlap alongside the original timeline classification. It gives reviewers evidence to distinguish a reproduced dark pause from a new gap. Do not use identical timestamps for retimed sequences without aligning the editorial events first.
+
+### Soundtrack timing and catalog availability
+
+Run from the repo root:
+
+```sh
+.venv/bin/python -m copycut_eval.soundtrack_parity build/soundtrack-parity
+```
+
+The synthetic one-second project has a visual cut at frame 15 and three audible cues.
+Preview and delivery settings both put the cues at 200, 500, and 800 ms; the middle cue
+lands on the cut. A deliberate zero-offset control keeps the cut in place but puts
+the first two cues at 400 and 700 ms and loses the third, so it fails the check.
+This tests the local renderer after an audio asset is already staged, not Android or
+the job upload flow.
+
+In the Dec 21 checkout, none of the 30 top-level catalog templates references an audio
+asset or has an adjacent M4A sidecar. Match-job sidecars, when present, inform matching
+but are not attached as render media. So a successful visual recreation is not evidence
+of a soundtrack-ready launch. Review which templates are intentionally silent; for the
+others, use only rights-cleared tracks, bind them to specific catalog revisions in
+server-owned storage, then rerun the offset check through match, preview, and export.
+Keep designer cut timings fixed unless a separate editorial comparison approves changes.
+No creator audio or generated media belongs in git.
