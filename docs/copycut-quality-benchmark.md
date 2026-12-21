@@ -190,3 +190,18 @@ slots rejected both galleries (80% fit, four unfilled regions). This is
 negative evidence only. Keep the catalog unchanged until suitable animal
 footage passes the positive check and the full split sequence is reviewed.
 Local previews, still comparisons, and draft report: `build/launch-v29-visual`.
+
+**V19 visual check: the headlamp transition needs both a better clip and
+renderer parity.** The Japan gallery scored 100% without visual vectors.
+Its local preview kept all 414 frames, the 20 authored shot intervals, and
+the reference's 400 ms dark bridge at 9.533 s. But the headlamp trail began
+over a seated crowd instead of headlights, and its angle/placement during
+the bridge differed from the reference at frames 288 and 293. The two
+pool shots at 4.75 s and 6.48 s had no swimmers. The visual-vector-enriched
+coast/temple gallery was rejected at 75% and was not rendered.
+
+The Android native render plan supports the special warm-flash gradient
+shapes, not V19's animated polygon `headlamp_trail`; it lists that layer
+as not drawn. This is a separate renderer limitation from choosing the
+wrong starting shot. Do not sign off V19 from desktop timing alone.
+Local comparisons and frame contact sheet: `build/launch-v19-visual`.
