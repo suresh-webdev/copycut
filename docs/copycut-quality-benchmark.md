@@ -87,3 +87,13 @@ The matching worker checks the exact revision before using it. Only matches made
 this configuration carry the private track selection into both render jobs.
 A new template revision requires a new explicit file assignment. No track is selected
 by default, no files are bundled, and this does not enable a production queue.
+
+#### V33 local API replay
+
+A replay against the real development workers used V33's authored edit with a test-only
+200 ms music offset, an existing replacement-footage profile bundle, nine matching pieces,
+and a generated AAC track. All 15 authored primary shot intervals survived matching.
+Both preview and export had 386 frames and the three cues at 500, 5000 and 12000 ms,
+spanning the reel. The match, preview and export job folders were removed by the normal
+API lifecycle. This is a timing test, not a mask-quality or Android device sign-off.
+The tones and copied test template stayed local.
