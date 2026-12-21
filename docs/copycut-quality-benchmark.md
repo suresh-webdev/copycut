@@ -119,3 +119,12 @@ Start actual preview/export trials with V34 (11 main shots), then V19 (20) and V
 Repeat on a different gallery and review rendered clips on Android before signing off.
 The 12 passing templates are candidates for that trial, not a release allowlist.
 The target count of 34 is not reconciled by this run; it covers only the 30 catalog files.
+
+**Independent gallery check.** A second run used the seven coast/temple clips from
+the earlier holdout, with no clip digest shared with the 33-clip Japan fixture.
+All 30 templates were checked again with reference vectors. The same 12 passed
+the structural screen; the same 16 lacked cutout bindings and V20/V28 remained
+blocked on gallery fit. No primary timing changed. This checks shortlist
+stability across two inputs, not how varied or visually convincing the chosen
+shots look. Next, render V34 from both galleries and compare the full reel before
+treating its structural pass as evidence of visual readiness.
