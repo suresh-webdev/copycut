@@ -81,3 +81,11 @@ the analysis encoder path, not original-quality trim optimization. The preview
 bundle must retain the requested original start time; device-side timestamp
 and portrait rotation behavior still need verification. Preview rendering does
 not call this automatically, and `cutPiece` for export remains unchanged.
+
+The debug-only `previewWithPieces` client prepares a disposable bundle,
+starts an explicit version-pinned dev preview job and downloads to a new
+private cache file. It refuses stale replies and unexpected upload targets,
+and deletes temporary inputs and requests job cleanup on failure or
+cancellation. The eventual UI caller must start it only on a user action,
+verify the current project and version again before playback, and delete the
+cached output on invalidation or exit. No screen calls the client yet.

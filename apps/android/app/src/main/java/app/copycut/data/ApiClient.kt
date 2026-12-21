@@ -130,6 +130,23 @@ class ApiClient(private val baseUrl: String, private val credentials: Credential
         }
     }
 
+    internal suspend fun createPiecePreview(projectId: String, version: Int): JSONObject =
+        request("POST", "/dev/projects/$projectId/preview-render?version=$version")
+
+    internal suspend fun piecePreviewState(jobId: String): JSONObject =
+        request("GET", "/dev/preview-render/$jobId")
+
+    internal suspend fun deletePiecePreview(jobId: String): JSONObject =
+        request("DELETE", "/dev/preview-render/$jobId")
+
+    internal suspend fun downloadPiecePreview(jobId: String, dest: File) {
+        transfer("GET", "$baseUrl/dev/preview-render/$jobId/video", signedIn()) { conn ->
+            if (conn.responseCode == 200) conn.inputStream.use { input ->
+                dest.outputStream().use { input.copyTo(it) }
+            }
+        }
+    }
+
     /** "Delete my account" (ADR 0005): the server deletes the account and everything it holds. */
     suspend fun deleteAccount(): JSONObject = request("DELETE", "/v1/me")
 

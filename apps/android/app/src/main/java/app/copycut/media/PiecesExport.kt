@@ -62,7 +62,7 @@ suspend fun exportWithPieces(
 }
 
 /** Stored, not deflated: the pieces are already compressed video. */
-private fun zipPieces(files: List<Pair<Piece, File>>, out: File) {
+internal fun zipPieces(files: List<Pair<Piece, File>>, out: File) {
     val manifest = JSONObject().put("pieces", JSONArray(files.map { (p, f) ->
         JSONObject().put("assetId", p.assetId).put("startMs", p.startMs).put("file", f.name)
     }))
