@@ -212,3 +212,13 @@ regression checks frames 284–297, paint order, opacity, and rotation about
 the box center, and unsupported blends remain listed as not drawn. The debug
 build succeeds. A phone render and the wrong-footage fix are still needed
 before V19 can pass.
+
+The required-detail matcher no longer borrows captions across source cuts
+when a short window has no sample of its own. A V19 regression places a
+headlight caption before a cut and checks that only that source shot can
+satisfy the headlight requirement. Using the requirement in a V19 draft,
+the 100%-fit Japan gallery instead leaves the headlight shot empty and is
+correctly rejected at 95%; the coast/temple gallery remains rejected at 75%.
+Both now ask for a vehicle shot showing its headlights. This experiment
+had no real positive headlight clip, so only the common matching fix is
+committed; the V19 catalog definition is unchanged.

@@ -24,6 +24,7 @@ from .describe import Box, Description
 
 if TYPE_CHECKING:
     from .camera import Stabilization
+    from .candidates import Shot, Window
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,6 +297,22 @@ def has_detail(seen: list[Description], terms: frozenset[str]) -> bool:
         words = re.findall(r"[a-z]+", content.lower())
         supported += bool(terms.intersection(words))
     return supported > 0 and 2 * supported >= len(seen)
+
+
+def detail_in_shot(
+    descs: list[Description], window: Window, shots: list[Shot], terms: frozenset[str]
+) -> bool:
+    """A sparse caption may support a short window, but never from across a source cut."""
+    if not descs:
+        return False
+    shot = next(
+        (s for s in shots if s.start_ms <= window.in_ms and window.out_ms <= s.end_ms), None
+    )
+    if shot is None:
+        return False
+    first = bisect_left(descs, shot.start_ms, key=lambda d: d.t_ms)
+    last = bisect_left(descs, shot.end_ms, key=lambda d: d.t_ms)
+    return has_detail(in_window(descs[first:last], window.in_ms, window.out_ms), terms)
 
 
 def size_fit(

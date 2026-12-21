@@ -1,6 +1,13 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from copycut_footage.candidates import Shot, Window, candidate_windows
+from copycut_footage.config import MatchConfig
+from copycut_footage.describe import Description
+from copycut_footage.features import FrameFeat
+from copycut_footage.selection import build_candidates
 
 
 def test_windows_stay_inside_one_shot() -> None:
@@ -30,3 +37,28 @@ def test_handles_respected() -> None:
 def test_bad_args(length: int, step: int) -> None:
     with pytest.raises(ValueError):
         list(candidate_windows([Shot("a", 0, 1000)], length, step))
+
+
+def test_required_headlights_cannot_be_borrowed_from_another_shot() -> None:
+    repo = Path(__file__).resolve().parents[3]
+    v19 = json.loads((repo / "templates/travel_v19.json").read_text())
+    headlight = next(layer for layer in v19["layers"] if layer["id"] == "offroad_headlights")
+    headlight["slot"]["signature"]["requiredDetails"] = ["headlight", "headlights"]
+    v19["layers"] = [headlight]
+    frames = {
+        "a": [
+            FrameFeat(t_ms=t, luma=120, sat=50, warmth=0, blur=2, motion=0.5, scene=0)
+            for t in range(0, 4000, 100)
+        ]
+    }
+    shots = [Shot("a", 0, 2000), Shot("a", 2000, 4000)]
+    _, candidates = build_candidates(
+        v19,
+        shots,
+        frames,
+        MatchConfig.load(),
+        descriptions={"a": [Description(1900, "Headlights", [])]},
+        aspects={"a": 4 / 3},
+    )
+    winners = candidates[headlight["slot"]["slotId"]]
+    assert winners and all(option.window.out_ms <= 2000 for option in winners)

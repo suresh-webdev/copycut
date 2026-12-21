@@ -21,8 +21,8 @@ from .cutout_context import mask_score, person_mask_fit
 from .describe import Description
 from .features import FrameFeat
 from .fit import (
+    detail_in_shot,
     framing_fit,
-    has_detail,
     in_window,
     needs_fit,
     role_fit,
@@ -287,7 +287,9 @@ def build_candidates(
                 )
             if requires_tight_person and fits_size != 1:
                 continue  # a group shot cannot replace a designated extreme close-up
-            if required_details and not has_detail(seen, required_details):
+            if required_details and not detail_in_shot(
+                (descriptions or {}).get(asset, []), window, asset_shots[asset], required_details
+            ):
                 continue
             if scored_frames:
                 visual = fmean(row.interest for row in samples)
