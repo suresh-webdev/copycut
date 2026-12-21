@@ -1,4 +1,4 @@
-"""Render a validated project to a delivery-quality SDR MP4."""
+"""Render a validated project to an SDR MP4 or a local preview."""
 
 from __future__ import annotations
 
@@ -177,6 +177,15 @@ _MP4_ARGS = [
     "--color-space=bt709",
     "--x264-preset=slow",
 ]
+_PREVIEW_ARGS = [
+    "--scale=0.5",
+    "--codec=h264",
+    "--crf=22",
+    "--pixel-format=yuv420p",
+    "--color-space=bt709",
+    "--x264-preset=fast",
+    "--concurrency=3",
+]
 _OVERLAY_ARGS = [
     "--codec=prores",
     "--prores-profile=4444",
@@ -185,9 +194,11 @@ _OVERLAY_ARGS = [
 ]
 
 
-def render_project(project_path: Path, media_dir: Path, output: Path, renderer_dir: Path) -> None:
+def render_project(
+    project_path: Path, media_dir: Path, output: Path, renderer_dir: Path, *, preview: bool = False
+) -> None:
     loaded: dict[str, Any] = json.loads(project_path.read_text("utf-8"))
-    render(loaded.get("project", loaded), media_dir, output, renderer_dir)
+    render(loaded.get("project", loaded), media_dir, output, renderer_dir, preview=preview)
 
 
 def render(
@@ -196,8 +207,14 @@ def render(
     output: Path,
     renderer_dir: Path,
     overlay: bool = False,
+    *,
+    preview: bool = False,
 ) -> None:
-    """Render `project` (not modified) to `output`; `overlay` → transparent ProRes 4444 .mov."""
+    """Render a project without mutating it. Preview uses the same canvas and media staging."""
+    if overlay and preview:
+        raise ValueError("preview does not support transparent overlay output")
+    if preview and output.suffix.lower() != ".mp4":
+        raise ValueError("preview output must be an MP4")
     project = json.loads(json.dumps(project))
     media_dir = media_dir.resolve()
     output = output.resolve()
@@ -221,7 +238,7 @@ def render(
             str(rendered),
             f"--props={props}",
             f"--public-dir={public}",
-            *(_OVERLAY_ARGS if overlay else _MP4_ARGS),
+            *(_OVERLAY_ARGS if overlay else _PREVIEW_ARGS if preview else _MP4_ARGS),
             # a 4K HEVC original can take longer than Remotion's 28 s default to decode one
             # frame (a trip clip did); waiting longer changes nothing in the output
             f"--timeout={FRAME_TIMEOUT_MS}",
@@ -240,6 +257,10 @@ def render(
                 print(f"render: attempt {attempt} failed, retrying")
         rendered.replace(output)
     frames = frame_count(int(project["meta"]["durationMs"]), int(project["meta"]["fps"]))
+    if preview:
+        assets = len(project.get("assets", []))
+        print(f"preview: ok assets={assets} hdr={hdr_count} frames={frames}")
+        return
     print(
         f"render: ok overlay={overlay} assets={len(project.get('assets', []))} hdr={hdr_count} "
         f"frames={frames} width={size[0]} height={size[1]}"
@@ -252,8 +273,9 @@ def main() -> None:
     parser.add_argument("--media", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--renderer", type=Path, required=True)
+    parser.add_argument("--preview", action="store_true", help="local half-size H.264 preview")
     args = parser.parse_args()
-    render_project(args.project, args.media, args.out, args.renderer)
+    render_project(args.project, args.media, args.out, args.renderer, preview=args.preview)
 
 
 if __name__ == "__main__":

@@ -192,3 +192,56 @@ def test_declared_matte_without_media_is_not_silently_ignored(tmp_path: Path) ->
     project = {"assets": [{"matteFrames": {"count": 1}}]}
     with pytest.raises(ValueError, match="invalid matte sequence"):
         prepare_media(project, tmp_path, tmp_path / "public")
+
+
+def test_preview_keeps_the_composition_and_staging_shared_with_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    from copycut_media import final_render
+
+    doc = {"meta": {"width": 1918, "height": 1080, "fps": 30, "durationMs": 900}, "assets": []}
+    stage_calls: list[Path] = []
+    calls: list[tuple[list[str], dict[str, Any]]] = []
+
+    def stage(project: dict[str, Any], media: Path, public: Path) -> int:
+        assert project == doc
+        assert media == tmp_path and public.is_dir()
+        stage_calls.append(public)
+        return 0
+
+    def invoke(cmd: list[str], **_: Any) -> None:
+        props = Path(next(a.split("=", 1)[1] for a in cmd if a.startswith("--props=")))
+        calls.append((cmd, json.loads(props.read_text())))
+        Path(cmd[4]).write_bytes(b"mp4")
+
+    monkeypatch.setattr(final_render, "prepare_media", stage)
+    monkeypatch.setattr(final_render.subprocess, "run", invoke)
+    final_render.render(doc, tmp_path, tmp_path / "preview.mp4", tmp_path, preview=True)
+    final_render.render(doc, tmp_path, tmp_path / "delivery.mp4", tmp_path)
+    final_render.render(doc, tmp_path, tmp_path / "overlay.mov", tmp_path, overlay=True)
+    preview, delivery, overlay = [cmd for cmd, _ in calls]
+    assert len(stage_calls) == 3
+    assert calls[0][1] == calls[1][1] == {"project": doc, "overlay": False}
+    assert calls[2][1] == {"project": doc, "overlay": True}
+    assert {"--scale=0.5", "--codec=h264", "--crf=22"} <= set(preview)
+    assert {
+        "--codec=h264", "--crf=16", "--pixel-format=yuv420p",
+        "--color-space=bt709", "--x264-preset=slow",
+    } <= set(delivery)  # fmt: skip
+    assert "--codec=prores" in overlay
+    assert "--prores-profile=4444" in overlay
+    assert "--pixel-format=yuva444p10le" in overlay
+    assert not any(a.startswith("--scale") for a in delivery + overlay)
+
+
+def test_preview_rejects_overlay_and_non_mp4(tmp_path: Path) -> None:
+    from copycut_media import final_render
+
+    with pytest.raises(ValueError, match="transparent overlay"):
+        final_render.render(
+            {}, tmp_path, tmp_path / "out.mp4", tmp_path, overlay=True, preview=True
+        )
+    with pytest.raises(ValueError, match="must be an MP4"):
+        final_render.render({}, tmp_path, tmp_path / "out.mov", tmp_path, preview=True)

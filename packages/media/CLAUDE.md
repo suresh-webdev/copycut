@@ -68,3 +68,19 @@ the same trusted mask locally) had identical decoded full-size frame hashes.
 The mask changed the rise frames, without full-frame blackouts or a shift after
 the pre-cut rise. This checks the shared delivery renderer and rebase path only;
 Android matching and export do not yet generate the masks.
+
+## Local preview replay
+
+For a validated project with already-staged media (including small preview
+sources, if prepared separately), run:
+
+```sh
+python -m copycut_media.final_render --preview --project P --media DIR \
+  --out PREVIEW.mp4 --renderer engine/renderer
+```
+
+The explicit preview flag uses the same project, media staging, HDR handling,
+and compositor, with half-size H.264 settings. Output dimensions are rounded
+to even pixels by Remotion. It does not resize input clips or create a
+cache, add export branding, start an API job, or change the normal delivery
+or transparent overlay modes. Use a separate local output file.
