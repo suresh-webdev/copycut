@@ -89,3 +89,13 @@ and deletes temporary inputs and requests job cleanup on failure or
 cancellation. The eventual UI caller must start it only on a user action,
 verify the current project and version again before playback, and delete the
 cached output on invalidation or exit. No screen calls the client yet.
+
+The matched editor shows **Preview (debug)** in debug builds. A tap
+starts the bundle job, Cancel stops it, and changing edits/projects or
+leaving the editor clears the preview file. The player verifies both the
+active request and project version before presenting the private MP4.
+Matched projects do not automatically request a preview; the development
+sample keeps its existing preview behavior. No production API, automatic
+upload, or export changes. The button still needs an on-device end-to-end
+test with representative gallery clips; generated masks and template audio
+remain separate launch work.

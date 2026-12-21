@@ -2,10 +2,13 @@ package app.copycut.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.copycut.BuildConfig
 import app.copycut.data.ApiClient
 import app.copycut.data.ApiException
 import app.copycut.data.ProjectView
 import app.copycut.data.parseProject
+import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +38,8 @@ data class EditorUiState(
     val selection: Selection? = null,
     val preview: PreviewStatus = PreviewStatus.None,
     val export: ExportStatus = ExportStatus.None,
+    val canRequestPiecePreview: Boolean = false,
+    val localPreview: File? = null,
     val shownVersion: Int? = null, // project version the player is showing
     val seek: SeekRequest? = null,
     val error: String? = null,
@@ -51,6 +56,14 @@ interface OwnVideos {
 
     /** Render and save to Movies; returns where it was saved. */
     suspend fun export(projectId: String, project: JSONObject): android.net.Uri
+
+    /** Debug preview artifact, privately cached. The editor owns its lifetime after return. */
+    suspend fun preview(projectId: String, version: Int, project: JSONObject): File
+}
+
+internal class PiecePreviewRequest(val projectId: String, val version: Int) {
+    fun accepts(active: PiecePreviewRequest?, state: EditorUiState): Boolean =
+        active === this && state.projectId == projectId && state.version == version
 }
 
 class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : ViewModel() {
@@ -58,6 +71,10 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
     private val _state = MutableStateFlow(EditorUiState())
     val state: StateFlow<EditorUiState> = _state.asStateFlow()
     private var previewJob: Job? = null
+    private var pieceRequest: PiecePreviewRequest? = null
+    private var loadJob: Job? = null
+    private var generation = 0
+    private var matched = false
     private var seekCount = 0
 
     init {
@@ -66,8 +83,8 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
 
     /** Development flow: open the sample project the server offers and start editing it. */
     fun start() {
-        _state.update { EditorUiState() }
-        viewModelScope.launch {
+        resetProject(matched = false)
+        loadJob = viewModelScope.launch {
             call {
                 val created = api.createProject(api.sampleProject())
                 _state.update { it.copy(projectId = created.getString("id"), loading = false) }
@@ -79,14 +96,73 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
 
     /** Open a project the server made (a matched template, ADR 0005) instead of the sample. */
     fun open(projectId: String) {
-        _state.update { EditorUiState() }
-        viewModelScope.launch {
+        resetProject(matched = true)
+        loadJob = viewModelScope.launch {
             call {
                 val body = api.project(projectId)
                 _state.update { it.copy(projectId = projectId, loading = false) }
                 adopt(body)
             }
             _state.update { it.copy(loading = false) }
+        }
+    }
+
+    private fun resetProject(matched: Boolean) {
+        generation++
+        loadJob?.cancel()
+        previewJob?.cancel()
+        discardPiecePreview()
+        this.matched = matched
+        raw = null
+        _state.value = EditorUiState()
+    }
+
+    fun discardPiecePreview() {
+        if (!matched) return
+        pieceRequest = null
+        previewJob?.cancel()
+        val oldFile = _state.value.localPreview
+        _state.update { it.copy(localPreview = null, shownVersion = null, preview = PreviewStatus.None) }
+        oldFile?.delete()
+    }
+
+    override fun onCleared() {
+        discardPiecePreview()
+        super.onCleared()
+    }
+
+    fun requestPiecePreview() {
+        val current = _state.value
+        val id = current.projectId ?: return
+        val project = raw ?: return
+        val videos = own ?: return
+        if (!current.canRequestPiecePreview || current.busy || current.preview == PreviewStatus.Rendering) return
+        if (!videos.covers(project)) {
+            _state.update { it.copy(error = "A clip used in this Reel is no longer in My videos.") }
+            return
+        }
+        discardPiecePreview()
+        val request = PiecePreviewRequest(id, current.version)
+        pieceRequest = request
+        _state.update { it.copy(preview = PreviewStatus.Rendering, error = null) }
+        previewJob = viewModelScope.launch {
+            var file: File? = null
+            try {
+                file = videos.preview(id, request.version, project)
+                if (request.accepts(pieceRequest, _state.value)) {
+                    _state.update { it.copy(localPreview = file, shownVersion = request.version, preview = PreviewStatus.Ready) }
+                    file = null // the current editor state owns it now
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (request.accepts(pieceRequest, _state.value)) {
+                    val error = (e as? ApiException)?.message ?: "Couldn't create the preview. Try again."
+                    _state.update { it.copy(preview = PreviewStatus.Failed, error = error) }
+                }
+            } finally {
+                file?.delete()
+            }
         }
     }
 
@@ -108,20 +184,30 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
     fun send(op: JSONObject) {
         val id = _state.value.projectId ?: return
         if (_state.value.busy) return
+        val originated = generation
+        discardPiecePreview()
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
-            call { adopt(api.applyOperation(id, op)) }
-            _state.update { it.copy(busy = false) }
+            call {
+                val response = api.applyOperation(id, op)
+                if (originated == generation) adopt(response)
+            }
+            if (originated == generation) _state.update { it.copy(busy = false) }
         }
     }
 
     fun undo() {
         val id = _state.value.projectId ?: return
         if (_state.value.busy) return
+        val originated = generation
+        discardPiecePreview()
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
-            call { adopt(api.undo(id)) }
-            _state.update { it.copy(busy = false) }
+            call {
+                val response = api.undo(id)
+                if (originated == generation) adopt(response)
+            }
+            if (originated == generation) _state.update { it.copy(busy = false) }
         }
     }
 
@@ -173,8 +259,9 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
         }
     }
 
-    /** Take the server's answer as the new truth, then ask for a fresh preview. */
+    /** Adopt the new edit. Matched projects never upload preview clips automatically. */
     private fun adopt(body: JSONObject) {
+        discardPiecePreview()
         raw = body.getJSONObject("project")
         val view = parseProject(body.getJSONObject("project"))
         _state.update { old ->
@@ -187,12 +274,13 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
             old.copy(
                 version = body.getInt("version"),
                 canUndo = body.optBoolean("canUndo", false),
+                canRequestPiecePreview = matched && BuildConfig.DEBUG && own != null,
                 view = view,
                 selection = old.selection.takeIf { stillThere },
                 export = if (old.export == ExportStatus.Rendering) old.export else ExportStatus.None,
             )
         }
-        refreshPreview()
+        if (!matched) refreshPreview()
     }
 
     private fun refreshPreview() {

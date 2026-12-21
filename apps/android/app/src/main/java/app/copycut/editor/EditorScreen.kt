@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,6 +90,7 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
     val context = LocalContext.current
     var tool by remember { mutableStateOf<Tool?>(null) }
     val view = state.view
+    DisposableEffect(vm) { onDispose { vm.discardPiecePreview() } }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -109,8 +111,9 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
                 val id = state.projectId
                 val shown = state.shownVersion
                 PreviewPlayer(
-                    url = if (id != null && shown != null) vm.api.previewVideoUrl(id, shown) else null,
-                    headers = state.mediaHeaders,
+                    url = state.localPreview?.let { Uri.fromFile(it).toString() }
+                        ?: if (id != null && shown != null) vm.api.previewVideoUrl(id, shown) else null,
+                    headers = if (state.localPreview != null) emptyMap() else state.mediaHeaders,
                     seek = state.seek,
                     modifier = Modifier.fillMaxHeight()
                         .aspectRatio(view?.let { it.width.toFloat() / it.height } ?: 9f / 16f)
@@ -118,6 +121,21 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
                 )
                 if (state.loading || (shown == null && state.preview == PreviewStatus.Rendering)) {
                     CircularProgressIndicator()
+                }
+            }
+            if (state.canRequestPiecePreview) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(
+                        onClick = vm::requestPiecePreview,
+                        enabled = !state.busy && state.preview != PreviewStatus.Rendering,
+                    ) { Text("Preview (debug)") }
+                    if (state.preview == PreviewStatus.Rendering) {
+                        TextButton(vm::discardPiecePreview) { Text("Cancel") }
+                    }
+                    Text("Sends smaller clips to the dev server.", color = Muted, fontSize = 11.sp)
                 }
             }
             if (state.error != null) ErrorBanner(state.error!!, vm::dismissError, vm::start, view == null)

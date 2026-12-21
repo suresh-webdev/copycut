@@ -27,6 +27,9 @@ import app.copycut.editor.EditorViewModel
 import app.copycut.editor.OwnVideos
 import app.copycut.media.exportWithPieces
 import app.copycut.media.piecesFor
+import app.copycut.media.previewWithPieces
+import java.io.File
+import java.util.UUID
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import org.json.JSONObject
@@ -86,6 +89,12 @@ private fun AppRoot(auth: Auth) {
 
             override suspend fun export(projectId: String, project: JSONObject): Uri =
                 exportWithPieces(context, api, projectId, project, ::resolve)
+
+            override suspend fun preview(projectId: String, version: Int, project: JSONObject): File {
+                val output = File(context.cacheDir, "piece-preview-${UUID.randomUUID()}.mp4")
+                previewWithPieces(context, api, projectId, version, project, output, ::resolve)
+                return output
+            }
         }
     }
     val editor: EditorViewModel = viewModel(factory = viewModelFactory { initializer { EditorViewModel(api, own) } })
@@ -121,8 +130,9 @@ private fun AppRoot(auth: Auth) {
     }
     if (account) {
         AccountDialog(
-            onSignOut = { auth.signOut(); account = false; signedIn = false },
+            onSignOut = { editor.discardPiecePreview(); auth.signOut(); account = false; signedIn = false },
             onDeleted = {
+                editor.discardPiecePreview()
                 scope.launch { library.deleteAll() }
                 auth.signOut(); account = false; signedIn = false
             },

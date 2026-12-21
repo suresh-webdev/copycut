@@ -11,6 +11,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -35,13 +36,17 @@ fun PreviewPlayer(
     DisposableEffect(Unit) { onDispose { player.release() } }
 
     LaunchedEffect(url) {
-        if (url == null) return@LaunchedEffect
+        if (url == null) {
+            player.clearMediaItems()
+            return@LaunchedEffect
+        }
         val position = player.currentPosition
         val wasPlaying = player.isPlaying
         // The preview belongs to one user: it is fetched with their credentials, never public.
         val http = DefaultHttpDataSource.Factory()
             .setDefaultRequestProperties(headers)
-        val source = ProgressiveMediaSource.Factory(http).createMediaSource(MediaItem.fromUri(url))
+        val data = DefaultDataSource.Factory(context, http)
+        val source = ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(url))
         player.setMediaSource(source, position)
         player.prepare()
         player.playWhenReady = wasPlaying
