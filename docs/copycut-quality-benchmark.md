@@ -175,3 +175,18 @@ reviewed full positive render. The catalog definition remains unchanged until
 a gallery with two suitable shots and actual visual review passes. Missing
 footage guidance now names the required detail instead of requesting generic
 scenery. Draft and replay output: `build/launch-v34-detail-gate`.
+
+**V29 visual check: timing passes, subject selection does not.** Both local
+replacement galleries produced 229-frame previews with the 21 authored
+video-region intervals intact, no overlapping source ranges, and the same
+measured 2.033-second dark opening as the reference. At 3.6 seconds the split
+layout remained, but neither preview showed the authored bird or road vehicle.
+Both also replaced the separate bird and dog details with unrelated footage,
+despite 100% fit. The coast/temple run used compatible 768d vectors and still
+marked 14 of 21 regions usable rather than good.
+
+A draft requiring the corresponding bird or dog detail in the four animal
+slots rejected both galleries (80% fit, four unfilled regions). This is
+negative evidence only. Keep the catalog unchanged until suitable animal
+footage passes the positive check and the full split sequence is reviewed.
+Local previews, still comparisons, and draft report: `build/launch-v29-visual`.
