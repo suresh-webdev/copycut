@@ -71,3 +71,13 @@ Or open `apps/android` in Android Studio and press Run with an emulator. `local.
   is restricted in the Firebase console, it is not a secret credential).
 - Uploads: only analysis proxies (no audio, no metadata) and, later, the selected intervals;
   through short-lived signed URLs in production. Originals and profiles stay on the phone.
+
+## Preview clip preparation
+
+`cutPreviewPiece` is an unwired helper that trims an explicit absolute source
+interval and scales it to the analysis proxy size (540 px on the short side
+unless smaller), then encodes H.264 with no source audio or metadata. It reuses
+the analysis encoder path, not original-quality trim optimization. The preview
+bundle must retain the requested original start time; device-side timestamp
+and portrait rotation behavior still need verification. Preview rendering does
+not call this automatically, and `cutPiece` for export remains unchanged.

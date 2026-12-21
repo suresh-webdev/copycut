@@ -66,10 +66,28 @@ private class NoMetadataMuxerFactory : Muxer.Factory {
  * frame rate (cuts need every frame), no audio, no metadata. The original never leaves the phone.
  */
 @OptIn(UnstableApi::class)
-suspend fun makeProxy(context: Context, source: Uri, out: File) {
+suspend fun makeProxy(context: Context, source: Uri, out: File) =
+    writeSmallVideo(context, MediaItem.fromUri(source), source, out)
+
+/** Preview only: resize this continuous interval, not the complete gallery video or export. */
+@OptIn(UnstableApi::class)
+suspend fun cutPreviewPiece(context: Context, source: Uri, startMs: Long, endMs: Long, out: File) {
+    val item = MediaItem.Builder().setUri(source)
+        .setClippingConfiguration(previewClipping(startMs, endMs)).build()
+    writeSmallVideo(context, item, source, out)
+}
+
+internal fun previewClipping(startMs: Long, endMs: Long): MediaItem.ClippingConfiguration {
+    require(startMs >= 0 && endMs > startMs) { "invalid preview interval" }
+    return MediaItem.ClippingConfiguration.Builder()
+        .setStartPositionMs(startMs).setEndPositionMs(endMs).build()
+}
+
+@OptIn(UnstableApi::class)
+private suspend fun writeSmallVideo(context: Context, media: MediaItem, source: Uri, out: File) {
     val (w, h) = withContext(Dispatchers.IO) { uprightSize(context, source) }
     val (pw, ph) = proxySize(w, h)
-    val item = EditedMediaItem.Builder(MediaItem.fromUri(source))
+    val item = EditedMediaItem.Builder(media)
         .setRemoveAudio(true)
         .setEffects(Effects(listOf(), listOf(Presentation.createForWidthAndHeight(pw, ph, Presentation.LAYOUT_SCALE_TO_FIT))))
         .build()
