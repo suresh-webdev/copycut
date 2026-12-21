@@ -1,0 +1,24 @@
+from copycut_eval.catalog_triage import assess
+
+
+def test_good_fit_cannot_hide_a_missing_subject_cutout_or_changed_timing() -> None:
+    main = {"id": "main", "type": "video_region", "startMs": 0, "endMs": 500}
+    subject = {"id": "subject", "type": "video_region", "cutout": {"continues": "main"}}
+    report = assess(
+        {"layers": [main, subject]},
+        {"layers": [{**main, "endMs": 600}]},
+        {"ok": True, "percent": 100},
+    )
+    assert report["blockers"] == ["cutout_binding", "main_shot_timing"]
+    assert report["cutouts"]["absent"] == ["subject"]
+    assert not report["readyForDeviceTrial"]
+
+
+def test_good_fit_and_unchanged_timing_qualify_only_for_device_trial() -> None:
+    shot = {"id": "main", "type": "video_region", "startMs": 0, "endMs": 500}
+    report = assess({"layers": [shot]}, {"layers": [shot]}, {"ok": True, "percent": 100})
+    assert report["readyForDeviceTrial"]
+    assert report["blockers"] == []
+    bad = assess({"layers": [shot]}, {"layers": [shot]}, {"ok": False, "percent": 60})
+    assert bad["blockers"] == ["gallery_fit"]
+    assert not bad["readyForDeviceTrial"]

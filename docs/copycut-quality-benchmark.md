@@ -97,3 +97,25 @@ Both preview and export had 386 frames and the three cues at 500, 5000 and 12000
 spanning the reel. The match, preview and export job folders were removed by the normal
 API lifecycle. This is a timing test, not a mask-quality or Android device sign-off.
 The tones and copied test template stayed local.
+
+### First launch-catalog pass: one replacement gallery
+
+Run the profile-only matcher against the top-level catalog and check gallery acceptance,
+main-shot timing, and whether each authored cutout has a bound matte:
+
+```sh
+mkdir -p build/launch-catalog-triage
+.venv/bin/python -m copycut_eval.catalog_triage \
+  --profiles build/launch-cutout-match-check/profiles.zip \
+  --gallery 'Japan travel fixture' --out build/launch-catalog-triage/japan.json
+```
+
+All 30 catalog definitions were valid and had reference vectors for this run. Twelve passed
+this first screen: V9, V10, V11, V14, V16, V19, V23, V25, V27, V29, V31, and V34. Sixteen
+had authored cutouts without bound mattes despite 100% primary fit. V20 and V28 failed
+gallery acceptance (98% and 95% fit, respectively). No primary shot times shifted.
+
+Start actual preview/export trials with V34 (11 main shots), then V19 (20) and V29 (21).
+Repeat on a different gallery and review rendered clips on Android before signing off.
+The 12 passing templates are candidates for that trial, not a release allowlist.
+The target count of 34 is not reconciled by this run; it covers only the 30 catalog files.
