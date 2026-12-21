@@ -124,8 +124,10 @@ def with_watermark(project: dict[str, Any]) -> dict[str, Any]:
     return {**project, "layers": [*layers, plate, mark]}
 
 
-def unpack(bundle: Path, into: Path) -> dict[str, tuple[int, str, int]]:
-    """Checked extraction and probing; returns the pieces for `rebase`."""
+def unpack(
+    bundle: Path, into: Path, *, preview_dimensions: dict[str, tuple[int, int]] | None = None
+) -> dict[str, tuple[int, str, int]]:
+    """Extract and probe pieces; preview callers can collect probed upright dimensions."""
     limits = MediaLimits.load()
     with zipfile.ZipFile(bundle) as z:
         names = [i.filename for i in z.infolist()]
@@ -146,7 +148,12 @@ def unpack(bundle: Path, into: Path) -> dict[str, tuple[int, str, int]]:
         info = probe(into / name, limits)  # untrusted media: limits first (§10)
         if info.kind != "video" or not info.duration_ms:
             raise ValueError("a piece is not a video")
-        pieces[str(p["assetId"])] = (int(p["startMs"]), name, int(info.duration_ms))
+        asset_id = str(p["assetId"])
+        if preview_dimensions is not None:
+            if not info.width or not info.height:
+                raise ValueError("a preview piece has no dimensions")
+            preview_dimensions[asset_id] = (info.width, info.height)
+        pieces[asset_id] = (int(p["startMs"]), name, int(info.duration_ms))
     return pieces
 
 
@@ -156,15 +163,24 @@ def main() -> None:
     ap.add_argument("--bundle", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--renderer", type=Path, required=True)
+    ap.add_argument("--preview", action="store_true", help="local half-size preview from pieces")
     args = ap.parse_args()
     loaded: dict[str, Any] = json.loads(args.project.read_text("utf-8"))
+    dimensions: dict[str, tuple[int, int]] | None = {} if args.preview else None
     with tempfile.TemporaryDirectory(prefix="copycut-pieces-") as tmp:
         media = Path(tmp)
         try:
-            project = rebase(loaded.get("project", loaded), unpack(args.bundle, media))
+            parts = unpack(args.bundle, media, preview_dimensions=dimensions)
+            project = rebase(loaded.get("project", loaded), parts)
         except (ValueError, KeyError, TypeError, zipfile.BadZipFile, MediaRejected) as e:
             raise SystemExit(f"rejected: {e}") from None
-        render(with_watermark(project), media, args.out, args.renderer)
+        if dimensions is not None:
+            for asset in project["assets"]:
+                if asset["id"] in dimensions:
+                    asset["width"], asset["height"] = dimensions[asset["id"]]
+            render(project, media, args.out, args.renderer, preview=True)
+        else:
+            render(with_watermark(project), media, args.out, args.renderer)
 
 
 if __name__ == "__main__":

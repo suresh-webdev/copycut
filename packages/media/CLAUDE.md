@@ -84,3 +84,13 @@ and compositor, with half-size H.264 settings. Output dimensions are rounded
 to even pixels by Remotion. It does not resize input clips or create a
 cache, add export branding, start an API job, or change the normal delivery
 or transparent overlay modes. Use a separate local output file.
+
+The bundle worker also supports a local opt-in replay:
+`python -m copycut_media.render_job --preview --project P --bundle ZIP --out PREVIEW.mp4 --renderer DIR`.
+It uses the existing checked extraction and piece rebasing, records the
+probed upright dimensions of preview pieces, and renders without adding the
+delivery watermark. There are no new accepted input file types, API flags,
+or persistent files. The bundle replay does not generate missing cut-outs
+or supply a missing soundtrack; any needed media must already be supported
+by the job's existing data flow. Normal worker invocations remain branded
+full-size delivery.

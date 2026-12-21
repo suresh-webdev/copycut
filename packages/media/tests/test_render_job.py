@@ -126,3 +126,56 @@ def test_rebase_keeps_a_used_mattes_parent_and_the_soundtrack() -> None:
 
     assert [a["id"] for a in result["assets"]] == ["clip_01", "cut_alpha", "song"]
     assert result["assets"][1]["derivedFrom"]["offsetMs"] == 1200
+
+
+@pytest.mark.parametrize("preview", [False, True])
+def test_bundle_worker_selects_preview_without_changing_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, preview: bool
+) -> None:
+    from copycut_media import render_job
+    from copycut_media.probe import ProbeResult
+
+    project = _project()
+    project["meta"].update(width=1920, height=1080)
+    project["assets"][0].update(width=3840, height=2160)
+    project["layers"].pop()  # profile-only match has no filled cut-out
+    project_path = tmp_path / "p.json"
+    project_path.write_text(json.dumps(project))
+    bundle = tmp_path / "b.zip"
+    with zipfile.ZipFile(bundle, "w") as z:
+        z.writestr("manifest.json", json.dumps({"pieces": [
+            {"assetId": "clip_01", "startMs": 39_800, "file": "clip_01.mp4"},
+        ]}))  # fmt: skip
+        z.writestr("clip_01.mp4", b"fixture")
+
+    def probe(file: Path, _limits: Any) -> ProbeResult:
+        assert file.read_bytes() == b"fixture"
+        return ProbeResult(
+            container="mov", kind="video", duration_ms=5500, width=960, height=540,
+            fps=30, video_codec="h264", audio_codec=None, pix_fmt="yuv420p",
+            color_transfer=None, hdr="none", size_bytes=7,
+        )  # fmt: skip
+
+    rendered: list[Path] = []
+
+    def render(doc: dict[str, Any], media: Path, *_: Any, **kwargs: Any) -> None:
+        rendered.append(media)
+        assert doc["layers"][0]["slot"]["source"]["inMs"] == 200
+        assert len(doc["assets"]) == 1
+        assert doc["assets"][0]["width"] == (960 if preview else 3840)
+        assert doc["assets"][0]["height"] == (540 if preview else 2160)
+        assert kwargs == ({"preview": True} if preview else {})
+        assert len(doc["layers"]) == (2 if preview else 4)
+        if not preview:
+            assert doc["layers"][-1]["text"] == "Made with CopyCut"
+
+    monkeypatch.setattr(render_job, "probe", probe)
+    monkeypatch.setattr(render_job, "render", render)
+    monkeypatch.setattr("sys.argv", [
+        "render_job", "--project", str(project_path), "--bundle", str(bundle),
+        "--out", str(tmp_path / "o.mp4"), "--renderer", str(tmp_path),
+        *(["--preview"] if preview else []),
+    ])  # fmt: skip
+    render_job.main()
+    assert len(rendered) == 1 and not rendered[0].exists()
+    assert json.loads(project_path.read_text()) == project
