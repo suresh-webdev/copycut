@@ -128,3 +128,17 @@ blocked on gallery fit. No primary timing changed. This checks shortlist
 stability across two inputs, not how varied or visually convincing the chosen
 shots look. Next, render V34 from both galleries and compare the full reel before
 treating its structural pass as evidence of visual readiness.
+
+**V34 visual check: timing passes, shot selection does not.** The two matched
+540px previews each rendered all 344 frames. All 11 shot intervals and four
+intentional black breaks matched the reference, with no extra black segment
+over 100 ms. The 11 shots drew from eight source clips in Japan and seven in
+the coast/temple gallery, with no overlapping source ranges. That did not
+prevent shots looking duplicated: in the coast/temple preview shots 5–6 are
+the same beach composition and shots 7–8 are the same crowd scene. Japan
+shots 7–8 also look like the same bamboo-path scene. The reference closes on
+two waterfalls, whereas neither gallery produced a waterfall finale.
+Both reported 100% fit. Keep V34 out of visual sign-off and inspect which
+matcher decisions let a nearby view or a wrong ending subject count as a
+good fit. Review contact sheets and report are local under
+`build/launch-v34-visual`; no reference or replacement footage is committed.
