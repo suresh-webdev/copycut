@@ -81,7 +81,7 @@ coast/temple gallery (7 clips, 768-d vectors), 2026-12-21, Japan rerun 2026-12-2
 | v31 | pass | none | no | not reviewed by eye | render on two galleries |
 | v32 | blocked | 0 of 4 | local SAM render: 4 of 4 | cut-outs on the phone path | cut-out decision |
 | v33 | blocked | 0 of 2 | local SAM + API replay | cut-outs on the phone path | cut-out decision |
-| v34 | pass | none | both galleries 2026-12-21; emulator 2026-12-25 | no waterfall finale; near-duplicate neighbours without vectors; phone frame choice on 25/50 fps clips | a gallery with two waterfall shots; frame-rate fixture |
+| v34 | pass | none | both galleries 2026-12-21; emulator 2026-12-25 | no waterfall finale; near-duplicate neighbours without vectors; 4K scaling on the phone | a gallery with two waterfall shots; 4K scale check |
 
 No template has soundtrack audio in the catalog (rights-cleared tracks are not chosen yet).
 
@@ -137,12 +137,18 @@ or convention questions. Review sheets are rebuilt by `rev.py` (session scratchp
     so the phone held source frame 249 for the whole shot (desktop: frames 279-301). Fixed by
     reading samples with Media3's extractor; a clip whose frames end early now fails the render
     instead of freezing. Mean 0.891 → 0.957; the opener's frames now equal the desktop's.
-  - Open: on 25 and 50 fps clips about one frame in six differs (0.65-0.88 on those frames): the
-    two renderers pick a different source frame. Next: frame-coded 25/50 fps fixture to read the
-    desktop's rule exactly, then match it.
-  - Open: the 4K opener scores about 0.90 against 0.97 for 1080p clips. The phone scales 4K
+  - Found and fixed: clips that are not 30 fps showed a different source frame from the
+    desktop on about one frame in six, and a 29.97 fps clip would have been one frame late
+    throughout. The desktop rounds the asked time to the clip's own time unit, then shows the
+    last frame started by then; the phone took the nearest frame. Rule copied and proven on
+    `apps/android/tools/frame_rate_fixture.py` (13 frame-numbered clips): 260 of 260 frames
+    equal. V34 against the desktop delivery render, after the opener: mean 0.973 → 0.991,
+    frames under 0.95: 54 → 3 of 313.
+  - Open: frame 279 (first frame of `trail_walker`) scores 0.87; not yet explained.
+  - Open: the 4K opener scores about 0.89 against 0.99 for the other clips. The phone scales 4K
     down in one bilinear step; check for shimmer and consider a two-step or mipmapped scale.
-- Evidence (local): `build/launch-v19-android-parity`, `build/launch-v34-android`.
+- Evidence (local): `build/launch-v19-android-parity`, `build/launch-v34-android`,
+  `build/frame-rate-fixture`.
 
 ## Not verified anywhere yet
 

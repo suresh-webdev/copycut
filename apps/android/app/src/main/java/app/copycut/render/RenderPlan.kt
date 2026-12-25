@@ -190,22 +190,6 @@ fun sourceUs(clip: Clip, frame: Long, fps: Int): Long = frameUs(clip.inFrame + s
 /** The phone decodes forwards only: a time map is drawn when it never goes back in the source. */
 fun playsForward(map: List<TrackKey>): Boolean = map.zipWithNext().all { (a, b) -> b.v >= a.v }
 
-/**
- * Nearest-frame rule: a decoded frame starting at [ptsUs] may stand for [targetUs] when it starts
- * less than half a source frame after it (an exact tie goes to the earlier frame). The decoder
- * shows the LAST such frame.
- */
-fun isDue(ptsUs: Long, targetUs: Long, sourceFrameUs: Long): Boolean = 2 * (ptsUs - targetUs) < sourceFrameUs
-
-/**
- * A source whose frames stop long before the time a shot asks for was not read to its end (a
- * reader that gives up part-way). Holding its last frame would show a still for the rest of the
- * shot without a word, so the render fails. A frame or two short is ordinary rounding and holds.
- */
-const val HOLD_PAST_END_US = 500_000L
-
-fun endedEarly(lastPtsUs: Long, targetUs: Long): Boolean = targetUs - lastPtsUs > HOLD_PAST_END_US
-
 /** [mask] at [tMs] (layer time) in the units of the clip's [box] then (0-1, y down); the whole box without one. */
 fun maskInBox(mask: List<BoxKey>, box: Rect, tMs: Double): Rect {
     if (mask.isEmpty()) return Rect(0.0, 0.0, 1.0, 1.0)

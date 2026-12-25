@@ -70,7 +70,7 @@ class FrameRenderer(private val context: Context) {
                 cuts.keys.filter { it !in onScreen }.forEach { GLES20.glDeleteTextures(1, intArrayOf(cuts.remove(it)!!.second), 0) }
                 for (clip in onScreen) {
                     val d = decoders.getOrPut(clip) {
-                        ClipDecoder(context, File(media, clip.assetUri), sourceUs(clip, f, plan.fps), plan.fps, Handler(callbacks.looper))
+                        ClipDecoder(context, File(media, clip.assetUri), sourceUs(clip, f, plan.fps), Handler(callbacks.looper))
                     }
                     d.show(sourceUs(clip, f, plan.fps))
                 }

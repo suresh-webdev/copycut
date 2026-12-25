@@ -18,17 +18,16 @@ import java.util.concurrent.TimeUnit
 /**
  * Decodes one clip's source into a GL texture, exactly the frame each Reel frame needs
  * (ADR 0006): decoding runs forward from the sync frame before [startUs], and [show] keeps the
- * last decoded frame that [isDue] for the target time. Media3's timeline was a frame or two off
+ * last decoded frame that [isDue] at the target time. Media3's timeline was a frame or two off
  * at clip changes; this is what replaced it. Create, use and close it on the GL thread.
  * [callbacks] runs the SurfaceTexture's frame-available signal (not the GL thread, which waits).
  * Samples are read with Media3's extractor: the platform's stopped at the first fragment of a
  * fragmented MP4 that also has a data track, and the shot froze on that fragment's last frame.
  */
 @OptIn(UnstableApi::class)
-internal class ClipDecoder(context: Context, file: File, startUs: Long, fallbackFps: Int, callbacks: Handler) : AutoCloseable {
+internal class ClipDecoder(context: Context, file: File, startUs: Long, callbacks: Handler) : AutoCloseable {
     private val extractor = MediaExtractorCompat(context)
     private val codec: MediaCodec
-    private val sourceFrameUs: Long
     private val surfaceTexture: SurfaceTexture
     private val surface: Surface
     private val frameReady = Semaphore(0)
@@ -38,6 +37,7 @@ internal class ClipDecoder(context: Context, file: File, startUs: Long, fallback
     private var inputDone = false
     private var outputDone = false
     private var lastPtsUs = 0L
+    private val timescale: Long? = runCatching { moovOf(file)?.let(::videoTimescale) }.getOrNull()
 
     /** The `samplerExternalOES` texture holding the frame [show] chose, and its transform. */
     val texture: Int
@@ -52,8 +52,6 @@ internal class ClipDecoder(context: Context, file: File, startUs: Long, fallback
         }
         extractor.selectTrack(track)
         val format = extractor.getTrackFormat(track)
-        val fps = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) format.getNumber(MediaFormat.KEY_FRAME_RATE)!!.toDouble() else 0.0
-        sourceFrameUs = Math.round(1_000_000.0 / (if (fps > 0) fps else fallbackFps.toDouble()))
         extractor.seekTo(startUs, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
 
         val tex = IntArray(1)
@@ -78,6 +76,7 @@ internal class ClipDecoder(context: Context, file: File, startUs: Long, fallback
      * or the first frame when the source starts later. Past the end it holds the last frame.
      */
     fun show(targetUs: Long) {
+        val askedUs = askedUs(targetUs, timescale)
         while (true) {
             val p = pending ?: next()
             pending = null
@@ -86,7 +85,7 @@ internal class ClipDecoder(context: Context, file: File, startUs: Long, fallback
                 check(!endedEarly(lastPtsUs, targetUs)) { "the clip's frames end before the shot does" }
                 return
             }
-            if (!isDue(p.ptsUs, targetUs, sourceFrameUs)) {
+            if (!isDue(p.ptsUs, askedUs)) {
                 if (shown) {
                     pending = p
                     return
@@ -95,7 +94,7 @@ internal class ClipDecoder(context: Context, file: File, startUs: Long, fallback
                 return
             }
             val after = next()
-            if (after != null && isDue(after.ptsUs, targetUs, sourceFrameUs)) {
+            if (after != null && isDue(after.ptsUs, askedUs)) {
                 codec.releaseOutputBuffer(p.index, false) // a later frame is still due: drop this one
                 pending = after
                 continue

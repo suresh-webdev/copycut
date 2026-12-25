@@ -135,13 +135,44 @@ class RenderPlanTest {
     }
 
     @Test
-    fun eachReelFrameShowsTheNearestSourceFrame() {
+    fun eachReelFrameShowsTheLastSourceFrameThatHasStarted() {
         val c = Clip("a", "u", 10, 10, inFrame = 40, startFrame = 100, endFrame = 130, box = emptyList(), crop = Rect(0.0, 0.0, 1.0, 1.0), mask = emptyList(), effects = org.json.JSONArray())
         assertEquals(frameUs(45, 30), sourceUs(c, 105, 30))
         val t = frameUs(45, 30)
-        assertTrue(isDue(t + 1, t, 33_333)) // µs rounding of the same frame
-        assertTrue(!isDue(frameUs(46, 30), t, 33_333)) // the next 30 fps frame
-        assertTrue(isDue(t + 8_000, t, 16_667) && !isDue(t + 8_334, t, 16_667)) // 60 fps: nearest, tie → earlier
+        assertTrue(isDue(t + 1, t)) // µs rounding of the same frame
+        assertTrue(!isDue(frameUs(46, 30), t)) // the next 30 fps frame
+        assertTrue(!isDue(t + 200, t)) // the web does not show a frame 0.2 ms early
+        // What the web renderer showed for the first Reel frames of a shot from 233 ms (frame 7
+        // at 30 fps) of frame-numbered clips, read back from its render. `units`: the clip's
+        // time units a second.
+        fun shown(fps: Double, units: Long, frames: Int) = (0 until frames).map { k ->
+            (0..200).last { isDue(Math.round(it * 1_000_000.0 / fps), askedUs(frameUs(7L + k, 30), units)) }
+        }
+        assertEquals(listOf(5, 6, 7, 8, 8, 9, 10, 11, 12, 12), shown(24.0, 12288, 10))
+        assertEquals(listOf(5, 6, 7, 8, 9, 10, 10, 11, 12, 13), shown(25.0, 12800, 10))
+        assertEquals(listOf(7, 8, 9, 10, 11, 12), shown(30.0, 15360, 6))
+        assertEquals(listOf(11, 13, 15, 16, 18, 20, 21, 23), shown(50.0, 12800, 8))
+        assertEquals(listOf(14, 16, 18, 20), shown(60.0, 15360, 4))
+        assertEquals(listOf(6, 7, 8, 9, 10, 11), shown(30000.0 / 1001, 30000, 6))
+        // a clip stamped in whole frames shows its nearest frame, a half going up
+        assertEquals(listOf(6, 7, 8, 8, 9, 10, 11, 12, 13, 13), shown(25.0, 25, 10))
+        assertEquals(listOf(6, 6, 7, 8, 9, 10, 11, 11, 12, 13), shown(25.0, 50, 10))
+        assertEquals(listOf(6, 6, 7, 8, 9, 10, 10, 11, 12, 13), shown(24.0, 24, 10))
+        assertEquals(listOf(12, 13, 15, 17, 18, 20, 22, 23), shown(50.0, 50, 8))
+        assertEquals(listOf(11, 13, 15, 16, 18, 20, 21, 23), shown(50.0, 100, 8))
+        assertEquals(233_333L, askedUs(233_333, null))
+    }
+
+    @Test
+    fun theVideoTracksTimeUnitIsReadFromTheMp4Index() {
+        fun box(type: String, body: ByteArray) = java.nio.ByteBuffer.allocate(8 + body.size).putInt(8 + body.size).put(type.toByteArray()).put(body).array()
+        fun hdlr(kind: String) = box("hdlr", ByteArray(8) + kind.toByteArray() + ByteArray(12))
+        fun mdhd(units: Int, version: Int) = box("mdhd", byteArrayOf(version.toByte(), 0, 0, 0) + ByteArray(if (version == 1) 16 else 8) + java.nio.ByteBuffer.allocate(4).putInt(units).array() + ByteArray(8))
+        fun trak(kind: String, units: Int, version: Int = 0) = box("trak", box("tkhd", ByteArray(20)) + box("mdia", mdhd(units, version) + hdlr(kind)))
+        assertEquals(12800L, videoTimescale(box("mvhd", ByteArray(100)) + trak("soun", 48000) + trak("vide", 12800)))
+        assertEquals(25L, videoTimescale(trak("vide", 25, version = 1)))
+        assertEquals(null, videoTimescale(trak("soun", 48000)))
+        assertEquals(null, videoTimescale(byteArrayOf(0, 0, 0, 99, 1, 2, 3, 4)))
     }
 
     @Test
