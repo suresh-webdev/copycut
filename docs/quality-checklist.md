@@ -254,6 +254,20 @@ or convention questions. Review sheets are rebuilt by `rev.py` (session scratchp
   `build/frame-rate-fixture`, `build/launch-4k-scale`, `build/launch-emulator-catalog`,
   `build/keyframe-start`.
 
+## Phone-only path (ADR 0006; owner 2026-12-25: this is the product)
+
+What the owner asked for: gallery access once, the phone analyses the videos itself, picks
+videos, suggests templates, and recreates the template's cuts, transitions and edits with them,
+with no request to the cloud. What exists, and what each step still needs:
+
+| Step | State | Next |
+|---|---|---|
+| Analyse a video on the phone (cuts, motion, looks, what it shows) | not built; today the server does it from an uploaded proxy | the looks model passes in float16 on the desktop (ADR 0006 results); run it on Android, then the frame measures; Florence-2 (captions, boxes) is too slow for a phone and needs its replacement measured (gates 2 and 3) |
+| Scan the gallery | not built; today the user picks videos one at a time | a video permission instead of the picker, a background queue (newest first, on charge), progress the user can see |
+| Match and suggest templates | not built on the phone; the server matches one chosen template | run the matcher from profiles on the phone; a suggestion is the templates ranked by their fit score (already computed per template) |
+| Cut-outs | not built on the phone (0 of 61 made) | the cut-out model on the phone's runtime, writing matte frames the phone renderer already draws |
+| Render and save | renderer built and measured on the emulator only; the app still uploads pieces to the server to export | export through the phone renderer, reading the user's videos in place; HDR clips need a tone-map step the phone renderer lacks |
+
 ## Not verified anywhere yet
 
 A real phone (H.264 High, speed, 4K decoder limits); the app's own preview and export flow on a

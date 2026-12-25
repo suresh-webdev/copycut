@@ -81,3 +81,29 @@ Measured on the trip footage set and the five reference Reels, against today's f
   central (a later decision).
 - New dependencies (LiteRT or ExecuTorch, MediaPipe Tasks, EdgeTAM weights) each need approval
   in `guardrails.toml` when their step starts.
+
+## Results
+
+**Owner, 2026-12-25:** the phone path is the product: videos recreated in the template accurately
+enough that the user cannot tell theirs from the template's, with no request to the cloud;
+packages may be installed as needed (each still gets its licence check and `guardrails.toml`
+entry). The server-matte alternative for cut-outs is therefore off the table.
+
+**Gate 1, looks (2026-12-25, measured on this Mac, not on a phone).** The SigLIP 2 image tower
+exported alone to ONNX (`torch.onnx.export`, opset 17, input 1x3x224x224 as the processor
+prepares it, output the pooled 768 vector) and run with ONNX Runtime on the CPU, against today's
+torch vectors on 122 frames (7 coast/temple clips and the Japan gallery, one frame every 3 s):
+
+| Version | Size | Cosine vs today (mean / min) | Largest change in any frame-to-frame likeness |
+|---|---|---|---|
+| float32 | 354 MB | 1.0000 / 1.0000 | 0.0000 |
+| float16 | 177 MB | 1.0000 / 1.0000 | 0.0010 |
+| int8, dynamic, all layers | 94 MB | 0.7345 / 0.5625 | 0.3225 |
+| int8, MatMul only, per channel | 97 MB | 0.7701 / 0.6237 | 0.3217 |
+| int8, only the MLP layers | 177 MB | 0.7722 / 0.6246 | 0.3206 |
+
+Float16 passes the gate (≥ 0.98 per frame); every dynamic int8 version fails it, so the "int8,
+~90 MB" line of the table above becomes **float16, 177 MB** unless a calibrated (static)
+quantisation is shown to pass. Not measured yet: the same model on Android (ONNX Runtime Mobile,
+MIT, proposed as the one runtime for this model and the cut-out model), its speed there, and
+whether the phone's frame preparation (decode, resize to 224x224) gives the same vectors.
