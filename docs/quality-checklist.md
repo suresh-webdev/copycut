@@ -262,7 +262,7 @@ with no request to the cloud. What exists, and what each step still needs:
 
 | Step | State | Next |
 |---|---|---|
-| Analyse a video on the phone (cuts, motion, looks, what it shows) | not built; today the server does it from an uploaded proxy | the looks model passes in float16 on the desktop (ADR 0006 results); run it on Android, then the frame measures; Florence-2 (captions, boxes) is too slow for a phone and needs its replacement measured (gates 2 and 3) |
+| Analyse a video on the phone (cuts, motion, looks, what it shows) | not built; today the server does it from an uploaded proxy | the looks model runs in the app on the emulator and gives the desktop's vectors exactly (31 frames, cosine 1.0000; ADR 0006 results; frames were handed over ready-made, not decoded on the phone); next the phone's own frame preparation, then the frame measures; Florence-2 (captions, boxes) is too slow for a phone and needs its replacement measured (gates 2 and 3) |
 | Scan the gallery | not built; today the user picks videos one at a time | a video permission instead of the picker, a background queue (newest first, on charge), progress the user can see |
 | Match and suggest templates | not built on the phone; the server matches one chosen template | run the matcher from profiles on the phone; a suggestion is the templates ranked by their fit score (already computed per template) |
 | Cut-outs | not built on the phone (0 of 61 made) | the cut-out model on the phone's runtime, writing matte frames the phone renderer already draws |

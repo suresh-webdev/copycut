@@ -62,6 +62,10 @@ torchvision = { where = ["studio/analyzer", "engine/footage"], why = "required b
 # image backbone through timm. Desktop/worker only; the phone runs the exported model.
 timm = { where = ["engine/footage"], why = "image backbone of the EdgeTAM cut-out model in transformers (Apache-2.0, Hugging Face)" }
 pillow = { where = ["studio/analyzer"], why = "image I/O for the model pre-processing (HPND licence)" }
+# Approved 2026-12-25 by the product owner ("if need to install any package, then do it", for the
+# phone-only path, ADR 0006). Apache-2.0 (LF AI & Data). Run by us only: writes and checks the
+# ONNX file of the phone's looks model (phone_looks.py); torch's exporter needs it too.
+onnx = { where = ["studio/analyzer"], why = "writes the phone's looks model as an ONNX file with half-precision weights (ADR 0006)" }
 # Model weights approved 2026-12-10 by the product owner (ADR 0009): EdgeTAM (Meta, Apache-2.0
 # code and weights, ~56 MB) for cut-outs on the phone, via the transformers conversion
 # yonigozlan/EdgeTAM-hf, verified tensor for tensor against Meta's facebook/EdgeTAM checkpoint.
@@ -74,6 +78,8 @@ pillow = { where = ["studio/analyzer"], why = "image I/O for the model pre-proce
 # firebase-appcheck-playintegrity (Apache-2.0), androidx.credentials + credentials-play-services-auth
 # (Apache-2.0), googleid (Google sign-in for Credential Manager). media3-transformer, media3-effect,
 # media3-muxer (Apache-2.0, same Media3 family as the player): analysis proxies without metadata.
+# Approved 2026-12-25 with the phone-only path (ADR 0006): onnxruntime-android (Microsoft, MIT)
+# runs the analysis models on the phone; 36 MB of native code for arm64 before compression.
 
 [deps.npm]
 remotion = { where = ["engine/renderer"], why = "renderer engine" }

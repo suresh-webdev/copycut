@@ -107,3 +107,22 @@ Float16 passes the gate (≥ 0.98 per frame); every dynamic int8 version fails i
 quantisation is shown to pass. Not measured yet: the same model on Android (ONNX Runtime Mobile,
 MIT, proposed as the one runtime for this model and the cut-out model), its speed there, and
 whether the phone's frame preparation (decode, resize to 224x224) gives the same vectors.
+
+**Gate 1 on Android (2026-12-25, emulator: API 36, arm64, one core, 2 GB; not a real phone).**
+`apps/android .../analysis/Looks.kt` runs the file written by `copycut_analyzer.phone_looks
+export` with ONNX Runtime 1.32 (CPU). 31 model-ready frames from ten real clips, against the
+desktop's vectors for the same frames:
+
+| File | Size | Cosine (mean / min) | Largest change in any frame-to-frame likeness |
+|---|---|---|---|
+| float16 weights, float16 sums (arm64 runs them natively) | 177 MB | 0.9987 / 0.9935 | 0.0150 |
+| float32 | 354 MB | 1.0000 / 1.0000 | not measured |
+| float16 weights cast to float32 on load (the one kept) | 177 MB | 1.0000 / 1.0000 | 0.0005 |
+
+All three pass; the third is exact at the small size, so it is the phone's looks model. ONNX
+Runtime (MIT) is the phone's model runtime: it ran the model unchanged, where LiteRT and
+ExecuTorch each need their own conversion. Time on the emulator was 0.4-1.0 s a frame on its
+single core, which does not predict a phone. Still open for this gate: frames prepared on the
+phone (decode, resize) instead of handed over ready, speed and memory on a real phone, and how
+the 177 MB file reaches the phone.
+

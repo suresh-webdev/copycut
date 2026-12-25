@@ -74,6 +74,7 @@ dependencies {
     implementation(libs.androidx.media3.effect)
     implementation(libs.androidx.media3.muxer) // the Muxer interface, to drop all metadata
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.onnxruntime.android) // runs the analysis models on the phone (ADR 0006)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.appcheck.playintegrity)
