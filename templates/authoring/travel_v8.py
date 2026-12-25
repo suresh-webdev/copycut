@@ -107,13 +107,14 @@ def labels() -> list[dict[str, Any]]:
     return [
         {
             "id": name, "type": "text", "text": words, "editable": True, "zIndex": 40,
-            "startMs": 0, "endMs": ms(END), "position": {"x": x, "y": 0.50},
-            "style": {"fontFamily": "Arial Narrow", "sizeRel": 0.061, "weight": 700,
+            "startMs": 0, "endMs": ms(END), "position": {"x": x, "y": 0.502},
+            # Fitted to the reference: the narrow face before was 60% too wide at this height.
+            "style": {"fontFamily": "League Gothic", "sizeRel": 0.057, "weight": 700,
                       "color": "#F6F3DD", "align": "center"},
         }
         for name, words, x in (
-            ("elevation", "14,800 FEET", 0.154),
-            ("coordinates", "32.9585° N, 77.2486° E", 0.80),
+            ("elevation", "14,800 FEET", 0.155),
+            ("coordinates", "32.9585° N, 77.2486° E", 0.7988),
         )
     ]  # fmt: skip
 

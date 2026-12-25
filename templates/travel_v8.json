@@ -1489,12 +1489,12 @@
       "startMs": 0,
       "endMs": 13800,
       "position": {
-        "x": 0.154,
-        "y": 0.5
+        "x": 0.155,
+        "y": 0.502
       },
       "style": {
-        "fontFamily": "Arial Narrow",
-        "sizeRel": 0.061,
+        "fontFamily": "League Gothic",
+        "sizeRel": 0.057,
         "weight": 700,
         "color": "#F6F3DD",
         "align": "center"
@@ -1509,12 +1509,12 @@
       "startMs": 0,
       "endMs": 13800,
       "position": {
-        "x": 0.8,
-        "y": 0.5
+        "x": 0.7988,
+        "y": 0.502
       },
       "style": {
-        "fontFamily": "Arial Narrow",
-        "sizeRel": 0.061,
+        "fontFamily": "League Gothic",
+        "sizeRel": 0.057,
         "weight": 700,
         "color": "#F6F3DD",
         "align": "center"
