@@ -10,7 +10,7 @@ is one window of one asset, so the continuity rule holds by construction.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import torch
 
@@ -139,6 +139,15 @@ def _view_repeats(
     return pairs, repeated
 
 
+def _same_moment(spec: SlotSpec, first: SlotSpec, lead: Candidate) -> Candidate | None:
+    """The first shot's pick at the moment `spec` is on screen, if that is inside the first."""
+    ahead = spec.start_ms - first.start_ms
+    if ahead < 0 or ahead + spec.length_ms > first.length_ms:
+        return None
+    start = lead.window.in_ms + ahead
+    return replace(lead, window=Window(lead.window.asset_id, start, start + spec.length_ms))
+
+
 def shortlist(
     options: list[Candidate], k: int, per_asset: int, diversity: float = 0.0
 ) -> list[Candidate]:
@@ -201,6 +210,7 @@ def assign(
     groups: dict[str, list[int]] = {}
     for spec in slots:
         groups.setdefault(spec.same_clip_as or spec.slot_id, []).append(steps[spec.slot_id])
+    spans = {spec.slot_id: spec for spec in slots}
     section_steps: dict[int | None, list[int]] = {}
     beam: list[tuple[float, tuple[Candidate | None, ...]]] = [(0.0, ())]
     for step, index in enumerate(order):
@@ -232,7 +242,12 @@ def assign(
                 else None
             )
         grown: list[tuple[float, tuple[Candidate | None, ...]]] = []
+        first = spans.get(slot.same_clip_as or "")
         for total, picks in beam:
+            lead = picks[steps[first.slot_id]] if first and steps[first.slot_id] < step else None
+            if first and lead and (shared := _same_moment(slot, first, lead)):
+                grown.append((total + slot.importance * lead.score, (*picks, shared)))
+                continue
             if not options:
                 grown.append((total, (*picks, None)))
                 continue
@@ -444,4 +459,12 @@ def assign(
         beam = grown[: cfg.beam_width]
         in_section.append(step)
     best = beam[0][1]
-    return {slots[index].slot_id: pick for index, pick in zip(order, best, strict=True)}
+    chosen = {slots[index].slot_id: pick for index, pick in zip(order, best, strict=True)}
+    # Linked shots on screen together are one picture seen twice (strip windows onto one clip):
+    # the same moment and framing as the group's first shot, whatever the search gave them.
+    for spec in slots:
+        first = spans.get(spec.same_clip_as or "")
+        lead = chosen.get(first.slot_id) if first else None
+        if first and lead and (shared := _same_moment(spec, first, lead)):
+            chosen[spec.slot_id] = shared
+    return chosen

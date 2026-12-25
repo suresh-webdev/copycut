@@ -683,7 +683,7 @@
             "tMs": 0,
             "x": 0.3,
             "y": 0.08,
-            "w": 0.105,
+            "w": 0.465,
             "h": 0.82,
             "ease": "hold"
           }
@@ -705,7 +705,18 @@
           ]
         }
       },
-      "zIndex": 6
+      "zIndex": 6,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3,
+            "y": 0.08,
+            "w": 0.105,
+            "h": 0.82
+          }
+        ]
+      }
     },
     {
       "id": "intro_window_1",
@@ -717,9 +728,9 @@
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.42,
+            "x": 0.3,
             "y": 0.08,
-            "w": 0.105,
+            "w": 0.465,
             "h": 0.82,
             "ease": "hold"
           }
@@ -739,9 +750,21 @@
             "emb:ref/intro_window_1_mid",
             "emb:ref/intro_window_1_end"
           ]
-        }
+        },
+        "sameClipAs": "intro_window_0"
       },
-      "zIndex": 6
+      "zIndex": 6,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.42,
+            "y": 0.08,
+            "w": 0.105,
+            "h": 0.82
+          }
+        ]
+      }
     },
     {
       "id": "intro_window_2",
@@ -753,9 +776,9 @@
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.54,
+            "x": 0.3,
             "y": 0.08,
-            "w": 0.105,
+            "w": 0.465,
             "h": 0.82,
             "ease": "hold"
           }
@@ -775,9 +798,21 @@
             "emb:ref/intro_window_2_mid",
             "emb:ref/intro_window_2_end"
           ]
-        }
+        },
+        "sameClipAs": "intro_window_0"
       },
-      "zIndex": 6
+      "zIndex": 6,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.54,
+            "y": 0.08,
+            "w": 0.105,
+            "h": 0.82
+          }
+        ]
+      }
     },
     {
       "id": "intro_window_3",
@@ -789,9 +824,9 @@
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.6599999999999999,
+            "x": 0.3,
             "y": 0.08,
-            "w": 0.105,
+            "w": 0.465,
             "h": 0.82,
             "ease": "hold"
           }
@@ -811,9 +846,21 @@
             "emb:ref/intro_window_3_mid",
             "emb:ref/intro_window_3_end"
           ]
-        }
+        },
+        "sameClipAs": "intro_window_0"
       },
-      "zIndex": 6
+      "zIndex": 6,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6599999999999999,
+            "y": 0.08,
+            "w": 0.105,
+            "h": 0.82
+          }
+        ]
+      }
     },
     {
       "id": "diagonal_1",

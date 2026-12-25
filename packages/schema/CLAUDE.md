@@ -53,6 +53,8 @@ existing field needs a version bump plus a migration for stored projects.
   the slotId of the FIRST shot the reference took from the same clip (a return to it, or another
   cut inside it). `validate.py` (`SAME_CLIP_LINK`): the named slot exists, is not a cut-out, is
   not the slot itself and carries no link of its own (one level, so a group has one first shot).
+  A linked shot that is on screen inside the first shot's time is a window onto the same picture
+  (v7's four strips): the matcher gives it the first shot's clip, moment and crop.
   It is a wish for the matcher, not a rule on filled projects: a user's swap may break it. The
   renderers and the exporter ignore it.
 - **Matte frames** (ADR 0009, added 2026-11-28 with approval, additive: no version bump): an

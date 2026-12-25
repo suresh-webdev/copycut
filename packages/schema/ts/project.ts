@@ -216,7 +216,7 @@ export interface Slot {
   slotId: Id;
   signature?: SlotSignature;
   /**
-   * slotId of an earlier shot the reference took from the same clip (a return to it, or another cut inside it). The matcher fills both from one clip where it can; a filled project may differ (the user's swap wins).
+   * slotId of an earlier shot the reference took from the same clip (a return to it, or another cut inside it). The matcher fills both from one clip where it can: another moment of it, or the same moment when this shot is on screen inside the first shot's time (windows onto one picture). A filled project may differ (the user's swap wins).
    */
   sameClipAs?: string;
   source: SlotSource | null;

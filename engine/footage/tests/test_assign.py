@@ -107,3 +107,20 @@ def test_shots_the_reference_took_from_one_clip_are_filled_from_one_clip() -> No
     # a clip with nothing left falls back to the ordinary search
     short = {"first": [options[0]], "middle": [options[2]], "back": [options[3]]}
     assert assign([first, middle, back], short, CFG)["back"] is options[3]
+
+
+def test_linked_shots_on_screen_together_show_the_same_moment() -> None:
+    def cand(asset: str, start: int, length: int, score: float) -> Candidate:
+        return Candidate(Window(asset, start, start + length), score, _stats())
+
+    first = SlotSpec("first", 1000, 0)
+    window = SlotSpec("window", 600, 400, same_clip_as="first")  # appears 400 ms in
+    after = SlotSpec("after", 600, 1000, same_clip_as="first")  # a return, not a window
+    options = {
+        "first": [cand("a", 2000, 1000, 0.8)],
+        "window": [cand("b", 0, 600, 0.9), cand("a", 5000, 600, 0.7)],
+        "after": [cand("a", 5000, 600, 0.7), cand("a", 2200, 600, 0.9)],
+    }
+    picks = assign([first, window, after], options, CFG)
+    assert picks["window"] and picks["window"].window == Window("a", 2400, 3000)
+    assert picks["after"] and picks["after"].window == Window("a", 5000, 5600)

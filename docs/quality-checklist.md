@@ -57,8 +57,8 @@ off: see "Matching" below.
 | Template | Screen | Cut-outs bound | Seen | Open defect | Next task |
 |---|---|---|---|---|---|
 | himachal_v1 | blocked; Japan 86%, coast 86% refused | 0 of 5 | no | cut-outs | cut-out decision |
-| v6 | blocked; Japan 100%, coast 95% | 0 of 1 | no | cut-outs | cut-out decision |
-| v7 | blocked; Japan 93%, coast 75% refused | 0 of 2 | no | cut-outs | cut-out decision |
+| v6 | blocked; Japan 100%, coast 95% | 0 of 1 | 2026-12-25, Japan match beside the reference (without cut-outs): ring grid, inset, strips and all word titles match | cut-outs | cut-out decision |
+| v7 | blocked; Japan 96%, coast 75% refused | 0 of 2 | no | 2026-12-25, Japan match beside the reference (without cut-outs): rows, inset and diagonals match. Intro fixed: its four strips are windows onto one picture; ours showed four clips, now one clip at one moment | cut-outs (the traveller and the pack animals stand in front of the strips); each strip's one-frame white pop-in not checked | cut-out decision |
 | v8 | blocked; Japan 95%, coast 100% | 0 of 3 | local SAM render 2026-11-25 | cut-outs on the phone path | cut-out decision |
 | v9 | Japan 90%, coast 59% refused | none | no | 2026-12-25, Japan match, desktop preview beside the reference at every shot's middle: layout, tile reveals, grid lines match. Title fixed: it was a lighter face, 15% short, without the white "THE ART OF" and without its blink-in; now within 0.3% of the reference's ink boxes and on the same frames | second gallery; two market tiles flagged unlike on Japan (day temples for night stalls) |
 | v10 | Japan 96%, coast 76% refused | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: grid build, title and the single shots match | returns now use the same clip (Japan fit 96%: one return flagged unlike). Second gallery |
@@ -80,7 +80,7 @@ off: see "Matching" below.
 | v26 | blocked; Japan 100%, coast 76% refused | 0 of 8 | local SAM render: 7 of 8 | cut-outs on the phone path | cut-out decision |
 | v27 | Japan 100%, coast 85% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: word placement and washes match (the words are our own copy, as flagged) | second gallery |
 | v28 | Japan 90% refused, coast 70% refused | none | no | eye macro: no gallery has one (required detail, correct refusal) | a gallery with an eye close-up |
-| v29 | Japan 85% (76% refused before the same-clip links), coast 100% | none | both galleries 2026-12-21 | 2026-12-25: passes on Japan with the links, not rendered or looked at since; before them Japan was refused (an animal, a vehicle and three scenery shots unlike the reference); coast still 100% with unrelated footage | a gallery with animals; see "required details" |
+| v29 | Japan 85% (76% refused before the same-clip links), coast 100% | none | both galleries 2026-12-21 | 2026-12-25, Japan match beside the reference: cuts and the three-strip stack match (two strips flagged unlike); before them Japan was refused (an animal, a vehicle and three scenery shots unlike the reference); coast still 100% with unrelated footage | a gallery with animals; see "required details" |
 | v30 | blocked; Japan 94%, coast 88% | 0 of 1 | no | cut-outs | cut-out decision |
 | v31 | Japan 100%, coast 88% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: caption, cuts and letterbox match; the Go titles were not on the sampled frames | second gallery |
 | v32 | blocked; Japan 77% refused, coast 27% refused | 0 of 4 | local SAM render: 4 of 4 | cut-outs on the phone path | cut-out decision |

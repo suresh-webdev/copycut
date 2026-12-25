@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from same_clip import apply as apply_same_clip
 from subject_boxes import apply as apply_subject_boxes
 from travel_v10 import ms, video
 
@@ -88,12 +89,14 @@ def template() -> dict[str, Any]:
         cutout("pack_lead", "pack_animals", 10, 12, "foreground"),
         cutout("friends_lead", "friends_on_rocks", 118, 124, "people"),
     ]
+    # One picture seen through four windows (its snow line runs on from strip to strip): each
+    # window is the whole picture box masked to its strip, and all four show one clip
+    # (same_clip.py), so the matcher gives them the same moment.
     for i, onset in enumerate((3, 5, 6, 8)):
-        layers.append(
-            region(
-                f"intro_window_{i}", onset, 12, "scenery", 6, (0.30 + 0.12 * i, 0.08, 0.105, 0.82)
-            )
-        )
+        window = region(f"intro_window_{i}", onset, 12, "scenery", 6, (0.30, 0.08, 0.465, 0.82))
+        strip = {"x": 0.30 + 0.12 * i, "y": 0.08, "w": 0.105, "h": 0.82}
+        window["mask"] = {"keyframes": [{"tMs": 0, **strip}]}
+        layers.append(window)
     for i, (light, start, low, high) in enumerate((
         (139, 143, 0.590, 0.885),
         (147, 151, 0.292, 0.590),
@@ -150,6 +153,7 @@ def template() -> dict[str, Any]:
 if __name__ == "__main__":
     doc = template()
     apply_subject_boxes(doc, "travel_v7")
+    apply_same_clip(doc, "travel_v7")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v7.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
