@@ -166,11 +166,12 @@ copy on the measured cues). v23's perspective captions stay flagged as unsupport
   Japan 0.69-0.89 on the same shots). Limits: my labels, one criterion, four templates, and
   only the best window per shot. Labels are local (`build/exact-looks/labels/`, git-ignored):
   with more templates labelled they become a committed eval in `studio/eval` with its floor.
-- **Sideways shots are compared sideways (found 2026-12-26, not fixed).** A shot drawn turned
-  a quarter (`geometry.sourceTurn`: all 98 shots of v12, v17 and v34) gets its reference vectors
-  from the sideways picture in the Reel, while the user's clip is compared upright. Fix: turn
-  the reference crop upright before its vector is made, regenerate those templates' vectors,
-  and label them again (their scores above are from sideways references).
+- **Sideways shots are compared upright (checked 2026-12-26; an earlier note here said the
+  opposite and was wrong).** A shot drawn turned a quarter (`geometry.sourceTurn`: all 98 shots
+  of v12, v17 and v34) has its reference crop turned back before its vector is made
+  (`signatures.describe`). Six shots each of v34 and v12, embedded three ways against the
+  stored vectors: upright 0.996 / 0.943, as drawn in the Reel 0.899 / 0.892, turned the
+  other way 0.818 / 0.851. The labels above need no redo.
 
 - **The look check was off in every earlier screen (found 2026-12-25).** "Does this clip look
   like the reference shot" needs vectors on both sides. The Japan and coast/temple test bundles
