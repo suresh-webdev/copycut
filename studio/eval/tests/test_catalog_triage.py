@@ -19,6 +19,9 @@ def test_good_fit_and_unchanged_timing_qualify_only_for_device_trial() -> None:
     report = assess({"layers": [shot]}, {"layers": [shot]}, {"ok": True, "percent": 100})
     assert report["readyForDeviceTrial"]
     assert report["blockers"] == []
+    blind = assess({"layers": [shot]}, {"layers": [shot]}, {"ok": True, "percent": 100}, False)
+    assert blind["blockers"] == ["look_unchecked"]  # a full fit nobody could check is not a pass
+    assert not blind["readyForDeviceTrial"]
     bad = assess({"layers": [shot]}, {"layers": [shot]}, {"ok": False, "percent": 60})
     assert bad["blockers"] == ["gallery_fit"]
     assert not bad["readyForDeviceTrial"]

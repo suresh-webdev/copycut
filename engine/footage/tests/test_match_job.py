@@ -7,6 +7,8 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -52,6 +54,9 @@ def test_a_bundle_of_profiles_fills_the_template(tmp_path: Path) -> None:
     project = json.loads(out.read_text())
     assert check_project(project) == []
     assert project["assets"][0]["id"] == "clip_01" and project["assets"][0]["uri"] == KEY
+    # this profile carries no picture vectors: the fit says the look check did not run
+    assert json.loads((tmp_path / "fit.json").read_text())["lookChecked"] is False
+    assert "look check OFF" in done.stdout
 
 
 @pytest.mark.parametrize(
@@ -72,3 +77,20 @@ def test_bad_bundles_are_refused(
     with pytest.raises(ValueError, match=why):
         clips_from(unpack(bundle, work), work)
     assert not (tmp_path / "evil.txt").exists()
+
+
+def test_the_look_check_needs_vectors_of_one_size_on_the_template_and_every_clip() -> None:
+    import torch
+
+    from copycut_footage.match_job import look_checkable
+
+    def clip(size: int | None) -> tuple[Any, Any]:
+        vectors = None if size is None else [(0, torch.zeros(size))]
+        return SimpleNamespace(), SimpleNamespace(embeddings=vectors)
+
+    refs = {"shot_01_start": torch.zeros(768)}
+    assert look_checkable([clip(768), clip(768)], refs)
+    assert not look_checkable([clip(768), clip(None)], refs)  # one clip analysed without the model
+    assert not look_checkable([clip(768), clip(512)], refs)  # vectors from another model
+    assert not look_checkable([clip(768)], None)  # the template's vectors were not shipped
+    assert not look_checkable([clip(768)], {})

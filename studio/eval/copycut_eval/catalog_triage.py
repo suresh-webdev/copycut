@@ -18,7 +18,7 @@ from copycut_footage.config import MatchConfig
 from copycut_footage.content import read_npz
 from copycut_footage.fill import template_fit
 from copycut_footage.match import match_profiles
-from copycut_footage.match_job import clips_from, unpack
+from copycut_footage.match_job import clips_from, look_checkable, unpack
 from copycut_schema import validate_project
 from copycut_schema.migrate import migrate
 
@@ -26,7 +26,10 @@ from .matched_cutout_coverage import coverage
 
 
 def assess(
-    template: dict[str, Any], project: dict[str, Any], fit: dict[str, Any]
+    template: dict[str, Any],
+    project: dict[str, Any],
+    fit: dict[str, Any],
+    look_checked: bool = True,
 ) -> dict[str, Any]:
     mattes = coverage(template, project)
     slots = [
@@ -49,6 +52,9 @@ def assess(
     blockers = []
     if not fit["ok"]:
         blockers.append("gallery_fit")
+    if not look_checked:
+        # without vectors on both sides unrelated footage scores a full fit: not a pass
+        blockers.append("look_unchecked")
     if mattes.empty or mattes.absent or mattes.unmasked:
         blockers.append("cutout_binding")
     if timing_errors:
@@ -97,7 +103,7 @@ def main() -> None:
                     dimensions[reference_dim] if reference_dim is not None else 0
                 ),
             }
-            row.update(assess(template, project, fit))
+            row.update(assess(template, project, fit, look_checkable(clips, refs)))
             rows.append(row)
             print(path.stem, row["galleryFitPercent"], row["blockers"], flush=True)
     report = {

@@ -47,48 +47,66 @@ stops before upload when a project references a mask the clip-only upload cannot
 
 ## Per template
 
-Screen results are identical on the Japan gallery (33 clips, no visual vectors) and the
-coast/temple gallery (7 clips, 768-d vectors), 2026-12-21, Japan rerun 2026-12-25.
+Screen column: gallery fit with the look check ON, rerun 2026-12-25. Japan = 33 clips profiled
+with picture vectors and captions, as the product makes them. Coast = the 7 coast/temple clips
+with vectors but no captions (so its numbers run low). A template needs 80% and no empty shot;
+"refused" means no video is made. "blocked" rows also lack their cut-outs. The earlier screens
+(100% nearly everywhere) were run on profiles without vectors, with the look check silently
+off: see "Matching" below.
 
 | Template | Screen | Cut-outs bound | Seen | Open defect | Next task |
 |---|---|---|---|---|---|
-| himachal_v1 | blocked | 0 of 5 | no | cut-outs | cut-out decision |
-| v6 | blocked | 0 of 1 | no | cut-outs | cut-out decision |
-| v7 | blocked | 0 of 2 | no | cut-outs | cut-out decision |
-| v8 | blocked | 0 of 3 | local SAM render 2026-11-25 | cut-outs on the phone path | cut-out decision |
-| v9 | pass | none | no | not reviewed by eye | render on two galleries |
-| v10 | pass | none | no | not reviewed by eye | render on two galleries |
-| v11 | pass | none | no | not reviewed by eye | render on two galleries |
-| v12 | blocked | 0 of 4 | no | cut-outs | cut-out decision |
-| v13 | blocked | 0 of 3 | no | cut-outs | cut-out decision |
-| v14 | pass | none | no | BROOKLYN title needs a vertical text stretch (schema change) | owner approval, then render |
-| v15 | blocked | 0 of 5 | no | cut-outs | cut-out decision |
-| v16 | pass | none | no | not reviewed by eye | render on two galleries |
-| v17 | blocked | 0 of 3 | no | cut-outs | cut-out decision |
-| v18 | blocked | 0 of 4 | local SAM render | cut-outs on the phone path | cut-out decision |
-| v19 | pass | none | Japan preview 2026-12-21 | light trail starts over a seated crowd, not headlights; pool shots without swimmers; light trail drawn on the emulator (fixture passes) | a gallery with a headlight shot |
-| v20 | fit 98%, rejected | none | no | one shot unfilled on both galleries | find what the shot needs |
-| v21 | blocked | 0 of 5 | Japan draft 2026-11-23 | five staggered plateau figures unfinished | cut-out decision, then `docs/HANDOFF.md` |
-| v22 | blocked | 0 of 1 | local SAM render | title cover weaker than the reference; thin title outline | cut-out decision |
-| v23 | pass | none | no | not reviewed by eye | render on two galleries |
-| v24 | blocked | 0 of 10 | local SAM render: 3 of 10 | no food or balloon shots in either gallery | cut-out decision; a food gallery |
-| v25 | pass | none | no | title needs an extra-condensed font | render on two galleries |
-| v26 | blocked | 0 of 8 | local SAM render: 7 of 8 | cut-outs on the phone path | cut-out decision |
-| v27 | pass | none | no | not reviewed by eye | render on two galleries |
-| v28 | fit 95%, rejected | none | no | eye macro: no gallery has one (required detail, correct refusal) | a gallery with an eye close-up |
-| v29 | pass | none | both galleries 2026-12-21 | bird, dog and vehicle shots replaced by unrelated footage at 100% fit | a gallery with animals; see "required details" |
-| v30 | blocked | 0 of 1 | no | cut-outs | cut-out decision |
-| v31 | pass | none | no | not reviewed by eye | render on two galleries |
-| v32 | blocked | 0 of 4 | local SAM render: 4 of 4 | cut-outs on the phone path | cut-out decision |
-| v33 | blocked | 0 of 2 | local SAM + API replay | cut-outs on the phone path | cut-out decision |
-| v34 | pass | none | both galleries 2026-12-21; emulator 2026-12-25 | no waterfall finale; near-duplicate neighbours without vectors | a gallery with two waterfall shots |
+| himachal_v1 | blocked; Japan 86%, coast 86% refused | 0 of 5 | no | cut-outs | cut-out decision |
+| v6 | blocked; Japan 100%, coast 95% | 0 of 1 | no | cut-outs | cut-out decision |
+| v7 | blocked; Japan 93%, coast 75% refused | 0 of 2 | no | cut-outs | cut-out decision |
+| v8 | blocked; Japan 95%, coast 100% | 0 of 3 | local SAM render 2026-11-25 | cut-outs on the phone path | cut-out decision |
+| v9 | Japan 90%, coast 59% refused | none | no | not reviewed by eye | render on two galleries |
+| v10 | Japan 100%, coast 76% refused | none | no | not reviewed by eye | render on two galleries |
+| v11 | Japan 95%, coast 90% | none | no | not reviewed by eye | render on two galleries |
+| v12 | blocked; Japan 100%, coast 93% | 0 of 4 | no | cut-outs | cut-out decision |
+| v13 | blocked; Japan 100%, coast 83% | 0 of 3 | no | cut-outs | cut-out decision |
+| v14 | Japan 90%, coast 59% refused | none | no | BROOKLYN title needs a vertical text stretch (schema change) | owner approval, then render |
+| v15 | blocked; Japan 100%, coast 100% | 0 of 5 | no | cut-outs | cut-out decision |
+| v16 | Japan 98%, coast 80% | none | no | not reviewed by eye | render on two galleries |
+| v17 | blocked; Japan 97%, coast 76% refused | 0 of 3 | no | cut-outs | cut-out decision |
+| v18 | blocked; Japan 96%, coast 96% | 0 of 4 | local SAM render | cut-outs on the phone path | cut-out decision |
+| v19 | Japan 85%, coast 75% refused | none | Japan preview 2026-12-21 | light trail starts over a seated crowd, not headlights; pool shots without swimmers; light trail drawn on the emulator (fixture passes) | a gallery with a headlight shot |
+| v20 | Japan 83%, coast 76% refused | none | no | passes on Japan with full profiles (25 of 60 shots flagged weak); not reviewed by eye | render and review |
+| v21 | blocked; Japan 100%, coast 100% | 0 of 5 | Japan draft 2026-11-23 | five staggered plateau figures unfinished | cut-out decision, then `docs/HANDOFF.md` |
+| v22 | blocked; Japan 95%, coast 78% refused | 0 of 1 | local SAM render | title cover weaker than the reference; thin title outline | cut-out decision |
+| v23 | Japan 100%, coast 91% | none | no | not reviewed by eye | render on two galleries |
+| v24 | blocked; Japan 94%, coast 76% refused | 0 of 10 | local SAM render: 3 of 10 | no food or balloon shots in either gallery | cut-out decision; a food gallery |
+| v25 | Japan 100%, coast 87% | none | no | title needs an extra-condensed font | render on two galleries |
+| v26 | blocked; Japan 100%, coast 76% refused | 0 of 8 | local SAM render: 7 of 8 | cut-outs on the phone path | cut-out decision |
+| v27 | Japan 100%, coast 85% | none | no | not reviewed by eye | render on two galleries |
+| v28 | Japan 90% refused, coast 70% refused | none | no | eye macro: no gallery has one (required detail, correct refusal) | a gallery with an eye close-up |
+| v29 | Japan 76% refused, coast 100% | none | both galleries 2026-12-21 | with the look check on Japan is refused (an animal, a vehicle and three scenery shots unlike the reference); coast still 100% with unrelated footage | a gallery with animals; see "required details" |
+| v30 | blocked; Japan 94%, coast 88% | 0 of 1 | no | cut-outs | cut-out decision |
+| v31 | Japan 100%, coast 88% | none | no | not reviewed by eye | render on two galleries |
+| v32 | blocked; Japan 77% refused, coast 27% refused | 0 of 4 | local SAM render: 4 of 4 | cut-outs on the phone path | cut-out decision |
+| v33 | blocked; Japan 86%, coast 86% | 0 of 2 | local SAM + API replay | cut-outs on the phone path | cut-out decision |
+| v34 | Japan 90%, coast 100% | none | both galleries 2026-12-21; emulator 2026-12-25 | no waterfall finale; near-duplicate neighbours without vectors | a gallery with two waterfall shots |
 
 No template has soundtrack audio in the catalog (rights-cleared tracks are not chosen yet).
 
 ## Matching: unrelated shots scored as a full fit
 
-- Without visual vectors on the clips the likeness check cannot run and every gallery scores
-  100%. The 33-clip Japan fixture has none. Check that phone-made profiles always carry them.
+- **The look check was off in every earlier screen (found 2026-12-25).** "Does this clip look
+  like the reference shot" needs vectors on both sides. The Japan and coast/temple test bundles
+  had none on the clips, so every template scored 100% and 12 "passed". With vectors the same 7
+  coast/temple clips score 27-100% and 12 templates are refused; Japan with full profiles
+  scores 76-100%: v29 is now refused (76%: five shots judged unlike the reference, among them an animal and a
+  vehicle shot), v28 still refused (the eye macro),
+  v20 passes (83%).
+  - Fixed: the screen adds the blocker `look_unchecked` and `match_job` writes
+    `lookChecked: false` into `fit.json` (and prints `look check OFF`) when the check cannot run.
+  - **Open, product path (owner decision):** the templates' reference vectors exist only in
+    `build/embeddings/` (git-ignored, 9 MB, 30 files). A fresh checkout or a deployed server has
+    none, so the check is off there for every user. `match_job` already reads a
+    `templates/<name>.npz` sidecar first; they need to be shipped with the templates. Likewise a
+    worker without the SigLIP weights writes profiles without vectors and says nothing.
+  - **Open (owner decision):** whether a match whose look could not be checked should be
+    refused instead of made.
 - With vectors, V34's wrong finale scored 0.773 and 0.680 likeness, above the 0.56 floor.
 - **Required details by caption do not hold up (2026-12-25).** V19 draft requiring
   `headlight(s)/headlamp(s)` on `offroad_headlights`: Japan 100% → 95% rejected, coast/temple
@@ -199,6 +217,7 @@ or convention questions. Review sheets are rebuilt by `rev.py` (session scratchp
     video-to-texture step, outside our code; whether a real phone does it is not known.
   - The desktop's 2-step darkening (above) is on limited-range clips only; full-range clips
     come out exact.
+- Screens (local): `build/launch-catalog-triage/japan-full.json`, `coast-768.json`, `japan.json`.
 - Evidence (local): `build/launch-v19-android-parity`, `build/launch-v34-android`,
   `build/frame-rate-fixture`, `build/launch-4k-scale`, `build/launch-emulator-catalog`,
   `build/keyframe-start`.

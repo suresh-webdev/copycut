@@ -25,7 +25,7 @@ from copycut_schema import validate_project
 from copycut_schema.migrate import migrate
 
 from .config import MatchConfig
-from .content import read_npz
+from .content import Vectors, read_npz
 from .fill import FootageAsset, template_fit
 from .match import match_profiles
 from .profile import Profile, load
@@ -81,6 +81,17 @@ def clips_from(manifest: dict[str, Any], profiles: Path) -> list[tuple[FootageAs
     return out
 
 
+def look_checkable(clips: list[tuple[FootageAsset, Profile]], refs: Vectors | None) -> bool:
+    """Whether "does this clip look like the reference shot" can be asked of every clip: the
+    template has reference vectors and each clip carries vectors of their size. When it cannot,
+    a gallery of unrelated footage still scores a full fit (measured: 7 clips scored 100% on
+    every template without vectors, 27-100% with them)."""
+    if not refs:
+        return False
+    size = next(iter(refs.values())).numel()
+    return all(p.embeddings and p.embeddings[0][1].numel() == size for _, p in clips)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Fill a template from a bundle of clip profiles.")
     ap.add_argument("--template", type=Path, required=True)
@@ -119,13 +130,14 @@ def main() -> None:
             offset = (template.get("music") or {}).get("offsetMs", 0)
             soundtrack = read_soundtrack(audio, offset, template["meta"]["durationMs"], cfg)
         project, summary, _ = match_profiles(template, clips, cfg, refs, soundtrack)
+        looked = look_checkable(clips, refs)
     validate_project(project)
     args.out.write_text(json.dumps(project), encoding="utf-8")
     # the server reads this next to the result: an unfit match never becomes a project
-    fit = template_fit(project, cfg)
+    fit = {**template_fit(project, cfg), "lookChecked": looked}
     args.out.with_name("fit.json").write_text(json.dumps(fit), encoding="utf-8")
     print(f"slots: {summary.good} good, {summary.usable} usable, {summary.missing} empty")
-    print(f"fit: {fit['percent']}%")
+    print(f"fit: {fit['percent']}%, look check {'on' if looked else 'OFF: vectors missing'}")
 
 
 if __name__ == "__main__":
