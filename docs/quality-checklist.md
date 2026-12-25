@@ -81,7 +81,7 @@ coast/temple gallery (7 clips, 768-d vectors), 2026-12-21, Japan rerun 2026-12-2
 | v31 | pass | none | no | not reviewed by eye | render on two galleries |
 | v32 | blocked | 0 of 4 | local SAM render: 4 of 4 | cut-outs on the phone path | cut-out decision |
 | v33 | blocked | 0 of 2 | local SAM + API replay | cut-outs on the phone path | cut-out decision |
-| v34 | pass | none | both galleries 2026-12-21; emulator 2026-12-25 | no waterfall finale; near-duplicate neighbours without vectors; 4K scaling on the phone | a gallery with two waterfall shots; 4K scale check |
+| v34 | pass | none | both galleries 2026-12-21; emulator 2026-12-25 | no waterfall finale; near-duplicate neighbours without vectors | a gallery with two waterfall shots |
 
 No template has soundtrack audio in the catalog (rights-cleared tracks are not chosen yet).
 
@@ -144,11 +144,27 @@ or convention questions. Review sheets are rebuilt by `rev.py` (session scratchp
     `apps/android/tools/frame_rate_fixture.py` (13 frame-numbered clips): 260 of 260 frames
     equal. V34 against the desktop delivery render, after the opener: mean 0.973 → 0.991,
     frames under 0.95: 54 → 3 of 313.
-  - Open: frame 279 (first frame of `trail_walker`) scores 0.87; not yet explained.
-  - Open: the 4K opener scores about 0.89 against 0.99 for the other clips. The phone scales 4K
-    down in one bilinear step; check for shimmer and consider a two-step or mipmapped scale.
+  - Found and fixed: the soft 4K opener was the encoder, not the scaling. A still 4K frame
+    scores 0.9925 against the desktop (0.9940 with the colour look) and keeps the same fine
+    detail (match to the source 0.977 phone, 0.987 desktop), so the one-step scale is fine. On
+    the moving opener the emulator's encoder spent 7 KB a frame for 20 frames (the desktop
+    spends 132 KB). With the quantiser capped (`MAX_QP` 24 in `FrameRenderer.kt`) it spends
+    about 120 KB: opener 0.927 → 0.969, the other 313 frames 0.988 unchanged, all 344 frames
+    0.983 → 0.986, file 29 → 31 MB (desktop 22 MB). At 20 the opener reaches 0.979 but the
+    file grows to 35 MB; not taken. Emulator's software encoder only: a phone's hardware
+    encoder may ignore the cap or not need it.
+  - Open: the first frame after one cut (frame 278, `trail_walker`) is the lowest left, 0.948
+    (0.87 before the cap).
+  - Found, NOT fixed (desktop renderer): footage in the desktop render is 2 luma steps (about
+    2.3 of 255 levels) darker than its source at every brightness; flat backgrounds are exact.
+    Flat grey patches stored as luma 71 / 126 / 188 come out 69 / 124 / 186 on the desktop and
+    72 / 125 / 188 on the phone. It happens where Remotion reads the video frame
+    (`toneMapped={false}` changes nothing), measured on this Mac only; the Linux worker is not
+    measured. A correction in our code would be wrong wherever the shift is absent, so none
+    was added. Reading levels back with ffmpeg's RGB conversion shows the same 2-step error
+    on some sizes: compare stored luma, not converted RGB.
 - Evidence (local): `build/launch-v19-android-parity`, `build/launch-v34-android`,
-  `build/frame-rate-fixture`.
+  `build/frame-rate-fixture`, `build/launch-4k-scale`.
 
 ## Not verified anywhere yet
 

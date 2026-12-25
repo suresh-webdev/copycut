@@ -31,6 +31,13 @@ import kotlinx.coroutines.withContext
 /** Encoder bitrate for a 1080x1920 delivery (high, as the web renderer's CRF 16). */
 private const val VIDEO_BITRATE = 20_000_000
 
+/**
+ * Coarsest quantiser the encoder may use on a frame (asked for; an encoder may ignore it). Android's
+ * software encoder opened a detailed, moving shot at a third of the bitrate and left it soft for a
+ * second; at 24 that shot gets about what the web renderer's CRF 16 spends on it.
+ */
+private const val MAX_QP = 24
+
 /** Points per axis of a clip's colour table ([Colour.cube]). */
 internal const val LUT_POINTS = 65
 
@@ -233,6 +240,7 @@ class FrameRenderer(private val context: Context) {
                     setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709)
                     setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
                     setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
+                    setInteger(MediaFormat.KEY_VIDEO_QP_MAX, MAX_QP)
                 }
                 val codec = MediaCodec.createEncoderByType(mime)
                 val high = codec.codecInfo.getCapabilitiesForType(mime).profileLevels
