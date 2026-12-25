@@ -1,0 +1,131 @@
+# Quality checklist: built-in templates on replacement footage
+
+The persistent status list for v1 (owner brief, 2026-12-25): users pick a built-in template and
+supply their own videos; they do not upload references. A template is done when its defining
+edits are recreated on several suitable galleries, clips are matched reliably and the Android
+export looks right. Passing tests is not evidence of that.
+
+Update this file whenever a status changes. Evidence lives in `build/` (git-ignored, local);
+longer write-ups are in `docs/copycut-quality-benchmark.md` and `studio/eval/THRESHOLDS.md`.
+
+## How to read the status
+
+- **Screen**: `copycut_eval.catalog_triage` on a gallery's profiles (fit, shot timing, cut-outs
+  bound). Structural only: it does not look at a picture.
+- **Seen**: a rendered preview was compared with the reference by eye.
+- **Device**: rendered on an Android phone or emulator. Nothing below has a phone run.
+
+Reproduce the screen (37 s, no models):
+
+```sh
+.venv/bin/python -m copycut_eval.catalog_triage \
+  --profiles build/launch-cutout-match-check/profiles.zip \
+  --gallery 'Japan travel fixture' --out build/launch-catalog-triage/japan.json
+```
+
+## Catalog: 30 definitions, 34 intended
+
+`templates/` holds `himachal_v1` and `travel_v6` to `travel_v34`. The references `v2.mp4` to
+`v5.mp4` have analyzer output in `build/analyze_v2..v5` but no hand-made, verified template, so
+they are not in the catalog (root `CLAUDE.md` rule 4: templates are hand-verified first).
+Open task: author and verify v2 to v5, or confirm the launch catalog is 30.
+
+## Blocking all cut-out templates (owner decisions needed)
+
+16 templates author 61 cut-outs. On the product path (profiles only, the phone keeps the
+videos) none is bound: 0 of 61 on both test galleries (rerun 2026-12-25). The local `match`
+command makes them with SAM 2.1, the phone path cannot. What is missing, in order:
+
+1. The owner's choice of the cut-out model gate (ADR 0009; proposal in `docs/roadmap.md`).
+2. Approval of an on-device runtime (LiteRT or ExecuTorch): a new dependency.
+3. Until then the alternative is making mattes in the server's render worker from the uploaded
+   pieces. That changes ADR 0006/0009 (cut-outs made on the phone), so it is the owner's call.
+
+The Android editor already tells the user when a matched project has unfilled cut-outs, and
+stops before upload when a project references a mask the clip-only upload cannot carry.
+
+## Per template
+
+Screen results are identical on the Japan gallery (33 clips, no visual vectors) and the
+coast/temple gallery (7 clips, 768-d vectors), 2026-12-21, Japan rerun 2026-12-25.
+
+| Template | Screen | Cut-outs bound | Seen | Open defect | Next task |
+|---|---|---|---|---|---|
+| himachal_v1 | blocked | 0 of 5 | no | cut-outs | cut-out decision |
+| v6 | blocked | 0 of 1 | no | cut-outs | cut-out decision |
+| v7 | blocked | 0 of 2 | no | cut-outs | cut-out decision |
+| v8 | blocked | 0 of 3 | local SAM render 2026-11-25 | cut-outs on the phone path | cut-out decision |
+| v9 | pass | none | no | not reviewed by eye | render on two galleries |
+| v10 | pass | none | no | not reviewed by eye | render on two galleries |
+| v11 | pass | none | no | not reviewed by eye | render on two galleries |
+| v12 | blocked | 0 of 4 | no | cut-outs | cut-out decision |
+| v13 | blocked | 0 of 3 | no | cut-outs | cut-out decision |
+| v14 | pass | none | no | BROOKLYN title needs a vertical text stretch (schema change) | owner approval, then render |
+| v15 | blocked | 0 of 5 | no | cut-outs | cut-out decision |
+| v16 | pass | none | no | not reviewed by eye | render on two galleries |
+| v17 | blocked | 0 of 3 | no | cut-outs | cut-out decision |
+| v18 | blocked | 0 of 4 | local SAM render | cut-outs on the phone path | cut-out decision |
+| v19 | pass | none | Japan preview 2026-12-21 | light trail starts over a seated crowd, not headlights; pool shots without swimmers; Android polygon drawn only in a JVM test | a gallery with a headlight shot; phone render of the fixture |
+| v20 | fit 98%, rejected | none | no | one shot unfilled on both galleries | find what the shot needs |
+| v21 | blocked | 0 of 5 | Japan draft 2026-11-23 | five staggered plateau figures unfinished | cut-out decision, then `docs/HANDOFF.md` |
+| v22 | blocked | 0 of 1 | local SAM render | title cover weaker than the reference; thin title outline | cut-out decision |
+| v23 | pass | none | no | not reviewed by eye | render on two galleries |
+| v24 | blocked | 0 of 10 | local SAM render: 3 of 10 | no food or balloon shots in either gallery | cut-out decision; a food gallery |
+| v25 | pass | none | no | title needs an extra-condensed font | render on two galleries |
+| v26 | blocked | 0 of 8 | local SAM render: 7 of 8 | cut-outs on the phone path | cut-out decision |
+| v27 | pass | none | no | not reviewed by eye | render on two galleries |
+| v28 | fit 95%, rejected | none | no | eye macro: no gallery has one (required detail, correct refusal) | a gallery with an eye close-up |
+| v29 | pass | none | both galleries 2026-12-21 | bird, dog and vehicle shots replaced by unrelated footage at 100% fit | a gallery with animals; see "required details" |
+| v30 | blocked | 0 of 1 | no | cut-outs | cut-out decision |
+| v31 | pass | none | no | not reviewed by eye | render on two galleries |
+| v32 | blocked | 0 of 4 | local SAM render: 4 of 4 | cut-outs on the phone path | cut-out decision |
+| v33 | blocked | 0 of 2 | local SAM + API replay | cut-outs on the phone path | cut-out decision |
+| v34 | pass | none | both galleries 2026-12-21 | no waterfall finale; near-duplicate neighbours without vectors | a gallery with two waterfall shots |
+
+No template has soundtrack audio in the catalog (rights-cleared tracks are not chosen yet).
+
+## Matching: unrelated shots scored as a full fit
+
+- Without visual vectors on the clips the likeness check cannot run and every gallery scores
+  100%. The 33-clip Japan fixture has none. Check that phone-made profiles always carry them.
+- With vectors, V34's wrong finale scored 0.773 and 0.680 likeness, above the 0.56 floor.
+- **Required details by caption do not hold up (2026-12-25).** V19 draft requiring
+  `headlight(s)/headlamp(s)` on `offroad_headlights`: Japan 100% → 95% rejected, coast/temple
+  75% rejected (both correct). Positive control: the reference `v19.mp4` profiled as a clip and
+  added to each gallery. Its own headlight shot (8.9 to 9.53 s) did **not** fill the slot. Two
+  causes: captions are 2 s apart, so a 633 ms shot has none of its own; and the nearest caption
+  reads "A red jeep driving down a dirt road", never naming the lights. A requirement that the
+  reference itself fails would refuse every user, so the V19, V29 and V34 drafts stay out of
+  the catalog. V28's eye requirement has the same weakness and no positive gallery.
+- **Text-to-picture check tried, not adopted (2026-12-25).** SigLIP text vectors against the
+  stored 1 fps frame vectors: "a vehicle with its headlights on" scores 0.135 on the reference's
+  headlight second (next best second 0.092), but unrelated cached clips reach 0.129 and 0.113.
+  "a waterfall": the one caption-confirmed clip 0.099, others up to 0.102. No usable margin on
+  whole-frame vectors. Not yet tried: scoring crops, or a labelled positive set.
+- Next: a small labelled set (10 to 20 clips each with and without headlights, waterfalls,
+  animals) is needed before any detail gate can be tuned. No such footage is in `build/`.
+
+## Reference analyzer (not on the v1 path)
+
+Users do not upload references in v1 and all 30 templates are hand-made, so analyzer cut
+accuracy does not change what ships. Status 2026-12-24: 690 of 763 cuts within one frame
+(0.904), 139 extra of 829 (0.168); target 0.95 and 0.10.
+
+Review by eye of every missed and extra cut, v6 to v17 (about 110 of 212; v18 to v34 not done):
+
+| Cause | Where | Whose error |
+|---|---|---|
+| Staged reveal: the key starts the clip at first appearance, the analyzer cuts at take-over or once per strip, tile or rectangle | v7 109-113, 207-252; v8 most; v9 158, 167, 228; v12 117, 144/148, 228-296; v14 9, 162, 167, 265, 288; v17 197, 243, 321-359 | analyzer, the largest group |
+| White cut-out silhouette read as the cut | v7 10/12, 54; v8 18/20; v13 31; v15 95, 270-278 | analyzer |
+| Look flicker, light leak, drawn overlay or text matte read as cuts | v6 12, 583, 585, 668; v13 3, 13; v12 434-441, 500, 521-525 | analyzer |
+| Dissolve or whip pan missed or late | v6 309; v12 30/38, 51/54; v13 210; v14 29; v15 126, 165 | analyzer |
+| Key disagrees with the pixels | v6 296 (cut seen at 294); v8 291 (289); v12 392 (wipe first seen at 395); v7 111 (strip seen at 109) | key, owner to check |
+| Key coarser than the picture | v7 strips keyed one by one at 3-8 but as one region at 236-252; v8 152-155 three-frame flash back; v14 38-50 graphic strobe, 267 title card; v17 232-236 two short flashes | convention, owner to decide |
+
+Reading: most of the gap is staged reveals, each needing its own fit; about ten items are key
+or convention questions. Review sheets are rebuilt by `rev.py` (session scratchpad, not kept).
+
+## Not verified anywhere yet
+
+Android device or emulator render of any catalog template; preview/export parity on a phone;
+4K handling; production upload, retention and deletion; soundtrack on a real track.

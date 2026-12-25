@@ -10,6 +10,9 @@ built and committed; `make check`, `make guardrails` and `make eval` pass.
 
 ## Pick up here (status 2026-12-24)
 
+**v1 scope (owner, 2026-12-25):** users pick a built-in template and supply footage; no reference
+uploads. Per-template status, evidence and next task: `docs/quality-checklist.md`. Read it first.
+
 Goal: replicate the reference templates with users' footage: the analyzer finds the cuts a
 viewer sees, the phone renderer matches the web renderer. Analyzer target (owner, 2026-12-10):
 visible cuts on the 29 keys (region start frames, ±1 frame, one-to-one, `copycut_eval.cuts.
