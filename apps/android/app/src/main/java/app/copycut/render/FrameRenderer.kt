@@ -38,6 +38,8 @@ private const val VIDEO_BITRATE = 20_000_000
  */
 private const val MAX_QP = 24
 
+private val WHOLE_FRAME = listOf(BoxKey(0, Rect(0.0, 0.0, 1.0, 1.0), "linear"))
+
 /** Points per axis of a clip's colour table ([Colour.cube]). */
 internal const val LUT_POINTS = 65
 
@@ -119,16 +121,24 @@ class FrameRenderer(private val context: Context) {
                         draws += flash.paint to { compositor.drawFlash(flash, flash.opacityAt(f, plan.fps)) }
                     }
                 }
-                for (polygon in plan.polygons) {
-                    val shape = polygonFrame(polygon, f, plan.fps, plan.width, plan.height) ?: continue
-                    draws += polygon.paint to { compositor.drawPolygon(shape, polygon.color, polygon.screen) }
+                for (shape in plan.shapes) {
+                    val shown = shapeFrame(shape, f, plan.fps, plan.width, plan.height) ?: continue
+                    draws += shape.paint to {
+                        shapeBitmap(shown, shape.fill, plan.width, plan.height)?.let { (bitmap, place) ->
+                            compositor.drawBitmap(bitmap, place, shown.opacity, shape.screen)
+                            bitmap.recycle()
+                        }
+                    }
                 }
                 for (item in titles) {
                     draws += item.paint to {
                         val frame = f - item.startFrame
                         val look = textLook(item, frame, plan.fps, plan.height)
-                        val opacity = look.opacity * opacityAt(item.opacity, frame * 1000.0 / plan.fps + FRAME_MS_SLACK)
-                        compositor.drawText(textTexture(painter, texts, item, look.copy(opacity = 1.0)), opacity.toFloat())
+                        val blocks = item.blocks?.let { blocksFrame(it, WHOLE_FRAME, frame * 1000.0 / plan.fps, plan.width, plan.height) }
+                        if (item.blocks == null || blocks != null) {
+                            val opacity = look.opacity * (blocks?.opacity ?: opacityAt(item.opacity, frame * 1000.0 / plan.fps + FRAME_MS_SLACK))
+                            compositor.drawText(textTexture(painter, texts, item, look.copy(opacity = 1.0), blocks?.copy(opacity = 1f)), opacity.toFloat())
+                        }
                     }
                 }
                 draws.sortedBy { it.first }.forEach { it.second() } // stable sort: bottom to top
@@ -155,10 +165,10 @@ class FrameRenderer(private val context: Context) {
      * The text's texture for [shape] (its look at full opacity: a fade reuses the pixels),
      * painted again only when the letters, their spacing, scale or place change.
      */
-    private fun textTexture(painter: TextPainter, texts: HashMap<TextItem, DrawnText>, item: TextItem, shape: TextLook): DrawnText {
+    private fun textTexture(painter: TextPainter, texts: HashMap<TextItem, DrawnText>, item: TextItem, shape: TextLook, blocks: ShapeFrame? = null): DrawnText {
         val last = texts[item]
-        if (last?.look == shape) return last
-        val painted = painter.draw(item, shape)
+        if (last?.look == shape && last.blocks == blocks) return last
+        val painted = painter.draw(item, shape, blocks)
         val texture = last?.texture ?: IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
         if (painted != null) {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
@@ -167,7 +177,7 @@ class FrameRenderer(private val context: Context) {
             GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, painted.first, 0)
             painted.first.recycle()
         }
-        return DrawnText(shape, texture, painted?.second).also { texts[item] = it }
+        return DrawnText(shape, texture, painted?.second, blocks).also { texts[item] = it }
     }
 
     /**

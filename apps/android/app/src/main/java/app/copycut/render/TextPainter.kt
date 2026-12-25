@@ -28,8 +28,12 @@ internal class TextPainter(private val assets: AssetManager, private val width: 
         Typeface.Builder(assets, face.file).apply { if (axes.isNotEmpty()) setFontVariationSettings(axes.joinToString(", ")) }.build()
     }
 
-    /** Null when nothing of the text is inside the frame. */
-    fun draw(item: TextItem, look: TextLook): Pair<Bitmap, PixelRect>? {
+    /**
+     * Null when nothing of the text is inside the frame. With [blocks] (the whole frame as the
+     * box, as `TextLayer.tsx` gives `Blocks`) the letters are drawn through its transform, inside
+     * the part its clip shows.
+     */
+    fun draw(item: TextItem, look: TextLook, blocks: ShapeFrame? = null): Pair<Bitmap, PixelRect>? {
         if (look.text.isEmpty()) return null
         val face = checkNotNull(fontFace(item.family, item.weight)) { "font not bundled" }
         val fontSize = item.sizeRel * height
@@ -54,12 +58,27 @@ internal class TextPainter(private val assets: AssetManager, private val width: 
             Math.floor(cx - box.w * sx / 2 - room).toInt(), Math.floor(cy - box.h * sy / 2 - room).toInt(),
             Math.ceil(cx + box.w * sx / 2 + room).toInt(), Math.ceil(cy + box.h * sy / 2 + room).toInt(),
         )
+        if (blocks != null) {
+            // where the transform puts the text's room, inside what the clip shows
+            val moved = android.graphics.RectF(place).also { blocks.matrix().mapRect(it) }
+            val shown = blocks.points
+            place.set(
+                Math.floor(maxOf(moved.left.toDouble(), shown.minOf { it.first })).toInt(), Math.floor(maxOf(moved.top.toDouble(), shown.minOf { it.second })).toInt(),
+                Math.ceil(minOf(moved.right.toDouble(), shown.maxOf { it.first })).toInt(), Math.ceil(minOf(moved.bottom.toDouble(), shown.maxOf { it.second })).toInt(),
+            )
+            if (place.isEmpty) return null
+        }
         if (!place.intersect(0, 0, width, height)) return null
         val bitmap = Bitmap.createBitmap(place.width(), place.height(), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        canvas.translate(-place.left.toFloat(), -place.top.toFloat())
+        if (blocks != null) {
+            canvas.concat(blocks.matrix())
+            canvas.clipPath(blocks.path())
+        }
         for ((line, at) in lines.zip(box.lines)) {
             canvas.save()
-            canvas.translate((cx - place.left).toFloat(), (baselineY(cy, (at.baseline - box.h / 2) * sy) - place.top).toFloat())
+            canvas.translate(cx.toFloat(), baselineY(cy, (at.baseline - box.h / 2) * sy).toFloat())
             canvas.scale(sx.toFloat(), sy.toFloat())
             // Android puts half the letter spacing before each letter, CSS all of it after
             canvas.drawText(line, (at.x - box.w / 2 - spacing / 2).toFloat(), 0f, paint)

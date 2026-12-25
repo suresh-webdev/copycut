@@ -29,6 +29,8 @@ data class TextItem(
     val animOut: String,
     val animMs: Long,
     val opacity: List<OpacityKey>,
+    /** Its transform tracks and `rect` clip, over the whole frame (`TextLayer.tsx`); null when it has none. */
+    val blocks: Blocks? = null,
 )
 
 /** `textAnim.ts TextLook`. */
@@ -186,14 +188,16 @@ private fun textColor(hex: String): Int {
  * Why the phone renderer cannot draw this text layer yet; null when it can. A text that is
  * another layer's matte is never drawn itself (as on the web); this says whether it can mask.
  */
-fun textNotDrawn(layer: JSONObject): String? {
+fun textNotDrawn(layer: JSONObject, asMatte: Boolean = false): String? {
     val style = layer.getJSONObject("style")
     val tracks = layer.optJSONObject("tracks")
     return when {
         layer.has("matte") -> "text through a matte"
-        layer.has("clip") || layer.has("slices") -> "text with a clip or slices"
+        layer.has("slices") -> "text with slices"
+        asMatte && (layer.has("clip") || tracks?.keys()?.asSequence()?.any { it != "opacity" } == true) -> "text with a clip or block tracks"
+        layer.optJSONObject("clip")?.let { it.optString("shape") != "rect" || it.optString("dir", "center") in DIAGONALS } == true -> "text with a clip that is not a straight rect"
         layer.optString("blend", "normal") != "normal" -> "text with a blend"
-        tracks?.keys()?.asSequence()?.any { it != "opacity" } == true -> "text with block tracks"
+        tracks?.keys()?.asSequence()?.any { it !in SHAPE_TRACKS } == true -> "text with block tracks"
         fontFace(style.getString("fontFamily"), style.optInt("weight", 400)) == null -> "text in a font that is not bundled"
         else -> null
     }
@@ -216,5 +220,6 @@ fun textItem(layer: JSONObject, paint: Int, fps: Int): TextItem {
         animIn = animation?.optString("in", "none") ?: "none", animOut = animation?.optString("out", "none") ?: "none",
         animMs = animation?.optLong("durationMs", 400) ?: 400,
         opacity = opacityKeys(layer.optJSONObject("tracks")?.optJSONArray("opacity")),
+        blocks = blocksOf(layer).takeIf { it.clip != null || it.tracks.keys.any { k -> k != "opacity" } },
     )
 }

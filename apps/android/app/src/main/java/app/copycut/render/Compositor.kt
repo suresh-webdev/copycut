@@ -15,7 +15,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 
 /** A text layer's pixels as a texture; [look] is what they were drawn for. */
-internal class DrawnText(val look: TextLook, val texture: Int, val place: android.graphics.Rect?)
+internal class DrawnText(val look: TextLook, val texture: Int, val place: android.graphics.Rect?, val blocks: ShapeFrame? = null)
 
 /** ADR 0003 matte for a clip: [text]'s alpha (frame px), at [opacity]; [inverse] shows everything else. */
 internal class Matte(val text: DrawnText, val opacity: Float, val inverse: Boolean)
@@ -126,31 +126,16 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uOpacity"), opacity)
         quad(program, GLES20.GL_ONE, screen)
     }
-    private val polygonTexture = IntArray(1)
-    fun drawPolygon(shape: PolygonFrame, color: Int, screen: Boolean) {
-        val left = kotlin.math.floor(shape.points.minOf { it.first }).toInt().coerceIn(0, outW)
-        val right = ceil(shape.points.maxOf { it.first }).toInt().coerceIn(0, outW)
-        val top = kotlin.math.floor(shape.points.minOf { it.second }).toInt().coerceIn(0, outH)
-        val bottom = ceil(shape.points.maxOf { it.second }).toInt().coerceIn(0, outH)
-        if (right <= left || bottom <= top) return
-        val path = Path().apply {
-            moveTo((shape.points[0].first - left).toFloat(), (shape.points[0].second - top).toFloat())
-            for ((x, y) in shape.points.drop(1)) lineTo((x - left).toFloat(), (y - top).toFloat())
-            close()
-        }
-        val bitmap = Bitmap.createBitmap(right - left, bottom - top, Bitmap.Config.ARGB_8888)
-        try {
-            Canvas(bitmap).drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
-            if (polygonTexture[0] == 0) GLES20.glGenTextures(1, polygonTexture, 0)
-            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, polygonTexture[0])
-            for (p in listOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_NEAREST)
-            for (p in listOf(GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_TEXTURE_WRAP_T)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_CLAMP_TO_EDGE)
-            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
-            drawPremultiplied(polygonTexture[0], android.graphics.Rect(left, top, right, bottom), shape.opacity, screen)
-        } finally {
-            bitmap.recycle()
-        }
+    private val shapeTexture = IntArray(1)
+    /** A shape layer's painted pixels ([shapeBitmap]) laid into the frame at [place]. */
+    fun drawBitmap(bitmap: Bitmap, place: android.graphics.Rect, opacity: Float, screen: Boolean) {
+        if (shapeTexture[0] == 0) GLES20.glGenTextures(1, shapeTexture, 0)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shapeTexture[0])
+        for (p in listOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_NEAREST)
+        for (p in listOf(GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_TEXTURE_WRAP_T)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_CLAMP_TO_EDGE)
+        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+        drawPremultiplied(shapeTexture[0], place, opacity, screen)
     }
 
     fun drawFlash(flash: WarmFlash, opacity: Float) {

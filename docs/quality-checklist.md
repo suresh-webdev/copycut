@@ -154,7 +154,7 @@ or convention questions. Review sheets are rebuilt by `rev.py` (session scratchp
     file grows to 35 MB; not taken. Emulator's software encoder only: a phone's hardware
     encoder may ignore the cap or not need it.
   - Open: the first frame after one cut (frame 278, `trail_walker`) is the lowest left, 0.948
-    (0.87 before the cap).
+    (0.87 before the cap). Probably the desktop's first-frame race found below; not re-rendered.
   - Found, NOT fixed (desktop renderer): footage in the desktop render is 2 luma steps (about
     2.3 of 255 levels) darker than its source at every brightness; flat backgrounds are exact.
     Flat grey patches stored as luma 71 / 126 / 188 come out 69 / 124 / 186 on the desktop and
@@ -163,8 +163,42 @@ or convention questions. Review sheets are rebuilt by `rev.py` (session scratchp
     measured. A correction in our code would be wrong wherever the shift is absent, so none
     was added. Reading levels back with ffmpeg's RGB conversion shows the same 2-step error
     on some sizes: compare stored luma, not converted RGB.
+- **The seven other templates without cut-outs** (v9, v10, v11, v16, v23, v27, v31), each matched
+  to the Japan gallery (all fit 100%) and compared frame by frame with the desktop delivery render:
+
+  | Template | Frames | SSIM Y mean | Lowest frame | Not drawn before → now |
+  |---|---|---|---|---|
+  | v9 | 241 | 0.983 | 0.961 | 19 shapes → 0 |
+  | v10 | 317 | 0.987 | 0.968 | 0 |
+  | v11 | 609 | 0.984 | 0.962 | 6 titles → 0 |
+  | v16 | 705 | 0.986 | 0.963 | 0 |
+  | v23 | 755 | 0.985 | 0.964 | 0 |
+  | v27 | 699 | 0.986 | 0.965 | 2 shapes → 0 |
+  | v31 | 426 | 0.983 | 0.963 | 0 |
+
+  - Found and fixed: the phone did not draw shape layers (v9's white tile flashes and grid
+    lines, v27's gradient washes) or titles with a tilt and wipe (all six of v11's lyrics). Now
+    drawn (`Shapes.kt`). Across the catalog 91 of 109 shape layers are drawn; left: 12 gradients
+    with a brightness track (v25) and 6 with a blur (v18, v33), still listed as not drawn.
+  - SSIM does not show a missing flat layer: v9 scored 0.960 on a frame with a whole white tile
+    missing. Renders are now also compared by plain pixel difference per frame.
+  - Found and fixed (desktop): the first frame of a shot cut from a fragmented MP4 (the
+    gallery's clips are) was sometimes the key frame after it, differently on each run: two
+    delivery renders of v10 differed at a cut, and 18 frame-numbered cases gave three different
+    answers in three runs. Rendering one frame at a time is right and equal on every run;
+    `final_render` now does so for the delivery MP4 (v10 54 s instead of 47 s, v23 158 s instead
+    of 106 s). The preview still renders three at a time. With it
+    no cut in the seven templates differs from the phone's.
+  - Found, NOT fixed: the emulator turns decoded BT.709 video into RGB with the BT.601 matrix
+    (teal 94/191/185 → 100/202/184, red 200/60/40 → 186/48/41, greys exact), whichever decoder
+    is used. In v9's most strongly corrected shot that is about 10 levels in red and green
+    against the desktop, which matches the reference colour maths. It is in the emulator's
+    video-to-texture step, outside our code; whether a real phone does it is not known.
+  - The desktop's 2-step darkening (above) is on limited-range clips only; full-range clips
+    come out exact.
 - Evidence (local): `build/launch-v19-android-parity`, `build/launch-v34-android`,
-  `build/frame-rate-fixture`, `build/launch-4k-scale`.
+  `build/frame-rate-fixture`, `build/launch-4k-scale`, `build/launch-emulator-catalog`,
+  `build/keyframe-start`.
 
 ## Not verified anywhere yet
 

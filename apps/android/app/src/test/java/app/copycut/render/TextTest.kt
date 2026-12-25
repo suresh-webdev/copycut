@@ -161,9 +161,14 @@ class TextTest {
         fun with(extra: String) = JSONObject(plain.toString()).apply { JSONObject(extra).let { e -> e.keys().forEach { put(it, e.get(it)) } } }
         assertEquals(null, textNotDrawn(plain)) // a matte source is decided by the plan (RenderPlanTest)
         assertEquals("text through a matte", textNotDrawn(with("""{"matte": {"layerId": "x"}}""")))
-        assertEquals("text with a clip or slices", textNotDrawn(with("""{"clip": {"shape": "rect"}}""")))
+        // a straight wipe and transform tracks are drawn (v11's lyrics); not when the text is a matte
+        assertNull(textNotDrawn(with("""{"clip": {"shape": "rect", "dir": "left"}, "tracks": {"clipProgress": [], "rotate": []}}""")))
+        assertEquals("text with a clip or block tracks", textNotDrawn(with("""{"clip": {"shape": "rect"}}"""), asMatte = true))
+        assertEquals("text with a clip that is not a straight rect", textNotDrawn(with("""{"clip": {"shape": "rect", "dir": "topLeft"}}""")))
+        assertEquals("text with a clip that is not a straight rect", textNotDrawn(with("""{"clip": {"shape": "ellipse"}}""")))
+        assertEquals("text with slices", textNotDrawn(with("""{"slices": {"count": 4}}""")))
         assertEquals("text with a blend", textNotDrawn(with("""{"blend": "screen"}""")))
-        assertEquals("text with block tracks", textNotDrawn(with("""{"tracks": {"opacity": [], "rotate": []}}""")))
+        assertEquals("text with block tracks", textNotDrawn(with("""{"tracks": {"opacity": [], "blur": []}}""")))
         val unknown = with("{}").apply { getJSONObject("style").put("fontFamily", "Papyrus") }
         assertEquals("text in a font that is not bundled", textNotDrawn(unknown))
     }

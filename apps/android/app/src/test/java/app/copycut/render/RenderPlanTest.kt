@@ -21,21 +21,50 @@ class RenderPlanTest {
               ]}""",
         )
         val plan = planFor(project)
-        val polygon = plan.polygons.single()
+        val polygon = plan.shapes.single()
         assertEquals(listOf("unimplemented (shape: stage 4)"), plan.notDrawn)
         assertTrue(polygon.screen)
         assertEquals(1, polygon.paint)
         assertEquals(284L, polygon.startFrame)
         assertEquals(298L, polygon.endFrame)
-        assertEquals(null, polygonFrame(polygon, 283, 30, 200, 100))
-        assertEquals(null, polygonFrame(polygon, 298, 30, 200, 100))
-        val look = checkNotNull(polygonFrame(polygon, 284, 30, 200, 100))
+        assertEquals(null, shapeFrame(polygon, 283, 30, 200, 100))
+        assertEquals(null, shapeFrame(polygon, 298, 30, 200, 100))
+        val look = checkNotNull(shapeFrame(polygon, 284, 30, 200, 100))
         assertEquals(0.55f, look.opacity, 1e-6f)
         assertEquals(3, look.points.size)
         listOf(112.5 to 25.0, 112.5 to 75.0, 87.5 to 50.0).zip(look.points).forEach { (expected, actual) ->
             assertEquals(expected.first, actual.first, 1e-6)
             assertEquals(expected.second, actual.second, 1e-6)
         }
+    }
+
+    @Test
+    fun shapeLayersAreDrawnWithTheirFillBoxAndRectClip() {
+        val project = JSONObject(
+            """{"meta":{"width":200,"height":100,"fps":30,"durationMs":2000},
+              "assets":[],"background":{"color":"#000000"},"layers":[
+                {"id":"bar","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"solid","color":"#FFFFFF"},
+                 "geometry":{"keyframes":[{"tMs":0,"x":0.1,"y":0.2,"w":0.5,"h":0.4,"ease":"hold"}]}},
+                {"id":"wash","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"gradient","colors":["#123954","#060F20"],"angle":90},
+                 "clip":{"shape":"rect","dir":"right"},"tracks":{"clipProgress":[{"tMs":0,"v":0.25}],"opacity":[{"tMs":0,"v":0.5}]}},
+                {"id":"lines","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"grid","color":"#2B2824","cols":3,"rows":3,"width":0.001}},
+                {"id":"soft","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"solid"},"tracks":{"blur":[{"tMs":0,"v":4}]}},
+                {"id":"corner","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"solid"},"clip":{"shape":"rect","dir":"topLeft"}},
+                {"id":"clipped_lines","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"grid"},"clip":{"shape":"rect","dir":"left"}}
+              ]}""",
+        )
+        val plan = planFor(project)
+        assertEquals(listOf("soft (shape: stage 4)", "corner (shape: stage 4)", "clipped_lines (shape: stage 4)"), plan.notDrawn)
+        val (bar, wash, lines) = plan.shapes
+        assertEquals(listOf(20.0 to 20.0, 120.0 to 20.0, 120.0 to 60.0, 20.0 to 60.0), checkNotNull(shapeFrame(bar, 0, 30, 200, 100)).points)
+        val shown = checkNotNull(shapeFrame(wash, 0, 30, 200, 100))
+        assertEquals(0.5f, shown.opacity, 1e-6f) // opens from the right: the left three quarters are hidden
+        assertEquals(listOf(150.0 to 0.0, 200.0 to 0.0, 200.0 to 100.0, 150.0 to 100.0), shown.points)
+        assertEquals(ShapeFill.Grid(0xFF2B2824.toInt(), 3, 3, 0.001), lines.fill)
+        // CSS gradient line: 90deg runs left to right, 180deg top to bottom, a diagonal reaches the corners
+        assertEquals(listOf(0.0, 50.0, 200.0, 50.0), gradientLine(90.0, 200.0, 100.0).map { Math.round(it * 1e6) / 1e6 })
+        assertEquals(listOf(100.0, 0.0, 100.0, 100.0), gradientLine(180.0, 200.0, 100.0).map { Math.round(it * 1e6) / 1e6 })
+        assertEquals(listOf(0.0, 100.0, 100.0, 0.0), gradientLine(45.0, 100.0, 100.0).map { Math.round(it * 1e6) / 1e6 })
     }
 
     @Test
@@ -241,14 +270,24 @@ class RenderPlanTest {
                "style": {"fontFamily": "Arial", "sizeRel": 0.08, "color": "#FFFFFF"}},
               {"id": "spun", "type": "text", "startMs": 0, "endMs": 2000, "text": "GOA",
                "style": {"fontFamily": "Arial", "sizeRel": 0.08, "color": "#FFFFFF"},
-               "tracks": {"rotate": [{"tMs": 0, "v": 0}, {"tMs": 500, "v": 90}]}}
+               "tracks": {"blur": [{"tMs": 0, "v": 0}, {"tMs": 500, "v": 9}]}},
+              {"id": "tilted", "type": "text", "startMs": 0, "endMs": 2000, "text": "GOA",
+               "style": {"fontFamily": "Arial", "sizeRel": 0.08, "color": "#FFFFFF"}, "clip": {"shape": "rect", "dir": "left"},
+               "tracks": {"clipProgress": [{"tMs": 0, "v": 0.5}], "rotate": [{"tMs": 0, "v": 90}]}}
             ]}""",
         )
         val plan = planFor(project)
         assertEquals(listOf("a"), plan.tracks.flatten().map { it.layerId })
-        assertEquals(listOf("title"), plan.texts.map { it.layerId })
-        assertEquals(3, plan.texts.single().paint) // above the three video layers
-        assertEquals(3, plan.notDrawn.size) // the empty slot, the cut-out, the text with a rotate track
+        assertEquals(listOf("title", "tilted"), plan.texts.map { it.layerId })
+        assertEquals(3, plan.texts.first().paint) // above the three video layers
+        assertEquals(null, plan.texts.first().blocks)
+        // the whole frame is the box: the left half shows, turned a quarter about the frame's centre
+        val tilted = checkNotNull(blocksFrame(checkNotNull(plan.texts.last().blocks), listOf(BoxKey(0, Rect(0.0, 0.0, 1.0, 1.0), "linear")), 0.0, 1080, 1920))
+        listOf(1500.0 to 420.0, 1500.0 to 960.0, -420.0 to 960.0, -420.0 to 420.0).zip(tilted.points).forEach { (want, got) ->
+            assertEquals(want.first, got.first, 1e-6)
+            assertEquals(want.second, got.second, 1e-6)
+        }
+        assertEquals(3, plan.notDrawn.size) // the empty slot, the cut-out, the text with a blur track
         assertEquals(Music("music.m4a", 250), plan.music)
         assertEquals(0xFF101010.toInt(), plan.background)
     }

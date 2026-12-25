@@ -109,43 +109,6 @@ data class WarmFlash(
     fun opacityAt(frame: Long, fps: Int): Float = opacityAt(keys, (frame - startFrame) * 1000.0 / fps)
 }
 
-data class SolidPolygon(
-    val startFrame: Long,
-    val endFrame: Long,
-    val color: Int,
-    val box: List<BoxKey>,
-    val blocks: Blocks,
-    val screen: Boolean,
-    val paint: Int,
-)
-
-data class PolygonFrame(val points: List<Pair<Double, Double>>, val opacity: Float)
-
-/** Move the clipped polygon forward in output pixels, using the same rounded transform as video. */
-fun polygonFrame(shape: SolidPolygon, frame: Long, fps: Int, width: Int, height: Int): PolygonFrame? {
-    if (frame !in shape.startFrame until shape.endFrame) return null
-    val time = (frame - shape.startFrame) * 1000.0 / fps
-    val box = boxAt(shape.box, time)
-    val w = box.rect.w * width
-    val h = box.rect.h * height
-    if (w <= 0 || h <= 0) return null
-    val look = blockLook(shape.blocks, time, w, h, width, height)
-    val shown = look.shown ?: return null
-    val opacity = (look.opacity * box.opacity).toFloat()
-    if (opacity <= 0f) return null
-    val vertices = shown.outline?.polygons?.singleOrNull() ?: listOf(0.0 to 0.0, w to 0.0, w to h, 0.0 to h)
-    // blockLook supplies output-to-input (for shaders); the path needs input-to-output.
-    val (a, b, c, d, e, f) = look.toSource
-    val det = a * e - b * d
-    if (!det.isFinite() || det == 0.0) return null
-    return PolygonFrame(vertices.map { (x, y) ->
-        val u = x / w - c
-        val v = y / h - f
-        (box.rect.x * width + w * (e * u - b * v) / det) to
-            (box.rect.y * height + h * (a * v - d * u) / det)
-    }, opacity)
-}
-
 data class RenderPlan(
     val width: Int,
     val height: Int,
@@ -159,7 +122,7 @@ data class RenderPlan(
     val notDrawn: List<String>,
     val warmFlashes: List<WarmFlash> = emptyList(),
     val texts: List<TextItem> = emptyList(),
-    val polygons: List<SolidPolygon> = emptyList(),
+    val shapes: List<DrawnShape> = emptyList(),
 )
 
 /**
@@ -311,7 +274,7 @@ fun planFor(project: JSONObject): RenderPlan {
     val clips = mutableListOf<Pair<Clip, Int>>()
     val warmFlashes = mutableListOf<WarmFlash>()
     val texts = mutableListOf<TextItem>()
-    val polygons = mutableListOf<SolidPolygon>()
+    val shapes = mutableListOf<DrawnShape>()
     val matteSources = layers.mapNotNull { it.optJSONObject("matte")?.optString("layerId") }.toSet()
     val order = layers.withIndex().sortedWith(compareBy({ it.value.optInt("zIndex", 0) }, { it.index }))
     for ((paint, entry) in order.withIndex()) {
@@ -333,29 +296,17 @@ fun planFor(project: JSONObject): RenderPlan {
                 continue
             }
         }
-        if (layer.optString("type") == "shape" && id !in matteSources && !layer.has("matte") && !layer.has("slices")) {
-            val fill = layer.optJSONObject("fill")
-            val blend = layer.optString("blend", "normal")
-            val tracks = layer.optJSONObject("tracks")?.keys()?.asSequence().orEmpty()
-            if (fill?.optString("kind") == "solid" && layer.optJSONObject("clip")?.optString("shape") == "polygon" &&
-                blend in setOf("normal", "screen") &&
-                tracks.all { it in setOf("x", "y", "scale", "rotate", "anchorX", "anchorY", "opacity", "clipProgress") }
-            ) {
-                val blocks = blocksOf(layer)
-                if ((blocks.clip?.points?.size ?: 0) >= 3) {
-                    polygons += SolidPolygon(
-                        msToFrame(layer.getLong("startMs"), fps), msToFrame(layer.getLong("endMs"), fps),
-                        argb(fill.optString("color", "#FFFFFF")),
-                        layer.optJSONObject("geometry")?.optJSONArray("keyframes")?.let(::boxKeys)
-                            ?: listOf(BoxKey(0, Rect(0.0, 0.0, 1.0, 1.0), "linear")),
-                        blocks, blend == "screen", paint,
-                    )
-                    continue
-                }
+        if (layer.optString("type") == "shape" && id !in matteSources) {
+            val box = layer.optJSONObject("geometry")?.optJSONArray("keyframes")?.let(::boxKeys)
+                ?: listOf(BoxKey(0, Rect(0.0, 0.0, 1.0, 1.0), "linear"))
+            val shape = shapeOf(layer, paint, fps, ::argb, box)
+            if (shape != null) {
+                shapes += shape
+                continue
             }
         }
         if (layer.optString("type") == "text") {
-            val why = textNotDrawn(layer)
+            val why = textNotDrawn(layer, asMatte = id in matteSources)
             when {
                 id in matteSources -> if (why != null) notDrawn += "$id (text as a matte: $why)" // drawn as the matte only
                 why == null -> texts += textItem(layer, paint, fps)
@@ -382,7 +333,7 @@ fun planFor(project: JSONObject): RenderPlan {
         }
         // a matte from a text the phone draws; any other source (shape, video, a text it cannot draw) is listed
         val matteSource = layer.optJSONObject("matte")?.optString("layerId")?.let { m -> layers.firstOrNull { it.optString("id") == m } }
-        val matte = matteSource?.takeIf { it.optString("type") == "text" && textNotDrawn(it) == null }?.let { textItem(it, paint, fps) }
+        val matte = matteSource?.takeIf { it.optString("type") == "text" && textNotDrawn(it, asMatte = true) == null }?.let { textItem(it, paint, fps) }
         clipNotDrawn(layer, id in matteSources, drawnMatte = matte != null).forEach { notDrawn += "$id ($it: not drawn yet)" }
         val asset = parent ?: matted
         if (asset.optString("kind") == "image") {
@@ -423,5 +374,5 @@ fun planFor(project: JSONObject): RenderPlan {
         ?.let { assets[it] }?.let { Music(it.getString("uri"), project.getJSONObject("music").optLong("offsetMs", 0)) }
     val background = project.getJSONObject("background").optString("color", "#000000")
     val durationMs = meta.getLong("durationMs")
-    return RenderPlan(width, height, fps, durationMs, msToFrame(durationMs, fps), argb(background), assignTracks(clips), music, notDrawn, warmFlashes, texts, polygons)
+    return RenderPlan(width, height, fps, durationMs, msToFrame(durationMs, fps), argb(background), assignTracks(clips), music, notDrawn, warmFlashes, texts, shapes)
 }
