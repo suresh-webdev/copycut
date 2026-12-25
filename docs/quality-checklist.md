@@ -108,6 +108,17 @@ to the Japan gallery, renders the desktop preview and writes sheets with the ref
 ours at every shot's middle. It samples one frame per shot: one-frame effects are only seen
 where a shot was then stepped through frame by frame (v9's title, v14's negatives).
 
+### Small captions the per-shot sheets cannot show (swept 2026-12-25)
+
+The review sheets show one small frame per shot, too small for corner captions: v30 lacked 16 of
+them (fixed). Every other reference was then swept for text held over its footage: per shot, the
+darkest value each pixel takes while the shot plays (moving footage dims, held text stays), read
+by Tesseract. On v30 this finds 4 of its 7 caption groups (it misses white text over bright
+footage), so a clean result is likely, not certain. Result: nothing beyond each template's own
+text layers, except the creator's watermark handle at the bottom of v12 and v13 (deliberately not
+copied) and signs inside the footage. v27's words differ from the reference's on purpose (new
+copy on the measured cues). v23's perspective captions stay flagged as unsupported.
+
 ## Matching: unrelated shots scored as a full fit
 
 - **The look check was off in every earlier screen (found 2026-12-25).** "Does this clip look
