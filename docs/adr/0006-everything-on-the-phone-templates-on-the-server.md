@@ -126,3 +126,24 @@ single core, which does not predict a phone. Still open for this gate: frames pr
 phone (decode, resize) instead of handed over ready, speed and memory on a real phone, and how
 the 177 MB file reaches the phone.
 
+**Gate 1 with the phone's own frame preparation (2026-12-26, emulator).** `analysis/FrameReader`
+and `LookFrames.kt` decode a clip, pick each second's frame, shrink it, turn the stored values
+into colour, stand it upright, tile and resize it, and run the model: everything a profile's
+`embeddings` need. Five clips (1080p at 25 and 50 fps, 4K, one stored sideways with a rotation
+flag, one 4:3 at 29.97 fps; 44 samples), against the same clips through the desktop profile code
+(`apps/android/tools/looks_clip.py check`):
+
+| Desktop frames made with | Shrunk frames differ by | Cosine (worst clip: mean / min) |
+|---|---|---|
+| ffmpeg's default colour path (what profiles and reference vectors use on 2026-12-26) | 1.7-2.9 levels | 0.9813 / 0.9731 |
+| swscale's exact path (`flags=area+accurate_rnd+full_chroma_int`) | 0.06-0.32 levels | 0.9996 / 0.9993 |
+
+Sample counts agree on every clip. The phone's frames equal an exact calculation from the
+decoded values to 0.0 levels, so the difference in the first row is the DESKTOP's: ffmpeg's
+default conversion to RGB comes out about 2 levels dark on every channel and shares one colour
+sample between two pixels. Two of the five clips miss the 0.98 gate against it. Two more
+findings: (1) decoding to a GL texture, as the renderer does, cannot be used for analysis: the
+device does the colour conversion (emulator: 4.6 levels off, cosine 0.968 at worst); (2) the
+desktop labels the frame from just under n + 0.5 s as second n (ffmpeg's `fps` filter); the
+phone does the same so vectors line up.
+
