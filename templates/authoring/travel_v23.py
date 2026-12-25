@@ -50,6 +50,41 @@ SHOTS = (
 DISSOLVES = {179: 6, 534: 6, 559: 7, 696: 20, 739: 5}
 
 
+# Black bars close in from the top and bottom three times: (frame, bar height as a share of the
+# frame), read off the reference's dark rows. The last episode's bottom bar sits on dark footage,
+# so the top bar's heights are used for both.
+BAR = 0.15
+BAR_EPISODES = (
+    ((367, 0.006), (381, 0.017), (392, 0.033), (400, 0.056), (405, 0.078), (408, 0.1),
+     (410, 0.122), (411, 0.144), (444, 0.144), (445, 0.122), (447, 0.1), (450, 0.078),
+     (454, 0.056), (458, 0.033), (464, 0.017), (471, 0)),
+    ((534, 0.006), (542, 0.017), (549, 0.033), (554, 0.056), (558, 0.078), (563, 0.1),
+     (566, 0.106), (575, 0.1), (581, 0.078), (586, 0.056), (590, 0.033), (594, 0.017), (602, 0)),
+    ((664, 0.006), (668, 0.017), (671, 0.033), (674, 0.061), (676, 0.094), (677, 0.139),
+     (678, 0.111), (680, 0.086), (683, 0.066), (686, 0.044), (691, 0.028), (698, 0.011),
+     (706, 0)),
+)  # fmt: skip
+
+
+def bars() -> list[dict[str, Any]]:
+    out = []
+    for n, points in enumerate(BAR_EPISODES):
+        start, end = points[0][0], points[-1][0]
+        for side, y, direction in (("top", 0.0, "down"), ("bottom", 1 - BAR, "up")):
+            out.append({
+                "id": f"bar_{side}_{n + 1}", "type": "shape", "zIndex": 60,
+                "startMs": ms(start), "endMs": ms(end),
+                "fill": {"kind": "solid", "color": "#000000"},
+                "geometry": {"keyframes": [{"tMs": 0, "x": 0, "y": y, "w": 1, "h": BAR}]},
+                "clip": {"shape": "rect", "dir": direction},
+                "tracks": {"clipProgress": [
+                    {"tMs": ms(frame) - ms(start), "v": round(height / BAR, 4), "ease": "linear"}
+                    for frame, height in points
+                ]},
+            })  # fmt: skip
+    return out
+
+
 def template() -> dict[str, Any]:
     layers = []
     starts = [row[0] for row in SHOTS] + [755]
@@ -66,6 +101,7 @@ def template() -> dict[str, Any]:
         if tracks:
             layer["tracks"] = tracks
         layers.append(layer)
+    layers.extend(bars())
     return {
         "schemaVersion": "1.1", "id": "travel_v23", "kind": "template",
         "meta": {"title": "Woodland journey", "durationMs": ms(755), "fps": 30,
@@ -75,7 +111,8 @@ def template() -> dict[str, Any]:
         "assets": [], "layers": layers,
         "warnings": [
             {"code": "UNSUPPORTED_EFFECT", "layerId": "last_steps",
-             "message": "The alternating angled panels in the closing composite are approximate."},
+             "message": "The closing composite's three angled panels are not built: one shot "
+                        "dissolves in over the lake instead."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "road_departure",
              "message": "The lettering laid in perspective on the road is left out."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "open_car",

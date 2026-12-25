@@ -1327,13 +1327,613 @@
           }
         ]
       }
+    },
+    {
+      "id": "bar_top_1",
+      "type": "shape",
+      "zIndex": 60,
+      "startMs": 12233,
+      "endMs": 15700,
+      "fill": {
+        "kind": "solid",
+        "color": "#000000"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.0,
+            "w": 1,
+            "h": 0.15
+          }
+        ]
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "down"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.04,
+            "ease": "linear"
+          },
+          {
+            "tMs": 467,
+            "v": 0.1133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 834,
+            "v": 0.22,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1100,
+            "v": 0.3733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1267,
+            "v": 0.52,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1367,
+            "v": 0.6667,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1434,
+            "v": 0.8133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1467,
+            "v": 0.96,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2567,
+            "v": 0.96,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2600,
+            "v": 0.8133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2667,
+            "v": 0.6667,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2767,
+            "v": 0.52,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2900,
+            "v": 0.3733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3034,
+            "v": 0.22,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3234,
+            "v": 0.1133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3467,
+            "v": 0.0,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bar_bottom_1",
+      "type": "shape",
+      "zIndex": 60,
+      "startMs": 12233,
+      "endMs": 15700,
+      "fill": {
+        "kind": "solid",
+        "color": "#000000"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.85,
+            "w": 1,
+            "h": 0.15
+          }
+        ]
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "up"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.04,
+            "ease": "linear"
+          },
+          {
+            "tMs": 467,
+            "v": 0.1133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 834,
+            "v": 0.22,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1100,
+            "v": 0.3733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1267,
+            "v": 0.52,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1367,
+            "v": 0.6667,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1434,
+            "v": 0.8133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1467,
+            "v": 0.96,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2567,
+            "v": 0.96,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2600,
+            "v": 0.8133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2667,
+            "v": 0.6667,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2767,
+            "v": 0.52,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2900,
+            "v": 0.3733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3034,
+            "v": 0.22,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3234,
+            "v": 0.1133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 3467,
+            "v": 0.0,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bar_top_2",
+      "type": "shape",
+      "zIndex": 60,
+      "startMs": 17800,
+      "endMs": 20067,
+      "fill": {
+        "kind": "solid",
+        "color": "#000000"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.0,
+            "w": 1,
+            "h": 0.15
+          }
+        ]
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "down"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.04,
+            "ease": "linear"
+          },
+          {
+            "tMs": 267,
+            "v": 0.1133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 500,
+            "v": 0.22,
+            "ease": "linear"
+          },
+          {
+            "tMs": 667,
+            "v": 0.3733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 800,
+            "v": 0.52,
+            "ease": "linear"
+          },
+          {
+            "tMs": 967,
+            "v": 0.6667,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1067,
+            "v": 0.7067,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1367,
+            "v": 0.6667,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1567,
+            "v": 0.52,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1733,
+            "v": 0.3733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1867,
+            "v": 0.22,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2000,
+            "v": 0.1133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2267,
+            "v": 0.0,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bar_bottom_2",
+      "type": "shape",
+      "zIndex": 60,
+      "startMs": 17800,
+      "endMs": 20067,
+      "fill": {
+        "kind": "solid",
+        "color": "#000000"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.85,
+            "w": 1,
+            "h": 0.15
+          }
+        ]
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "up"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.04,
+            "ease": "linear"
+          },
+          {
+            "tMs": 267,
+            "v": 0.1133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 500,
+            "v": 0.22,
+            "ease": "linear"
+          },
+          {
+            "tMs": 667,
+            "v": 0.3733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 800,
+            "v": 0.52,
+            "ease": "linear"
+          },
+          {
+            "tMs": 967,
+            "v": 0.6667,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1067,
+            "v": 0.7067,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1367,
+            "v": 0.6667,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1567,
+            "v": 0.52,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1733,
+            "v": 0.3733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1867,
+            "v": 0.22,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2000,
+            "v": 0.1133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 2267,
+            "v": 0.0,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bar_top_3",
+      "type": "shape",
+      "zIndex": 60,
+      "startMs": 22133,
+      "endMs": 23533,
+      "fill": {
+        "kind": "solid",
+        "color": "#000000"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.0,
+            "w": 1,
+            "h": 0.15
+          }
+        ]
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "down"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.04,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "v": 0.1133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 234,
+            "v": 0.22,
+            "ease": "linear"
+          },
+          {
+            "tMs": 334,
+            "v": 0.4067,
+            "ease": "linear"
+          },
+          {
+            "tMs": 400,
+            "v": 0.6267,
+            "ease": "linear"
+          },
+          {
+            "tMs": 434,
+            "v": 0.9267,
+            "ease": "linear"
+          },
+          {
+            "tMs": 467,
+            "v": 0.74,
+            "ease": "linear"
+          },
+          {
+            "tMs": 534,
+            "v": 0.5733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 634,
+            "v": 0.44,
+            "ease": "linear"
+          },
+          {
+            "tMs": 734,
+            "v": 0.2933,
+            "ease": "linear"
+          },
+          {
+            "tMs": 900,
+            "v": 0.1867,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1134,
+            "v": 0.0733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1400,
+            "v": 0.0,
+            "ease": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bar_bottom_3",
+      "type": "shape",
+      "zIndex": 60,
+      "startMs": 22133,
+      "endMs": 23533,
+      "fill": {
+        "kind": "solid",
+        "color": "#000000"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.85,
+            "w": 1,
+            "h": 0.15
+          }
+        ]
+      },
+      "clip": {
+        "shape": "rect",
+        "dir": "up"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.04,
+            "ease": "linear"
+          },
+          {
+            "tMs": 134,
+            "v": 0.1133,
+            "ease": "linear"
+          },
+          {
+            "tMs": 234,
+            "v": 0.22,
+            "ease": "linear"
+          },
+          {
+            "tMs": 334,
+            "v": 0.4067,
+            "ease": "linear"
+          },
+          {
+            "tMs": 400,
+            "v": 0.6267,
+            "ease": "linear"
+          },
+          {
+            "tMs": 434,
+            "v": 0.9267,
+            "ease": "linear"
+          },
+          {
+            "tMs": 467,
+            "v": 0.74,
+            "ease": "linear"
+          },
+          {
+            "tMs": 534,
+            "v": 0.5733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 634,
+            "v": 0.44,
+            "ease": "linear"
+          },
+          {
+            "tMs": 734,
+            "v": 0.2933,
+            "ease": "linear"
+          },
+          {
+            "tMs": 900,
+            "v": 0.1867,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1134,
+            "v": 0.0733,
+            "ease": "linear"
+          },
+          {
+            "tMs": 1400,
+            "v": 0.0,
+            "ease": "linear"
+          }
+        ]
+      }
     }
   ],
   "warnings": [
     {
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "last_steps",
-      "message": "The alternating angled panels in the closing composite are approximate."
+      "message": "The closing composite's three angled panels are not built: one shot dissolves in over the lake instead."
     },
     {
       "code": "UNSUPPORTED_EFFECT",
