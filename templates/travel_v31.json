@@ -1115,15 +1115,17 @@
       "startMs": 0,
       "endMs": 2467,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.4995,
+        "y": 0.4995
       },
       "style": {
         "fontFamily": "Arial",
-        "sizeRel": 0.041,
-        "weight": 500,
+        "sizeRel": 0.037,
+        "weight": 700,
         "color": "#F1F0E9",
-        "align": "center"
+        "align": "center",
+        "italic": true,
+        "letterSpacing": -0.03
       }
     },
     {

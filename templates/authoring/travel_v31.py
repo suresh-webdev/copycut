@@ -94,10 +94,14 @@ def template() -> dict[str, Any]:
         74,
         "Pov: You bring your iPhone everywhere",
         "#F1F0E9",
-        0.041,
+        0.037,
         "Arial",
-        500,
+        700,
+        x=0.4995,
+        y=0.4995,
     )
+    # Bold italic in the reference; fitted to its lettering (the upright face was 12% wide).
+    caption["style"].update(italic=True, letterSpacing=-0.03)
     caption["zIndex"] = 30
     layers.append(caption)
     for start, end, words, font in (
