@@ -166,6 +166,19 @@ copy on the measured cues). v23's perspective captions stay flagged as unsupport
   Japan 0.69-0.89 on the same shots). Limits: my labels, one criterion, four templates, and
   only the best window per shot. Labels are local (`build/exact-looks/labels/`, git-ignored):
   with more templates labelled they become a committed eval in `studio/eval` with its floor.
+- **More labels: the look score alone cannot be the gate (2026-12-26).** v19, v26 and v33 added
+  (v26's five collage panels and v19's dark opener skipped): 190 shots on seven templates,
+  41 yes, 90 partly, 59 no. The separation got worse, not better: at 0.74, 29 of 41 yes kept
+  and 12 of 59 no let through; at 0.70, 34 of 41 and 36 of 59; 0.68 is the highest line that
+  keeps every yes, and 44 of 59 no pass it. A yes window outscores a no window 77 times in
+  100 (coast 83, Japan 70; 68 inside one template x gallery pair). What scores high without
+  being alike: the same greenery or colour with another subject (v26 on Japan: a river gorge
+  for hikers on a trail at 0.80-0.85, as high as its true matches). So a line can throw out
+  plainly unrelated footage (0.68: 15 of 59 no, none of the yes) but cannot say a shot has
+  the right subject at the right size. Next: on the same labelled windows, measure how the
+  matcher's own subject and shot-size checks (from the clips' descriptions; Japan has them,
+  coast does not) rank yes over no, alone and together with the look score, before choosing
+  what the gate judges.
 - **Sideways shots are compared upright (checked 2026-12-26; an earlier note here said the
   opposite and was wrong).** A shot drawn turned a quarter (`geometry.sourceTurn`: all 98 shots
   of v12, v17 and v34) has its reference crop turned back before its vector is made
