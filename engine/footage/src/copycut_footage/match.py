@@ -101,24 +101,20 @@ def build_profile(
     }  # fmt: skip
     key = digest(path)
 
+    def looks(rgb: bytes) -> FrameEmbs:
+        pics = frames_from_raw(rgb, *size, cfg.embed_fps)
+        return embed_frames(models.siglip(), pics, cfg.tile_max_aspect, cfg.max_tiles)
+
     def build() -> Profile:
-        # The version-4 content features came from identical sampling and weights. Rebuild the
-        # proxy analysis once while preserving those features when their parameters still match.
-        previous_params = {k: v for k, v in params.items() if k != "camera"}
-        previous_params.update(version=PROFILE_VERSION - 1, fps=5)
-        previous = load(store, key, previous_params)
-        if previous is not None:
-            got = decode(
-                path,
-                cfg.fps,
-                cfg.proxy_width,
-                None,
-                cfg.hwaccel,
-                camera_smooth_ms=cfg.camera_smooth_ms,
-                scene_threshold=cfg.scene_threshold,
-            )
-            return replace(previous, frames=got.frames, scenes=got.scenes)
         embed = (cfg.embed_fps, *size) if with_embs else None
+        # Version 5 differs only in the colours of the frames its looks were made from
+        # (`features.EXACT_AREA`): keep the rest of it and make the looks again.
+        previous = load(store, key, {**params, "version": PROFILE_VERSION - 1})
+        if previous is not None:
+            if embed is None:
+                return previous
+            got = decode(path, cfg.fps, cfg.proxy_width, embed, cfg.hwaccel)
+            return replace(previous, embeddings=looks(got.rgb))
         describe = [(cfg.describe_fps, *big)] if with_desc else []
         colour_in = (models.grade.sample_fps, *small)
         got = decode(
@@ -131,10 +127,7 @@ def build_profile(
             camera_smooth_ms=cfg.camera_smooth_ms,
             scene_threshold=cfg.scene_threshold,
         )
-        embs = None
-        if with_embs:
-            pics = frames_from_raw(got.rgb, *size, cfg.embed_fps)
-            embs = embed_frames(models.siglip(), pics, cfg.tile_max_aspect, cfg.max_tiles)
+        embs = looks(got.rgb) if with_embs else None
         descs = None
         if with_desc:
             reader = models.florence()

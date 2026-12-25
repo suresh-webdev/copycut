@@ -28,6 +28,7 @@ _KEYS = {
     "scd.score": "scene",
 }
 ANALYZE_TIMEOUT_S = 600
+EXACT_AREA = "area+accurate_rnd+full_chroma_int"  # looks frames: see `decode_command`
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,7 +84,9 @@ def decode_command(
         graph += f";[big]split={len(big)}" + "".join(f"[{b}]" for b in big)
     if embed is not None:
         e_fps, e_w, e_h = embed
-        graph += f";[be]fps={e_fps},scale={e_w}:{e_h}:flags=area,format=rgb24[e]"
+        # accurate_rnd+full_chroma_int: swscale's default yuv -> rgb24 comes out ~2 levels dark
+        # and shares one colour sample between two pixels; a phone computes the exact values
+        graph += f";[be]fps={e_fps},scale={e_w}:{e_h}:flags={EXACT_AREA},format=rgb24[e]"
         outputs += ["-map", "[e]", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     for i, (f_fps, f_w, f_h, f_file) in enumerate(files):
         # eof_action=pass: a clip shorter than one sample (0.78 s at 0.5 fps) still yields its

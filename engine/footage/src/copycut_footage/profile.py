@@ -30,7 +30,7 @@ from .content import FrameEmbs
 from .describe import Box, Description
 from .features import FrameFeat
 
-VERSION = 5  # bump when what a profile holds, or how it is computed, changes
+VERSION = 6  # bump when what a profile holds, or how it is computed, changes
 _FIELDS = ("t_ms", "luma", "sat", "warmth", "blur", "motion", "scene")
 _CAMERA_FIELDS = ("cam_dx", "cam_dy", "shake", "subject_motion")
 

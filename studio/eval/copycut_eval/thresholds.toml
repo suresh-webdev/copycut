@@ -26,7 +26,9 @@ cutout_mask_iou_min = 0.48      # baseline 0.5185 (SAM 2.1 matte vs the key's di
 # the key's labels are one person's judgement (provenance confidence 0.6). Each threshold sits
 # a few clips below the baseline so a real regression fails but run-to-run order does not.
 shot_type_accuracy_min = 0.25         # baseline 0.2763 (21/76): SigLIP zero-shot; most misses are wide vs extreme_wide on vistas
-subject_accuracy_min = 0.6            # baseline 0.6447 (49/76)
+subject_accuracy_min = 0.58           # baseline 0.6447 (49/76); 0.6 until 2026-12-26 (owner approved): reference frames are now read with
+                                      # exact colours, as the phone makes them, and 2 zero-shot labels flipped (47 -> 45 of 76, 0.5921);
+                                      # shot type went 20 -> 22 and colour mood 33 -> 34 with the same change
 color_mood_accuracy_min = 0.42        # baseline 0.4474 (34/76); was 0.2763 when measured over the whole footage box (strips mixed with black)
 motion_type_accuracy_min = 0.8        # baseline 0.8421 (64/76)
 motion_dir_accuracy_min = 0.66        # baseline 0.6667 (2 of the key's 3 directions; the missed tilt is real but slower than move_rate)

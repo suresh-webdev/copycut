@@ -3,6 +3,7 @@ deleted after the retention window (root CLAUDE.md §10)."""
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -13,9 +14,11 @@ from pathlib import Path
 import pytest
 import torch
 
+from copycut_footage.config import MatchConfig
 from copycut_footage.describe import Box, Description
 from copycut_footage.features import FrameFeat, decode
-from copycut_footage.profile import Profile, digest, get_or_build, load, prune, save
+from copycut_footage.match import Models, build_profile
+from copycut_footage.profile import VERSION, Profile, digest, get_or_build, load, prune, save
 
 PARAMS = {"version": 4, "fps": 5, "proxy_width": 320, "embed": [1.0, 398, 224, 1.6, 4]}
 
@@ -145,3 +148,46 @@ def test_a_clip_shorter_than_one_sample_is_still_described(tmp_path: Path) -> No
     )  # fmt: skip
     got = decode(clip, 5, 160, (1.0, 64, 36), "", [(0.5, 128, 72), (1.0, 32, 18)])
     assert len(got.files[0]) >= 128 * 72 * 3 and len(got.files[1]) >= 32 * 18 * 3
+
+
+class _Looks:
+    """Stands in for SigLIP: a picture's mean colour as its vector."""
+
+    def images(self, crops: list[torch.Tensor]) -> torch.Tensor:
+        return torch.nn.functional.normalize(
+            torch.stack([c.float().mean((0, 1)) for c in crops]), dim=1
+        )
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
+def test_a_version_5_profile_keeps_all_but_its_looks(tmp_path: Path) -> None:
+    """Version 6 only changed the colours of the frames the looks are made from: the stored
+    measures stay and the looks are made again."""
+    clip = tmp_path / "clip.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=160x90:rate=10:duration=2",
+         "-pix_fmt", "yuv420p", str(clip)], check=True, timeout=60,
+    )  # fmt: skip
+    cfg = MatchConfig.load()
+    models = Models(cfg)
+    models.siglip_ok, models.florence_ok = True, False
+    models._siglip = _Looks()  # type: ignore[assignment]
+    store = tmp_path / "profiles"
+    first, _ = build_profile(clip, 160, 90, cfg, store, models)
+    assert first.embeddings is not None and len(first.embeddings) == 2  # 1 fps over 2 s
+
+    folder = store / digest(clip)
+    doc = json.loads((folder / "profile.json").read_text())
+    doc["params"]["version"] = VERSION - 1
+    doc["colour"]["times"][0] = 7  # a mark: stored values are kept, not measured again
+    (folder / "profile.json").write_text(json.dumps(doc))
+    (folder / "embeddings.f32").write_bytes(bytes(len((folder / "embeddings.f32").read_bytes())))
+
+    again, reused = build_profile(clip, 160, 90, cfg, store, models)
+    assert not reused
+    assert again.colour is not None and again.colour[0][0] == 7
+    assert again.frames == first.frames
+    assert again.embeddings is not None
+    for (t, old), (u, new) in zip(first.embeddings, again.embeddings, strict=True):
+        assert t == u and torch.allclose(old, new)
+    assert json.loads((folder / "profile.json").read_text())["params"]["version"] == VERSION

@@ -147,3 +147,13 @@ device does the colour conversion (emulator: 4.6 levels off, cosine 0.968 at wor
 desktop labels the frame from just under n + 0.5 s as second n (ffmpeg's `fps` filter); the
 phone does the same so vectors line up.
 
+**The desktop made exact (2026-12-26).** The matcher's looks frames (`features.EXACT_AREA`) and the
+analyzer's reference frames (`signatures._EXACT_RGB`) now take the exact path, profiles are
+version 6 (a version-5 profile keeps everything but its looks) and all 30 templates' reference
+vectors were made again. `looks_clip.py check` against that code: ok on all five clips, worst
+cosine 0.9993. A clip's vector moved by 0.1-0.5% on average (33 + 7 gallery clips; worst
+sample 0.947). That small change re-picked most shots and moved gallery fits by up to 16
+points either way (`docs/quality-checklist.md`, "Matching"): gate 1's 0.98 does not by
+itself mean the phone will pick what the desktop picks. The analyzer eval's subject label
+floor went from 0.6 to 0.58 (two zero-shot labels flipped; owner approved).
+

@@ -207,6 +207,11 @@ def tiles(crop: torch.Tensor, max_aspect: float, max_tiles: int) -> list[torch.T
 # --- decoding -----------------------------------------------------------------------------------
 
 
+# swscale's default yuv -> rgb24 comes out ~2 levels dark and shares one colour sample between
+# two pixels; the footage matcher reads its looks frames with the exact path too
+_EXACT_RGB = "scale=flags=accurate_rnd+full_chroma_int,format=rgb24"
+
+
 def _ffmpeg(src: Path, graph: str, pix_fmt: str) -> list[str]:
     return [
         "ffmpeg", "-nostdin", "-v", "error", "-i", str(src), "-map", "0:v:0", "-an",
@@ -225,7 +230,7 @@ def crops_at(
     size = width * height * 3
     out: dict[int, list[torch.Tensor]] = {}
     proc = subprocess.Popen(
-        _ffmpeg(src, "null", "rgb24"), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+        _ffmpeg(src, _EXACT_RGB, "rgb24"), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
     )
     last = b""
     try:
