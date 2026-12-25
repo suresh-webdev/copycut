@@ -61,7 +61,7 @@ off: see "Matching" below.
 | v7 | blocked; Japan 93%, coast 75% refused | 0 of 2 | no | cut-outs | cut-out decision |
 | v8 | blocked; Japan 95%, coast 100% | 0 of 3 | local SAM render 2026-11-25 | cut-outs on the phone path | cut-out decision |
 | v9 | Japan 90%, coast 59% refused | none | no | 2026-12-25, Japan match, desktop preview beside the reference at every shot's middle: layout, tile reveals, grid lines match. Title fixed: it was a lighter face, 15% short, without the white "THE ART OF" and without its blink-in; now within 0.3% of the reference's ink boxes and on the same frames | second gallery; two market tiles flagged unlike on Japan (day temples for night stalls) |
-| v10 | Japan 100%, coast 76% refused | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: grid build, title and the single shots match | the reference returns to three earlier clips (sunset, birds, water); ours picks other clips for the returns. Second gallery |
+| v10 | Japan 96%, coast 76% refused | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: grid build, title and the single shots match | returns now use the same clip (Japan fit 96%: one return flagged unlike). Second gallery |
 | v11 | Japan 95%, coast 90% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: cuts and lyric titles match | the reference's teal sky is its footage, not recreated as a look. Second gallery |
 | v12 | blocked; Japan 100%, coast 93% | 0 of 4 | no | cut-outs | cut-out decision |
 | v13 | blocked; Japan 100%, coast 83% | 0 of 3 | no | cut-outs | cut-out decision |
@@ -70,13 +70,13 @@ off: see "Matching" below.
 | v16 | Japan 98%, coast 80% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: preview run, closing shutter and font-cycling title match | second gallery |
 | v17 | blocked; Japan 97%, coast 76% refused | 0 of 3 | no | cut-outs | cut-out decision |
 | v18 | blocked; Japan 96%, coast 96% | 0 of 4 | local SAM render | cut-outs on the phone path | cut-out decision |
-| v19 | Japan 85%, coast 75% refused | none | Japan preview 2026-12-21 | 2026-12-25, Japan match beside the reference at every shot's middle: title, credit and the black-and-white portrait match; earlier: light trail starts over a seated crowd, not headlights; pool shots without swimmers; light trail drawn on the emulator (fixture passes) | the reference cuts four times inside one pine clip; ours uses four clips (needs the same-clip link below). The credit is the reference creator's handle. A gallery with a headlight shot |
+| v19 | Japan 85%, coast 75% refused | none | Japan preview 2026-12-21 | 2026-12-25, Japan match beside the reference at every shot's middle: title, credit and the black-and-white portrait match; earlier: light trail starts over a seated crowd, not headlights; pool shots without swimmers; light trail drawn on the emulator (fixture passes) | the four pine cuts now come from one clip. The credit is the reference creator's handle. A gallery with a headlight shot |
 | v20 | Japan 83%, coast 76% refused | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: cuts and smear shots match; many clips repeat (33 clips for 60 shots) | a gallery with action shots |
 | v21 | blocked; Japan 100%, coast 100% | 0 of 5 | Japan draft 2026-11-23 | five staggered plateau figures unfinished | cut-out decision, then `docs/HANDOFF.md` |
 | v22 | blocked; Japan 95%, coast 78% refused | 0 of 1 | local SAM render | title cover weaker than the reference; thin title outline | cut-out decision |
 | v23 | Japan 100%, coast 91% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: cuts, letterbox and the black-and-white run match | two drawn captions (perspective lettering on the road, a tilted shout) are not recreated, now flagged in the template. Second gallery |
 | v24 | blocked; Japan 94%, coast 76% refused | 0 of 10 | local SAM render: 3 of 10 | no food or balloon shots in either gallery | cut-out decision; a food gallery |
-| v25 | Japan 100%, coast 87% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: letterbox, pans, flashes match; earlier: title needs an extra-condensed font | the reference returns to the flight and pan clips; ours uses other clips. Second gallery |
+| v25 | Japan 100%, coast 87% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: letterbox, pans, flashes match; earlier: title needs an extra-condensed font | flight and pan returns now use the same clip. Second gallery |
 | v26 | blocked; Japan 100%, coast 76% refused | 0 of 8 | local SAM render: 7 of 8 | cut-outs on the phone path | cut-out decision |
 | v27 | Japan 100%, coast 85% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: word placement and washes match (the words are our own copy, as flagged) | second gallery |
 | v28 | Japan 90% refused, coast 70% refused | none | no | eye macro: no gallery has one (required detail, correct refusal) | a gallery with an eye close-up |
@@ -89,14 +89,16 @@ off: see "Matching" below.
 
 No template has soundtrack audio in the catalog (rights-cleared tracks are not chosen yet).
 
-### Same clip in several shots (open, needs a schema decision)
+### Same clip in several shots (built 2026-12-25, labelling not finished)
 
-Seen in the 2026-12-25 review: several references come back to one clip (v10's sunset, birds and
-water returns; v16's previews of later shots; v19's four cuts inside one pine clip; v25's flight
-and pan shots; v27's runs). The matcher fills each shot on its own and its repeat penalty pushes
-them to different clips, so the "return" is lost. Reference vectors over 0.93 alike suggest
-about 120 such shots in the catalog, but that count includes look-alike scenes; the link has to
-be labelled by hand in each key (a new optional field on the slot) and honoured by the matcher.
+Several references come back to one clip (v10's sunset, birds and water returns; v19's four cuts
+inside one pine clip; v23's reprise of its opener; v25's flight and pan shots). The owner approved
+an optional `slot.sameClipAs`; the matcher now fills such a group from one clip, at different
+moments. Labelled by eye and verified on the Japan gallery: v10, v19, v23, v25 (every linked shot
+shares its group's clip, no moment used twice). Left: label v16's previews, v27's runs, v17, v6,
+v7 and himachal after looking at each pair (vector likeness alone also flags look-alike scenes);
+the first shot's pick does not leave room for later ones, so the reference's order is often lost;
+second gallery; the phone app only displays the result (nothing to change there).
 
 Review method: `build/launch-review/review.py vNN` (local, not committed) matches the template
 to the Japan gallery, renders the desktop preview and writes sheets with the reference above

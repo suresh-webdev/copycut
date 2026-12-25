@@ -1,0 +1,42 @@
+"""Shots a reference took from one clip (`slot.sameClipAs`): a return to it or another cut in it.
+
+Labelled by eye on the reference, shot beside shot; look-alike scenes from different clips are
+not listed. Each entry names the group's FIRST shot, so the matcher fills the group from one of
+the user's clips.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+SAME_CLIP: dict[str, dict[str, str]] = {
+    "travel_v10": {
+        "sunset_return": "sunset",
+        "birds_return": "birds",
+        "water_pov_return": "water_pov",
+    },
+    "travel_v19": {
+        "tall_pines_second_height": "tall_pines_first_height",
+        "tall_pines_third_height": "tall_pines_first_height",
+        "tall_pines_last_height": "tall_pines_first_height",
+    },
+    "travel_v23": {"departure_reprise": "departure"},
+    "travel_v25": {
+        "night_flight": "flight_approach",
+        "flight_return": "flight_approach",
+        "window_pan": "terminal_pan",
+        "lights_pan": "terminal_pan",
+    },
+}
+
+
+def apply(document: dict[str, Any], name: str) -> None:
+    """Link each listed shot to the first shot of its clip (in place)."""
+    links = dict(SAME_CLIP[name])
+    for layer in document["layers"]:
+        if layer["type"] == "video_region" and "cutout" not in layer:
+            first = links.pop(layer["slot"]["slotId"], None)
+            if first is not None:
+                layer["slot"]["sameClipAs"] = first
+    if links:
+        raise ValueError(f"{name}: no such shots {sorted(links)}")

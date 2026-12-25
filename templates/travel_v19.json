@@ -671,7 +671,8 @@
             "emb:ref/tall_pines_second_height_mid",
             "emb:ref/tall_pines_second_height_end"
           ]
-        }
+        },
+        "sameClipAs": "tall_pines_first_height"
       }
     },
     {
@@ -706,7 +707,8 @@
             "emb:ref/tall_pines_third_height_mid",
             "emb:ref/tall_pines_third_height_end"
           ]
-        }
+        },
+        "sameClipAs": "tall_pines_first_height"
       }
     },
     {
@@ -741,7 +743,8 @@
             "emb:ref/tall_pines_last_height_mid",
             "emb:ref/tall_pines_last_height_end"
           ]
-        }
+        },
+        "sameClipAs": "tall_pines_first_height"
       }
     },
     {

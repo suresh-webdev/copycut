@@ -208,6 +208,7 @@ def build_candidates(
                 cue.cut_accent,
                 panel=layer["id"] in panels,
                 reference_look=ref[1] if ref else None,
+                same_clip_as=layer["slot"].get("sameClipAs"),
             )
         )
         if (
@@ -492,9 +493,8 @@ def build_candidates(
                 and c.editorial_bin in preferred
                 and c.score >= cfg.good - 0.16
             ]
-            passing = passing + shortlist(
-                alternatives, cfg.top_k, cfg.per_asset, cfg.shortlist_diversity
-            )
+            extra = shortlist(alternatives, cfg.top_k, cfg.per_asset, cfg.shortlist_diversity)
+            passing = passing + extra
         fallback = sorted(scored, key=lambda c: (c.motion_error, -c.score))
         out[slot_id] = passing or fallback[: cfg.top_k]
     return slots, out

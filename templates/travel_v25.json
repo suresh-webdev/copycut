@@ -269,7 +269,8 @@
             "emb:ref/night_flight_mid",
             "emb:ref/night_flight_end"
           ]
-        }
+        },
+        "sameClipAs": "flight_approach"
       }
     },
     {
@@ -339,7 +340,8 @@
             "emb:ref/window_pan_mid",
             "emb:ref/window_pan_end"
           ]
-        }
+        },
+        "sameClipAs": "terminal_pan"
       },
       "tracks": {
         "motionSmear": [
@@ -522,7 +524,8 @@
             "emb:ref/lights_pan_mid",
             "emb:ref/lights_pan_end"
           ]
-        }
+        },
+        "sameClipAs": "terminal_pan"
       },
       "tracks": {
         "motionSmear": [
@@ -635,7 +638,8 @@
             "emb:ref/flight_return_mid",
             "emb:ref/flight_return_end"
           ]
-        }
+        },
+        "sameClipAs": "flight_approach"
       }
     },
     {

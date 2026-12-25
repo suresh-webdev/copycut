@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from same_clip import apply as apply_same_clip
 from travel_v10 import ms, video
 
 from copycut_schema import validate_project
@@ -75,8 +76,6 @@ def template() -> dict[str, Any]:
         "warnings": [
             {"code": "UNSUPPORTED_EFFECT", "layerId": "last_steps",
              "message": "The alternating angled panels in the closing composite are approximate."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "departure_reprise",
-             "message": "The reference recalls the opener. The source still ranks independently."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "road_departure",
              "message": "The lettering laid in perspective on the road is left out."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "open_car",
@@ -91,6 +90,7 @@ def template() -> dict[str, Any]:
 
 if __name__ == "__main__":
     doc = template()
+    apply_same_clip(doc, "travel_v23")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v23.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

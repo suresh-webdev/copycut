@@ -1311,7 +1311,8 @@
             "emb:ref/departure_reprise_mid",
             "emb:ref/departure_reprise_end"
           ]
-        }
+        },
+        "sameClipAs": "departure"
       },
       "zIndex": 33,
       "tracks": {
@@ -1333,11 +1334,6 @@
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "last_steps",
       "message": "The alternating angled panels in the closing composite are approximate."
-    },
-    {
-      "code": "UNSUPPORTED_EFFECT",
-      "layerId": "departure_reprise",
-      "message": "The reference recalls the opener. The source still ranks independently."
     },
     {
       "code": "UNSUPPORTED_EFFECT",

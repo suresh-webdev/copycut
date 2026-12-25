@@ -55,6 +55,7 @@ class SlotSpec:
     panel: bool = False
     reference_look: torch.Tensor | None = None
     clashes: tuple[tuple[str, str], ...] = ()  # (other slot, cut-out id): settings must suit
+    same_clip_as: str | None = None  # the first shot of its group (schema `slot.sameClipAs`)
 
 
 def _overlap_fraction(a: Window, b: Window, margin_ms: int = 0) -> float:
@@ -196,6 +197,10 @@ def assign(
         prev = steps[spec.previous]
         late, early = max(step, prev), min(step, prev)
         edges.setdefault(late, []).append((early, step == late, spec))
+    # Shots the reference took from one clip, by the step they are searched at.
+    groups: dict[str, list[int]] = {}
+    for spec in slots:
+        groups.setdefault(spec.same_clip_as or spec.slot_id, []).append(steps[spec.slot_id])
     section_steps: dict[int | None, list[int]] = {}
     beam: list[tuple[float, tuple[Candidate | None, ...]]] = [(0.0, ())]
     for step, index in enumerate(order):
@@ -247,6 +252,24 @@ def assign(
             known_looks = [p for p in earlier if p.look is not None]
             local_choices = [p for scene in sorted(used_scenes) for p in scene_options[scene]]
             choices = list({id(p): p for p in (*options, *local_choices)}.values())
+            # The reference came back to one clip here: keep to the clip its group already has.
+            partners = [
+                (slots[order[j]], p)
+                for j in groups[slot.same_clip_as or slot.slot_id]
+                if j < step and (p := picks[j]) is not None
+            ]
+            clip = partners[0][1].window.asset_id if partners else None
+            joined = [p for p in candidates_here if p.window.asset_id == clip]
+            if joined:
+                # Another moment of it, in the reference's order, while the clip has one: a
+                # better-scoring repeat or step back loses.
+                unseen = [p for p in joined if _unused_window(p, [q for _, q in partners])]
+                ordered = [
+                    p for p in unseen
+                    if all((p.window.in_ms > q.window.in_ms) == (slot.start_ms > other.start_ms)
+                           for other, q in partners)
+                ]  # fmt: skip
+                choices = shortlist(ordered or unseen or joined, cfg.top_k, cfg.top_k, 0.0)
             neighbors = [
                 p
                 for i, p in zip(order[:step], picks, strict=True)
@@ -261,10 +284,13 @@ def assign(
                 if (other := picks[j]) is not None
             ]
             if neighbors:
+                # Cuts inside one clip look alike by design: only strangers must look new.
+                own = {id(q) for _, q in partners} if joined else set()
+                strangers = [p for p in neighbors if id(p) not in own]
                 choices = [
                     p
                     for p in choices
-                    if _fresh(p, neighbors, cfg) and _panel_fit(p, panels, cfg) is not None
+                    if _fresh(p, strangers, cfg) and _panel_fit(p, panels, cfg) is not None
                 ]
                 if not choices:
                     choices = shortlist(
@@ -280,6 +306,15 @@ def assign(
                 if not choices:
                     grown.append((total, (*picks, None)))
                     continue
+            if joined and all(p.window.asset_id == joined[0].window.asset_id for p in choices):
+                for option in choices:
+                    reuse = sum(
+                        _overlap_fraction(option.window, p.window, cfg.repeat_margin_ms)
+                        for _, p in partners
+                    )
+                    value = option.score - cfg.penalty_repeat_overlap * min(1.0, reuse)
+                    grown.append((total + slot.importance * value, (*picks, option)))
+                continue
             if earlier and not all(_unused_window(p, earlier) for p in choices):
                 # A shortlist can be crowded with slightly shifted versions of an earlier
                 # shot. Search deeper before allowing an actual source interval to repeat.

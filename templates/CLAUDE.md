@@ -30,6 +30,11 @@ v6's and v13's ring cells are timed from the share of each cell's pixels that ch
 a cell arrives washed out for one frame (its start in the key) and the eight leave one per frame,
 95-102, in the order they came.
 
+Shots a reference took from one clip are listed in `authoring/same_clip.py` (applied by each
+listed generator as `slot.sameClipAs`): labelled by eye, never from vector likeness alone
+(look-alike scenes are different clips). Labelled so far: v10, v19, v23, v25. Candidates not yet
+checked by eye: v16's previews of later shots, v27's runs, v17, v6, v7, himachal.
+
 Text size and position corrections live in `authoring/text_fits.json` (applied by
 `authoring/text_fits.py`): measured title ink box vs the key's own render, kept only where the
 proportions agree (size/position explain the difference) and the rebuild improves. An entry may

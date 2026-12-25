@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from same_clip import apply as apply_same_clip
 from travel_v6 import title
 from travel_v10 import ms, video
 
@@ -119,6 +120,7 @@ def template() -> dict[str, Any]:
 
 if __name__ == "__main__":
     doc = template()
+    apply_same_clip(doc, "travel_v19")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v19.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

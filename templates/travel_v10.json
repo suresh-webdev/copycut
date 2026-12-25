@@ -821,7 +821,8 @@
             "emb:ref/sunset_return_mid",
             "emb:ref/sunset_return_end"
           ]
-        }
+        },
+        "sameClipAs": "sunset"
       }
     },
     {
@@ -856,7 +857,8 @@
             "emb:ref/birds_return_mid",
             "emb:ref/birds_return_end"
           ]
-        }
+        },
+        "sameClipAs": "birds"
       }
     },
     {
@@ -891,7 +893,8 @@
             "emb:ref/water_pov_return_mid",
             "emb:ref/water_pov_return_end"
           ]
-        }
+        },
+        "sameClipAs": "water_pov"
       }
     },
     {
