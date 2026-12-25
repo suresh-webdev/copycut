@@ -1063,14 +1063,104 @@
       "editable": true,
       "position": {
         "x": 0.5,
-        "y": 0.28
+        "y": 0.252
       },
       "style": {
-        "fontFamily": "Arial",
-        "sizeRel": 0.48,
+        "fontFamily": "Arial Black",
         "weight": 900,
         "color": "#B70000",
-        "align": "center"
+        "align": "center",
+        "sizeRel": 0.443,
+        "scaleY": 1.25,
+        "letterSpacing": -0.043
+      }
+    },
+    {
+      "id": "title_one",
+      "type": "text",
+      "startMs": 2067,
+      "endMs": 2667,
+      "zIndex": 5,
+      "text": "ONE",
+      "editable": true,
+      "position": {
+        "x": 0.1335,
+        "y": 0.5208
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "weight": 900,
+        "color": "#B70000",
+        "align": "center",
+        "sizeRel": 0.121,
+        "scaleY": 1.085,
+        "letterSpacing": -0.02
+      }
+    },
+    {
+      "id": "title_week",
+      "type": "text",
+      "startMs": 2067,
+      "endMs": 2667,
+      "zIndex": 5,
+      "text": "WEEK",
+      "editable": true,
+      "position": {
+        "x": 0.83,
+        "y": 0.5208
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "weight": 900,
+        "color": "#B70000",
+        "align": "center",
+        "sizeRel": 0.121,
+        "scaleY": 1.085,
+        "letterSpacing": -0.02
+      }
+    },
+    {
+      "id": "title_with",
+      "type": "text",
+      "startMs": 2667,
+      "endMs": 3700,
+      "zIndex": 5,
+      "text": "WITH",
+      "editable": true,
+      "position": {
+        "x": 0.135,
+        "y": 0.5208
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "weight": 900,
+        "color": "#B70000",
+        "align": "center",
+        "sizeRel": 0.105,
+        "scaleY": 1.25,
+        "letterSpacing": -0.02
+      }
+    },
+    {
+      "id": "title_her",
+      "type": "text",
+      "startMs": 2667,
+      "endMs": 3700,
+      "zIndex": 5,
+      "text": "HER",
+      "editable": true,
+      "position": {
+        "x": 0.881,
+        "y": 0.5208
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "weight": 900,
+        "color": "#B70000",
+        "align": "center",
+        "sizeRel": 0.105,
+        "scaleY": 1.25,
+        "letterSpacing": -0.02
       }
     },
     {
@@ -1422,7 +1512,12 @@
     {
       "code": "FONT_APPROXIMATED",
       "layerId": "title",
-      "message": "Title typeface and small subtitle still need verification."
+      "message": "Title face is a bundled stand-in fitted to the reference's size."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "title_foreground",
+      "message": "The thin outline of the title over the people is not drawn."
     }
   ],
   "music": {

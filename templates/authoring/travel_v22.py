@@ -68,15 +68,26 @@ def template() -> dict[str, Any]:
         "scale": [{"tMs": 0, "v": 1.22}, {"tMs": 300, "v": 1}],
         "radialSmear": [{"tMs": 0, "v": 0.7}, {"tMs": 260, "v": 0}],
     }
+    # Lettering fitted to the reference's red ink (within 0.5% of the frame) with the bundled
+    # heavy face drawn 80% as wide; the small words sit under the title's two ends.
+    red = {"fontFamily": "Arial Black", "weight": 900, "color": "#B70000", "align": "center"}
     title = {
         "id": "title", "type": "text", "startMs": ms(47), "endMs": ms(111), "zIndex": 5,
-        "text": "JAPAN", "editable": True, "position": {"x": 0.5, "y": 0.28},
-        "style": {"fontFamily": "Arial", "sizeRel": 0.48, "weight": 900,
-                  "color": "#B70000", "align": "center"},
+        "text": "JAPAN", "editable": True, "position": {"x": 0.5, "y": 0.252},
+        "style": {**red, "sizeRel": 0.443, "scaleY": 1.25, "letterSpacing": -0.043},
     }  # fmt: skip
+    words = [
+        {"id": f"title_{text.lower()}", "type": "text", "startMs": ms(start), "endMs": ms(end),
+         "zIndex": 5, "text": text, "editable": True, "position": {"x": x, "y": 0.5208},
+         "style": {**red, "sizeRel": size, "scaleY": scale_y, "letterSpacing": -0.02}}
+        for text, start, end, x, size, scale_y in (
+            ("ONE", 62, 80, 0.1335, 0.121, 1.085), ("WEEK", 62, 80, 0.83, 0.121, 1.085),
+            ("WITH", 80, 111, 0.135, 0.105, 1.25), ("HER", 80, 111, 0.881, 0.105, 1.25),
+        )
+    ]  # fmt: skip
     foreground = video("title_foreground", 47, 111, "medium", "person", "neutral", "people")
     foreground.update(zIndex=6, cutout={"subject": "person", "continues": "title_entrance"})
-    layers.extend([title, foreground])
+    layers.extend([title, *words, foreground])
     for start, peak, end in LEAKS:
         layers.append({
             "id": f"leak_{start}", "type": "shape", "zIndex": 8, "blend": "screen",
@@ -102,7 +113,9 @@ def template() -> dict[str, Any]:
             {"code": "UNSUPPORTED_EFFECT", "layerId": "leak_27",
              "message": "Film burn timing is measured. Light textures are approximate."},
             {"code": "FONT_APPROXIMATED", "layerId": "title",
-             "message": "Title typeface and small subtitle still need verification."},
+             "message": "Title face is a bundled stand-in fitted to the reference's size."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "title_foreground",
+             "message": "The thin outline of the title over the people is not drawn."},
         ],
         "music": {"assetId": None, "beatsMs": []},
     }  # fmt: skip
