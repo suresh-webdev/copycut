@@ -155,6 +155,22 @@ copy on the measured cues). v23's perspective captions stay flagged as unsupport
   galleries and review by eye. Picks themselves cannot be made to hold still under noise
   (near-equal windows are near-equal); on one phone a rematch is exact, so only our
   phone-against-desktop comparisons see it.
+- **First by-eye labels for the look line (2026-12-26; step 1 of the above, started).** For
+  every shot of v12, v21, v32 and v34 on both galleries (106 shots) the window on offer MOST
+  like the reference shot was put under the reference frame, scores hidden, and labelled:
+  yes = same shot size and same kind of subject (25), partly = one of the two (54), no =
+  neither (27). Then joined with the scores. At 0.56 every "no" passes (27 of 27). At 0.70:
+  22 of 25 yes kept, 11 of 27 no let through; at 0.74: 21 of 25 yes kept, 3 of 27 no let
+  through, 23 of 54 partly kept. So one line near 0.72-0.74 separates most, not all: "yes"
+  runs 0.69-0.89, "no" 0.61-0.77. The score also carries the gallery (coast 0.61-0.81,
+  Japan 0.69-0.89 on the same shots). Limits: my labels, one criterion, four templates, and
+  only the best window per shot. Labels are local (`build/exact-looks/labels/`, git-ignored):
+  with more templates labelled they become a committed eval in `studio/eval` with its floor.
+- **Sideways shots are compared sideways (found 2026-12-26, not fixed).** A shot drawn turned
+  a quarter (`geometry.sourceTurn`: all 98 shots of v12, v17 and v34) gets its reference vectors
+  from the sideways picture in the Reel, while the user's clip is compared upright. Fix: turn
+  the reference crop upright before its vector is made, regenerate those templates' vectors,
+  and label them again (their scores above are from sideways references).
 
 - **The look check was off in every earlier screen (found 2026-12-25).** "Does this clip look
   like the reference shot" needs vectors on both sides. The Japan and coast/temple test bundles
