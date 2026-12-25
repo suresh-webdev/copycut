@@ -1,11 +1,16 @@
 package app.copycut.render
 
 import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.graphics.Shader
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -33,10 +38,16 @@ data class DrawnShape(
 )
 
 /**
- * One frame of a shape: the part of its [w] x [h] px box that shows ([outline], box px) and where
- * the box lands in the frame ([toFrame]: x' = a x + b y + c, y' = d x + e y + f).
+ * One frame of a shape: the part of its [w] x [h] px box that is painted ([outline], box px: the
+ * part its clip shows, or the box and what a blur spills past it) and where the box lands in the
+ * frame ([toFrame]: x' = a x + b y + c, y' = d x + e y + f). [region] is the clip when it is not
+ * one polygon (an ellipse, a round rectangle, tiles); [filter] one CSS colour step (12 numbers,
+ * as `BlockLook.filters`); [blurPx] the CSS blur's sigma, applied before the clip ([clipped]).
  */
-data class ShapeFrame(val outline: List<Pair<Double, Double>>, val toFrame: List<Double>, val w: Double, val h: Double, val opacity: Float) {
+data class ShapeFrame(
+    val outline: List<Pair<Double, Double>>, val toFrame: List<Double>, val w: Double, val h: Double, val opacity: Float,
+    val region: Outline? = null, val filter: List<Double>? = null, val blurPx: Double = 0.0, val clipped: Boolean = false,
+) {
     /** The shown part in frame px. */
     val points: List<Pair<Double, Double>>
         get() = outline.map { (x, y) ->
@@ -45,18 +56,20 @@ data class ShapeFrame(val outline: List<Pair<Double, Double>>, val toFrame: List
 }
 
 internal val SHAPE_TRACKS = setOf("x", "y", "scale", "rotate", "anchorX", "anchorY", "opacity", "clipProgress")
+private val FILL_TRACKS = SHAPE_TRACKS + setOf("brightness", "blur")
 internal val DIAGONALS = setOf("topLeft", "topRight", "bottomLeft", "bottomRight")
 
 /**
- * The shape as the phone draws it, or null when it uses something not drawn here (a blur or
- * colour filter track, a blend other than screen, a matte, slices, a clip that is not a polygon
- * or a straight `rect`, a clipped grid): the caller lists it as not drawn.
+ * The shape as the phone draws it, or null when it uses something not drawn here (a colour
+ * filter track other than brightness, a blur on anything but a solid, a blend other than screen,
+ * a matte, slices, a diagonal `rect` or `path` clip, a clipped grid): the caller lists it as not
+ * drawn.
  */
 internal fun shapeOf(layer: JSONObject, paint: Int, fps: Int, argb: (String) -> Int, box: List<BoxKey>): DrawnShape? {
     val f = layer.optJSONObject("fill") ?: return null
     val blend = layer.optString("blend", "normal")
     if (layer.has("matte") || layer.has("slices") || blend !in setOf("normal", "screen")) return null
-    if (layer.optJSONObject("tracks")?.keys()?.asSequence().orEmpty().any { it !in SHAPE_TRACKS }) return null
+    if (layer.optJSONObject("tracks")?.keys()?.asSequence().orEmpty().any { it !in FILL_TRACKS }) return null
     val blocks = blocksOf(layer)
     val clip = blocks.clip
     val fill = when (f.optString("kind")) {
@@ -73,9 +86,11 @@ internal fun shapeOf(layer: JSONObject, paint: Int, fps: Int, argb: (String) -> 
         clip == null -> true
         fill is ShapeFill.Grid -> false
         clip.shape == "polygon" -> clip.points.size >= 3
-        else -> clip.shape == "rect" && clip.dir !in DIAGONALS
+        clip.shape == "rect" -> clip.dir !in DIAGONALS
+        else -> clip.shape in DRAWN_CLIP_SHAPES
     }
     if (!clipDrawn || (fill is ShapeFill.Gradient && fill.colors.size < 2)) return null
+    if (fill !is ShapeFill.Solid && "blur" in blocks.tracks) return null // a blurred picture, not a blurred edge
     return DrawnShape(msToFrame(layer.getLong("startMs"), fps), msToFrame(layer.getLong("endMs"), fps), fill, box, blocks, blend == "screen", paint)
 }
 
@@ -95,8 +110,11 @@ fun blocksFrame(blocks: Blocks, keys: List<BoxKey>, time: Double, width: Int, he
     val shown = look.shown ?: return null
     val opacity = (look.opacity * box.opacity).toFloat()
     if (opacity <= 0f) return null
-    val outline = shown.outline?.polygons?.singleOrNull()
-        ?: listOf(shown.x0 * w to shown.y0 * h, shown.x1 * w to shown.y0 * h, shown.x1 * w to shown.y1 * h, shown.x0 * w to shown.y1 * h)
+    val region = shown.outline?.takeIf { it.polygons.size != 1 }
+    val spill = if (look.unclipped) 3 * look.blurPx else 0.0 // a blur with no clip softens past the box
+    val outline = shown.outline?.polygons?.singleOrNull() ?: (region?.let { bounds(it, w, h) } ?: shown).let {
+        listOf(it.x0 * w - spill to it.y0 * h - spill, it.x1 * w + spill to it.y0 * h - spill, it.x1 * w + spill to it.y1 * h + spill, it.x0 * w - spill to it.y1 * h + spill)
+    }
     // blockLook supplies output-to-input (for shaders); drawing needs input-to-output.
     val (a, b, c, d, e, f) = look.toSource
     val det = a * e - b * d
@@ -105,7 +123,16 @@ fun blocksFrame(blocks: Blocks, keys: List<BoxKey>, time: Double, width: Int, he
         e / det, -b * w / (h * det), box.rect.x * width + w * (b * f - e * c) / det,
         -d * h / (w * det), a / det, box.rect.y * height + h * (d * c - a * f) / det,
     )
-    return ShapeFrame(outline, toFrame, w, h, opacity)
+    return ShapeFrame(outline, toFrame, w, h, opacity, region, look.filters.singleOrNull()?.toList(), look.blurPx, !look.unclipped)
+}
+
+/** The rectangle around [outline] (px of a [w] x [h] box), in box units. */
+private fun bounds(outline: Outline, w: Double, h: Double): Shown {
+    val xs = outline.polygons.flatten().map { it.first } + listOfNotNull(outline.circle?.let { it.first - it.third }, outline.circle?.let { it.first + it.third }) +
+        listOfNotNull(outline.round?.let { it.first * w }, outline.round?.let { (1 - it.first) * w })
+    val ys = outline.polygons.flatten().map { it.second } + listOfNotNull(outline.circle?.let { it.second - it.third }, outline.circle?.let { it.second + it.third }) +
+        listOfNotNull(outline.round?.let { it.first * h }, outline.round?.let { (1 - it.first) * h })
+    return Shown(xs.min() / w, ys.min() / h, xs.max() / w, ys.max() / h)
 }
 
 /** CSS `linear-gradient(angle, ...)` over a [w] x [h] box: the gradient line's start and end. */
@@ -134,9 +161,33 @@ internal fun shapeBitmap(frame: ShapeFrame, fill: ShapeFill, outW: Int, outH: In
     canvas.translate(-left.toFloat(), -top.toFloat())
     canvas.concat(frame.matrix())
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    val path = frame.path()
+    frame.filter?.let { f ->
+        // one CSS colour step (brightness): r, g, b rows of three factors and an offset, clamped
+        paint.colorFilter = ColorMatrixColorFilter(FloatArray(20) { i ->
+            val (row, col) = i / 5 to i % 5
+            when {
+                row == 3 -> if (col == 3) 1f else 0f
+                col == 3 -> 0f
+                col == 4 -> (f[row * 4 + 3] * 255).toFloat()
+                else -> f[row * 4 + col].toFloat()
+            }
+        })
+    }
+    val path = frame.region?.path(frame.w, frame.h) ?: frame.path()
+    // Skia's blur radius for a Gaussian of CSS sigma px; under half a pixel there is nothing to soften
+    val radius = (frame.blurPx - 0.5) / 0.57735
     when (fill) {
-        is ShapeFill.Solid -> canvas.drawPath(path, paint.apply { color = fill.color })
+        is ShapeFill.Solid -> if (radius <= 0) canvas.drawPath(path, paint.apply { color = fill.color }) else {
+            // CSS order: the box is blurred first, then clipped
+            canvas.saveLayer(null, null)
+            canvas.drawRect(0f, 0f, frame.w.toFloat(), frame.h.toFloat(), paint.apply { color = fill.color; maskFilter = BlurMaskFilter(radius.toFloat(), BlurMaskFilter.Blur.NORMAL) })
+            if (frame.clipped) {
+                // erase what lies outside the clip (a draw only touches the pixels its own path covers)
+                path.fillType = Path.FillType.INVERSE_WINDING
+                canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+            }
+            canvas.restore()
+        }
         is ShapeFill.Gradient -> {
             val (x0, y0, x1, y1) = gradientLine(fill.angle, frame.w, frame.h).map { it.toFloat() }
             paint.shader = LinearGradient(x0, y0, x1, y1, fill.colors.toIntArray(), null, Shader.TileMode.CLAMP)
@@ -163,4 +214,17 @@ internal fun ShapeFrame.path() = Path().apply {
     moveTo(outline[0].first.toFloat(), outline[0].second.toFloat())
     for ((x, y) in outline.drop(1)) lineTo(x.toFloat(), y.toFloat())
     close()
+}
+
+/** The outline (px of a [w] x [h] box) as a path, filled non-zero as CSS fills a `clip-path`. */
+internal fun Outline.path(w: Double, h: Double) = Path().apply {
+    fillType = Path.FillType.WINDING
+    circle?.let { (x, y, r) -> addCircle(x.toFloat(), y.toFloat(), r.toFloat(), Path.Direction.CW) }
+    round?.let { (cut, r) ->
+        addRoundRect(RectF((cut * w).toFloat(), (cut * h).toFloat(), ((1 - cut) * w).toFloat(), ((1 - cut) * h).toFloat()), r.toFloat(), r.toFloat(), Path.Direction.CW)
+    }
+    for (polygon in polygons) {
+        polygon.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x.toFloat(), y.toFloat()) else lineTo(x.toFloat(), y.toFloat()) }
+        close()
+    }
 }

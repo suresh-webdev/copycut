@@ -178,8 +178,11 @@ or convention questions. Review sheets are rebuilt by `rev.py` (session scratchp
 
   - Found and fixed: the phone did not draw shape layers (v9's white tile flashes and grid
     lines, v27's gradient washes) or titles with a tilt and wipe (all six of v11's lyrics). Now
-    drawn (`Shapes.kt`). Across the catalog 91 of 109 shape layers are drawn; left: 12 gradients
-    with a brightness track (v25) and 6 with a blur (v18, v33), still listed as not drawn.
+    drawn (`Shapes.kt`), as are shapes with a brightness track (v25's 12 flashes) or a blur
+    (v18's glow, v33's 5 streaks): all 109 shape layers in the catalog. Those 18 were checked on
+    a fixture of the templates' own layers over a real clip, not in their templates (v18, v25
+    and v33 need cut-outs): 120 frames, SSIM Y mean 0.9962, no 64 px block more than 2.9 levels
+    from the desktop.
   - SSIM does not show a missing flat layer: v9 scored 0.960 on a frame with a whole white tile
     missing. Renders are now also compared by plain pixel difference per frame.
   - Found and fixed (desktop): the first frame of a shot cut from a fragmented MP4 (the

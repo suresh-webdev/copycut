@@ -70,19 +70,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         canvas.scale((w / boxW).toFloat(), (h / boxH).toFloat()) // the outline is in px of the box itself
-        outline.circle?.let { (x, y, r) -> canvas.drawCircle(x.toFloat(), y.toFloat(), r.toFloat(), paint) }
-        outline.round?.let { (cut, r) ->
-            val rect = RectF((cut * boxW).toFloat(), (cut * boxH).toFloat(), ((1 - cut) * boxW).toFloat(), ((1 - cut) * boxH).toFloat())
-            canvas.drawRoundRect(rect, r.toFloat(), r.toFloat(), paint)
-        }
-        if (outline.polygons.isNotEmpty()) {
-            val path = Path().apply { fillType = Path.FillType.WINDING } // CSS fills non-zero
-            for (polygon in outline.polygons) {
-                polygon.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x.toFloat(), y.toFloat()) else path.lineTo(x.toFloat(), y.toFloat()) }
-                path.close()
-            }
-            canvas.drawPath(path, paint)
-        }
+        canvas.drawPath(outline.path(boxW, boxH), paint)
         GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
         bitmap.recycle()
         drawnOutline = key

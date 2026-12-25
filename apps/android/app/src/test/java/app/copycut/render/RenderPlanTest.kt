@@ -48,13 +48,14 @@ class RenderPlanTest {
                 {"id":"wash","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"gradient","colors":["#123954","#060F20"],"angle":90},
                  "clip":{"shape":"rect","dir":"right"},"tracks":{"clipProgress":[{"tMs":0,"v":0.25}],"opacity":[{"tMs":0,"v":0.5}]}},
                 {"id":"lines","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"grid","color":"#2B2824","cols":3,"rows":3,"width":0.001}},
-                {"id":"soft","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"solid"},"tracks":{"blur":[{"tMs":0,"v":4}]}},
+                {"id":"soft","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"gradient"},"tracks":{"blur":[{"tMs":0,"v":4}]}},
+                {"id":"tinted","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"solid"},"tracks":{"sepia":[{"tMs":0,"v":1}]}},
                 {"id":"corner","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"solid"},"clip":{"shape":"rect","dir":"topLeft"}},
                 {"id":"clipped_lines","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"grid"},"clip":{"shape":"rect","dir":"left"}}
               ]}""",
         )
         val plan = planFor(project)
-        assertEquals(listOf("soft (shape: stage 4)", "corner (shape: stage 4)", "clipped_lines (shape: stage 4)"), plan.notDrawn)
+        assertEquals(listOf("soft (shape: stage 4)", "tinted (shape: stage 4)", "corner (shape: stage 4)", "clipped_lines (shape: stage 4)"), plan.notDrawn)
         val (bar, wash, lines) = plan.shapes
         assertEquals(listOf(20.0 to 20.0, 120.0 to 20.0, 120.0 to 60.0, 20.0 to 60.0), checkNotNull(shapeFrame(bar, 0, 30, 200, 100)).points)
         val shown = checkNotNull(shapeFrame(wash, 0, 30, 200, 100))
@@ -65,6 +66,35 @@ class RenderPlanTest {
         assertEquals(listOf(0.0, 50.0, 200.0, 50.0), gradientLine(90.0, 200.0, 100.0).map { Math.round(it * 1e6) / 1e6 })
         assertEquals(listOf(100.0, 0.0, 100.0, 100.0), gradientLine(180.0, 200.0, 100.0).map { Math.round(it * 1e6) / 1e6 })
         assertEquals(listOf(0.0, 100.0, 100.0, 0.0), gradientLine(45.0, 100.0, 100.0).map { Math.round(it * 1e6) / 1e6 })
+    }
+
+    @Test
+    fun shapesWithABrightnessOrBlurTrackAndOtherClipsAreDrawn() {
+        val project = JSONObject(
+            """{"meta":{"width":200,"height":1080,"fps":30,"durationMs":2000},
+              "assets":[],"background":{"color":"#000000"},"layers":[
+                {"id":"flash","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"gradient","colors":["#FFF9CC","#CC7235"],"angle":22},
+                 "tracks":{"brightness":[{"tMs":0,"v":1.4}],"opacity":[{"tMs":0,"v":0.92}]}},
+                {"id":"streak","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"solid","color":"#EEFDFF"},"blend":"screen",
+                 "geometry":{"keyframes":[{"tMs":0,"x":0.25,"y":0.5,"w":0.5,"h":0.1}]},"tracks":{"blur":[{"tMs":0,"v":2.5}]}},
+                {"id":"glow","type":"shape","startMs":0,"endMs":1000,"fill":{"kind":"solid","color":"#FFF6BF"},
+                 "geometry":{"keyframes":[{"tMs":0,"x":0.25,"y":0.5,"w":0.5,"h":0.1}]},"clip":{"shape":"ellipse"},
+                 "tracks":{"clipProgress":[{"tMs":0,"v":0.36}],"blur":[{"tMs":0,"v":7}]}}
+              ]}""",
+        )
+        val plan = planFor(project)
+        assertEquals(emptyList<String>(), plan.notDrawn)
+        val (flash, streak, glow) = plan.shapes.map { checkNotNull(shapeFrame(it, 0, 30, 200, 1080)) }
+        assertEquals(listOf(1.4, 0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 0.0, 0.0, 0.0, 1.4, 0.0), flash.filter)
+        assertEquals(0.92f, flash.opacity, 1e-6f)
+        // no clip: the blur (2.5 px at 1080 high) spills three sigma past the 100 x 108 box
+        assertEquals(2.5, streak.blurPx, 1e-9)
+        assertEquals(false, streak.clipped)
+        assertEquals(listOf(42.5 to 532.5, 157.5 to 532.5, 157.5 to 655.5, 42.5 to 655.5), streak.points)
+        // an ellipse clip: nothing is painted outside it, however far the blur reaches
+        assertEquals(true, glow.clipped)
+        assertTrue(glow.region != null || glow.outline.size > 4)
+        assertTrue(glow.points.all { (x, y) -> x in 50.0..150.0 && y in 540.0..648.0 })
     }
 
     @Test
