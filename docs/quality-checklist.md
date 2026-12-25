@@ -179,6 +179,21 @@ copy on the measured cues). v23's perspective captions stay flagged as unsupport
   matcher's own subject and shot-size checks (from the clips' descriptions; Japan has them,
   coast does not) rank yes over no, alone and together with the look score, before choosing
   what the gate judges.
+- **The matcher's own checks on the same windows (2026-12-26, Japan only: 95 labelled windows,
+  28 yes / 39 partly / 28 no; coast has no descriptions).** How often a yes window outscores a
+  no window, per 100: look 70; the matcher's reference-likeness term 74; subject from the
+  descriptions 73 (it is 1 or 0: median yes 1.00, partly 0.00, no 0.00); shot size 77 (judged
+  on only 49 windows); needs 79 (22 windows); framing 50 and interest 48 (no help); the
+  window's whole score 80 (medians 0.69 / 0.57 / 0.43); subject + size + look 86 where size
+  is judged. As a line: the whole score at 0.55 keeps 22 of 28 yes and lets 8 of 28 no
+  through; subject + size + look at 0.65 the same 22 and 8; look at 0.74 keeps 21 and lets 10
+  through. So the description-based checks help a little and nothing judges a single shot
+  reliably (about a fifth of the right windows refused, about a third of the wrong ones
+  passed, on my labels). Two consequences: (1) a per-shot verdict from these signals stays
+  rough whatever line is chosen, so the gate should count over the whole Reel and be read as
+  rough; (2) the phone has no describing model yet (ADR 0006 step 2), so on the phone only
+  the look is available today. Whatever is judged, judge the BEST a gallery offers for a shot
+  (or what the search maximises), not an incidental pick: that is what made the verdict tip.
 - **Sideways shots are compared upright (checked 2026-12-26; an earlier note here said the
   opposite and was wrong).** A shot drawn turned a quarter (`geometry.sourceTurn`: all 98 shots
   of v12, v17 and v34) has its reference crop turned back before its vector is made
