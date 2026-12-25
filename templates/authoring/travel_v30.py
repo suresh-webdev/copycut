@@ -42,6 +42,39 @@ GLITCHES = {
     "bird_over_ridge": (4, 0.75),
 }
 
+WHITE, DIM = "#EDEDE6", "#D0D0C9"
+CAPTIONS = (
+    # id, first frame, end frame, text, colour, size, weight, centre x, centre y
+    ("label_story", 0, 76, "STORY", WHITE, 0.030, 400, 0.0745, 0.0707),
+    ("label_reel", 0, 76, "REEL", WHITE, 0.030, 700, 0.123, 0.0707),
+    ("label_post", 0, 76, "POST", WHITE, 0.030, 400, 0.166, 0.0707),
+    ("camera_rate_opener", 0, 76, "30", WHITE, 0.049, 700, 0.8924, 0.069),
+    ("camera_rate_unit", 0, 76, "FPS", WHITE, 0.034, 400, 0.930, 0.072),
+    (
+        "quote_first",
+        0,
+        76,
+        "WHEN THE WORLD GROWS LOUDER, LISTEN TO THE SILENCE.",
+        WHITE,
+        0.021,
+        600,
+        0.5004,
+        0.9107,
+    ),
+    ("quote_second", 0, 76, "THAT'S WHERE PEACE FINDS YOU.", WHITE, 0.021, 600, 0.5005, 0.9373),
+    ("place_name", 76, 101, "Singhagad", WHITE, 0.032, 700, 0.1476, 0.1255),
+    ("place_kind", 76, 101, "Fort", DIM, 0.032, 400, 0.2054, 0.1255),
+    ("weather", 76, 101, "Rainy days", WHITE, 0.033, 700, 0.8625, 0.113),
+    ("diary_city", 76, 101, "Pune", WHITE, 0.031, 700, 0.1168, 0.889),
+    ("diary_word", 76, 101, "Diary", DIM, 0.031, 400, 0.159, 0.889),
+    ("resolution", 314, 337, "1080p", WHITE, 0.045, 700, 0.124, 0.106),
+    ("city_tag", 314, 337, "pune", DIM, 0.034, 600, 0.875, 0.084),
+    ("camera_rate_detail", 314, 337, "30 FPS", WHITE, 0.040, 700, 0.127, 0.904),
+    ("year", 314, 337, "2026", WHITE, 0.046, 700, 0.8808, 0.8716),
+    ("code", 359, 384, "csn", WHITE, 0.039, 700, 0.118, 0.117),
+    ("way_home", 359, 384, "back to home", "#F2C6A4", 0.039, 700, 0.4985, 0.932),
+)
+
 
 def track(start: int, *points: tuple[int, float]) -> list[dict[str, Any]]:
     return [{"tMs": ms(frame) - ms(start), "v": value} for frame, value in points]
@@ -76,38 +109,41 @@ def template() -> dict[str, Any]:
             }
         layers.append(layer)
 
+    # Letter centres and size read off the reference's settled title (cap height 0.153).
+    centres = (0.3172, 0.3844, 0.4551, 0.5274, 0.5997, 0.6809)
     for i, (char, begin) in enumerate(zip("RANDOM", (9, 10, 13, 6, 3, 16), strict=True)):
         letter = title(
-            f"main_letter_{i}",
-            begin,
-            75,
-            char,
-            "#F2F1ED",
-            0.19,
-            "Arial Black",
-            900,
-            x=0.307 + i * 0.078,
-            y=0.369,
-        )
+            f"main_letter_{i}", begin, 75, char, "#F2F1ED", 0.18, "Arial Black", 900,
+            x=centres[i], y=0.3472,
+        )  # fmt: skip
+        letter["style"]["scaleY"] = 1.153
         letter["zIndex"] = 25
         letter["tracks"] = {
             "opacity": track(begin, (begin, 0.22), (begin + 2, 0.95), (22, 0.56), (27, 1))
         }
         layers.append(letter)
-    handwritten = title(
-        "day", 13, 76, "day", "#FFD35D", 0.154, "Snell Roundhand", 700, x=0.29, y=0.257
-    )
+    # A bold brush script in the reference: the bundled hand-drawn face, slanted, is nearest.
+    handwritten = title("day", 13, 76, "day", "#F3CE5B", 0.15, "Marker Felt", 700, x=0.287, y=0.253)
+    handwritten["style"]["italic"] = True
     handwritten["zIndex"] = 25
     handwritten["clip"] = {"shape": "rect", "dir": "left"}
     handwritten["tracks"] = {"clipProgress": track(13, (13, 0.3), (25, 0.75), (29, 1))}
     layers.append(handwritten)
-    for name, start, end, x, y in (
-        ("camera_rate_opener", 0, 76, 0.911, 0.061),
-        ("camera_rate_detail", 314, 335, 0.074, 0.952),
+    # The reference's small on-screen captions, each measured on a still of its shot.
+    for name, start, end, words, color, size, weight, x, y in CAPTIONS:
+        caption = title(name, start, end, words, color, size, "Arial", weight, x=x, y=y)
+        caption["zIndex"] = 25
+        layers.append(caption)
+    for name, start, end, color, box in (
+        ("label_underline", 0, 76, "#EDEDE6", (0.1034, 0.0865, 0.0391, 0.0033)),
+        ("code_bar", 359, 384, "#E8483F", (0.0972, 0.095, 0.0023, 0.045)),
     ):
-        rate = title(name, start, end, "30 FPS", "#E5E5D8", 0.037, "Arial", 600, x=x, y=y)
-        rate["zIndex"] = 25
-        layers.append(rate)
+        layers.append({
+            "id": name, "type": "shape", "startMs": ms(start), "endMs": ms(end), "zIndex": 25,
+            "fill": {"kind": "solid", "color": color},
+            "geometry": {"keyframes": [
+                {"tMs": 0, "x": box[0], "y": box[1], "w": box[2], "h": box[3]}]},
+        })  # fmt: skip
     silhouette = video("walker_negative", 75, 76, "wide", "person", "cool", "transition")
     silhouette.update(zIndex=26, cutout={"subject": "person", "continues": "walker_into_mist"})
     silhouette["tracks"] = {"invert": [{"tMs": 0, "v": 1}]}
@@ -134,6 +170,10 @@ def template() -> dict[str, Any]:
         "warnings": [
             {"code": "FONT_APPROXIMATED", "layerId": "day",
              "message": "Editable text and a staggered reveal approximate the original lettering."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "weather",
+             "message": "The small cloud icon beside the caption is not drawn."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "friends_at_green_overlook",
+             "message": "The camera viewfinder marks over this shot are not drawn."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "roadside_bus",
              "message": "Deterministic slices approximate the source's layered glitch textures."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "bird_over_ridge",
