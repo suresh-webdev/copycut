@@ -12,6 +12,7 @@ from typing import Any
 SAME_CLIP: dict[str, dict[str, str]] = {
     "travel_v6": {"valley_reprise": "valley_opener"},
     "travel_v7": {f"intro_window_{i}": "intro_window_0" for i in (1, 2, 3)},
+    "travel_v8": {"night_ridge_window": "night_mountain_ridge"},
     "travel_v9": {"city_at_night": "city_tile_9"},
     "travel_v10": {
         "sunset_return": "sunset",

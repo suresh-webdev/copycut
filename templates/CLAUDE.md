@@ -40,7 +40,7 @@ water shot, v12's rain road, v14's bridge, v16's bathers, v18's snow walker, v23
 palms; v17 and himachal showed no pair (their likeness comes from the title, bars or the
 composite, not one clip). Shots under 0.93 alike were not looked at.
 
-Windows onto one picture (v7's four intro strips) are keyed as layers that all carry the whole
+Windows onto one picture (v7's four intro strips; v8's night window inside the daytime half, frames 196-216) are keyed as layers that all carry the whole
 picture's box, each masked to its own strip, and linked in `same_clip.py`: on screen together,
 the matcher gives them one clip at one moment, so the picture runs on from strip to strip.
 

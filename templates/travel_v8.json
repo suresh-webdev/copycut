@@ -796,7 +796,7 @@
     {
       "id": "sunlit_ridge",
       "type": "video_region",
-      "startMs": 7240,
+      "startMs": 7200,
       "endMs": 8840,
       "geometry": {
         "fit": "cover",
@@ -819,7 +819,7 @@
           "subject": "scenery",
           "colorMood": "warm",
           "role": "transition",
-          "minContinuousMs": 1600,
+          "minContinuousMs": 1640,
           "refFrames": [
             "emb:ref/sunlit_ridge_start",
             "emb:ref/sunlit_ridge_mid",
@@ -864,14 +864,57 @@
             "ease": "hold"
           },
           {
-            "tMs": 840,
+            "tMs": 800,
             "v": 0.59375,
             "ease": "hold"
-          },
+          }
+        ]
+      }
+    },
+    {
+      "id": "night_ridge_window",
+      "type": "video_region",
+      "startMs": 7840,
+      "endMs": 8680,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
           {
-            "tMs": 1440,
-            "v": 0.71875,
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
             "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "night_ridge_window",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 840,
+          "refFrames": [
+            "emb:ref/night_ridge_window_start",
+            "emb:ref/night_ridge_window_mid",
+            "emb:ref/night_ridge_window_end"
+          ]
+        },
+        "sameClipAs": "night_mountain_ridge"
+      },
+      "zIndex": 14,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.246,
+            "y": 0.245,
+            "w": 0.254,
+            "h": 0.505
           }
         ]
       }
@@ -910,7 +953,7 @@
           ]
         }
       },
-      "zIndex": 14
+      "zIndex": 15
     },
     {
       "id": "hillside_village",
@@ -946,7 +989,7 @@
           ]
         }
       },
-      "zIndex": 15
+      "zIndex": 16
     },
     {
       "id": "walkers_by_water",
@@ -982,7 +1025,7 @@
           ]
         }
       },
-      "zIndex": 16
+      "zIndex": 17
     },
     {
       "id": "roadside_truck",
@@ -1018,7 +1061,7 @@
           ]
         }
       },
-      "zIndex": 17
+      "zIndex": 18
     },
     {
       "id": "hilltown_portrait",
@@ -1054,7 +1097,7 @@
           ]
         }
       },
-      "zIndex": 18,
+      "zIndex": 19,
       "clip": {
         "shape": "tiles",
         "cols": 3,
@@ -1130,7 +1173,7 @@
           ]
         }
       },
-      "zIndex": 19
+      "zIndex": 20
     },
     {
       "id": "stars_over_ridge",
@@ -1166,7 +1209,7 @@
           ]
         }
       },
-      "zIndex": 20
+      "zIndex": 21
     },
     {
       "id": "tree_framed_gate",
@@ -1202,7 +1245,7 @@
           ]
         }
       },
-      "zIndex": 21
+      "zIndex": 22
     },
     {
       "id": "peak_closer",
@@ -1238,7 +1281,7 @@
           ]
         }
       },
-      "zIndex": 22,
+      "zIndex": 23,
       "mask": {
         "keyframes": [
           {

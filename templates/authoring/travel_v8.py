@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from same_clip import apply as apply_same_clip
 from subject_boxes import apply as apply_subject_boxes
 from travel_v10 import video
 
@@ -29,7 +30,9 @@ SHOTS = (
     (150, 162, "river_at_sunset", "wide", "scenery", "cool", "establishing"),
     (162, 169, "roadside_activity", "wide", "people", "warm", "action"),
     (169, 221, "night_mountain_ridge", "extreme_wide", "scenery", "dark", "establishing"),
-    (181, 221, "sunlit_ridge", "extreme_wide", "scenery", "warm", "transition"),
+    (180, 221, "sunlit_ridge", "extreme_wide", "scenery", "warm", "transition"),
+    # The night ridge again, as a window in the middle of the daytime half.
+    (196, 217, "night_ridge_window", "extreme_wide", "scenery", "dark", "transition"),
     (221, 238, "rearview_mirror", "detail", "object", "cool", "detail"),
     (238, 254, "hillside_village", "wide", "scenery", "muted", "establishing"),
     (254, 271, "walkers_by_water", "wide", "people", "cool", "people"),
@@ -155,8 +158,12 @@ def template() -> dict[str, Any]:
             layer["tracks"] = {
                 "clipProgress": [
                     {"tMs": ms(at - start), "v": (n - 0.5) / 16, "ease": "hold"}
-                    for at, n in ((181, 4), (183, 8), (202, 10), (217, 12))
+                    for at, n in ((180, 4), (182, 8), (200, 10))
                 ]
+            }
+        if name == "night_ridge_window":
+            layer["mask"] = {
+                "keyframes": [{"tMs": 0, "x": 0.246, "y": 0.245, "w": 0.254, "h": 0.505}]
             }
         layers.append(layer)
     for name, start, end, anchor in (
@@ -194,6 +201,7 @@ def template() -> dict[str, Any]:
 if __name__ == "__main__":
     doc = template()
     apply_subject_boxes(doc, "travel_v8")
+    apply_same_clip(doc, "travel_v8")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v8.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
