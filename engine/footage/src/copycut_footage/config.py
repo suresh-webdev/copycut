@@ -119,6 +119,7 @@ class MatchConfig:
     obstruction_penalty: float
     good: float
     unsuitable_look: float
+    look_margin: float
     start_share: float
     min_quality: float
     needs_met: float
@@ -268,6 +269,7 @@ class MatchConfig:
             obstruction_penalty=float(c["interest"]["obstruction_penalty"]),
             good=float(c["outcome"]["good"]),
             unsuitable_look=float(c["outcome"]["unsuitable_look"]),
+            look_margin=float(c["outcome"]["look_margin"]),
             start_share=float(c["outcome"]["start_share"]),
             min_quality=float(c["outcome"]["min_quality"]),
             needs_met=float(c["outcome"]["needs_met"]),

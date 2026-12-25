@@ -49,6 +49,7 @@ from .features import FrameFeat, decode, split_shots
 from .fill import (
     FootageAsset,
     MatchSummary,
+    alike_windows,
     continue_adjacent_shots,
     drop_unmade_cutouts,
     fill_project,
@@ -187,7 +188,15 @@ def match_profiles(
                 c.window.asset_id == asset and c.window.in_ms < out_ms and in_ms < c.window.out_ms
                 for asset, in_ms, out_ms in spans)
         ]  # fmt: skip
-    picks = assign(slots, candidates, cfg)
+    alike = alike_windows(candidates, refs, cfg)
+    picks = assign(slots, alike, cfg)
+    # a shot left empty only because its alike windows clash with other picks gets all its
+    # windows back: an unlike clip is reported, an empty shot refuses the whole video
+    emptied = {
+        s for s, pick in picks.items() if pick is None and len(alike[s]) < len(candidates[s])
+    }
+    if emptied:
+        picks = assign(slots, {s: candidates[s] if s in emptied else alike[s] for s in alike}, cfg)
     project, summary = fill_project(template, assets, picks, cfg, refs=refs)
     if summary.missing or any(
         layer["type"] == "shape" and layer["id"].startswith("warm_flash_")

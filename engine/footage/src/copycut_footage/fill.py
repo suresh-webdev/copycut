@@ -140,13 +140,34 @@ def _adapt_cutouts(
 NOT_SUITABLE = "Not suitable video for this shot. "
 
 
-def _looks_unlike(pick: Candidate, slot_id: str, refs: Vectors | None, floor: float) -> bool:
+def looks_unlike(pick: Candidate, slot_id: str, refs: Vectors | None, floor: float) -> bool:
     """No picture of the reference shot resembles the pick. Unknown without both embeddings."""
     names = (f"{slot_id}_{part}" for part in ("start", "mid", "end"))
     known = [refs[n] for n in names if refs and n in refs]
     if pick.look is None or not known:
         return False
     return max(float(v @ pick.look) for v in known) < floor
+
+
+def alike_windows(
+    candidates: dict[str, list[Candidate]], refs: Vectors | None, cfg: MatchConfig
+) -> dict[str, list[Candidate]]:
+    """Each shot's windows that look like its reference shot: those `look_margin` clear of the
+    line `looks_unlike` reports, else those over the line, else all of them (the pick is then
+    reported, and the user may override). So "Not suitable video" means nothing on offer was
+    suitable: the search does not weigh that line and took windows just under it with hundreds
+    over it on offer."""
+
+    def over(slot_id: str, options: list[Candidate], line: float) -> list[Candidate]:
+        return [c for c in options if not looks_unlike(c, slot_id, refs, line)]
+
+    line = cfg.unsuitable_look
+    return {
+        slot_id: over(slot_id, options, line + cfg.look_margin)
+        or over(slot_id, options, line)
+        or options
+        for slot_id, options in candidates.items()
+    }
 
 
 def fill_project(
@@ -219,7 +240,7 @@ def fill_project(
             slot["source"]["crop"] = crop
         if pick.stabilization is not None:
             slot["source"]["stabilize"] = pick.stabilization.to_json()
-        if _looks_unlike(pick, slot["slotId"], refs, cfg.unsuitable_look):
+        if looks_unlike(pick, slot["slotId"], refs, cfg.unsuitable_look):
             usable += 1
             warnings.append(
                 {

@@ -2,11 +2,15 @@ import json
 from pathlib import Path
 
 import pytest
+import torch
 
+from copycut_footage.assign import Candidate
 from copycut_footage.candidates import Shot, Window, candidate_windows
 from copycut_footage.config import MatchConfig
 from copycut_footage.describe import Description
 from copycut_footage.features import FrameFeat
+from copycut_footage.fill import alike_windows, looks_unlike
+from copycut_footage.scoring import WindowStats
 from copycut_footage.selection import build_candidates
 
 
@@ -62,3 +66,33 @@ def test_required_headlights_cannot_be_borrowed_from_another_shot() -> None:
     )
     winners = candidates[headlight["slot"]["slotId"]]
     assert winners and all(option.window.out_ms <= 2000 for option in winners)
+
+
+def test_the_search_is_offered_only_windows_that_look_like_the_shot() -> None:
+    """The search does not weigh the "Not suitable video" line, so it used to take windows
+    just under it while others were well over. A shot with nothing alike keeps its windows."""
+    cfg = MatchConfig.load()
+    stats = WindowStats(120.0, 50.0, 0.0, 2.0, 0.5, motion_spread=0.0)
+    ref = torch.tensor([1.0, 0.0])
+
+    def window(cosine: float, at: int) -> Candidate:
+        look = torch.tensor([cosine, (1 - cosine**2) ** 0.5])
+        return Candidate(Window("clip", at, at + 500), 0.9, stats, look=look)
+
+    under = window(cfg.unsuitable_look - 0.01, 0)
+    inside_margin = window(cfg.unsuitable_look + cfg.look_margin / 2, 1000)
+    clear = window(cfg.unsuitable_look + cfg.look_margin + 0.01, 2000)
+    no_look = Candidate(Window("clip", 3000, 3500), 0.9, stats)
+    offered = {
+        "a": [under, inside_margin, clear, no_look],
+        "b": [under],
+        "c": [under, clear],
+        "d": [under, inside_margin],
+    }
+    got = alike_windows(offered, {"a_mid": ref, "b_mid": ref, "d_mid": ref}, cfg)
+    assert got["a"] == [clear, no_look]  # a window without a look cannot be judged: it stays
+    assert got["b"] == [under]  # nothing alike: all stay, and the pick is reported
+    assert got["c"] == [under, clear]  # no reference vectors for the shot: nothing is judged
+    assert got["d"] == [inside_margin]  # none clear of the margin: those over the line
+    assert looks_unlike(under, "b", {"b_mid": ref}, cfg.unsuitable_look)
+    assert alike_windows(offered, None, cfg) == offered

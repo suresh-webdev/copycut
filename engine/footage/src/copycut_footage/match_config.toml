@@ -273,7 +273,15 @@ cutout_unmade = 0.65     # a window on which a cut-out around the slot would not
                         # it adapts (fill.py, EDIT_ADAPTED), e.g. no clear person to cut out
 good = 0.70
 start_share = 0.8       # the video is made only when at least this share of the template's shots got suitable footage
-unsuitable_look = 0.56  # a pick whose picture is less like the reference shot than this (SigLIP cosine) is
-                        # reported "Not suitable video"; the clip stays so the user may override. One Reel's baseline
+unsuitable_look = 0.64  # a pick whose picture is less like the reference shot than this (SigLIP cosine) is
+                        # reported "Not suitable video"; the clip stays so the user may override. A rough filter
+                        # (owner 2026-12-26: about 80% footage match is enough) for footage from another world than
+                        # the template's, not a judge of one shot: on 190 shots labelled by eye it keeps all 41
+                        # alike and only drops 5 of 59 unlike. 0.68 refused 27 of 30 templates on a 7-clip gallery,
+                        # among them ones that hold up by eye; 0.56 (the value before) passed every labelled window.
+look_margin = 0.02      # the search only takes windows at least this far over `unsuitable_look` when a shot has any:
+                        # it does not weigh that line itself, and picks used to land just under it while hundreds of
+                        # windows over it were on offer. The margin keeps the verdict when the vectors move a little
+                        # (phone vs desktop: under 0.002)
 min_quality = 0.2       # basic quality gate, equivalent to blur under ~7.8. Static/pan slots
                         # use the camera path gate and carry a filming note on motion fallback.
