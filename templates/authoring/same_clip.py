@@ -34,7 +34,6 @@ SAME_CLIP: dict[str, dict[str, str]] = {
         "figures_across_plateau": "open_highland_background",
         "pair_at_misty_outlook": "peak_emerging_from_cloud",
     },
-    "travel_v23": {"departure_reprise": "departure"},
     "travel_v24": {"train_departure": "train_arrival"},
     "travel_v25": {
         "night_flight": "flight_approach",

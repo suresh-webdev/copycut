@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-from same_clip import apply as apply_same_clip
 from travel_v10 import ms, video
 
 from copycut_schema import validate_project
@@ -44,10 +43,18 @@ SHOTS = (
     (612, "canopy", "wide", "person", "warm", "establishing"),
     (635, "forest_friends", "wide", "people", "muted", "people"),
     (675, "lake_bookend", "wide", "scenery", "warm", "closer"),
-    (696, "last_steps", "wide", "people", "warm", "people"),
-    (739, "departure_reprise", "wide", "vehicle", "warm", "closer"),
 )
-DISSOLVES = {179: 6, 534: 6, 559: 7, 696: 20, 739: 5}
+DISSOLVES = {179: 6, 534: 6, 559: 7}
+
+# The closing composite: three leaning panels fade in left to right over the lake, which stays
+# behind them to the end. (first frame, frames to fade in, name, labels, x of the top-left,
+# top-right, bottom-right and bottom-left corner), read off reference frame 728.
+PANEL_TOP, PANEL_BOTTOM = 0.070, 0.937
+PANELS = (
+    (695, 4, "last_steps", "wide", "people", "warm", (0.074, 0.408, 0.328, 0.074)),
+    (702, 3, "lake_pause", "medium", "person", "cool", (0.437, 0.691, 0.586, 0.364)),
+    (708, 6, "shore_walk", "wide", "person", "cool", (0.726, 0.937, 0.937, 0.625)),
+)
 
 
 # Black bars close in from the top and bottom three times: (frame, bar height as a share of the
@@ -85,6 +92,29 @@ def bars() -> list[dict[str, Any]]:
     return out
 
 
+def panels() -> list[dict[str, Any]]:
+    out = []
+    for n, (start, fade, name, scale, subject, mood, corners) in enumerate(PANELS):
+        left, width = min(corners), max(corners) - min(corners)
+        box = (left, PANEL_TOP, round(width, 4), PANEL_BOTTOM - PANEL_TOP)
+        layer = video(name, start, 755, scale, subject, mood, "people", box)
+        top_left, top_right, bottom_right, bottom_left = (
+            round((x - left) / width, 4) for x in corners
+        )
+        layer.update(
+            zIndex=len(SHOTS) + n,
+            clip={"shape": "polygon", "points": [
+                [top_left, 0], [top_right, 0], [bottom_right, 1], [bottom_left, 1]
+            ]},
+            tracks={
+                "clipProgress": [{"tMs": 0, "v": 0.9999}],
+                "opacity": [{"tMs": 0, "v": 0}, {"tMs": ms(start + fade) - ms(start), "v": 1}],
+            },
+        )  # fmt: skip
+        out.append(layer)
+    return out
+
+
 def template() -> dict[str, Any]:
     layers = []
     starts = [row[0] for row in SHOTS] + [755]
@@ -101,6 +131,7 @@ def template() -> dict[str, Any]:
         if tracks:
             layer["tracks"] = tracks
         layers.append(layer)
+    layers.extend(panels())
     layers.extend(bars())
     return {
         "schemaVersion": "1.1", "id": "travel_v23", "kind": "template",
@@ -111,8 +142,9 @@ def template() -> dict[str, Any]:
         "assets": [], "layers": layers,
         "warnings": [
             {"code": "UNSUPPORTED_EFFECT", "layerId": "last_steps",
-             "message": "The closing composite's three angled panels are not built: one shot "
-                        "dissolves in over the lake instead."},
+             "message": "The car from the opening that assembles in front of the three closing "
+                        "panels, and the tree trunk that slides over the left one, are left "
+                        "out."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "road_departure",
              "message": "The lettering laid in perspective on the road is left out."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "open_car",
@@ -127,7 +159,6 @@ def template() -> dict[str, Any]:
 
 if __name__ == "__main__":
     doc = template()
-    apply_same_clip(doc, "travel_v23")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v23.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

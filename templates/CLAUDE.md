@@ -34,8 +34,8 @@ Shots a reference took from one clip are listed in `authoring/same_clip.py` (app
 listed generator as `slot.sameClipAs`): labelled by eye, never from vector likeness alone
 (look-alike scenes are different clips). Every template's look-alike shots (reference vectors
 over 0.93 alike, start / middle / end of each shot side by side) were looked at on 2026-12-25:
-30 links in 15 templates, plus v7's intro windows (below) (v6, v9, v10, v13, v16, v18, v19, v21, v23, v24, v25, v27, v29, v30,
-v31). Left unlinked because the pair was not clear: v7's rows, v8's peak closer, v10's last
+29 links in 14 templates, plus v7's intro windows (below) (v6, v9, v10, v13, v16, v18, v19, v21, v24, v25, v27, v29, v30,
+v31; v23's car reprise went when its ending became three panels, the car being a cut-out that is not built). Left unlinked because the pair was not clear: v7's rows, v8's peak closer, v10's last
 water shot, v12's rain road, v14's bridge, v16's bathers, v18's snow walker, v23's pool, v29's
 palms; v17 and himachal showed no pair (their likeness comes from the title, bars or the
 composite, not one clip). Shots under 0.93 alike were not looked at.
@@ -51,6 +51,11 @@ also move a word to a bundled face (`fontFamily`, v6). Every font a template nam
 by the renderer (a test enforces it): name the Mac family, it is drawn by its open stand-in.
 The fits were measured with macOS font smoothing on; the renderer now draws text without it
 (2026-11-29) and every key was rebuilt: none fell by more than 0.0001, so no fit was changed.
+
+v23's closing composite (frames 695-754) is three leaning panels over the lake shot, keyed as
+video layers with a `polygon` clip (corners read off reference frame 728) that fade in left to
+right. The opener's car that assembles in front of them from frame 739 would be a cut-out with
+no shot of its own to continue, so it is flagged, not built.
 
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
