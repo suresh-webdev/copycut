@@ -145,6 +145,13 @@ class RenderPlanTest {
     }
 
     @Test
+    fun aSourceThatStopsLongBeforeTheShotEndsIsAFailureNotAStill() {
+        // v34's opener: a fragmented MP4 read only to 8.3 s for a shot playing 9.1 to 10.1 s
+        assertTrue(endedEarly(8_300_000, 9_133_333))
+        assertTrue(!endedEarly(9_966_667, 10_033_333)) // two frames past the last one: held
+    }
+
+    @Test
     fun masksAreInTheBoxsOwnUnits() {
         val box = Rect(0.2, 0.4, 0.5, 0.2)
         val m = maskInBox(listOf(BoxKey(0, Rect(0.2, 0.45, 0.25, 0.1), "linear")), box, 333.3)

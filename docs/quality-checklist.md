@@ -13,7 +13,8 @@ longer write-ups are in `docs/copycut-quality-benchmark.md` and `studio/eval/THR
 - **Screen**: `copycut_eval.catalog_triage` on a gallery's profiles (fit, shot timing, cut-outs
   bound). Structural only: it does not look at a picture.
 - **Seen**: a rendered preview was compared with the reference by eye.
-- **Device**: rendered on an Android phone or emulator. Nothing below has a phone run.
+- **Device**: rendered on an Android phone or emulator. Emulator runs are listed near the end;
+  nothing has run on a real phone.
 
 Reproduce the screen (37 s, no models):
 
@@ -65,7 +66,7 @@ coast/temple gallery (7 clips, 768-d vectors), 2026-12-21, Japan rerun 2026-12-2
 | v16 | pass | none | no | not reviewed by eye | render on two galleries |
 | v17 | blocked | 0 of 3 | no | cut-outs | cut-out decision |
 | v18 | blocked | 0 of 4 | local SAM render | cut-outs on the phone path | cut-out decision |
-| v19 | pass | none | Japan preview 2026-12-21 | light trail starts over a seated crowd, not headlights; pool shots without swimmers; Android polygon drawn only in a JVM test | a gallery with a headlight shot; phone render of the fixture |
+| v19 | pass | none | Japan preview 2026-12-21 | light trail starts over a seated crowd, not headlights; pool shots without swimmers; light trail drawn on the emulator (fixture passes) | a gallery with a headlight shot |
 | v20 | fit 98%, rejected | none | no | one shot unfilled on both galleries | find what the shot needs |
 | v21 | blocked | 0 of 5 | Japan draft 2026-11-23 | five staggered plateau figures unfinished | cut-out decision, then `docs/HANDOFF.md` |
 | v22 | blocked | 0 of 1 | local SAM render | title cover weaker than the reference; thin title outline | cut-out decision |
@@ -80,7 +81,7 @@ coast/temple gallery (7 clips, 768-d vectors), 2026-12-21, Japan rerun 2026-12-2
 | v31 | pass | none | no | not reviewed by eye | render on two galleries |
 | v32 | blocked | 0 of 4 | local SAM render: 4 of 4 | cut-outs on the phone path | cut-out decision |
 | v33 | blocked | 0 of 2 | local SAM + API replay | cut-outs on the phone path | cut-out decision |
-| v34 | pass | none | both galleries 2026-12-21 | no waterfall finale; near-duplicate neighbours without vectors | a gallery with two waterfall shots |
+| v34 | pass | none | both galleries 2026-12-21; emulator 2026-12-25 | no waterfall finale; near-duplicate neighbours without vectors; phone frame choice on 25/50 fps clips | a gallery with two waterfall shots; frame-rate fixture |
 
 No template has soundtrack audio in the catalog (rights-cleared tracks are not chosen yet).
 
@@ -125,7 +126,26 @@ Review by eye of every missed and extra cut, v6 to v17 (about 110 of 212; v18 to
 Reading: most of the gap is staged reveals, each needing its own fit; about ten items are key
 or convention questions. Review sheets are rebuilt by `rev.py` (session scratchpad, not kept).
 
+## Phone renderer on the emulator (2026-12-25, API 36, software GL; not a real phone)
+
+- **V19 light trail**: `light_trail_fixture.py` rendered by the debug `RenderActivity`, nothing
+  listed as not drawn; `check` passes (14 frames, worst trail overlap 0.860, median colour error
+  3.0). First Android run of that fixture.
+- **V34 on real clips** (coast/temple match, seven clips: 4K and 1080p, 25/30/50 fps), 344 frames
+  against the desktop preview of the same project, SSIM Y:
+  - Found: the opener was a still. The platform reader stopped at 8.3 s of a fragmented 4K MP4,
+    so the phone held source frame 249 for the whole shot (desktop: frames 279-301). Fixed by
+    reading samples with Media3's extractor; a clip whose frames end early now fails the render
+    instead of freezing. Mean 0.891 → 0.957; the opener's frames now equal the desktop's.
+  - Open: on 25 and 50 fps clips about one frame in six differs (0.65-0.88 on those frames): the
+    two renderers pick a different source frame. Next: frame-coded 25/50 fps fixture to read the
+    desktop's rule exactly, then match it.
+  - Open: the 4K opener scores about 0.90 against 0.97 for 1080p clips. The phone scales 4K
+    down in one bilinear step; check for shimmer and consider a two-step or mipmapped scale.
+- Evidence (local): `build/launch-v19-android-parity`, `build/launch-v34-android`.
+
 ## Not verified anywhere yet
 
-Android device or emulator render of any catalog template; preview/export parity on a phone;
-4K handling; production upload, retention and deletion; soundtrack on a real track.
+A real phone (H.264 High, speed, 4K decoder limits); the app's own preview and export flow on a
+device; any cut-out template on Android beyond one emulator case; production upload, retention
+and deletion; soundtrack on a real track.

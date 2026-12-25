@@ -197,6 +197,15 @@ fun playsForward(map: List<TrackKey>): Boolean = map.zipWithNext().all { (a, b) 
  */
 fun isDue(ptsUs: Long, targetUs: Long, sourceFrameUs: Long): Boolean = 2 * (ptsUs - targetUs) < sourceFrameUs
 
+/**
+ * A source whose frames stop long before the time a shot asks for was not read to its end (a
+ * reader that gives up part-way). Holding its last frame would show a still for the rest of the
+ * shot without a word, so the render fails. A frame or two short is ordinary rounding and holds.
+ */
+const val HOLD_PAST_END_US = 500_000L
+
+fun endedEarly(lastPtsUs: Long, targetUs: Long): Boolean = targetUs - lastPtsUs > HOLD_PAST_END_US
+
 /** [mask] at [tMs] (layer time) in the units of the clip's [box] then (0-1, y down); the whole box without one. */
 fun maskInBox(mask: List<BoxKey>, box: Rect, tMs: Double): Rect {
     if (mask.isEmpty()) return Rect(0.0, 0.0, 1.0, 1.0)

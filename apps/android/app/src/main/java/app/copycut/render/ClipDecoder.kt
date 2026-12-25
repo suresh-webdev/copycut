@@ -1,13 +1,16 @@
 package app.copycut.render
 
+import android.content.Context
 import android.graphics.SurfaceTexture
 import android.media.MediaCodec
-import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.os.Handler
 import android.view.Surface
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.MediaExtractorCompat
 import java.io.File
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -18,9 +21,12 @@ import java.util.concurrent.TimeUnit
  * last decoded frame that [isDue] for the target time. Media3's timeline was a frame or two off
  * at clip changes; this is what replaced it. Create, use and close it on the GL thread.
  * [callbacks] runs the SurfaceTexture's frame-available signal (not the GL thread, which waits).
+ * Samples are read with Media3's extractor: the platform's stopped at the first fragment of a
+ * fragmented MP4 that also has a data track, and the shot froze on that fragment's last frame.
  */
-internal class ClipDecoder(file: File, startUs: Long, fallbackFps: Int, callbacks: Handler) : AutoCloseable {
-    private val extractor = MediaExtractor()
+@OptIn(UnstableApi::class)
+internal class ClipDecoder(context: Context, file: File, startUs: Long, fallbackFps: Int, callbacks: Handler) : AutoCloseable {
+    private val extractor = MediaExtractorCompat(context)
     private val codec: MediaCodec
     private val sourceFrameUs: Long
     private val surfaceTexture: SurfaceTexture
@@ -31,6 +37,7 @@ internal class ClipDecoder(file: File, startUs: Long, fallbackFps: Int, callback
     private var shown = false
     private var inputDone = false
     private var outputDone = false
+    private var lastPtsUs = 0L
 
     /** The `samplerExternalOES` texture holding the frame [show] chose, and its transform. */
     val texture: Int
@@ -47,7 +54,7 @@ internal class ClipDecoder(file: File, startUs: Long, fallbackFps: Int, callback
         val format = extractor.getTrackFormat(track)
         val fps = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) format.getNumber(MediaFormat.KEY_FRAME_RATE)!!.toDouble() else 0.0
         sourceFrameUs = Math.round(1_000_000.0 / (if (fps > 0) fps else fallbackFps.toDouble()))
-        extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        extractor.seekTo(startUs, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
 
         val tex = IntArray(1)
         GLES20.glGenTextures(1, tex, 0)
@@ -76,6 +83,7 @@ internal class ClipDecoder(file: File, startUs: Long, fallbackFps: Int, callback
             pending = null
             if (p == null) {
                 check(shown) { "the source has no frames" }
+                check(!endedEarly(lastPtsUs, targetUs)) { "the clip's frames end before the shot does" }
                 return
             }
             if (!isDue(p.ptsUs, targetUs, sourceFrameUs)) {
@@ -119,6 +127,7 @@ internal class ClipDecoder(file: File, startUs: Long, fallbackFps: Int, callback
                 codec.releaseOutputBuffer(index, false)
                 continue
             }
+            lastPtsUs = info.presentationTimeUs
             return Decoded(index, info.presentationTimeUs)
         }
         return null

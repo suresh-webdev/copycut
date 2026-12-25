@@ -1,5 +1,6 @@
 package app.copycut.render
 
+import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.BitmapFactory
 import android.media.MediaCodec
@@ -43,7 +44,9 @@ internal const val LUT_POINTS = 65
  * fonts from [assets]) are drawn in the same paint order.
  */
 @OptIn(UnstableApi::class)
-class FrameRenderer(private val assets: AssetManager) {
+class FrameRenderer(private val context: Context) {
+    private val assets: AssetManager = context.assets
+
     suspend fun render(plan: RenderPlan, media: File, out: File) = withContext(Dispatchers.Default) {
         // One blocking loop with no suspension: the GL context stays current on this thread.
         val callbacks = HandlerThread("copycut-frames").apply { start() }
@@ -67,7 +70,7 @@ class FrameRenderer(private val assets: AssetManager) {
                 cuts.keys.filter { it !in onScreen }.forEach { GLES20.glDeleteTextures(1, intArrayOf(cuts.remove(it)!!.second), 0) }
                 for (clip in onScreen) {
                     val d = decoders.getOrPut(clip) {
-                        ClipDecoder(File(media, clip.assetUri), sourceUs(clip, f, plan.fps), plan.fps, Handler(callbacks.looper))
+                        ClipDecoder(context, File(media, clip.assetUri), sourceUs(clip, f, plan.fps), plan.fps, Handler(callbacks.looper))
                     }
                     d.show(sourceUs(clip, f, plan.fps))
                 }
