@@ -228,7 +228,7 @@ def test_preview_keeps_the_composition_and_staging_shared_with_export(
     assert {"--scale=0.5", "--codec=h264", "--crf=22"} <= set(preview)
     assert {
         "--codec=h264", "--crf=16", "--pixel-format=yuv420p",
-        "--color-space=bt709", "--x264-preset=slow",
+        "--color-space=bt709", "--x264-preset=slow", "--concurrency=1",
     } <= set(delivery)  # fmt: skip
     assert "--codec=prores" in overlay
     assert "--prores-profile=4444" in overlay

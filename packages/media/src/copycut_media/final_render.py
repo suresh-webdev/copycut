@@ -176,6 +176,11 @@ _MP4_ARGS = [
     "--pixel-format=yuv420p",
     "--color-space=bt709",
     "--x264-preset=slow",
+    # One frame at a time: with frames rendered side by side, the first frame of a shot cut from a
+    # fragmented MP4 sometimes came out as the key frame after it (two renders of one project
+    # differed at a cut). Measured: travel_v10 54 s instead of 47 s, travel_v23 158 s instead of
+    # 106 s.
+    "--concurrency=1",
 ]
 _PREVIEW_ARGS = [
     "--scale=0.5",
