@@ -1529,15 +1529,15 @@
       "text": "Banaras",
       "editable": true,
       "position": {
-        "x": 0.5,
-        "y": 0.49
+        "x": 0.495,
+        "y": 0.4766
       },
       "style": {
-        "sizeRel": 0.188,
+        "sizeRel": 0.2547,
         "weight": 900,
-        "fontFamily": "Arial",
+        "fontFamily": "Arial Black",
         "color": "#F6EADA",
-        "letterSpacing": -0.06,
+        "letterSpacing": -0.0425,
         "align": "center"
       },
       "animation": {

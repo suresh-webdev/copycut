@@ -128,9 +128,10 @@ def template() -> dict[str, Any]:
         layers.append(lead)
     layers.append({
         "id": "destination", "type": "text", "startMs": ms(22), "endMs": ms(56), "zIndex": 24,
-        "text": "Banaras", "editable": True, "position": {"x": 0.50, "y": 0.49},
-        "style": {"sizeRel": 0.188, "weight": 900, "fontFamily": "Arial", "color": "#F6EADA",
-                  "letterSpacing": -0.06, "align": "center"},
+        "text": "Banaras", "editable": True, "position": {"x": 0.495, "y": 0.4766},
+        # The bundled heavy face, fitted to the reference's settled lettering (within 0.1%).
+        "style": {"sizeRel": 0.2547, "weight": 900, "fontFamily": "Arial Black",
+                  "color": "#F6EADA", "letterSpacing": -0.0425, "align": "center"},
         "animation": {"in": "fade_down", "durationMs": ms(17)},
     })  # fmt: skip
     return {
