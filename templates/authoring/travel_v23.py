@@ -77,6 +77,10 @@ def template() -> dict[str, Any]:
              "message": "The alternating angled panels in the closing composite are approximate."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "departure_reprise",
              "message": "The reference recalls the opener. The source still ranks independently."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "road_departure",
+             "message": "The lettering laid in perspective on the road is left out."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "open_car",
+             "message": "The tilted hand-lettered shout beside the traveler is left out."},
         ],
         "music": {"assetId": None, "beatsMs": [], "sections": [
             {"name": "Arrival", "startMs": 0}, {"name": "Woodland and lake", "startMs": ms(126)},

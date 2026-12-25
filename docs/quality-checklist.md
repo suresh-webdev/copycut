@@ -67,27 +67,41 @@ off: see "Matching" below.
 | v13 | blocked; Japan 100%, coast 83% | 0 of 3 | no | cut-outs | cut-out decision |
 | v14 | Japan 90%, coast 59% refused | none | no | 2026-12-25, Japan match beside the reference. Key corrected frame by frame: station shot ends at frame 28 (was 29), the negative blinks (25 on, 26 off, 27 on; the bridge shot two frames each from 132; the camera shot off again at 46), black and white starts with the first negative frame (was a slow ramp), the red half stays to frame 8 | red tint on some negative frames and the one-frame white outline of the car are not recreated (now flagged in the template). BROOKLYN title not looked at. Second gallery |
 | v15 | blocked; Japan 100%, coast 100% | 0 of 5 | no | cut-outs | cut-out decision |
-| v16 | Japan 98%, coast 80% | none | no | not reviewed by eye | render on two galleries |
+| v16 | Japan 98%, coast 80% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: preview run, closing shutter and font-cycling title match | second gallery |
 | v17 | blocked; Japan 97%, coast 76% refused | 0 of 3 | no | cut-outs | cut-out decision |
 | v18 | blocked; Japan 96%, coast 96% | 0 of 4 | local SAM render | cut-outs on the phone path | cut-out decision |
-| v19 | Japan 85%, coast 75% refused | none | Japan preview 2026-12-21 | light trail starts over a seated crowd, not headlights; pool shots without swimmers; light trail drawn on the emulator (fixture passes) | a gallery with a headlight shot |
-| v20 | Japan 83%, coast 76% refused | none | no | passes on Japan with full profiles (25 of 60 shots flagged weak); not reviewed by eye | render and review |
+| v19 | Japan 85%, coast 75% refused | none | Japan preview 2026-12-21 | 2026-12-25, Japan match beside the reference at every shot's middle: title, credit and the black-and-white portrait match; earlier: light trail starts over a seated crowd, not headlights; pool shots without swimmers; light trail drawn on the emulator (fixture passes) | the reference cuts four times inside one pine clip; ours uses four clips (needs the same-clip link below). The credit is the reference creator's handle. A gallery with a headlight shot |
+| v20 | Japan 83%, coast 76% refused | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: cuts and smear shots match; many clips repeat (33 clips for 60 shots) | a gallery with action shots |
 | v21 | blocked; Japan 100%, coast 100% | 0 of 5 | Japan draft 2026-11-23 | five staggered plateau figures unfinished | cut-out decision, then `docs/HANDOFF.md` |
 | v22 | blocked; Japan 95%, coast 78% refused | 0 of 1 | local SAM render | title cover weaker than the reference; thin title outline | cut-out decision |
-| v23 | Japan 100%, coast 91% | none | no | not reviewed by eye | render on two galleries |
+| v23 | Japan 100%, coast 91% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: cuts, letterbox and the black-and-white run match | two drawn captions (perspective lettering on the road, a tilted shout) are not recreated, now flagged in the template. Second gallery |
 | v24 | blocked; Japan 94%, coast 76% refused | 0 of 10 | local SAM render: 3 of 10 | no food or balloon shots in either gallery | cut-out decision; a food gallery |
-| v25 | Japan 100%, coast 87% | none | no | title needs an extra-condensed font | render on two galleries |
+| v25 | Japan 100%, coast 87% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: letterbox, pans, flashes match; earlier: title needs an extra-condensed font | the reference returns to the flight and pan clips; ours uses other clips. Second gallery |
 | v26 | blocked; Japan 100%, coast 76% refused | 0 of 8 | local SAM render: 7 of 8 | cut-outs on the phone path | cut-out decision |
-| v27 | Japan 100%, coast 85% | none | no | not reviewed by eye | render on two galleries |
+| v27 | Japan 100%, coast 85% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: word placement and washes match (the words are our own copy, as flagged) | second gallery |
 | v28 | Japan 90% refused, coast 70% refused | none | no | eye macro: no gallery has one (required detail, correct refusal) | a gallery with an eye close-up |
 | v29 | Japan 76% refused, coast 100% | none | both galleries 2026-12-21 | with the look check on Japan is refused (an animal, a vehicle and three scenery shots unlike the reference); coast still 100% with unrelated footage | a gallery with animals; see "required details" |
 | v30 | blocked; Japan 94%, coast 88% | 0 of 1 | no | cut-outs | cut-out decision |
-| v31 | Japan 100%, coast 88% | none | no | not reviewed by eye | render on two galleries |
+| v31 | Japan 100%, coast 88% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: caption, cuts and letterbox match; the Go titles were not on the sampled frames | second gallery |
 | v32 | blocked; Japan 77% refused, coast 27% refused | 0 of 4 | local SAM render: 4 of 4 | cut-outs on the phone path | cut-out decision |
 | v33 | blocked; Japan 86%, coast 86% | 0 of 2 | local SAM + API replay | cut-outs on the phone path | cut-out decision |
-| v34 | Japan 90%, coast 100% | none | both galleries 2026-12-21; emulator 2026-12-25 | no waterfall finale; near-duplicate neighbours without vectors | a gallery with two waterfall shots |
+| v34 | Japan 90%, coast 100% | none | both galleries 2026-12-21; emulator 2026-12-25 | 2026-12-25, Japan match beside the reference at every shot's middle: sideways footage and cuts match; earlier: no waterfall finale; near-duplicate neighbours without vectors | a gallery with two waterfall shots |
 
 No template has soundtrack audio in the catalog (rights-cleared tracks are not chosen yet).
+
+### Same clip in several shots (open, needs a schema decision)
+
+Seen in the 2026-12-25 review: several references come back to one clip (v10's sunset, birds and
+water returns; v16's previews of later shots; v19's four cuts inside one pine clip; v25's flight
+and pan shots; v27's runs). The matcher fills each shot on its own and its repeat penalty pushes
+them to different clips, so the "return" is lost. Reference vectors over 0.93 alike suggest
+about 120 such shots in the catalog, but that count includes look-alike scenes; the link has to
+be labelled by hand in each key (a new optional field on the slot) and honoured by the matcher.
+
+Review method: `build/launch-review/review.py vNN` (local, not committed) matches the template
+to the Japan gallery, renders the desktop preview and writes sheets with the reference above
+ours at every shot's middle. It samples one frame per shot: one-frame effects are only seen
+where a shot was then stepped through frame by frame (v9's title, v14's negatives).
 
 ## Matching: unrelated shots scored as a full fit
 
