@@ -94,3 +94,21 @@ def test_the_look_check_needs_vectors_of_one_size_on_the_template_and_every_clip
     assert not look_checkable([clip(768), clip(512)], refs)  # vectors from another model
     assert not look_checkable([clip(768)], None)  # the template's vectors were not shipped
     assert not look_checkable([clip(768)], {})
+
+
+def test_every_catalog_template_ships_reference_vectors_for_its_shots() -> None:
+    """Without them the look check is off for every user (`look_checkable`)."""
+    from copycut_footage.content import read_npz
+
+    templates = sorted((REPO / "templates").glob("*.json"))
+    assert templates
+    for path in templates:
+        vectors = read_npz(path.with_suffix(".npz"))
+        shots = [
+            la["slot"]["slotId"]
+            for la in json.loads(path.read_text())["layers"]
+            if la["type"] == "video_region" and "cutout" not in la
+        ]
+        bare = [s for s in shots if not any(f"{s}_{p}" in vectors for p in ("start", "mid", "end"))]
+        assert not bare, f"{path.stem}: no reference vectors for {bare}"
+        assert {v.numel() for v in vectors.values()} == {768}

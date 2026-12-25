@@ -100,11 +100,13 @@ No template has soundtrack audio in the catalog (rights-cleared tracks are not c
   v20 passes (83%).
   - Fixed: the screen adds the blocker `look_unchecked` and `match_job` writes
     `lookChecked: false` into `fit.json` (and prints `look check OFF`) when the check cannot run.
-  - **Open, product path (owner decision):** the templates' reference vectors exist only in
-    `build/embeddings/` (git-ignored, 9 MB, 30 files). A fresh checkout or a deployed server has
-    none, so the check is off there for every user. `match_job` already reads a
-    `templates/<name>.npz` sidecar first; they need to be shipped with the templates. Likewise a
-    worker without the SigLIP weights writes profiles without vectors and says nothing.
+  - Fixed (owner approved 2026-12-25): the templates' reference vectors existed only in
+    `build/embeddings/` (git-ignored), so a fresh checkout or a deployed server had none and the
+    check was off for every user. They are now committed as `templates/<name>.npz` (30 files,
+    9 MB, numbers only), which `match_job` reads first; a test fails when a template has a main
+    shot without vectors.
+  - Open: a worker without the SigLIP weights still writes profiles without vectors and says
+    nothing; the match then reports `lookChecked: false`.
   - **Open (owner decision):** whether a match whose look could not be checked should be
     refused instead of made.
 - With vectors, V34's wrong finale scored 0.773 and 0.680 likeness, above the 0.56 floor.
