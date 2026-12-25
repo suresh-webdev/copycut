@@ -1400,21 +1400,205 @@
     {
       "id": "title",
       "type": "text",
-      "startMs": 1083,
+      "startMs": 1125,
       "endMs": 2042,
       "zIndex": 5,
       "text": "JAPAN",
       "editable": true,
       "position": {
-        "x": 0.5045,
-        "y": 0.523
+        "x": 0.502,
+        "y": 0.5194
       },
       "style": {
-        "fontFamily": "Arial",
-        "sizeRel": 0.1116,
+        "fontFamily": "Arial Black",
+        "sizeRel": 0.1043,
         "weight": 900,
+        "scaleY": 1.2,
+        "letterSpacing": -0.108,
         "color": "#C60000",
         "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 42,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "title_the",
+      "type": "text",
+      "startMs": 1125,
+      "endMs": 2042,
+      "zIndex": 5,
+      "text": "THE",
+      "editable": true,
+      "position": {
+        "x": 0.3927,
+        "y": 0.4549
+      },
+      "style": {
+        "fontFamily": "Times New Roman",
+        "sizeRel": 0.0337,
+        "weight": 700,
+        "italic": true,
+        "letterSpacing": -0.1,
+        "color": "#FFFFFF",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 42,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "title_art",
+      "type": "text",
+      "startMs": 1125,
+      "endMs": 2042,
+      "zIndex": 5,
+      "text": "ART",
+      "editable": true,
+      "position": {
+        "x": 0.5,
+        "y": 0.4549
+      },
+      "style": {
+        "fontFamily": "Times New Roman",
+        "sizeRel": 0.0337,
+        "weight": 700,
+        "italic": true,
+        "letterSpacing": -0.1,
+        "color": "#FFFFFF",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 42,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "title_of",
+      "type": "text",
+      "startMs": 1125,
+      "endMs": 2042,
+      "zIndex": 5,
+      "text": "OF",
+      "editable": true,
+      "position": {
+        "x": 0.6234,
+        "y": 0.4549
+      },
+      "style": {
+        "fontFamily": "Times New Roman",
+        "sizeRel": 0.0337,
+        "weight": 700,
+        "italic": true,
+        "letterSpacing": -0.1,
+        "color": "#FFFFFF",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 42,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
       }
     },
     {

@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-from text_fits import apply as apply_text_fits
 from travel_v10 import video
 
 from copycut_schema import validate_project
@@ -138,12 +137,25 @@ def template() -> dict[str, Any]:
     close_track.append({"tMs": at(231) - at(198), "v": 0.49, "ease": "hold"})
     close_track.append({"tMs": at(234) - at(198), "v": 0.10, "ease": "hold"})
 
-    layers.append({
-        "id": "title", "type": "text", "startMs": at(26), "endMs": at(49), "zIndex": 5,
-        "text": "JAPAN", "editable": True, "position": {"x": 0.5, "y": 0.49},
-        "style": {"fontFamily": "Arial", "sizeRel": 0.16, "weight": 900,
-                  "color": "#C60000", "align": "center"},
-    })  # fmt: skip
+    # The title (measured 2026-12-25 on the reference's ink boxes): a heavy, tightly set word
+    # with three small italic serif words above it. All four blink in: on at frame 27, off at
+    # 28, on at 29, off at 30, on from 31.
+    blink = [{"tMs": at(f) - at(27), "v": v, "ease": "hold"}
+             for f, v in ((27, 1), (28, 0), (29, 1), (30, 0), (31, 1))]  # fmt: skip
+    small = {"fontFamily": "Times New Roman", "sizeRel": 0.0337, "weight": 700, "italic": True,
+             "letterSpacing": -0.1, "color": "#FFFFFF", "align": "center"}  # fmt: skip
+    words = [("title", "JAPAN", 0.502, 0.5194,
+              {"fontFamily": "Arial Black", "sizeRel": 0.1043, "weight": 900, "scaleY": 1.2,
+               "letterSpacing": -0.108, "color": "#C60000", "align": "center"}),
+             ("title_the", "THE", 0.3927, 0.4549, small),
+             ("title_art", "ART", 0.5, 0.4549, small),
+             ("title_of", "OF", 0.6234, 0.4549, small)]  # fmt: skip
+    for name, word, x, y, style in words:
+        layers.append({
+            "id": name, "type": "text", "startMs": at(27), "endMs": at(49), "zIndex": 5,
+            "text": word, "editable": True, "position": {"x": x, "y": y},
+            "style": dict(style), "tracks": {"opacity": [dict(k) for k in blink]},
+        })  # fmt: skip
     layers.append(
         {
             "id": "grid_lines",
@@ -173,7 +185,6 @@ def template() -> dict[str, Any]:
 
 if __name__ == "__main__":
     doc = template()
-    apply_text_fits(doc, "travel_v9")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v9.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

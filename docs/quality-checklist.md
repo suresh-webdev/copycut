@@ -60,7 +60,7 @@ off: see "Matching" below.
 | v6 | blocked; Japan 100%, coast 95% | 0 of 1 | no | cut-outs | cut-out decision |
 | v7 | blocked; Japan 93%, coast 75% refused | 0 of 2 | no | cut-outs | cut-out decision |
 | v8 | blocked; Japan 95%, coast 100% | 0 of 3 | local SAM render 2026-11-25 | cut-outs on the phone path | cut-out decision |
-| v9 | Japan 90%, coast 59% refused | none | no | not reviewed by eye | render on two galleries |
+| v9 | Japan 90%, coast 59% refused | none | no | 2026-12-25, Japan match, desktop preview beside the reference at every shot's middle: layout, tile reveals, grid lines match. Title fixed: it was a lighter face, 15% short, without the white "THE ART OF" and without its blink-in; now within 0.3% of the reference's ink boxes and on the same frames | second gallery; two market tiles flagged unlike on Japan (day temples for night stalls) |
 | v10 | Japan 100%, coast 76% refused | none | no | not reviewed by eye | render on two galleries |
 | v11 | Japan 95%, coast 90% | none | no | not reviewed by eye | render on two galleries |
 | v12 | blocked; Japan 100%, coast 93% | 0 of 4 | no | cut-outs | cut-out decision |
