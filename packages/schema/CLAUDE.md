@@ -49,6 +49,12 @@ existing field needs a version bump plus a migration for stored projects.
   (output-relative, added 2026-11-24, additive: no version bump) is where the reference's
   subject was on screen at the cut-out's start; the footage matcher only cuts out a subject
   about as tall (`[describe.labels] subject_scale_min`), so the effect reads as in the original.
+- **Same clip** (`slot.sameClipAs`, added 2026-12-25 with approval, additive: no version bump):
+  the slotId of the FIRST shot the reference took from the same clip (a return to it, or another
+  cut inside it). `validate.py` (`SAME_CLIP_LINK`): the named slot exists, is not a cut-out, is
+  not the slot itself and carries no link of its own (one level, so a group has one first shot).
+  It is a wish for the matcher, not a rule on filled projects: a user's swap may break it. The
+  renderers and the exporter ignore it.
 - **Matte frames** (ADR 0009, added 2026-11-28 with approval, additive: no version bump): an
   `alpha: true` video asset may carry `matteFrames: {count, fps}` instead of being a playable
   alpha video. Its `uri` is then a FOLDER of lossless 8-bit greyscale PNGs named `000000.png`,

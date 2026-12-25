@@ -619,6 +619,10 @@
         "signature": {
           "$ref": "#/$defs/SlotSignature"
         },
+        "sameClipAs": {
+          "$ref": "#/$defs/Id",
+          "description": "slotId of an earlier shot the reference took from the same clip (a return to it, or another cut inside it). The matcher fills both from one clip where it can; a filled project may differ (the user's swap wins)."
+        },
         "source": {
           "anyOf": [
             {

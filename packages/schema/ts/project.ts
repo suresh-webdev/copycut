@@ -215,6 +215,10 @@ export interface Keyframe {
 export interface Slot {
   slotId: Id;
   signature?: SlotSignature;
+  /**
+   * slotId of an earlier shot the reference took from the same clip (a return to it, or another cut inside it). The matcher fills both from one clip where it can; a filled project may differ (the user's swap wins).
+   */
+  sameClipAs?: string;
   source: SlotSource | null;
 }
 /**

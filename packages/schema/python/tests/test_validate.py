@@ -239,6 +239,19 @@ def test_bad_time_map(template: dict[str, Any], keys: list[tuple[int, float]], c
     assert code in _codes(template)
 
 
+def test_same_clip_link_names_the_first_shot_of_its_group(template: dict[str, Any]) -> None:
+    plain = [la for la in template["layers"] if la["type"] == "video_region" and "cutout" not in la]
+    first, second, third = (la["slot"] for la in plain[:3])
+    second["sameClipAs"] = third["sameClipAs"] = first["slotId"]
+    assert "SAME_CLIP_LINK" not in _codes(template)
+    third["sameClipAs"] = second["slotId"]  # a chain: must name the first shot
+    assert "SAME_CLIP_LINK" in _codes(template)
+    third["sameClipAs"] = third["slotId"]
+    assert "SAME_CLIP_LINK" in _codes(template)
+    third["sameClipAs"] = "shot_nope"
+    assert "SAME_CLIP_LINK" in _codes(template)
+
+
 class TestCutout:
     @staticmethod
     def _linked(doc: dict[str, Any]) -> dict[str, Any]:

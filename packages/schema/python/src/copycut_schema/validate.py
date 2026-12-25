@@ -179,6 +179,15 @@ def _check_cutouts(
     regions = [(i, la) for i, la in enumerate(doc["layers"]) if la["type"] == "video_region"]
     by_slot = {la["slot"]["slotId"]: la for _, la in regions}
     for idx, layer in regions:
+        # One level only: every shot of a group names the group's first shot.
+        first = by_slot.get(layer["slot"].get("sameClipAs", ""))
+        if "sameClipAs" in layer["slot"] and (
+            first is None or first is layer or "cutout" in first or "cutout" in layer
+            or "sameClipAs" in first["slot"]
+        ):  # fmt: skip
+            issues.append(
+                Issue("SAME_CLIP_LINK", f"/layers/{idx}/slot/sameClipAs", "unknown or invalid slot")
+            )
         cutout = layer.get("cutout")
         if cutout is None:
             continue

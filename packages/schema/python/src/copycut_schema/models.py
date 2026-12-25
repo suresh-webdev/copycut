@@ -1082,6 +1082,12 @@ class Slot(BaseModel):
     )
     slotId: Id
     signature: SlotSignature | None = None
+    sameClipAs: Annotated[
+        Id | None,
+        Field(
+            description="slotId of an earlier shot the reference took from the same clip (a return to it, or another cut inside it). The matcher fills both from one clip where it can; a filled project may differ (the user's swap wins)."
+        ),
+    ] = None
     source: SlotSource | None
 
 
