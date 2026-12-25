@@ -20,8 +20,8 @@ SHOTS = (
     (0, 4, "train_opener", "wide", "vehicle", "muted", "opener", FULL),
     (4, 14, "street_bridge_view", "wide", "scenery", "cool", "establishing", FULL),
     (14, 21, "city_in_motion", "wide", "scenery", "dark", "transition", FULL),
-    (21, 29, "station_sign", "medium", "object", "warm", "detail", FULL),
-    (29, 38, "city_title_establishing", "wide", "scenery", "neutral", "establishing", FULL),
+    (21, 28, "station_sign", "medium", "object", "warm", "detail", FULL),
+    (28, 38, "city_title_establishing", "wide", "scenery", "neutral", "establishing", FULL),
     (41, 47, "camera_detail", "detail", "object", "dark", "detail", FULL),
     (51, 72, "cathedral_upward", "wide", "scenery", "cool", "establishing", FULL),
     (72, 82, "street_workers", "medium", "people", "warm", "people", FULL),
@@ -89,11 +89,14 @@ FLASHES = (
     (330, 332, FULL),
     (350, 352, FULL),
 )
+# Seen frame by frame on the reference: the negative blinks (station 25 on, 26 off, 27 on; the
+# bridge two frames each from 132) and the picture is black and white from the first negative
+# frame, in full colour before it.
 NEGATIVES = {
     "train_opener": ((0, 0), (2, 1)),
-    "station_sign": ((21, 0), (25, 1)),
-    "camera_detail": ((41, 0), (45, 1)),
-    "street_from_under_bridge": ((126, 0), (132, 1), (134, 0), (136, 1)),
+    "station_sign": ((21, 0), (25, 1), (26, 0), (27, 1)),
+    "camera_detail": ((41, 0), (45, 1), (46, 0)),
+    "street_from_under_bridge": ((126, 0), (132, 1), (134, 0), (136, 1), (138, 0), (140, 1)),
 }
 
 
@@ -142,7 +145,10 @@ def template() -> dict[str, Any]:
         layer["slot"]["signature"]["minContinuousMs"] = ms(end) - ms(start)
         if name in NEGATIVES:
             layer["tracks"] = {
-                "grayscale": [{"tMs": 0, "v": 0}, {"tMs": ms(end) - ms(start), "v": 0.85}],
+                "grayscale": [
+                    {"tMs": 0, "v": 0, "ease": "hold"},
+                    {"tMs": ms(NEGATIVES[name][1][0]) - ms(start), "v": 1, "ease": "hold"},
+                ],
                 "invert": [
                     {"tMs": ms(frame) - ms(start), "v": value, "ease": "hold"}
                     for frame, value in NEGATIVES[name]
@@ -159,7 +165,7 @@ def template() -> dict[str, Any]:
         layers.append(layer)
 
     for name, start, end, z, box in (
-        ("red_half", 4, 8, 3, (0.5, 0, 0.5, 1)),
+        ("red_half", 4, 9, 3, (0.5, 0, 0.5, 1)),
         ("red_square", 17, 20, 3, (0.25, 0.25, 0.5, 0.5)),
         ("walking_street_backing", 98, 114, 0, FULL),
         ("vendor_upper", 157, 167, 3, TOP),  # red until its flash at 167-168, then the picture
@@ -220,6 +226,10 @@ def template() -> dict[str, Any]:
              "message": "Display title and accompanying labels use approximate type."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "monitor_grid",
              "message": "Monitor glow stands in for the source's custom display graphics."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "street_from_under_bridge",
+             "message": "The red tint on some negative frames is not recreated."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "busy_sidewalk",
+             "message": "The one-frame white outline of the next shot's subject is left out."},
         ],
         "music": {"assetId": None, "beatsMs": []},
     }  # fmt: skip

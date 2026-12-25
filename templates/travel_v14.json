@@ -58,11 +58,13 @@
         "grayscale": [
           {
             "tMs": 0,
-            "v": 0
+            "v": 0,
+            "ease": "hold"
           },
           {
-            "tMs": 167,
-            "v": 0.85
+            "tMs": 83,
+            "v": 1,
+            "ease": "hold"
           }
         ],
         "invert": [
@@ -155,7 +157,7 @@
       "id": "station_sign",
       "type": "video_region",
       "startMs": 875,
-      "endMs": 1208,
+      "endMs": 1167,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -177,7 +179,7 @@
           "subject": "object",
           "colorMood": "warm",
           "role": "detail",
-          "minContinuousMs": 333,
+          "minContinuousMs": 292,
           "refFrames": [
             "emb:ref/station_sign_start",
             "emb:ref/station_sign_mid",
@@ -190,11 +192,13 @@
         "grayscale": [
           {
             "tMs": 0,
-            "v": 0
+            "v": 0,
+            "ease": "hold"
           },
           {
-            "tMs": 333,
-            "v": 0.85
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
           }
         ],
         "invert": [
@@ -207,6 +211,16 @@
             "tMs": 167,
             "v": 1,
             "ease": "hold"
+          },
+          {
+            "tMs": 208,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 250,
+            "v": 1,
+            "ease": "hold"
           }
         ]
       }
@@ -214,7 +228,7 @@
     {
       "id": "city_title_establishing",
       "type": "video_region",
-      "startMs": 1208,
+      "startMs": 1167,
       "endMs": 1583,
       "geometry": {
         "fit": "cover",
@@ -237,7 +251,7 @@
           "subject": "scenery",
           "colorMood": "neutral",
           "role": "establishing",
-          "minContinuousMs": 375,
+          "minContinuousMs": 416,
           "refFrames": [
             "emb:ref/city_title_establishing_start",
             "emb:ref/city_title_establishing_mid",
@@ -286,11 +300,13 @@
         "grayscale": [
           {
             "tMs": 0,
-            "v": 0
+            "v": 0,
+            "ease": "hold"
           },
           {
-            "tMs": 250,
-            "v": 0.85
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
           }
         ],
         "invert": [
@@ -302,6 +318,11 @@
           {
             "tMs": 167,
             "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 209,
+            "v": 0,
             "ease": "hold"
           }
         ]
@@ -562,11 +583,13 @@
         "grayscale": [
           {
             "tMs": 0,
-            "v": 0
+            "v": 0,
+            "ease": "hold"
           },
           {
-            "tMs": 667,
-            "v": 0.85
+            "tMs": 250,
+            "v": 1,
+            "ease": "hold"
           }
         ],
         "invert": [
@@ -587,6 +610,16 @@
           },
           {
             "tMs": 417,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 500,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 583,
             "v": 1,
             "ease": "hold"
           }
@@ -1302,7 +1335,7 @@
       "id": "red_half",
       "type": "shape",
       "startMs": 167,
-      "endMs": 333,
+      "endMs": 375,
       "zIndex": 3,
       "fill": {
         "kind": "solid",
@@ -2183,6 +2216,16 @@
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "monitor_grid",
       "message": "Monitor glow stands in for the source's custom display graphics."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "street_from_under_bridge",
+      "message": "The red tint on some negative frames is not recreated."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "busy_sidewalk",
+      "message": "The one-frame white outline of the next shot's subject is left out."
     }
   ],
   "music": {

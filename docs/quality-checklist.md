@@ -61,11 +61,11 @@ off: see "Matching" below.
 | v7 | blocked; Japan 93%, coast 75% refused | 0 of 2 | no | cut-outs | cut-out decision |
 | v8 | blocked; Japan 95%, coast 100% | 0 of 3 | local SAM render 2026-11-25 | cut-outs on the phone path | cut-out decision |
 | v9 | Japan 90%, coast 59% refused | none | no | 2026-12-25, Japan match, desktop preview beside the reference at every shot's middle: layout, tile reveals, grid lines match. Title fixed: it was a lighter face, 15% short, without the white "THE ART OF" and without its blink-in; now within 0.3% of the reference's ink boxes and on the same frames | second gallery; two market tiles flagged unlike on Japan (day temples for night stalls) |
-| v10 | Japan 100%, coast 76% refused | none | no | not reviewed by eye | render on two galleries |
-| v11 | Japan 95%, coast 90% | none | no | not reviewed by eye | render on two galleries |
+| v10 | Japan 100%, coast 76% refused | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: grid build, title and the single shots match | the reference returns to three earlier clips (sunset, birds, water); ours picks other clips for the returns. Second gallery |
+| v11 | Japan 95%, coast 90% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: cuts and lyric titles match | the reference's teal sky is its footage, not recreated as a look. Second gallery |
 | v12 | blocked; Japan 100%, coast 93% | 0 of 4 | no | cut-outs | cut-out decision |
 | v13 | blocked; Japan 100%, coast 83% | 0 of 3 | no | cut-outs | cut-out decision |
-| v14 | Japan 90%, coast 59% refused | none | no | BROOKLYN title needs a vertical text stretch (schema change) | owner approval, then render |
+| v14 | Japan 90%, coast 59% refused | none | no | 2026-12-25, Japan match beside the reference. Key corrected frame by frame: station shot ends at frame 28 (was 29), the negative blinks (25 on, 26 off, 27 on; the bridge shot two frames each from 132; the camera shot off again at 46), black and white starts with the first negative frame (was a slow ramp), the red half stays to frame 8 | red tint on some negative frames and the one-frame white outline of the car are not recreated (now flagged in the template). BROOKLYN title not looked at. Second gallery |
 | v15 | blocked; Japan 100%, coast 100% | 0 of 5 | no | cut-outs | cut-out decision |
 | v16 | Japan 98%, coast 80% | none | no | not reviewed by eye | render on two galleries |
 | v17 | blocked; Japan 97%, coast 76% refused | 0 of 3 | no | cut-outs | cut-out decision |
