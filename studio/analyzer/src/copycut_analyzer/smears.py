@@ -21,7 +21,7 @@ import torch.nn.functional as nnf
 from copycut_schema.preset_ops import move_layer_edges
 from copycut_schema.presets import RANGE
 
-from . import tile_reveals
+from . import strip_runs, tile_reveals
 from .build import ms
 
 TIMEOUT_S = 600
@@ -294,7 +294,7 @@ def add_transitions(
     template: dict[str, Any], src: Path, size: tuple[int, int], fps: int, frames: int,
     grid_cfg: dict[str, Any], cfg: dict[str, Any],
 ) -> None:  # fmt: skip
-    """The transition passes that run last: tile reveals, then blurs between the shots."""
+    """Find tile reveals and blurs, then join columns that reveal one shot."""
     tile_reveals.add(template, src, size, fps, frames, grid_cfg)
     layers = template["layers"]
     cuts = sorted(
@@ -314,6 +314,7 @@ def add_transitions(
     found = find(small, cuts, covered, cfg)
     before = {la["id"]: set(la.get("tracks", {})) for la in layers}
     apply(template, found, fps, 1080 / small.shape[1])
+    strip_runs.merge_joining_columns(template, small, fps, grid_cfg)
     for layer in template["layers"]:
         if set(layer.get("tracks", {})) - before.get(layer["id"], set()) & set(TRACK.values()):
             template["warnings"].append(

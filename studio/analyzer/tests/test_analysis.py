@@ -354,15 +354,15 @@ def test_repeated_frames_do_not_make_every_change_a_cut() -> None:
 
 
 def test_a_letter_of_a_text_being_drawn_is_not_a_text_of_its_own() -> None:
-    from copycut_analyzer.run import _part_of
+    from copycut_analyzer.text_rules import part_of
 
     title = {"text": "HIMACHAL", "startMs": 3967, "endMs": 13400,
              "position": {"x": 0.4845, "y": 0.521}, "style": {"sizeRel": 0.06}}  # fmt: skip
     letter = {"text": "A", "startMs": 5367, "endMs": 13400, "position": {"x": 0.4313, "y": 0.5101},
               "style": {"sizeRel": 0.05}}  # fmt: skip
-    assert _part_of(letter, title, 720, 1280)
+    assert part_of(letter, title, 720, 1280)
     elsewhere = {**letter, "position": {"x": 0.43, "y": 0.9}}
-    assert not _part_of(elsewhere, title, 720, 1280)
+    assert not part_of(elsewhere, title, 720, 1280)
 
 
 def test_panel_needs_a_stationary_edge_during_its_own_shot() -> None:

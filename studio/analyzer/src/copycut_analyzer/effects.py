@@ -27,6 +27,7 @@ import torch.nn.functional as F
 from copycut_schema.preset_ops import move_layer_edges
 
 from .build import ms
+from .preroll import after_preroll
 
 FRAMES_AT_ONCE = 64  # of the grey proxy, for per-frame measures
 
@@ -148,16 +149,47 @@ def cuts_after_whiteout(
     return sorted(out)
 
 
-def settled_cuts(
-    luma: torch.Tensor, lit: torch.Tensor, cuts: list[int], blocked: set[int], cfg: dict[str, Any]
+def drop_luma_pulses(
+    grid: torch.Tensor, cuts: list[int], blocked: set[int], cfg: dict[str, Any]
 ) -> list[int]:
-    """The detector's cuts moved off effect onsets: `late_cuts`, then `cuts_after_whiteout`."""
+    """A single bright or dark frame can interrupt a shot without replacing it."""
+    if not cuts:
+        return cuts
+    samples = grid.float()
+    tails = samples.quantile(samples.new_tensor([0.1, 0.9]), dim=1)
+    levels = torch.cat((samples.mean(dim=1)[None], tails), dim=0).T
+    boundaries = set(cuts) | blocked
+    same, minimum = float(cfg["pulse_same"]), float(cfg["pulse_luma"])
+
+    def is_pulse(c: int) -> bool:
+        if not 0 < c < len(grid) - 1 or c in blocked or c + 1 in boundaries:
+            return False
+        if _corr(samples[c - 1], samples[c + 1]) < same:
+            return False
+        before, flash, after = levels[c - 1 : c + 2]
+        brighter = flash - torch.maximum(before, after)
+        darker = torch.minimum(before, after) - flash
+        return float(torch.maximum(brighter, darker).max()) >= minimum
+
+    return [c for c in cuts if not is_pulse(c)]
+
+
+def settled_cuts(
+    luma: torch.Tensor,
+    lit: torch.Tensor,
+    grey: torch.Tensor,
+    cuts: list[int],
+    blocked: set[int],
+    cfg: dict[str, Any],
+) -> list[int]:
+    """Move cuts off effect onsets and drop single-frame light pulses."""
     moved = late_cuts(
         luma, cuts, blocked, cfg["late_cut_same"], cfg["invert_cut_corr"], cfg["late_cut_frames"]
     )
-    return cuts_after_whiteout(
+    cleared = cuts_after_whiteout(
         lit, moved, blocked, cfg["whiteout_bright"], cfg["whiteout_flat"], cfg["whiteout_reach"]
     )
+    return after_preroll(grey, drop_luma_pulses(luma, cleared, blocked, cfg), blocked, cfg)
 
 
 def sharpness(grey: torch.Tensor) -> list[float]:

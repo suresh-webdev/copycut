@@ -46,6 +46,8 @@ from . import (
     spurious,
     strip_runs,
     text,
+    text_rules,
+    tile_reveals,
     transitions,
     wipe_bands,
 )
@@ -283,32 +285,6 @@ def _soft_transitions(
     return found
 
 
-def _same_place_and_time(a: dict[str, Any], b: dict[str, Any]) -> bool:
-    """Two text layers for one text: they overlap in time and their centres are within 2% of
-    the frame (text over footage found again where the bare-background path already has it).
-    Touching counts as overlapping: v3's title is over footage until the frame it goes bare."""
-    dx = abs(a["position"]["x"] - b["position"]["x"])
-    dy = abs(a["position"]["y"] - b["position"]["y"])
-    overlap = bool(a["startMs"] <= b["endMs"] and b["startMs"] <= a["endMs"])
-    return overlap and max(dx, dy) < 0.02
-
-
-def _part_of(a: dict[str, Any], b: dict[str, Any], width: int, height: int) -> bool:
-    """`a` is a piece of text `b`: its words are inside b's, it overlaps b in time, and its
-    centre lies inside b's box (estimated from b's size: ~0.6 em per character, 1 em tall)."""
-    words = a["text"].replace(" ", "").lower()
-    if not words or words not in b["text"].replace(" ", "").lower() or a["text"] == b["text"]:
-        return False
-    if not (a["startMs"] < b["endMs"] and b["startMs"] < a["endMs"]):
-        return False
-    size = b["style"]["sizeRel"] * height
-    half_w = 0.6 * size * len(b["text"]) / 2 / width
-    half_h = size / 2 / height
-    dx = abs(a["position"]["x"] - b["position"]["x"])
-    dy = abs(a["position"]["y"] - b["position"]["y"])
-    return bool(dx <= half_w and dy <= half_h)
-
-
 def analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]:
     # frame numbers are times only on the template's grid; a no-op when main() already did it
     with reference_for_analysis(src, cfg.ingest["max_drift_frames"]) as reference:
@@ -398,7 +374,8 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
         fx["invert_cut_corr"],
     )  # fmt: skip
     held = {f for w in windows for f in range(w.start, w.end + 1)} | {p.frame for p in pops}
-    cut_frames = effects.settled_cuts(luma, lit, sorted({*cut_frames, *hidden}), held, fx)
+    small = signatures.grey_proxy(src, width, height, 96)
+    cut_frames = effects.settled_cuts(luma, lit, small, sorted({*cut_frames, *hidden}), held, fx)
     cut_frames, pops = spurious.no_single_frames(
         cut_frames, pops, ((w.start, w.end) for w in windows)
     )
@@ -408,9 +385,9 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
         src, width, height, fps, cfg.overlay_text, cfg.text, len(texts) + 1
     )
     for t in over:
-        if any(_part_of(t, k, width, height) for k in texts):
+        if any(text_rules.part_of(t, k, width, height) for k in texts):
             continue  # a letter of a text that is being drawn (Himachal's scrambling title)
-        same = [k for k in texts if _same_place_and_time(t, k)]
+        same = [k for k in texts if text_rules.same_place_and_time(t, k)]
         if not same:
             texts.append(t)
         for k in same:
@@ -430,7 +407,7 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
     layout.drop_lopsided_masks(template, cfg.layout["mask_off_centre"])
     layout.narrow_insets(template, occupancy_cols, band, (box.w, box.h), fps, cfg.layout)
     effects.add_flash_layers(template, flashes, fps, (box.y / height, box.h / height))
-    effects.add_band_flash_layers(template, signatures.grey_proxy(src, width, height, 96), fps, fx)
+    effects.add_band_flash_layers(template, small, fps, fx)
     if windows:
         sharp = effects.sharpness(
             signatures.grey_proxy(src, width, height, cfg.overlay_text["proxy_width"])
@@ -441,6 +418,7 @@ def _analyze(src: Path, template_id: str, cfg: AnalyzerConfig) -> dict[str, Any]
         grey = signatures.grey_proxy(src, width, height, cfg.overlay_text["proxy_width"])
         found = grid.reveals(grid.tile_changes(grey, mosaic), cfg.grid)
         grid.apply_grid(template, mosaic, found, fps, collage_probe=grey)
+        tile_reveals.add_unlined(template, grey[: len(band)], fps, cfg.grid)
     add_warm_flashes(template, episodes, measured.colour, fps, cfg.transitions)
     film_burn.add_burn_layers(template, burns, fps)
     if mosaic is None and any(b is None for b in band[:fps]):

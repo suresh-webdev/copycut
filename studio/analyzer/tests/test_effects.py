@@ -60,7 +60,7 @@ def test_a_cut_before_a_white_out_moves_to_the_frame_where_it_clears() -> None:
     assert effects.cuts_after_whiteout(lit, [4], {4}, 220, 30, 1) == [4]
     # the pipeline calls both rules through settled_cuts
     cfg = {**CFG, "whiteout_reach": 1}
-    assert effects.settled_cuts(lit.flatten(1), lit, [3], set(), cfg) == [5]
+    assert effects.settled_cuts(lit.flatten(1), lit, lit, [3], set(), cfg) == [5]
 
 
 def test_flash_collapses_the_detector_cuts_into_one_cut_with_whips() -> None:
@@ -153,3 +153,14 @@ def test_a_whole_picture_brightening_is_no_band_flash() -> None:
     grey[3:5] = 245  # a cut to a white shot
     grey[3, 10:] = 200
     assert effects.band_flashes(grey, cfg, 30) == []
+
+
+def test_luma_pulse_keeps_the_continuous_shot() -> None:
+    view = torch.tensor([24, 64, 112, 168, 210], dtype=torch.float32)
+    bright = (view + 36).clamp(max=255)
+    dark = (view - 32).clamp(min=0)
+    frames = torch.stack((view, bright, view, dark, view, view.flip(0), view.flip(0)))
+
+    assert effects.drop_luma_pulses(frames, [1, 3, 5], set(), CFG) == [5]
+    assert effects.drop_luma_pulses(frames, [1, 3, 5], {1, 4}, CFG) == [1, 3, 5]
+    assert effects.drop_luma_pulses(frames, [1, 2, 5], set(), CFG) == [1, 2, 5]

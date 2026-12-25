@@ -82,3 +82,29 @@ def brief_sign(seen: Seen, found: list[Seen], width: int, cfg: dict[str, Any]) -
         o.first > seen.first and o.box[0] <= x <= o.box[2] and _words_within(seen.words, o.words)
         for o in found
     )
+
+
+def same_place_and_time(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Two text layers for one text: they overlap in time and their centres are within 2% of
+    the frame (text over footage found again where the bare-background path already has it).
+    Touching counts as overlapping: v3's title is over footage until the frame it goes bare."""
+    dx = abs(a["position"]["x"] - b["position"]["x"])
+    dy = abs(a["position"]["y"] - b["position"]["y"])
+    overlap = bool(a["startMs"] <= b["endMs"] and b["startMs"] <= a["endMs"])
+    return overlap and max(dx, dy) < 0.02
+
+
+def part_of(a: dict[str, Any], b: dict[str, Any], width: int, height: int) -> bool:
+    """`a` is a piece of text `b`: its words are inside b's, it overlaps b in time, and its
+    centre lies inside b's box (estimated from b's size: ~0.6 em per character, 1 em tall)."""
+    words = a["text"].replace(" ", "").lower()
+    if not words or words not in b["text"].replace(" ", "").lower() or a["text"] == b["text"]:
+        return False
+    if not (a["startMs"] < b["endMs"] and b["startMs"] < a["endMs"]):
+        return False
+    size = b["style"]["sizeRel"] * height
+    half_w = 0.6 * size * len(b["text"]) / 2 / width
+    half_h = size / 2 / height
+    dx = abs(a["position"]["x"] - b["position"]["x"])
+    dy = abs(a["position"]["y"] - b["position"]["y"])
+    return bool(dx <= half_w and dy <= half_h)

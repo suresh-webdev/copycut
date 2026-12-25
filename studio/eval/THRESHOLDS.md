@@ -527,3 +527,63 @@ recall >= 0.95, false rate <= 0.10. Worst Reels: v12 6/14 (17 extra), v26 7/12, 
 9/14, v18 23/32, v8 16/21 (20 extra), v7 22/28. `match_panels` stays as a diagnostic. Two suspected
 key errors were checked and are real: v21 146 is a jump cut (same tripod view, a second figure),
 v17 359 a cut in the side strips (the middle is black).
+
+2026-12-11, tile reveals without drawn grid lines. The analyzer fits one picture switch per
+cell and requires a seam on both axes while adjacent cells show different shots. Replaying
+the new reveal pass over the saved 29-key analyzer outputs gave **689 of 763** matched
+starts (90.30%), with **157 extras of 846** (18.56%). The baseline was 687 matches and
+157 extras of 844. V9 gained one match and dropped one extra. In V8 the lower-left tile
+first shows the next shot at frame 45, which scores as an extra against the key's frame 47.
+A fresh V32 structural analyzer run emitted a 4-by-3 tile reveal at frame 186, when the
+upper-right tile first shows the station. Fresh V8 and V9 structural runs reproduced the
+scored changes. No candidates were found on the three separate test clips. Both travel
+targets remain open.
+
+2026-12-11, single-frame luma pulses. When the neighbouring pictures correlate at 0.95 or
+higher, a candidate frame whose mean or luma tail moves 10 levels beyond both neighbours
+can be a temporary brightness or grade change. Cuts in effect windows or followed by
+another boundary on the next frame are kept. Replayed the rule on the captured cut-stage
+inputs for all 29 references and reran the four affected structures (V12, V13, V18, V25).
+The score remains **689 of 763** matches (90.30%). Extras fell from 157 to **151 of 840**
+(17.98%, previously 18.56%). Both travel targets remain open.
+
+A separate seam-strength replay would drop 15 unmatched panel starts. Frame inspection
+showed that it would also erase actual effects, including V21's staggered rock reveal.
+In V21 the four interior seams fall to 6–34% of their prior edge strength when the next
+strip arrives, which supports treating the strips as one incoming shot.
+A grouping rule needs to preserve the reveal's progress across those starts.
+
+2026-12-11, joining columns that reveal one shot. The analyzer now groups a sweep when
+each internal seam weakens as the adjoining column appears and the visible union remains
+rectangular. V21's rock shot begins at frame 350 with mask steps at 357, 363, 369 and 376.
+The merged mask covers the same reference pixels as the previous five masks on all 54
+frames of their span. Replaying the grouping pass on the 29 saved timelines found the same
+**689 of 763** matches (90.30%). Extras fell from 151 to **147 of 836** (17.58%,
+previously 17.98%).
+
+2026-12-24, cut-outs shown ahead of their cut (`preroll.py`, `[effects] preroll_*`). Fresh
+structure-only runs of all 29 references: before **689 of 763** (90.30%), 148 extra of 837
+(17.68%; one more extra than the replayed 147 of 2026-12-11); after **690 of 763** (90.43%),
+**139 extra of 829** (16.77%). A subject of the next shot laid over the old picture two frames
+early was cut where it appears; the cut now sits where the rest of the picture follows. Extra
+cuts gone: v18 2 (now the key's 4, 23 -> 24 matched) and 38, v13's white silhouettes 129, 164
+and 231, v15 30, v8 82, v14 335, v7 121; no Reel lost a match. Still there: v18 46 (key 48),
+v13 31 (white for three frames, key 34), v8 18 (key 20). Himachal
+unchanged (all thresholds met). Both travel targets remain open (need 725 matches and at most
+about 80 extra).
+
+Tried the same day and not adopted (offline, on a 160 px grey proxy of each reference):
+- One general rule for staged reveals (walk back from a cut through the cells that already
+  showed the new shot): finds v8's rectangles and v12's wipes but breaks strip layouts, where a
+  neighbouring strip also "already shows" its picture: 689 -> 624 matches (v16 49 -> 39, v17
+  59 -> 36).
+- Dropping a pair of cuts when the picture before resumes after it: 9 extra pairs go, but so
+  do keyed jump cuts (v6 60/65) and strobe edits (v25 6-16). Luma and edge likeness do not
+  separate them: v6's keyed pair reads 0.92 / 0.98, its un-keyed pair 583/585 reads 0.95 / 0.98.
+- Wider tolerance shows how much is timing: ±2 frames 701, ±3 706, ±5 712 matches. About 50
+  key cuts have no analyzer cut within 5 frames.
+- Frames checked by eye: v12's wipe at key 392 first shows at 395 (analyzer 396), so that key
+  is 3 frames early; v26's extras at 33, 50 and 65 are one shot whose bars or box change; v22's
+  62 and 80 are a foreground cut-out swapping over a held background; v27's 171/182 and 330 are
+  a pole and a tree passing the lens.
+

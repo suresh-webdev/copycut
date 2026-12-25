@@ -9,6 +9,7 @@ from typing import Any
 import torch
 
 from .build import ms
+from .clip_sampling import Box, coverage_boxes, frame_number
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,3 +123,119 @@ def apply_runs(template: dict[str, Any], runs: list[StripRun], fps: int) -> None
                 })  # fmt: skip
         template["layers"] = [la for la in layers if la["id"] not in removed] + added
         template["warnings"] = [w for w in template["warnings"] if w.get("layerId") not in removed]
+
+
+def _joined_seam(grey: torch.Tensor, frame: int, x: float, samples: int, ratio: float) -> bool:
+    """A seam between two shots should disappear when the incoming strip joins its neighbour."""
+    _, height, width = grey.shape
+    edge = round(x * width)
+    if frame < samples or frame + samples > len(grey) or not 3 <= edge <= width - 3:
+        return False
+    strip = grey[
+        frame - samples : frame + samples, height // 10 : height - height // 10, edge - 3 : edge + 3
+    ]
+    strength = strip.float().diff(dim=2).abs().mean(dim=1).amax(dim=1)
+    return bool(strength[:samples].median() >= ratio * strength[samples:].median().clamp(min=1))
+
+
+def _union_mask(
+    columns: list[dict[str, Any]], start: int, end: int, fps: int, tolerance: float,
+) -> list[dict[str, Any]]:  # fmt: skip
+    """Sample the old coverage on the render grid, rejecting unions with a hole or stepped edge."""
+    keys: list[dict[str, Any]] = []
+    previous: Box | None = None
+    for frame in range(start, end):
+        boxes = sorted(
+            coverage_boxes(layer, frame, fps)[1]
+            for layer in columns if frame >= frame_number(layer["startMs"], fps)
+        )  # fmt: skip
+        left, top, _, height = boxes[0]
+        if any(
+            w <= 0 or h <= 0 or abs(y - top) > tolerance or abs(h - height) > tolerance
+            for _, y, w, h in boxes
+        ):
+            return []
+        if any(abs(x + w - next_box[0]) > tolerance for (x, _, w, _), next_box in pairwise(boxes)):
+            return []
+        right = min(1.0, boxes[-1][0] + boxes[-1][2])
+        box = (left, top, round(right - left, 4), height)
+        if box != previous:
+            keys.append({"tMs": ms(frame, fps) - ms(start, fps),
+                         **dict(zip("xywh", box, strict=True)), "ease": "hold"})  # fmt: skip
+            previous = box
+    return keys
+
+
+def merge_joining_columns(
+    template: dict[str, Any], grey: torch.Tensor, fps: int, cfg: dict[str, Any],
+) -> None:  # fmt: skip
+    """Combine a full-width sweep only when the old strip boundaries vanish as the shot joins."""
+    layers = template["layers"]
+    groups: dict[int, list[dict[str, Any]]] = {}
+    bases = []
+    for layer in layers:
+        if layer["type"] != "video_region" or layer.get("cutout") or layer.get("matte"):
+            continue
+        if not layer.get("zIndex"):
+            bases.append(layer)
+        elif (
+            layer["zIndex"] == 1
+            and layer.get("slot", {}).get("source") is None
+            and len(layer["geometry"]["keyframes"]) == 1
+            and not any(
+                layer.get(key)
+                for key in (
+                    "clip",
+                    "tracks",
+                    "presets",
+                    "effects",
+                    "timeMap",
+                    "transitionIn",
+                    "transitionOut",
+                )
+            )
+        ):
+            groups.setdefault(layer["endMs"], []).append(layer)
+
+    tolerance, samples = cfg["column_join_tolerance"], cfg["column_join_frames"]
+    for end_ms, columns in groups.items():
+        if len(columns) < cfg["column_join_min"]:
+            continue
+        columns.sort(key=lambda layer: layer["geometry"]["keyframes"][0]["x"])
+        rects = [layer["geometry"]["keyframes"][0] for layer in columns]
+        seams = [rect["x"] for rect in rects[1:]]
+        starts = [frame_number(layer["startMs"], fps) for layer in columns]
+        if starts[0] > starts[-1]:
+            columns.reverse()
+            starts.reverse()
+            seams.reverse()
+        end = frame_number(end_ms, fps)
+        if (
+            rects[0]["x"] > tolerance
+            or rects[-1]["x"] + rects[-1]["w"] < 1 - tolerance
+            or any(abs(a["x"] + a["w"] - b["x"]) > tolerance for a, b in pairwise(rects))
+            or any(b - a < samples for a, b in pairwise(starts))
+            or end > len(grey)
+            or not any(
+                base["startMs"] < columns[0]["startMs"] and base["endMs"] == columns[-1]["startMs"]
+                for base in bases
+            )
+            or not all(
+                _joined_seam(grey, at, x, samples, cfg["column_join_ratio"])
+                for at, x in zip(starts[1:], seams, strict=True)
+            )
+        ):
+            continue
+        mask = _union_mask(columns, starts[0], end, fps, tolerance)
+        if not mask:
+            continue
+        first = columns[0]
+        first["geometry"]["keyframes"] = [
+            {"tMs": 0, "x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0, "ease": "hold"}
+        ]
+        first["mask"] = {"keyframes": mask}
+        discarded = {layer["id"] for layer in columns[1:]}
+        layers[:] = [layer for layer in layers if layer["id"] not in discarded]
+        template["warnings"] = [
+            warning for warning in template["warnings"] if warning.get("layerId") not in discarded
+        ]

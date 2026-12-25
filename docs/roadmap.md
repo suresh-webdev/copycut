@@ -8,7 +8,7 @@ strength of code that compiles.
 State when this was written: everything below the "Done" line in each folder's `CLAUDE.md` is
 built and committed; `make check`, `make guardrails` and `make eval` pass.
 
-## Pick up here (status 2026-12-10)
+## Pick up here (status 2026-12-24)
 
 Goal: replicate the reference templates with users' footage: the analyzer finds the cuts a
 viewer sees, the phone renderer matches the web renderer. Analyzer target (owner, 2026-12-10):
@@ -21,8 +21,8 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
 `copycut_analyzer.run`. Run heavy jobs one or two at a time, never more.
 
 **Where things stand on main**
-- Analyzer, 29 travel keys, visible cuts: **687 of 763 within ±1 frame (recall 0.900), 157 extra
-  of 844 (false rate 0.186)** (2026-12-10). Diagnostic, regions (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **592 of 801
+- Analyzer, 29 travel keys, visible cuts: **690 of 763 within ±1 frame (recall 0.904), 139 extra
+  of 829 (false rate 0.168)** (2026-12-24; 2026-12-10: 687, 157 of 844). Diagnostic, regions (`panel_compare.match_panels`, ±1 frame, IoU ≥ 0.9): **592 of 801
   matched, 877 produced: recall 0.739, precision 0.675** (2026-12-10; start of 2026-11-29:
   524 / 1023 / 0.654 / 0.512). Details per rule in `studio/eval/THRESHOLDS.md`.
 - Phone renderer: every template video layer can be drawn (939/939) once cut-outs use matte
@@ -40,7 +40,7 @@ on this 16 GB Mac); if it was cleared, rebuild them from `copycut_eval.panel_com
   used up, and a few are key errors, see `studio/eval/THRESHOLDS.md` 2026-12-07); hard cuts missed under motion or smear (~25:
   v15 126/165, v21 146/249, v23 372/427, v24 269). Unmatched pops: 62 (v7 15, v14 9, v25 6, v21 6).
 - Short clips: 67 unmatched two-frame and 49 three-frame clips (montage double cuts, v11 stutter).
-- `run.py` is at 495/500 lines: new analyzer logic goes in its own module with one call.
+- `run.py` is at 476/500 lines: new analyzer logic goes in its own module with one call.
 
 **Cut-outs on the phone (ADR 0009)**
 - Done: matte-frames format (schema `matteFrames`, `MATTE_FRAMES` rule), writer with guided
