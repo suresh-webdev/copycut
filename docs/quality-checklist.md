@@ -134,9 +134,27 @@ copy on the measured cues). v23's perspective captions stay flagged as unsupport
   way (Japan: 7 up, 9 down; coast: 13 up, 6 down), and allowed / refused flipped on 7 (now
   allowed: v32 on Japan, v22, v26, v27 on coast; now refused: v6, v7, v13 on coast). So the
   80% gate is not a stable judgement of a gallery, and a phone whose vectors differ from the
-  desktop's in the fourth decimal can still pick other clips. Next: measure how far the fit
-  moves under small random changes of the vectors, per template, and make the pick and the
-  gate hold still under them (ties broken by a fixed rule, a margin on the gate).
+  desktop's in the fourth decimal can still pick other clips.
+- **Why, and why the 0.56 line cannot stay (measured 2026-12-26, not fixed).** Clip vectors
+  nudged at random by the phone-vs-desktop amount (cosine 0.9998), six runs, Japan: v28's fit
+  ran 70-90% and up to 13 of its 20 shots changed clip. Cause: the search never looks at the
+  line the gate uses. Every v28 shot reported unlike (picks at 0.53-0.555) had 198-822 windows
+  on offer over the line, the best at 0.66-0.72; picks sit ON the line and tip either way.
+  Tried: offer the search only windows 0.02 over the line when a shot has any. The verdict then
+  held still (v28 95%, v33 and v23 100% in all 36 nudged runs), but nearly everything passed:
+  Japan 29 of 30 at 98-100%, coast 22 of 30 allowed (15 before), v32 on coast 38% -> 100%, and
+  by eye that Reel is a London city vlog filled with temple, beach and paddy shots. So 0.56
+  only refused unrelated footage because picks fell under it by chance. NOT committed.
+  How like its reference shot the best window on offer is (median over a template's shots):
+  v32 coast 0.65 (max 0.70); v32 Japan 0.74, v23 coast 0.73, v23 Japan 0.79, v16 coast 0.75,
+  v16 Japan 0.78; the picks' medians are 0.59-0.68, far under what was on offer. Next, in
+  small steps: (1) label template x gallery pairs by eye as fitting or not (start from the
+  reviews in this file); (2) set the line where the best-on-offer numbers of the two groups
+  part (about 0.68-0.70 on these six pairs: too few to set it); (3) give the search that line
+  with a margin, so picks look like the reference and the verdict holds still; (4) rerun both
+  galleries and review by eye. Picks themselves cannot be made to hold still under noise
+  (near-equal windows are near-equal); on one phone a rematch is exact, so only our
+  phone-against-desktop comparisons see it.
 
 - **The look check was off in every earlier screen (found 2026-12-25).** "Does this clip look
   like the reference shot" needs vectors on both sides. The Japan and coast/temple test bundles
