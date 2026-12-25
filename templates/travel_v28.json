@@ -961,13 +961,14 @@
       "text": "THIS IS LONDON",
       "editable": true,
       "position": {
-        "x": 0.5,
-        "y": 0.48
+        "x": 0.498,
+        "y": 0.4885
       },
       "style": {
-        "sizeRel": 0.075,
+        "sizeRel": 0.0507,
         "weight": 900,
-        "fontFamily": "Arial",
+        "fontFamily": "Avenir Next",
+        "letterSpacing": -0.004,
         "color": "#FFFFFF",
         "align": "center"
       }
@@ -981,13 +982,13 @@
       "text": "Through My Lens",
       "editable": true,
       "position": {
-        "x": 0.5,
-        "y": 0.541
+        "x": 0.5025,
+        "y": 0.5315
       },
       "style": {
-        "sizeRel": 0.04,
+        "sizeRel": 0.0286,
         "weight": 400,
-        "fontFamily": "Georgia",
+        "fontFamily": "Marker Felt",
         "italic": true,
         "color": "#264086",
         "align": "center"

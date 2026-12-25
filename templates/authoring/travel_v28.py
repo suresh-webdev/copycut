@@ -58,13 +58,15 @@ def template() -> dict[str, Any]:
     fill["tracks"] = {"opacity": [{"tMs": 0, "v": 0.95}]}
     layers.extend([fill, {
         "id": "title", "type": "text", "startMs": ms(184), "endMs": ms(299), "zIndex": 6,
-        "text": "THIS IS LONDON", "editable": True, "position": {"x": 0.5, "y": 0.48},
-        "style": {"sizeRel": 0.075, "weight": 900, "fontFamily": "Arial",
+        "text": "THIS IS LONDON", "editable": True, "position": {"x": 0.498, "y": 0.4885},
+        # Fitted to the reference: at the old size the words were wider than the frame.
+        "style": {"sizeRel": 0.0507, "weight": 900, "fontFamily": "Avenir Next",
+                  "letterSpacing": -0.004,
                   "color": "#FFFFFF", "align": "center"},
     }, {
         "id": "subtitle", "type": "text", "startMs": ms(184), "endMs": ms(299), "zIndex": 8,
-        "text": "Through My Lens", "editable": True, "position": {"x": 0.5, "y": 0.541},
-        "style": {"sizeRel": 0.040, "weight": 400, "fontFamily": "Georgia", "italic": True,
+        "text": "Through My Lens", "editable": True, "position": {"x": 0.5025, "y": 0.5315},
+        "style": {"sizeRel": 0.0286, "weight": 400, "fontFamily": "Marker Felt", "italic": True,
                   "color": "#264086", "align": "center"},
     }])  # fmt: skip
     return {
