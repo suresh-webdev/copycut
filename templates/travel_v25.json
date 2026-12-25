@@ -1086,7 +1086,8 @@
             "emb:ref/pack_adjustment_mid",
             "emb:ref/pack_adjustment_end"
           ]
-        }
+        },
+        "sameClipAs": "rest_stop"
       },
       "tracks": {
         "grayscale": [

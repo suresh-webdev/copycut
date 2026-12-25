@@ -788,7 +788,8 @@
             "emb:ref/footfalls_at_the_break_mid",
             "emb:ref/footfalls_at_the_break_end"
           ]
-        }
+        },
+        "sameClipAs": "waterline_footstep"
       },
       "zIndex": 18,
       "tracks": {

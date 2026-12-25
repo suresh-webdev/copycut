@@ -536,7 +536,8 @@
             "emb:ref/valley_reprise_mid",
             "emb:ref/valley_reprise_end"
           ]
-        }
+        },
+        "sameClipAs": "valley_opener"
       }
     },
     {

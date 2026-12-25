@@ -294,7 +294,8 @@
             "emb:ref/city_at_night_mid",
             "emb:ref/city_at_night_end"
           ]
-        }
+        },
+        "sameClipAs": "city_tile_9"
       },
       "zIndex": 8,
       "clip": {

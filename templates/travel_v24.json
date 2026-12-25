@@ -1033,7 +1033,8 @@
             "emb:ref/train_departure_mid",
             "emb:ref/train_departure_end"
           ]
-        }
+        },
+        "sameClipAs": "train_arrival"
       },
       "zIndex": 16,
       "tracks": {

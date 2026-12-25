@@ -80,7 +80,7 @@ off: see "Matching" below.
 | v26 | blocked; Japan 100%, coast 76% refused | 0 of 8 | local SAM render: 7 of 8 | cut-outs on the phone path | cut-out decision |
 | v27 | Japan 100%, coast 85% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: word placement and washes match (the words are our own copy, as flagged) | second gallery |
 | v28 | Japan 90% refused, coast 70% refused | none | no | eye macro: no gallery has one (required detail, correct refusal) | a gallery with an eye close-up |
-| v29 | Japan 76% refused, coast 100% | none | both galleries 2026-12-21 | with the look check on Japan is refused (an animal, a vehicle and three scenery shots unlike the reference); coast still 100% with unrelated footage | a gallery with animals; see "required details" |
+| v29 | Japan 85% (76% refused before the same-clip links), coast 100% | none | both galleries 2026-12-21 | 2026-12-25: passes on Japan with the links, not rendered or looked at since; before them Japan was refused (an animal, a vehicle and three scenery shots unlike the reference); coast still 100% with unrelated footage | a gallery with animals; see "required details" |
 | v30 | blocked; Japan 94%, coast 88% | 0 of 1 | no | cut-outs | cut-out decision |
 | v31 | Japan 100%, coast 88% | none | no | 2026-12-25, Japan match beside the reference at every shot's middle: caption, cuts and letterbox match; the Go titles were not on the sampled frames | second gallery |
 | v32 | blocked; Japan 77% refused, coast 27% refused | 0 of 4 | local SAM render: 4 of 4 | cut-outs on the phone path | cut-out decision |
@@ -89,16 +89,19 @@ off: see "Matching" below.
 
 No template has soundtrack audio in the catalog (rights-cleared tracks are not chosen yet).
 
-### Same clip in several shots (built 2026-12-25, labelling not finished)
+### Same clip in several shots (built and labelled 2026-12-25)
 
-Several references come back to one clip (v10's sunset, birds and water returns; v19's four cuts
-inside one pine clip; v23's reprise of its opener; v25's flight and pan shots). The owner approved
-an optional `slot.sameClipAs`; the matcher now fills such a group from one clip, at different
-moments. Labelled by eye and verified on the Japan gallery: v10, v19, v23, v25 (every linked shot
-shares its group's clip, no moment used twice). Left: label v16's previews, v27's runs, v17, v6,
-v7 and himachal after looking at each pair (vector likeness alone also flags look-alike scenes);
-the first shot's pick does not leave room for later ones, so the reference's order is often lost;
-second gallery; the phone app only displays the result (nothing to change there).
+Several references come back to one clip or cut several times inside it. The owner approved an
+optional `slot.sameClipAs`; the matcher fills such a group from one clip, at different moments.
+Every template's look-alike shots were looked at side by side: 30 links in 15 templates
+(`templates/authoring/same_clip.py`; the unclear pairs left out are listed in
+`templates/CLAUDE.md`). Japan gallery, match only: 29 of 30 linked shots take their group's clip
+at a separate moment; v24's train departure falls back to another clip. v29 now passes on Japan
+(76% refused → 85%); v10 96% (was 100%).
+
+Left: the first shot's pick does not leave room for later ones, so the reference's order is
+often lost; a linked shot only sees windows that pass on their own (v24); only v19's result was
+looked at in a render; second gallery; nothing changes in the phone app.
 
 Review method: `build/launch-review/review.py vNN` (local, not committed) matches the template
 to the Japan gallery, renders the desktop preview and writes sheets with the reference above

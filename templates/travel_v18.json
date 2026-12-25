@@ -879,7 +879,8 @@
             "emb:ref/meadow_above_valley_mid",
             "emb:ref/meadow_above_valley_end"
           ]
-        }
+        },
+        "sameClipAs": "pasture_and_snowline"
       },
       "tracks": {
         "motionSmear": [
@@ -1044,7 +1045,8 @@
             "emb:ref/ornate_sanctuary_mid",
             "emb:ref/ornate_sanctuary_end"
           ]
-        }
+        },
+        "sameClipAs": "temple_interior"
       },
       "tracks": {
         "motionSmear": [

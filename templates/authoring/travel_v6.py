@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from same_clip import apply as apply_same_clip
 from subject_boxes import apply as apply_subject_boxes
 from text_fits import apply as apply_text_fits
 from travel_v10 import ms, video
@@ -240,6 +241,7 @@ if __name__ == "__main__":
     doc = template()
     apply_text_fits(doc, "travel_v6")
     apply_subject_boxes(doc, "travel_v6")
+    apply_same_clip(doc, "travel_v6")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v6.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

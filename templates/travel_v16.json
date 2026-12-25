@@ -1646,7 +1646,8 @@
             "emb:ref/palms_at_the_beach_mid",
             "emb:ref/palms_at_the_beach_end"
           ]
-        }
+        },
+        "sameClipAs": "palms_preview"
       }
     },
     {

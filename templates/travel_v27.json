@@ -278,7 +278,8 @@
             "emb:ref/running_water_mid",
             "emb:ref/running_water_end"
           ]
-        }
+        },
+        "sameClipAs": "woodland_creek"
       }
     },
     {
@@ -838,7 +839,8 @@
             "emb:ref/snow_pass_mid",
             "emb:ref/snow_pass_end"
           ]
-        }
+        },
+        "sameClipAs": "mountain_through_glass"
       }
     },
     {
@@ -908,7 +910,8 @@
             "emb:ref/forest_return_mid",
             "emb:ref/forest_return_end"
           ]
-        }
+        },
+        "sameClipAs": "mountains_and_forest"
       }
     },
     {
@@ -943,7 +946,8 @@
             "emb:ref/road_reprise_mid",
             "emb:ref/road_reprise_end"
           ]
-        }
+        },
+        "sameClipAs": "opening_drive"
       }
     },
     {
@@ -1013,7 +1017,8 @@
             "emb:ref/meadow_closer_mid",
             "emb:ref/meadow_closer_end"
           ]
-        }
+        },
+        "sameClipAs": "golden_meadow"
       }
     },
     {

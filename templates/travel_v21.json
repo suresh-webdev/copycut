@@ -136,7 +136,8 @@
             "emb:ref/figures_across_plateau_end"
           ],
           "notes": "People small in frame on an open ground plane. Different depths read clearly in one shot."
-        }
+        },
+        "sameClipAs": "open_highland_background"
       },
       "timeMap": [
         {
@@ -266,7 +267,8 @@
             "emb:ref/pair_at_misty_outlook_end"
           ],
           "notes": "Two travelers face out toward layered scenery over real ground."
-        }
+        },
+        "sameClipAs": "peak_emerging_from_cloud"
       }
     },
     {

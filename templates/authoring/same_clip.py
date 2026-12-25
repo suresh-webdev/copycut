@@ -10,23 +10,47 @@ from __future__ import annotations
 from typing import Any
 
 SAME_CLIP: dict[str, dict[str, str]] = {
+    "travel_v6": {"valley_reprise": "valley_opener"},
+    "travel_v9": {"city_at_night": "city_tile_9"},
     "travel_v10": {
         "sunset_return": "sunset",
         "birds_return": "birds",
         "water_pov_return": "water_pov",
+    },
+    "travel_v13": {"motorcycle_perspective": "motorcycle_glance"},
+    "travel_v16": {"palms_at_the_beach": "palms_preview"},
+    "travel_v18": {
+        "ornate_sanctuary": "temple_interior",
+        "meadow_above_valley": "pasture_and_snowline",
     },
     "travel_v19": {
         "tall_pines_second_height": "tall_pines_first_height",
         "tall_pines_third_height": "tall_pines_first_height",
         "tall_pines_last_height": "tall_pines_first_height",
     },
+    "travel_v21": {
+        "figures_across_plateau": "open_highland_background",
+        "pair_at_misty_outlook": "peak_emerging_from_cloud",
+    },
     "travel_v23": {"departure_reprise": "departure"},
+    "travel_v24": {"train_departure": "train_arrival"},
     "travel_v25": {
         "night_flight": "flight_approach",
         "flight_return": "flight_approach",
         "window_pan": "terminal_pan",
         "lights_pan": "terminal_pan",
+        "pack_adjustment": "rest_stop",
     },
+    "travel_v27": {
+        "road_reprise": "opening_drive",
+        "snow_pass": "mountain_through_glass",
+        "forest_return": "mountains_and_forest",
+        "running_water": "woodland_creek",
+        "meadow_closer": "golden_meadow",
+    },
+    "travel_v29": {"bird_strip": "bird_detail", "town_overhead": "town_overview"},
+    "travel_v30": {"green_mountain_profile": "clouded_ridge_glimpse"},
+    "travel_v31": {"footfalls_at_the_break": "waterline_footstep"},
 }
 
 

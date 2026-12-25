@@ -32,8 +32,13 @@ a cell arrives washed out for one frame (its start in the key) and the eight lea
 
 Shots a reference took from one clip are listed in `authoring/same_clip.py` (applied by each
 listed generator as `slot.sameClipAs`): labelled by eye, never from vector likeness alone
-(look-alike scenes are different clips). Labelled so far: v10, v19, v23, v25. Candidates not yet
-checked by eye: v16's previews of later shots, v27's runs, v17, v6, v7, himachal.
+(look-alike scenes are different clips). Every template's look-alike shots (reference vectors
+over 0.93 alike, start / middle / end of each shot side by side) were looked at on 2026-12-25:
+30 links in 15 templates (v6, v9, v10, v13, v16, v18, v19, v21, v23, v24, v25, v27, v29, v30,
+v31). Left unlinked because the pair was not clear: v7's rows, v8's peak closer, v10's last
+water shot, v12's rain road, v14's bridge, v16's bathers, v18's snow walker, v23's pool, v29's
+palms; v17 and himachal showed no pair (their likeness comes from the title, bars or the
+composite, not one clip). Shots under 0.93 alike were not looked at.
 
 Text size and position corrections live in `authoring/text_fits.json` (applied by
 `authoring/text_fits.py`): measured title ink box vs the key's own render, kept only where the

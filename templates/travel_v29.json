@@ -471,7 +471,8 @@
             "emb:ref/town_overhead_mid",
             "emb:ref/town_overhead_end"
           ]
-        }
+        },
+        "sameClipAs": "town_overview"
       }
     },
     {
@@ -716,7 +717,8 @@
             "emb:ref/bird_strip_mid",
             "emb:ref/bird_strip_end"
           ]
-        }
+        },
+        "sameClipAs": "bird_detail"
       }
     },
     {

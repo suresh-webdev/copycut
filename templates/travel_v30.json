@@ -663,7 +663,8 @@
             "emb:ref/green_mountain_profile_mid",
             "emb:ref/green_mountain_profile_end"
           ]
-        }
+        },
+        "sameClipAs": "clouded_ridge_glimpse"
       },
       "zIndex": 12,
       "slices": {

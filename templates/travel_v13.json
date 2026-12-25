@@ -552,7 +552,8 @@
             "emb:ref/motorcycle_perspective_mid",
             "emb:ref/motorcycle_perspective_end"
           ]
-        }
+        },
+        "sameClipAs": "motorcycle_glance"
       }
     },
     {
