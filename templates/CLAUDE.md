@@ -65,6 +65,17 @@ car's own parts, flagged. Checked on a local render with the reference's own ope
 as that clip: the car sits on the reference's (0 px off). The tree trunk that slides over
 the left panel is not built (flagged).
 
+v14 (2026-12-26): the red on some negative frames (25, 45, 136-137, 140-141; the other negatives
+are plain) is a red shape blended `screen` over the picture: darks turn red, lights stay white
+(the reference's plain negative under it, rendered: mean colour within 3 levels of the tinted
+frames). The frame before the closing shot (346) shows that shot's subject as a white shape in
+a red box: a one-frame white cut-out continuing the closing shot (`closer_outline`) over a
+`screen` red box at the reference's place (the matcher's SAM matte from the reference's own
+frames, rendered: the white shape shares 0.97 of its area with the reference's). BROOKLYN is
+set in Impact's stand-in stretched 2.4 tall (ink box within 1 px, ink overlap 0.77; League
+Gothic Condensed gave 0.74). Left flagged: the dashed lines, numbers and tracking boxes drawn
+over several shots (the reference's own graphics).
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

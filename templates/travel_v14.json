@@ -1539,6 +1539,186 @@
       }
     },
     {
+      "id": "closer_outline",
+      "type": "video_region",
+      "startMs": 14417,
+      "endMs": 14458,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closer_outline",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "dark",
+          "role": "closer",
+          "minContinuousMs": 41,
+          "refFrames": [
+            "emb:ref/closer_outline_start",
+            "emb:ref/closer_outline_mid",
+            "emb:ref/closer_outline_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "cutout": {
+        "subject": "object",
+        "continues": "car_in_city_closer",
+        "subjectBox": {
+          "x": 0.168,
+          "y": 0.389,
+          "w": 0.722,
+          "h": 0.389
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "closer_box",
+      "type": "shape",
+      "startMs": 14417,
+      "endMs": 14458,
+      "zIndex": 3,
+      "fill": {
+        "kind": "solid",
+        "color": "#78101A"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.16,
+            "y": 0,
+            "w": 0.736,
+            "h": 0.786
+          }
+        ]
+      },
+      "blend": "screen"
+    },
+    {
+      "id": "negative_red_25",
+      "type": "shape",
+      "startMs": 1042,
+      "endMs": 1083,
+      "zIndex": 2,
+      "fill": {
+        "kind": "solid",
+        "color": "#78101A"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        ]
+      },
+      "blend": "screen"
+    },
+    {
+      "id": "negative_red_45",
+      "type": "shape",
+      "startMs": 1875,
+      "endMs": 1917,
+      "zIndex": 2,
+      "fill": {
+        "kind": "solid",
+        "color": "#78101A"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        ]
+      },
+      "blend": "screen"
+    },
+    {
+      "id": "negative_red_136",
+      "type": "shape",
+      "startMs": 5667,
+      "endMs": 5750,
+      "zIndex": 2,
+      "fill": {
+        "kind": "solid",
+        "color": "#78101A"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        ]
+      },
+      "blend": "screen"
+    },
+    {
+      "id": "negative_red_140",
+      "type": "shape",
+      "startMs": 5833,
+      "endMs": 5917,
+      "zIndex": 2,
+      "fill": {
+        "kind": "solid",
+        "color": "#78101A"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        ]
+      },
+      "blend": "screen"
+    },
+    {
       "id": "flash_2_top",
       "type": "shape",
       "startMs": 83,
@@ -2092,17 +2272,17 @@
       "startMs": 11125,
       "endMs": 11333,
       "position": {
-        "x": 0.4921,
-        "y": 0.4994
+        "x": 0.4947,
+        "y": 0.5037
       },
       "style": {
-        "fontFamily": "League Gothic Condensed",
-        "sizeRel": 0.3965,
-        "weight": 400,
-        "color": "#F6E9D1",
+        "fontFamily": "Impact",
+        "sizeRel": 0.1974,
+        "weight": 900,
+        "color": "#FEFDEE",
         "align": "center",
         "letterSpacing": -0.05,
-        "scaleY": 1.304
+        "scaleY": 2.398
       }
     },
     {
@@ -2220,12 +2400,7 @@
     {
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "street_from_under_bridge",
-      "message": "The red tint on some negative frames is not recreated."
-    },
-    {
-      "code": "UNSUPPORTED_EFFECT",
-      "layerId": "busy_sidewalk",
-      "message": "The one-frame white outline of the next shot's subject is left out."
+      "message": "The red boxes that mark parts of the bridge for two frames, and the dashed lines and numbers drawn over this and other shots, are the reference's own graphics and are left out."
     }
   ],
   "music": {

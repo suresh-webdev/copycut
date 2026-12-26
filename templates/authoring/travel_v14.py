@@ -137,6 +137,14 @@ def text_layer(
     }  # fmt: skip
 
 
+# Some negative frames are red where the negative is dark and white where it is light: a red
+# layer blended as "screen" over the picture. (first frame, end): the frames whose share of red
+# pixels is 0.28-0.42 (the plain negatives 2, 27, 132-133: none). The red is what the darkest
+# parts turn (120-137, 19-41, 26-47 on frames 25, 45, 136, 140), less the negative's own black.
+NEGATIVE_RED = "#78101A"
+RED_NEGATIVES = ((25, 26), (45, 46), (136, 138), (140, 142))
+
+
 def template() -> dict[str, Any]:
     layers = []
     for start, end, name, shot, subject, mood, role, box in SHOTS:
@@ -176,22 +184,42 @@ def template() -> dict[str, Any]:
         ("red_closer", 353, END, 3, FULL),
     ):
         layers.append(plate(name, start, end, z, RED, box))
+    # The frame before the closing shot cuts in (346), its subject already stands there as a
+    # white shape, where the closing shot's first frame has it, inside a red box (the same red,
+    # blended the same way). Both measured on frame 346; the box is the reference's, around its car.
+    outline = video("closer_outline", 346, 347, "wide", "vehicle", "dark", "closer", FULL)
+    outline.update(
+        startMs=ms(346), endMs=ms(347), zIndex=4,
+        cutout={"subject": "object", "continues": "car_in_city_closer",
+                "subjectBox": {"x": 0.168, "y": 0.389, "w": 0.722, "h": 0.389}},
+        tracks={"brightness": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}]},
+    )  # fmt: skip
+    outline["slot"]["signature"]["minContinuousMs"] = ms(347) - ms(346)
+    box = plate("closer_box", 346, 347, 3, NEGATIVE_RED, (0.16, 0, 0.736, 0.786))
+    box["blend"] = "screen"
+    layers.extend([outline, box])
+    for start, end in RED_NEGATIVES:
+        tint = plate(f"negative_red_{start}", start, end, 2, NEGATIVE_RED, FULL)
+        tint["blend"] = "screen"
+        layers.append(tint)
     for start, end, box in FLASHES:
         part = "" if box == FULL else ("_top" if box == TOP else "_low")
         flash = plate(f"flash_{start}{part}", start, end, 9, "#FFF7E8", box)
         flash["tracks"] = {"opacity": [{"tMs": 0, "v": 0.85}]}  # both frames read near white
         layers.append(flash)
-    # Extra-condensed titles in the bundled League Gothic, regular weight (it has no bold), fitted
-    # on a render to the reference's ink: NEW YORK CITY 0.057-0.945 x 0.061-0.312 (reference
-    # 0.056-0.945 x 0.061-0.312); BROOKLYN 0.274-0.724 x 0.359-0.655 (reference 0.273-0.725 x
-    # 0.326-0.688: stretched taller than any font, legible spacing kept).
+    # NEW YORK CITY: extra-condensed, in the bundled League Gothic, regular weight (it has no
+    # bold), fitted on a render to the reference's ink: 0.057-0.945 x 0.061-0.312 (reference
+    # 0.056-0.945 x 0.061-0.312). BROOKLYN: the reference's letters are heavier and wider than
+    # League Gothic's and 2.4 times as tall as any face draws them; of the bundled faces drawn
+    # onto its ink box, Impact's stand-in (Anton) shares most ink with it (0.78 against League
+    # Gothic Condensed's 0.74). Size, place and stretch are in text_fits.json; cream as measured.
     title = text_layer(
         "title", 31, 51, "NEW YORK CITY", 0.499, 0.188, 0.335, RED, "League Gothic Semi Condensed"
     )
     brooklyn = text_layer(
-        "brooklyn", 267, 272, "BROOKLYN", 0.492, 0.507, 0.395, "#F6E9D1", "League Gothic Condensed"
+        "brooklyn", 267, 272, "BROOKLYN", 0.498, 0.499, 0.194, "#FEFDEE", "Impact"
     )
-    title["style"]["weight"] = brooklyn["style"]["weight"] = 400
+    title["style"]["weight"] = 400
     brooklyn["style"]["letterSpacing"] = -0.05
     layers.extend(
         [
@@ -227,9 +255,9 @@ def template() -> dict[str, Any]:
             {"code": "UNSUPPORTED_EFFECT", "layerId": "monitor_grid",
              "message": "Monitor glow stands in for the source's custom display graphics."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "street_from_under_bridge",
-             "message": "The red tint on some negative frames is not recreated."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "busy_sidewalk",
-             "message": "The one-frame white outline of the next shot's subject is left out."},
+             "message": "The red boxes that mark parts of the bridge for two frames, and the "
+                        "dashed lines and numbers drawn over this and other shots, are the "
+                        "reference's own graphics and are left out."},
         ],
         "music": {"assetId": None, "beatsMs": []},
     }  # fmt: skip
