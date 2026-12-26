@@ -164,15 +164,22 @@ def test_crops_follow_tile_order_and_skip_fully_occluded_frames() -> None:
 
 def test_a_clip_that_opens_is_sampled_once_it_is_open() -> None:
     base = _layer(False)
-    opening = {
+    opening: dict[str, Any] = {
         **base,
         "clip": {"shape": "polygon", "points": [[0, 0], [1, 0], [1, 1], [0, 1]]},
         "tracks": {"clipProgress": [{"tMs": 0, "v": 0.5, "ease": "hold"}, {"tMs": 200, "v": 1}]},
     }
-    span, rects = clip_sampling.span_for(opening, [opening], 0, 30, 192, 192)
-    assert span == (36, 60) and rects is not None and 30 in rects
+    assert clip_sampling.clear_run(opening, (30, 60), 30) == (36, 60)
     never = {**opening, "tracks": {"clipProgress": [{"tMs": 0, "v": 0.9999}]}}
-    assert clip_sampling.span_for(never, [never], 0, 30, 192, 192)[0] == (30, 60)
+    assert clip_sampling.clear_run(never, (30, 60), 30) == (30, 60)
+
+
+def test_a_smeared_or_blurred_frame_is_not_sampled() -> None:
+    whip = {"motionSmear": [{"tMs": 0, "v": 90}, {"tMs": 100, "v": 0}],
+            "blur": [{"tMs": 0, "v": 0, "ease": "hold"}, {"tMs": 900, "v": 12}]}  # fmt: skip
+    assert clip_sampling.clear_run({**_layer(False), "tracks": whip}, (30, 60), 30) == (33, 57)
+    always = {"blur": [{"tMs": 0, "v": 3}], "brightness": [{"tMs": 0, "v": 0.5}]}
+    assert clip_sampling.clear_run({**_layer(False), "tracks": always}, (30, 60), 30) == (30, 60)
 
 
 def test_frames_under_a_layer_above_are_skipped() -> None:

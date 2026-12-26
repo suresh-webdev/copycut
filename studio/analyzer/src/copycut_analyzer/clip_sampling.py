@@ -12,6 +12,7 @@ Rect = tuple[int, int, int, int]
 Box = tuple[float, float, float, float]
 RASTER_SIZE = 96
 SUPPORTED_SHAPES = {"polygon", "tiles"}
+SOFTENED = ("motionSmear", "radialSmear", "blur", "sliceAmount")  # tracks at rest at 0
 
 
 def easing(name: str | None, p: float) -> float:
@@ -29,10 +30,11 @@ def easing(name: str | None, p: float) -> float:
             return p
 
 
-def progress(layer: dict[str, Any], t_ms: float) -> float:
-    keys = layer.get("tracks", {}).get("clipProgress")
+def track_at(layer: dict[str, Any], key: str, t_ms: float, rest: float) -> float:
+    """A block track's value at a layer time, as the renderer reads it; `rest` without one."""
+    keys = layer.get("tracks", {}).get(key)
     if not keys:
-        return 1.0
+        return rest
     t_ms += 1  # renderer's whole-millisecond keyframe rounding tolerance
     if t_ms <= keys[0]["tMs"]:
         return float(keys[0]["v"])
@@ -41,6 +43,10 @@ def progress(layer: dict[str, Any], t_ms: float) -> float:
             p = easing(a.get("ease"), (t_ms - a["tMs"]) / (b["tMs"] - a["tMs"]))
             return float(a["v"] + p * (b["v"] - a["v"]))
     return float(keys[-1]["v"])
+
+
+def progress(layer: dict[str, Any], t_ms: float) -> float:
+    return track_at(layer, "clipProgress", t_ms, 1.0)
 
 
 def shaped(layer: dict[str, Any]) -> bool:
@@ -201,17 +207,23 @@ def span_for(
     span = (start, max(start + 1, end))
     if not shaped(layer) and not any(shaped(other) for other in above):
         return span, None
-    return _open_run(layer, span, fps), samples(layer, above, span, width, height, fps)
+    return span, samples(layer, above, span, width, height, fps)
 
 
-def _open_run(layer: dict[str, Any], span: tuple[int, int], fps: int) -> tuple[int, int]:
-    """The longest run of frames on which the layer's own clip is fully open, when it has one:
-    through a clip that is still opening the crop is a sliver of the shot, or the shot shown
-    early in another look (v30's phone screen, grey and faint in a window before its cut)."""
-    if not shaped(layer):
-        return span
+def clear_run(layer: dict[str, Any], span: tuple[int, int], fps: int) -> tuple[int, int]:
+    """The longest run of the span's frames that show the shot as it is, when it has one: its
+    own clip shape fully open (through a clip still opening the crop is a sliver of the shot,
+    or the shot shown early in another look: v30's phone screen, grey and faint in a window
+    before its cut) and no smear, blur or slices on it (a transition's frames)."""
     start = frame_number(layer["startMs"], fps)
-    opened = [f for f in range(*span) if progress(layer, (f - start) * 1000 / fps) >= 1]
+
+    def clear(frame: int) -> bool:
+        t = (frame - start) * 1000 / fps
+        return (not shaped(layer) or progress(layer, t) >= 1) and not any(
+            track_at(layer, key, t, 0.0) for key in SOFTENED
+        )
+
+    opened = [f for f in range(*span) if clear(f)]
     groups = itertools.groupby(enumerate(opened), lambda p: p[1] - p[0])
     runs = [[f for _, f in g] for _, g in groups]
     longest = max(runs, key=len, default=None)

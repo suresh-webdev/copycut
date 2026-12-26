@@ -385,8 +385,12 @@ def describe(
     sampling = [
         clip_sampling.span_for(la, layers, i, fps, width, height) for i, la in enumerate(layers)
     ]
-    spans = [sp if rects is not None else free_span(la, layers, fps, width, height)
-             for la, (sp, rects) in zip(layers, sampling, strict=True)]  # fmt: skip
+    spans = [
+        clip_sampling.clear_run(
+            la, sp if rects is not None else free_span(la, layers, fps, width, height), fps
+        )
+        for la, (sp, rects) in zip(layers, sampling, strict=True)
+    ]
     plans = [
         plan_crops(la, sp, fps, width, height, cfg, rects)
         for la, sp, (_, rects) in zip(layers, spans, sampling, strict=True)
