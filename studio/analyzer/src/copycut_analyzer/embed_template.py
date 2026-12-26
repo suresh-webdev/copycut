@@ -13,10 +13,29 @@ import argparse
 import copy
 import json
 from pathlib import Path
+from typing import Any
 
 from . import signatures
 from .config import AnalyzerConfig
 from .ingest import reference_for_analysis
+
+
+def with_linked(
+    template: dict[str, Any], vectors: dict[str, list[float]]
+) -> dict[str, list[float]]:
+    """A shot that is never on screen itself (the hidden source of a cut-out, under other
+    layers for all its time) has no picture in the reference. Linked to another shot's clip
+    (`sameClipAs`), it takes that shot's vectors: its footage is that clip (v23's opener,
+    returning as a cut-out over the closing panels)."""
+    out = dict(vectors)
+    for layer in template["layers"]:
+        slot = layer.get("slot", {}) if layer["type"] == "video_region" else {}
+        first = slot.get("sameClipAs")
+        if first and not any(f"{slot['slotId']}_{p}" in vectors for p in signatures.POSITIONS):
+            for p in signatures.POSITIONS:
+                if f"{first}_{p}" in vectors:
+                    out[f"{slot['slotId']}_{p}"] = vectors[f"{first}_{p}"]
+    return out
 
 
 def main() -> None:
@@ -32,6 +51,7 @@ def main() -> None:
     with reference_for_analysis(args.reel, cfg.ingest["max_drift_frames"]) as reference:
         vectors = signatures.describe(reference, scratch, cfg.signatures, cfg.mood, embedder)
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    vectors = with_linked(scratch, vectors)
     signatures.save_npz(args.out, vectors)
     print(f"embeddings: {len(vectors)} vectors")
 

@@ -263,3 +263,18 @@ def test_describe_fills_every_slot(tmp_path: Path) -> None:
     assert first["colorMood"] == "warm"
     assert len(vectors) == 9 and all(len(v) == 3 for v in vectors.values())
     assert set(template["provenance"]["confidence"]) >= {"shotType", "subject"}
+
+
+def test_a_hidden_linked_shot_takes_its_first_shots_vectors() -> None:
+    from copycut_analyzer.embed_template import with_linked
+
+    def shot(slot_id: str, first: str | None = None) -> dict[str, Any]:
+        slot = {"slotId": slot_id, **({"sameClipAs": first} if first else {})}
+        return {"id": slot_id, "type": "video_region", "slot": slot}
+
+    template = {"layers": [shot("opener"), shot("hidden", "opener"), shot("seen", "opener")]}
+    vectors = {"opener_start": [1.0], "opener_end": [2.0], "seen_mid": [3.0]}
+    out = with_linked(template, vectors)
+    assert out["hidden_start"] == [1.0] and out["hidden_end"] == [2.0]
+    assert "hidden_mid" not in out  # the first shot has none there
+    assert {k: v for k, v in out.items() if k.startswith("seen")} == {"seen_mid": [3.0]}
