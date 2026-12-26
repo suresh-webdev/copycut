@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from same_clip import apply as apply_same_clip
 from subject_boxes import apply as apply_subject_boxes
 from travel_v6 import title
 from travel_v10 import video
@@ -28,7 +29,11 @@ SHOTS = (
     (78, 86, "street_food_reveal", "medium", "food", "warm", "detail"),
     (86, 100, "lunch_in_park", "wide", "people", "warm", "people"),
     (95, 109, "pub_facade_reveal", "wide", "scenery", "warm", "establishing"),
-    (109, 140, "sharing_a_drink", "medium", "people", "warm", "people"),
+    # one clip with three jump cuts (115, 120, 129): linked in same_clip.py
+    (109, 115, "sharing_a_drink", "medium", "people", "warm", "people"),
+    (115, 120, "drink_second_beat", "medium", "people", "warm", "people"),
+    (120, 129, "drink_third_beat", "medium", "people", "warm", "people"),
+    (129, 140, "drink_fourth_beat", "medium", "people", "warm", "people"),
     (140, 153, "local_tshirt_display", "medium", "object", "neutral", "detail"),
     (153, 158, "local_design_detail", "medium", "object", "neutral", "detail"),
     (158, 171, "local_shoes_display", "medium", "object", "warm", "detail"),
@@ -208,13 +213,24 @@ def template() -> dict[str, Any]:
             yellow_sticker(),
         ]
     )
+    # The next shot's food shows three frames early over the train, cut out, in colour on the
+    # first and as a negative on the other two (plain invert fits; read off frames 75-77).
+    lead = region("food_lead", 75, 78, "detail", "food", "warm", "transition")
+    lead.update(zIndex=11, cutout={"subject": "object", "continues": "street_food_reveal"})
+    lead["tracks"] = {
+        "invert": [
+            {"tMs": 0, "v": 0, "ease": "hold"},
+            {"tMs": ms(76) - ms(75), "v": 1, "ease": "hold"},
+        ]
+    }
+    layers.append(lead)
     for name, (cols, rows, shown) in REVEALS.items():
         layers.extend(reveal_marks(name, cols, rows, shown))
     for name, anchor, start, end, white in (
         ("intro_silhouette", "night_platform_opener", 0, 7, True),
         ("intro_foreground", "night_platform_opener", 7, 43, False),
         ("concourse_silhouette", "daytime_train_approach", 57, 58, True),
-        ("outfit_silhouette", "outfit_change", 170, 173, True),
+        ("outfit_silhouette", "outfit_change", 170, 172, True),
     ):
         matte = region(name, start, end, "medium", "person", "neutral", "transition")
         matte.update(zIndex=11, cutout={"subject": "person", "continues": anchor})
@@ -238,6 +254,9 @@ def template() -> dict[str, Any]:
             {"code": "UNSUPPORTED_EFFECT", "layerId": "yellow_sticker",
              "message": "The reference's animated cartoon sticker is not copied: a plain shape "
                         "of its colour, place and size stands in."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "daytime_train_approach",
+             "message": "The thin arcs, red boxes, figures and broken lettering drawn over this "
+                        "shot follow points in the reference's own footage and are left out."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "pub_facade_reveal",
              "message": "Tiles that arrive washed out also show a little of the outgoing shot "
                         "in the reference, and the last tile first shows one frame of other "
@@ -255,6 +274,7 @@ def template() -> dict[str, Any]:
 if __name__ == "__main__":
     doc = template()
     apply_subject_boxes(doc, "travel_v32")
+    apply_same_clip(doc, "travel_v32")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v32.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

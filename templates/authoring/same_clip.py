@@ -53,6 +53,9 @@ SAME_CLIP: dict[str, dict[str, str]] = {
     "travel_v29": {"bird_strip": "bird_detail", "town_overhead": "town_overview"},
     "travel_v30": {"green_mountain_profile": "clouded_ridge_glimpse"},
     "travel_v31": {"footfalls_at_the_break": "waterline_footstep"},
+    "travel_v32": {
+        f"drink_{beat}_beat": "sharing_a_drink" for beat in ("second", "third", "fourth")
+    },
 }
 
 

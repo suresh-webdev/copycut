@@ -198,6 +198,14 @@ figure (someone's drawing): never traced; a plain rounded shape in its colour fo
 figure's box per frame (`STICKER`). Checked on a render with stills of the reference as
 footage beside the reference.
 
+v32's other cuts (2026-12-26). A quick whole-Reel check that found three missed cuts: for
+every frame, the mean change from the frame before and the likeness of the two (160 px grey),
+listed beside the key's cut frames. The drink shot (109-140) is one clip with jump cuts at
+115, 120 and 129: four shots linked in `same_clip.py`, which the matcher fills from one clip
+at separate moments in order. The next shot's food arrives three frames early over the train
+(`food_lead`, an `object` cut-out with a held invert from its second frame; its box by eye).
+The tracking graphics over the train shot are the reference's own and are flagged.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

@@ -9,6 +9,7 @@ object). v24's typed leads (2026-11-25): boats and train from the detector restr
 anchor's type (vehicle; the train read as "boat" but boxed the train); pot, toast, plate and
 the five untyped leads (stall, balloon, relief, lamppost, temple) by eye from the reference frames
 on a 10% grid, as the rest of the hand key (the detector sees no food and boxes the background).
+v32's food lead (2026-12-26) by eye on a 5% grid over reference frame 75.
 A cut-out without a box has no size requirement.
 """
 

@@ -494,7 +494,7 @@
       "id": "sharing_a_drink",
       "type": "video_region",
       "startMs": 4542,
-      "endMs": 5833,
+      "endMs": 4792,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -516,13 +516,121 @@
           "subject": "people",
           "colorMood": "warm",
           "role": "people",
-          "minContinuousMs": 1291,
+          "minContinuousMs": 250,
           "refFrames": [
             "emb:ref/sharing_a_drink_start",
             "emb:ref/sharing_a_drink_mid",
             "emb:ref/sharing_a_drink_end"
           ]
         }
+      }
+    },
+    {
+      "id": "drink_second_beat",
+      "type": "video_region",
+      "startMs": 4792,
+      "endMs": 5000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "drink_second_beat",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "people",
+          "colorMood": "warm",
+          "role": "people",
+          "minContinuousMs": 208,
+          "refFrames": [
+            "emb:ref/drink_second_beat_start",
+            "emb:ref/drink_second_beat_mid",
+            "emb:ref/drink_second_beat_end"
+          ]
+        },
+        "sameClipAs": "sharing_a_drink"
+      }
+    },
+    {
+      "id": "drink_third_beat",
+      "type": "video_region",
+      "startMs": 5000,
+      "endMs": 5375,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "drink_third_beat",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "people",
+          "colorMood": "warm",
+          "role": "people",
+          "minContinuousMs": 375,
+          "refFrames": [
+            "emb:ref/drink_third_beat_start",
+            "emb:ref/drink_third_beat_mid",
+            "emb:ref/drink_third_beat_end"
+          ]
+        },
+        "sameClipAs": "sharing_a_drink"
+      }
+    },
+    {
+      "id": "drink_fourth_beat",
+      "type": "video_region",
+      "startMs": 5375,
+      "endMs": 5833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "drink_fourth_beat",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "people",
+          "colorMood": "warm",
+          "role": "people",
+          "minContinuousMs": 458,
+          "refFrames": [
+            "emb:ref/drink_fourth_beat_start",
+            "emb:ref/drink_fourth_beat_mid",
+            "emb:ref/drink_fourth_beat_end"
+          ]
+        },
+        "sameClipAs": "sharing_a_drink"
       }
     },
     {
@@ -1169,6 +1277,66 @@
           {
             "tMs": 0,
             "v": 0.9999
+          }
+        ]
+      }
+    },
+    {
+      "id": "food_lead",
+      "type": "video_region",
+      "startMs": 3125,
+      "endMs": 3250,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "food_lead",
+        "source": null,
+        "signature": {
+          "shotType": "detail",
+          "subject": "food",
+          "colorMood": "warm",
+          "role": "transition",
+          "minContinuousMs": 125,
+          "refFrames": [
+            "emb:ref/food_lead_start",
+            "emb:ref/food_lead_mid",
+            "emb:ref/food_lead_end"
+          ]
+        }
+      },
+      "zIndex": 11,
+      "cutout": {
+        "subject": "object",
+        "continues": "street_food_reveal",
+        "subjectBox": {
+          "x": 0.38,
+          "y": 0.28,
+          "w": 0.33,
+          "h": 0.56
+        }
+      },
+      "tracks": {
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 42,
+            "v": 1,
+            "ease": "hold"
           }
         ]
       }
@@ -2034,7 +2202,7 @@
       "id": "outfit_silhouette",
       "type": "video_region",
       "startMs": 7083,
-      "endMs": 7208,
+      "endMs": 7167,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -2056,7 +2224,7 @@
           "subject": "person",
           "colorMood": "neutral",
           "role": "transition",
-          "minContinuousMs": 125,
+          "minContinuousMs": 84,
           "refFrames": [
             "emb:ref/outfit_silhouette_start",
             "emb:ref/outfit_silhouette_mid",
@@ -2101,6 +2269,11 @@
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "yellow_sticker",
       "message": "The reference's animated cartoon sticker is not copied: a plain shape of its colour, place and size stands in."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "daytime_train_approach",
+      "message": "The thin arcs, red boxes, figures and broken lettering drawn over this shot follow points in the reference's own footage and are left out."
     },
     {
       "code": "UNSUPPORTED_EFFECT",
