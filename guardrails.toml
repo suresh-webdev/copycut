@@ -116,6 +116,9 @@ vitest = { where = ["engine/renderer"], why = "unit tests" }
 # Same approval and source, SIL OFL 1.1, the whole variable file unchanged (38 KB): Orbitron[wght]
 # (ofl/orbitron, f42db2dd…fd). Why: v23's shouted caption is a wide square face with flat-topped
 # A's; League Gothic drew it twice as tall and half as wide (2026-12-26).
+# Likewise Oxanium[wght] (ofl/oxanium, 2ce01d94…b0, 43 KB, unchanged). Why: v23's lettering along
+# the road is a heavier, narrower square face; its letters cover more of the reference's ink
+# than Orbitron's through the same corner pin (0.77 against 0.72, 2026-12-26).
 
 [imports]
 # Hosted AI SDKs: only engine/assistant may talk to an AI provider (CLAUDE.md §3, §10).

@@ -17,6 +17,7 @@ import mulish from "../fonts/Mulish-wght.ttf?inline";
 import ptSansBold from "../fonts/PTSans-Bold.ttf?inline";
 import ptSans from "../fonts/PTSans-Regular.ttf?inline";
 import orbitron from "../fonts/Orbitron-wght.ttf?inline";
+import oxanium from "../fonts/Oxanium-wght.ttf?inline";
 
 // Fonts bundled with the renderer (SIL Open Font License, licences next to the files), so a
 // template can name a face the render machine does not have. Inlined into the bundle as data
@@ -41,6 +42,9 @@ import orbitron from "../fonts/Orbitron-wght.ttf?inline";
 // Marker Felt (1.06-1.19), Mulish for Avenir Next (1.02, though heavier than its Ultra Light).
 // Orbitron (2026-12-26): v23's shouted caption is a wide square display face with flat-topped
 // A's; of ten open faces drawn beside it this is the nearest. The whole variable file, unchanged.
+// Oxanium (2026-12-26): v23's lettering along the road is a heavier, narrower square face with cut
+// corners; drawn through the same corner pin its letters cover 0.77 of the reference's ink
+// (Orbitron 0.72, six other open faces 0.68-0.78). The whole variable file, unchanged.
 // Chrome reads `sizeAdjust` (CSS size-adjust); TypeScript's DOM types do not list it yet.
 type Descriptors = FontFaceDescriptors & { sizeAdjust?: string };
 
@@ -67,6 +71,7 @@ export const BUNDLED_FONTS: { family: string; src: string; descriptors: Descript
   { family: "Marker Felt", src: kalamBold, descriptors: { weight: "100 900", sizeAdjust: "114.9%" } },
   { family: "Avenir Next", src: mulish, descriptors: { weight: "200 900", sizeAdjust: "103.4%" } },
   { family: "Orbitron", src: orbitron, descriptors: { weight: "400 900" } },
+  { family: "Oxanium", src: oxanium, descriptors: { weight: "200 800" } },
 ];
 
 const CSS_NAME = { weight: "font-weight", stretch: "font-stretch", sizeAdjust: "size-adjust" } as const;

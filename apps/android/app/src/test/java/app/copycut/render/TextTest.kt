@@ -106,7 +106,7 @@ class TextTest {
                 sizeAdjust = (value("sizeAdjust") ?: "100%").removeSuffix("%").toDouble() / 100,
             )
         }.toList()
-        assertEquals(22, web.size)
+        assertEquals(23, web.size)
         assertEquals(web.map { it.copy(sizeAdjust = 0.0) }, BUNDLED_FONTS.map { it.copy(sizeAdjust = 0.0) })
         web.zip(BUNDLED_FONTS).forEach { (a, b) -> assertEquals(a.sizeAdjust, b.sizeAdjust, 1e-9) }
         // the files Gradle packs as assets, each with its licence beside it
