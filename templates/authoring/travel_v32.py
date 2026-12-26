@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -25,43 +26,43 @@ SHOTS = (
     (55, 58, "platform_concourse", "extreme_wide", "people", "warm", "establishing"),
     (58, 78, "daytime_train_approach", "wide", "person", "saturated", "action"),
     (78, 86, "street_food_reveal", "medium", "food", "warm", "detail"),
-    (86, 103, "lunch_in_park", "wide", "people", "warm", "people"),
+    (86, 100, "lunch_in_park", "wide", "people", "warm", "people"),
     (95, 109, "pub_facade_reveal", "wide", "scenery", "warm", "establishing"),
     (109, 140, "sharing_a_drink", "medium", "people", "warm", "people"),
     (140, 153, "local_tshirt_display", "medium", "object", "neutral", "detail"),
     (153, 158, "local_design_detail", "medium", "object", "neutral", "detail"),
     (158, 171, "local_shoes_display", "medium", "object", "warm", "detail"),
-    (171, 205, "outfit_change", "wide", "person", "neutral", "people"),
+    (171, 203, "outfit_change", "wide", "person", "neutral", "people"),
     (186, 217, "return_to_station_closer", "wide", "person", "saturated", "closer"),
 )
 
+# The two tile reveals, read frame by frame (each tile against the settled shot and against the
+# frame before): columns, rows, and for each tile the first frame it shows the incoming shot.
+# (the shot under a reveal ends on the frame the last tile covers it: 100 and 203)
 REVEALS = {
     "pub_facade_reveal": (
-        3,
-        3,
-        (0, 1, 2, 3, 4, 5, 6, 7, 8),
-        ((95, 1), (96, 2), (97, 3), (98, 5), (99, 6), (100, 7), (101, 8), (103, 9)),
+        3, 3, {0: 95, 1: 96, 2: 96, 3: 97, 4: 98, 5: 99, 6: 100, 7: 100, 8: 100},
     ),
     "return_to_station_closer": (
-        4,
-        3,
-        (3, 2, 1, 0, 4, 5, 6, 7, 11, 10, 9, 8),
-        (
-            (186, 1),
-            (188, 2),
-            (190, 3),
-            (191, 4),
-            (193, 5),
-            (194, 6),
-            (196, 7),
-            (198, 8),
-            (199, 9),
-            (201, 10),
-            (202, 11),
-            (204, 12),
-        ),
+        4, 3,
+        {3: 186, 2: 187, 1: 189, 0: 191, 4: 192, 5: 194, 6: 195, 7: 197, 11: 199, 10: 200,
+         9: 202, 8: 203},
     ),
-}
+}  # fmt: skip
+# Some tiles arrive washed out for their first frame: the new shot under a white veil, fitted as
+# (frame, tile) -> the veil's opacity (through it the reference also shows a fifth of the
+# outgoing shot, which one layer cannot: flagged). The pub's last tile first shows one frame of
+# other, dark footage (flagged; a dark tile stands in).
+WASHES = {
+    "pub_facade_reveal": {(96, 2): 0.52, (97, 3): 0.4, (100, 7): 0.49, (101, 8): 0.47},
+    "return_to_station_closer": {
+        (187, 2): 0.47, (192, 4): 0.35, (195, 6): 0.5, (200, 10): 0.5, (203, 8): 0.36,
+    },
+}  # fmt: skip
+COVERS = {"pub_facade_reveal": {(100, 8): "#171D20"}}
+# The pub is shown as nine tiles with thin black gaps (1.5 px of the reference's 1276 wide) that
+# stay until the shot ends; the closing reveal has none.
+GAPS = {"pub_facade_reveal": (109, 0.0012)}
 
 
 def ms(frame: int) -> int:
@@ -99,20 +100,75 @@ def caption(
     return text
 
 
+# The reference lays an animated cartoon sticker over the lunch shot (frames 86-99). The drawing
+# is someone's artwork and is not copied: a plain rounded shape of its colour stands in, in the
+# box of the figure's body on each frame (x0, x1, y0, y1 of the frame, measured on its yellow).
+STICKER = {
+    86: (0.7571, 0.8621, 0.507, 0.8078), 87: (0.7578, 0.8605, 0.5111, 0.8064),
+    88: (0.7586, 0.8582, 0.5125, 0.805), 89: (0.7586, 0.8558, 0.4875, 0.8064),
+    90: (0.7586, 0.8527, 0.461, 0.8078), 91: (0.7555, 0.8511, 0.468, 0.8078),
+    92: (0.7547, 0.8558, 0.4735, 0.8078), 93: (0.7547, 0.8597, 0.4819, 0.8078),
+    94: (0.7539, 0.8636, 0.4875, 0.8078), 95: (0.7555, 0.866, 0.4903, 0.8078),
+    96: (0.7571, 0.8683, 0.493, 0.8078), 97: (0.7571, 0.8746, 0.4916, 0.8078),
+    98: (0.7555, 0.8793, 0.4903, 0.8078),
+}  # fmt: skip
+
+
 def yellow_sticker() -> dict[str, Any]:
+    turn = [math.tau * i / 28 for i in range(28)]
+    # a rounded shape between an ellipse and a box (|x|^2.6 + |y|^2.6 = 1)
+    bend = [(math.cos(a), math.sin(a)) for a in turn]
+    points = [
+        [round(0.5 + math.copysign(abs(x) ** (2 / 2.6), x) / 2, 3),
+         round(0.5 + math.copysign(abs(y) ** (2 / 2.6), y) / 2, 3)]
+        for x, y in bend
+    ]  # fmt: skip
     return {
-        "id": "yellow_sticker", "type": "shape", "startMs": ms(86), "endMs": ms(101),
-        "zIndex": 2, "fill": {"kind": "solid", "color": "#FBD000"},
+        "id": "yellow_sticker", "type": "shape", "startMs": ms(86), "endMs": ms(100),
+        "zIndex": 2, "fill": {"kind": "solid", "color": "#FADE00"},
         "geometry": {"fit": "cover", "keyframes": [
-            {"tMs": 0, "x": 0.72, "y": 0.52, "w": 0.14, "h": 0.35}
+            {"tMs": ms(frame) - ms(86), "x": x0, "y": y0, "w": round(x1 - x0, 4),
+             "h": round(y1 - y0, 4), "ease": "hold"}
+            for frame, (x0, x1, y0, y1) in STICKER.items()
         ]},
-        "clip": {"shape": "polygon", "points": [
-            [0.28, 0.22], [0.42, 0.09], [0.57, 0.04], [0.77, 0.12], [0.84, 0.34],
-            [0.84, 0.54], [0.94, 0.73], [0.84, 0.90], [0.68, 0.91], [0.57, 0.85],
-            [0.46, 0.95], [0.29, 0.9], [0.25, 0.78], [0.16, 0.68], [0.23, 0.51],
-        ]},
-        "tracks": {"clipProgress": [{"tMs": 0, "v": 0.999}]},
+        "clip": {"shape": "polygon", "points": points},
+        "tracks": {"clipProgress": [{"tMs": 0, "v": 0.9999}]},
     }  # fmt: skip
+
+
+def reveal_marks(name: str, cols: int, rows: int, shown: dict[int, int]) -> list[dict[str, Any]]:
+    """A reveal's one-frame veils and covers over single tiles, and the gaps between its tiles
+    (each piece from the frame the first tile beside it shows)."""
+
+    def box(start: int, end: int, tag: str, colour: str, opacity: float, rect: tuple[float, ...]):
+        x, y, w, h = (round(v, 5) for v in rect)
+        return {
+            "id": f"{name}_{tag}", "type": "shape", "startMs": ms(start), "endMs": ms(end),
+            "zIndex": 4, "fill": {"kind": "solid", "color": colour},
+            "geometry": {"keyframes": [{"tMs": 0, "x": x, "y": y, "w": w, "h": h}]},
+            "tracks": {"opacity": [{"tMs": 0, "v": opacity}]},
+        }  # fmt: skip
+
+    cell = lambda tile: (tile % cols / cols, tile // cols / rows, 1 / cols, 1 / rows)  # noqa: E731
+    marks = [
+        box(frame, frame + 1, f"wash_{tile}", "#FFFFFF", opacity, cell(tile))
+        for (frame, tile), opacity in WASHES.get(name, {}).items()
+    ] + [
+        box(frame, frame + 1, f"cover_{tile}", colour, 1, cell(tile))
+        for (frame, tile), colour in COVERS.get(name, {}).items()
+    ]
+    if name in GAPS:
+        end, width = GAPS[name]
+        tall = width * 16 / 9  # the same thickness in the frame's height
+        for tile, frame in shown.items():
+            x, y, w, h = cell(tile)
+            beside = {"left": (tile % cols, tile - 1, (x - width / 2, y, width, h)),
+                      "top": (tile >= cols, tile - cols, (x, y - tall / 2, w, tall))}  # fmt: skip
+            for side, (has, other, rect) in beside.items():
+                if has:
+                    first = min(frame, shown[other])
+                    marks.append(box(first, end, f"gap_{side}_{tile}", "#000000", 1, rect))
+    return marks
 
 
 def template() -> dict[str, Any]:
@@ -120,16 +176,18 @@ def template() -> dict[str, Any]:
     for start, end, name, shot, subject, mood, role in SHOTS:
         layer = region(name, start, end, shot, subject, mood, role)
         if name in REVEALS:
-            cols, rows, order, steps = REVEALS[name]
+            cols, rows, shown = REVEALS[name]
+            order = sorted(shown, key=lambda tile: (shown[tile], tile))
             layer.update(
-                zIndex=3, clip={"shape": "tiles", "cols": cols, "rows": rows, "order": list(order)}
+                zIndex=3, clip={"shape": "tiles", "cols": cols, "rows": rows, "order": order}
             )
             layer["tracks"] = {
                 "clipProgress": [
-                    {"tMs": ms(frame) - ms(start), "v": (count - 0.5) / len(order), "ease": "hold"}
-                    for frame, count in steps
+                    {"tMs": ms(frame) - ms(start), "ease": "hold",
+                     "v": (sum(f <= frame for f in shown.values()) - 0.5) / len(order)}
+                    for frame in sorted(set(shown.values()))
                 ]
-            }
+            }  # fmt: skip
         layers.append(layer)
     # fitted on a render to the reference's red ink (vlog_0: x 0.223-0.772, y 0.384-0.625;
     # vlog_36 sits a little left and lower): narrower than plain Impact, so spacing -0.055
@@ -150,6 +208,8 @@ def template() -> dict[str, Any]:
             yellow_sticker(),
         ]
     )
+    for name, (cols, rows, shown) in REVEALS.items():
+        layers.extend(reveal_marks(name, cols, rows, shown))
     for name, anchor, start, end, white in (
         ("intro_silhouette", "night_platform_opener", 0, 7, True),
         ("intro_foreground", "night_platform_opener", 7, 43, False),
@@ -176,7 +236,15 @@ def template() -> dict[str, Any]:
             {"code": "FONT_APPROXIMATED", "layerId": "vlog_0",
              "message": "The condensed display type and side labels use editable substitutes."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "yellow_sticker",
-             "message": "The sticker uses a vector substitute. The shoe graphic is omitted."},
+             "message": "The reference's animated cartoon sticker is not copied: a plain shape "
+                        "of its colour, place and size stands in."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "pub_facade_reveal",
+             "message": "Tiles that arrive washed out also show a little of the outgoing shot "
+                        "in the reference, and the last tile first shows one frame of other "
+                        "footage: a white veil and a dark tile stand in."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "return_to_station_closer",
+             "message": "Tiles that arrive washed out also show a little of the outgoing shot "
+                        "in the reference: a white veil alone stands in."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "intro_silhouette",
              "message": "Timed flat matte flashes approximate the detailed posterized subject."},
         ],

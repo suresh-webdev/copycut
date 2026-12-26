@@ -182,6 +182,22 @@ walker's captions and the cloud are bent, greyed or wiped out by the swirl on 97
 has its own opacity for those two frames (`SWIRLED`, by eye). The viewfinder and the cloud
 live in `authoring/travel_v30_marks.py` (the generator was at the 500-line limit).
 
+v32's tile reveals (2026-12-26, frames 95-102 and 186-203, read frame by frame). How to read
+one: for every tile and frame, the change from the frame before and the likeness to the
+settled shot; a tile that changes twice arrived in another look first. Here nine tiles arrive
+washed out for one frame: the new shot under a white veil (fitted as new x p + old x q + lift:
+lift / 255 equals 1 - p - q, so it is a veil; the old shot's share q is 0.02-0.23 and is not
+drawn, flagged), built as a white shape over the tile for that frame (`WASHES`), and the pub's
+last tile first shows one frame of other dark footage (`COVERS`, flagged). `REVEALS` now holds
+each tile's first frame; order and `clipProgress` steps are derived. The pub's nine tiles keep
+thin black gaps until the shot ends (`GAPS`: bars, each from the frame the first tile beside
+it shows; a dip test for lines must compare BOTH sides, a step edge between a new and an old
+tile fools it, as it did on the closing reveal, which has no gaps). The shot under a reveal
+ends on the frame its last tile is covered. The lunch shot's sticker is an animated cartoon
+figure (someone's drawing): never traced; a plain rounded shape in its colour follows the
+figure's box per frame (`STICKER`). Checked on a render with stills of the reference as
+footage beside the reference.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 
