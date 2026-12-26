@@ -87,6 +87,18 @@ of the reference's outline pixels are within a pixel of ours. Faces tried for it
 Arial Black 0.80, Helvetica Neue Condensed Black 0.75: none has the reference's A, so the
 face stays and stays flagged.
 
+v30's cut into the bird shot (2026-12-26, read frame by frame; the key had it the other way
+round): the sliced, smeared glitch is on the OUTGOING map shot's last two frames (335-336), 337
+is white with the bird's whole frame under it, and from 338 the bird sits in a window with
+wavy top and bottom edges over a dark slate surround that closes in, straightens and opens
+again until the cut at 359. The window is data: `authoring/travel_v30_window.json` holds its
+two edges at 29 columns for each of the 21 frames, and each frame is one `shape` layer (the
+surround as one polygon, `window_338` ... `window_358`) above the bird and above the white
+flash, which whitens only the picture (share of white per frame from the window's sky).
+Rendered over a flat sky colour against the reference: dark and light disagree on under 0.1%
+of the pixels on frames 341-356 (3.8% on 338, whose edges glow). The bird's `mask` is the box
+round the window on each frame, so its reference crops stay inside the picture.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

@@ -29,7 +29,7 @@ SHOTS = (
     (265, 290, "green_mountain_profile", "extreme_wide", "scenery", "cool", "establishing"),
     (287, 314, "friends_at_green_overlook", "wide", "people", "cool", "people"),
     (314, 337, "map_in_hand", "detail", "object", "warm", "detail"),
-    (335, 359, "bird_over_ridge", "wide", "animal", "muted", "transition"),
+    (337, 359, "bird_over_ridge", "wide", "animal", "muted", "transition"),
     (359, 384, "night_bus_closer", "wide", "vehicle", "warm", "closer"),
 )
 GLITCHES = {
@@ -39,8 +39,15 @@ GLITCHES = {
     "roadside_bus": (5, 1),
     "roadside_landmark": (7, 0.9),
     "green_mountain_profile": (5, 0.9),
-    "bird_over_ridge": (4, 0.75),
 }
+# The bird's window (frames 338-358): its top and bottom edge at 29 columns on every frame,
+# read off the reference where the dark surround meets the picture. It closes in with wavy
+# edges, straightens and opens again; on 358 a second, half-clear surround shows inside it.
+WINDOW: dict[str, Any] = json.loads(
+    Path(__file__).with_name("travel_v30_window.json").read_text("utf-8")
+)
+SURROUND = "#292D31"
+LAST_BARS = (0.179, 0.82, 0.43)  # frame 358's inner surround: top edge, bottom edge, opacity
 
 WHITE, DIM = "#EDEDE6", "#D0D0C9"
 CAPTIONS = (
@@ -80,6 +87,30 @@ def track(start: int, *points: tuple[int, float]) -> list[dict[str, Any]]:
     return [{"tMs": ms(frame) - ms(start), "v": value} for frame, value in points]
 
 
+def steps(start: int, *points: tuple[int, float]) -> list[dict[str, Any]]:
+    """Like `track`, each value held until the next frame named."""
+    return [{**key, "ease": "hold"} for key in track(start, *points)]
+
+
+def surround(name: str, frame: int, top: list[float], bottom: list[float]) -> dict[str, Any]:
+    """The dark frame round the bird's window on one frame, as ONE shape: everything above the
+    top edge and below the bottom edge, joined outside the picture's left side."""
+    xs = [-0.02, *WINDOW["columns"][1:-1], 1.02]
+    points = [
+        [-0.02, -0.02], [1.02, -0.02],
+        *([x, y] for x, y in reversed(list(zip(xs, top, strict=True)))),
+        *([x, y] for x, y in zip(xs, bottom, strict=True)),
+        [1.02, 1.02], [-0.02, 1.02],
+    ]  # fmt: skip
+    return {
+        "id": name, "type": "shape", "startMs": ms(frame), "endMs": ms(frame + 1), "zIndex": 21,
+        "fill": {"kind": "solid", "color": SURROUND},
+        "clip": {"shape": "polygon", "points": points},
+        # a clip at progress 1 is no clip at all: just under it, the shape as given
+        "tracks": {"clipProgress": [{"tMs": 0, "v": 0.9999}]},
+    }  # fmt: skip
+
+
 def template() -> dict[str, Any]:
     layers = []
     for depth, (start, end, name, shot, subject, mood, role) in enumerate(SHOTS):
@@ -100,8 +131,23 @@ def template() -> dict[str, Any]:
                 "motionSmear": track(start, (start, 96), (start + 5, 0)),
                 "smearAngle": [{"tMs": 0, "v": 90}],
             }
+        if name == "map_in_hand":
+            # the glitch before the flash is on THIS shot's last two frames (335-336)
+            layer["slices"] = {"count": 14, "seed": 335}
+            layer["tracks"] = {
+                "sliceAmount": steps(start, (start, 0), (335, 0.75)),
+                "motionSmear": steps(start, (start, 0), (335, 82)),
+                "brightness": steps(start, (start, 1), (335, 1.25)),
+            }
         if name == "bird_over_ridge":
-            layer["mask"] = {"keyframes": [{"tMs": 0, "x": 0, "y": 0.12, "w": 1, "h": 0.76}]}
+            # whole frame under the flash (337), then the box round its window frame by frame
+            # (the surround shapes above carve the wavy edges out of it)
+            boxes = [(n, min(e["top"]), max(e["bottom"])) for n, e in WINDOW["frames"].items()]
+            layer["mask"] = {"keyframes": [
+                {"tMs": 0, "x": 0, "y": 0, "w": 1, "h": 1, "ease": "hold"},
+                *({"tMs": ms(int(n)) - ms(start), "x": 0, "y": top, "w": 1,
+                   "h": round(bottom - top, 4), "ease": "hold"} for n, top, bottom in boxes),
+            ]}  # fmt: skip
         if name == "night_bus_closer":
             layer["tracks"] = {
                 "motionSmear": track(start, (359, 93), (364, 0)),
@@ -149,17 +195,25 @@ def template() -> dict[str, Any]:
     silhouette["tracks"] = {"invert": [{"tMs": 0, "v": 1}]}
     credit = title("end_credit", 386, 423, "AE.VIVEKX", "#F5F1EB", 0.060, "Arial", 900)
     credit.update(zIndex=25, tracks={"opacity": track(386, (386, 0.5), (388, 1), (422, 1))})
-    # A white flash hides the cut into the bird's wavy band; found by the analyzer's flash sweep,
-    # opacity per frame measured against the settled picture (0.98, 0.45, 0.24, 0.12, 0.04).
+    # A white flash hides the cut into the bird's window and whitens its picture for six more
+    # frames, and once more on its last (share of white per frame, from the window's sky against
+    # its settled colour). It lies UNDER the surround, which stays dark throughout.
     flash = {
-        "id": "flash_337", "type": "shape", "startMs": ms(337), "endMs": ms(342), "zIndex": 30,
-        "fill": {"kind": "solid", "color": "#FFF7E8"},
-        "tracks": {"opacity": [
-            {"tMs": ms(337 + k) - ms(337), "v": v, "ease": "hold"}
-            for k, v in enumerate((0.98, 0.45, 0.24, 0.12, 0.04))
-        ]},
+        "id": "flash_337", "type": "shape", "startMs": ms(337), "endMs": ms(359), "zIndex": 20,
+        "fill": {"kind": "solid", "color": "#FFFFFF"},
+        "tracks": {"opacity": steps(
+            337, (337, 0.98), (338, 0.77), (339, 0.45), (340, 0.27), (341, 0.14), (342, 0.07),
+            (343, 0.03), (344, 0), (358, 0.16),
+        )},
     }  # fmt: skip
-    layers.extend([silhouette, credit, flash])
+    window = [
+        surround(f"window_{n}", int(n), edges["top"], edges["bottom"])
+        for n, edges in WINDOW["frames"].items()
+    ]
+    top, bottom, opacity = LAST_BARS
+    bars = surround("window_358_bars", 358, [top] * 29, [bottom] * 29)
+    bars["tracks"]["opacity"] = [{"tMs": 0, "v": opacity}]
+    layers.extend([silhouette, credit, flash, *window, bars])
     return {
         "schemaVersion": "1.1", "id": "travel_v30", "kind": "template",
         "meta": {"title": "A random day on the road", "durationMs": ms(END), "fps": 30,
@@ -176,8 +230,6 @@ def template() -> dict[str, Any]:
              "message": "The camera viewfinder marks over this shot are not drawn."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "roadside_bus",
              "message": "Deterministic slices approximate the source's layered glitch textures."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "bird_over_ridge",
-             "message": "A rectangle stands in for the source's subtly curved window edges."},
         ],
         "music": {"assetId": None, "beatsMs": []},
     }  # fmt: skip
