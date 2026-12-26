@@ -137,7 +137,8 @@ class FrameRenderer(private val context: Context) {
                         val blocks = item.blocks?.let { blocksFrame(it, WHOLE_FRAME, frame * 1000.0 / plan.fps, plan.width, plan.height) }
                         if (item.blocks == null || blocks != null) {
                             val opacity = look.opacity * (blocks?.opacity ?: opacityAt(item.opacity, frame * 1000.0 / plan.fps + FRAME_MS_SLACK))
-                            compositor.drawText(textTexture(painter, texts, item, look.copy(opacity = 1.0), blocks?.copy(opacity = 1f)), opacity.toFloat())
+                            val pin = item.pin?.let { pinCorners(it, frame * 1000.0 / plan.fps) }
+                            compositor.drawText(textTexture(painter, texts, item, look.copy(opacity = 1.0), blocks?.copy(opacity = 1f), pin), opacity.toFloat())
                         }
                     }
                 }
@@ -165,10 +166,10 @@ class FrameRenderer(private val context: Context) {
      * The text's texture for [shape] (its look at full opacity: a fade reuses the pixels),
      * painted again only when the letters, their spacing, scale or place change.
      */
-    private fun textTexture(painter: TextPainter, texts: HashMap<TextItem, DrawnText>, item: TextItem, shape: TextLook, blocks: ShapeFrame? = null): DrawnText {
+    private fun textTexture(painter: TextPainter, texts: HashMap<TextItem, DrawnText>, item: TextItem, shape: TextLook, blocks: ShapeFrame? = null, pin: List<Double>? = null): DrawnText {
         val last = texts[item]
-        if (last?.look == shape && last.blocks == blocks) return last
-        val painted = painter.draw(item, shape, blocks)
+        if (last?.look == shape && last.blocks == blocks && last.pin == pin) return last
+        val painted = painter.draw(item, shape, blocks, pin)
         val texture = last?.texture ?: IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
         if (painted != null) {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
@@ -177,7 +178,7 @@ class FrameRenderer(private val context: Context) {
             GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, painted.first, 0)
             painted.first.recycle()
         }
-        return DrawnText(shape, texture, painted?.second, blocks).also { texts[item] = it }
+        return DrawnText(shape, texture, painted?.second, blocks, pin).also { texts[item] = it }
     }
 
     /**

@@ -90,6 +90,29 @@ class TextTest {
         assertNull(fontFace("Papyrus", 400))
     }
 
+    /** The numbers of `blocks.test.ts` "corner pin". */
+    @Test
+    fun aCornerPinIsTheWebRenderers() {
+        val corners = listOf(1470.0, 613.0, 1890.0, 600.0, 1800.0, 900.0, 1440.0, 750.0)
+        val m = pinMap(Rect(300.0, 400.0, 1300.0, 240.0), corners)
+        fun at(x: Double, y: Double) = (m[6] * x + m[7] * y + 1).let { w -> listOf((m[0] * x + m[1] * y + m[2]) / w, (m[3] * x + m[4] * y + m[5]) / w) }
+        listOf(300.0 to 400.0, 1600.0 to 400.0, 1600.0 to 640.0, 300.0 to 640.0).forEachIndexed { i, (x, y) ->
+            assertEquals(corners[2 * i], at(x, y)[0], 1e-6); assertEquals(corners[2 * i + 1], at(x, y)[1], 1e-6)
+        }
+        assertTrue(at(950.0, 520.0)[0] < (1470 + 1890 + 1800 + 1440) / 4.0) // the far end is the short side
+        val layer = JSONObject("""{"id": "t", "type": "text", "startMs": 0, "endMs": 400, "text": "A", "style": {"fontFamily": "Arial", "sizeRel": 0.1, "color": "#102030"},
+            "pin": {"rect": {"x": 0, "y": 0, "w": 1, "h": 1}, "keyframes": [
+              {"tMs": 0, "corners": [[0, 0], [1, 0], [1, 1], [0, 1]]}, {"tMs": 100, "corners": [[0.2, 0], [1, 0.1], [1, 1], [0, 1]]},
+              {"tMs": 200, "corners": [[0.2, 0], [1, 0.1], [1, 1], [0, 1]], "ease": "hold"}, {"tMs": 300, "corners": [[0, 0], [1, 0], [1, 1], [0, 1]]}]}}""")
+        assertNull(textNotDrawn(layer))
+        assertEquals("text with a pin", textNotDrawn(layer, asMatte = true))
+        val pin = textItem(layer, 0, 30).pin!!
+        assertEquals(Rect(0.0, 0.0, 1.0, 1.0), pin.rect)
+        assertEquals(0.1, pinCorners(pin, 49.0)[0], 1e-9); assertEquals(0.05, pinCorners(pin, 49.0)[3], 1e-9)
+        assertEquals(listOf(0.2, 0.0), pinCorners(pin, 250.0).take(2)) // held
+        assertEquals(listOf(0.0, 0.0), pinCorners(pin, 299.0).take(2)) // the last key, a ms early
+    }
+
     /** `fonts.ts BUNDLED_FONTS` read as text: the one list both renderers must agree on. */
     @Test
     fun theFontTableEqualsTheWebRenderers() {

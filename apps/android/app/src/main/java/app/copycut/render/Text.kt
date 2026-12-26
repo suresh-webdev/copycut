@@ -31,7 +31,46 @@ data class TextItem(
     val opacity: List<OpacityKey>,
     /** Its transform tracks and `rect` clip, over the whole frame (`TextLayer.tsx`); null when it has none. */
     val blocks: Blocks? = null,
+    /** A corner pin: the text is drawn in perspective, before [blocks] act on it. */
+    val pin: Pin? = null,
 )
+
+/** Schema `Pin`: the frame rectangle [rect] is drawn onto each key's four corners. */
+data class Pin(val rect: Rect, val keys: List<PinKey>)
+
+/** [corners]: x, y of the top-left, top-right, bottom-right and bottom-left corner, frame fractions. */
+data class PinKey(val tMs: Long, val corners: List<Double>, val ease: String)
+
+/** `blocks.ts pinCorners`: the pin's corners at [tMs] (layer time), read 1 ms late as tracks are. */
+fun pinCorners(pin: Pin, tMs: Double): List<Double> {
+    val at = tMs + FRAME_MS_SLACK
+    var i = 0
+    while (i < pin.keys.size - 1 && at >= pin.keys[i + 1].tMs) i++
+    val a = pin.keys[i]
+    val b = pin.keys.getOrNull(i + 1)
+    if (b == null || at <= a.tMs) return a.corners
+    val k = applyEase(a.ease, (at - a.tMs) / (b.tMs - a.tMs))
+    return a.corners.zip(b.corners) { p, q -> p + (q - p) * k }
+}
+
+/**
+ * `blocks.ts pinMap`: the projective map taking [rect] onto [corners] (both px), as a, b, c, d,
+ * e, f, g, h with x' = (a x + b y + c) / (g x + h y + 1), y' = (d x + e y + f) / (g x + h y + 1).
+ */
+fun pinMap(rect: Rect, corners: List<Double>): DoubleArray {
+    val (x0, y0, x1, y1, x2) = corners
+    val (y2, x3, y3) = corners.drop(5)
+    val dx1 = x1 - x2; val dx2 = x3 - x2; val sx = x0 - x1 + x2 - x3
+    val dy1 = y1 - y2; val dy2 = y3 - y2; val sy = y0 - y1 + y2 - y3
+    val den = dx1 * dy2 - dy1 * dx2
+    val g = (sx * dy2 - sy * dx2) / den
+    val h = (dx1 * sy - dy1 * sx) / den
+    val a = (x1 - x0 + g * x1) / rect.w; val b = (x3 - x0 + h * x3) / rect.h
+    val d = (y1 - y0 + g * y1) / rect.w; val e = (y3 - y0 + h * y3) / rect.h
+    val gu = g / rect.w; val hv = h / rect.h
+    val w0 = 1 - gu * rect.x - hv * rect.y
+    return doubleArrayOf(a, b, x0 - a * rect.x - b * rect.y, d, e, y0 - d * rect.x - e * rect.y, gu, hv).also { m -> for (i in m.indices) m[i] /= w0 }
+}
 
 /** `textAnim.ts TextLook`. */
 data class TextLook(val opacity: Double, val dy: Double, val scale: Double, val letterSpacing: Double, val text: String)
@@ -203,6 +242,7 @@ fun textNotDrawn(layer: JSONObject, asMatte: Boolean = false): String? {
     return when {
         layer.has("matte") -> "text through a matte"
         layer.has("slices") -> "text with slices"
+        asMatte && layer.has("pin") -> "text with a pin" // a matte is laid over the clip flat
         asMatte && (layer.has("clip") || tracks?.keys()?.asSequence()?.any { it != "opacity" } == true) -> "text with a clip or block tracks"
         layer.optJSONObject("clip")?.let { it.optString("shape") != "rect" || it.optString("dir", "center") in DIAGONALS } == true -> "text with a clip that is not a straight rect"
         layer.optString("blend", "normal") != "normal" -> "text with a blend"
@@ -231,5 +271,17 @@ fun textItem(layer: JSONObject, paint: Int, fps: Int): TextItem {
         animMs = animation?.optLong("durationMs", 400) ?: 400,
         opacity = opacityKeys(layer.optJSONObject("tracks")?.optJSONArray("opacity")),
         blocks = blocksOf(layer).takeIf { it.clip != null || it.tracks.keys.any { k -> k != "opacity" } },
+        pin = layer.optJSONObject("pin")?.let { pin ->
+            val r = pin.getJSONObject("rect")
+            val keys = pin.getJSONArray("keyframes")
+            Pin(
+                Rect(r.getDouble("x"), r.getDouble("y"), r.getDouble("w"), r.getDouble("h")),
+                (0 until keys.length()).map { i ->
+                    val key = keys.getJSONObject(i)
+                    val corners = key.getJSONArray("corners")
+                    PinKey(key.getLong("tMs"), (0 until 4).flatMap { c -> listOf(corners.getJSONArray(c).getDouble(0), corners.getJSONArray(c).getDouble(1)) }, key.optString("ease", "linear"))
+                },
+            )
+        },
     )
 }

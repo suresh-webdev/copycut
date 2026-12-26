@@ -4,6 +4,7 @@ import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect as PixelRect
 import android.graphics.Typeface
@@ -32,9 +33,10 @@ internal class TextPainter(private val assets: AssetManager, private val width: 
     /**
      * Null when nothing of the text is inside the frame. With [blocks] (the whole frame as the
      * box, as `TextLayer.tsx` gives `Blocks`) the letters are drawn through its transform, inside
-     * the part its clip shows.
+     * the part its clip shows. With [pin] (its corners now, frame fractions) they are first drawn
+     * in perspective, the item's pin rectangle onto those corners.
      */
-    fun draw(item: TextItem, look: TextLook, blocks: ShapeFrame? = null): Pair<Bitmap, PixelRect>? {
+    fun draw(item: TextItem, look: TextLook, blocks: ShapeFrame? = null, pin: List<Double>? = null): Pair<Bitmap, PixelRect>? {
         if (look.text.isEmpty()) return null
         val face = checkNotNull(fontFace(item.family, item.weight)) { "font not bundled" }
         val fontSize = item.sizeRel * height
@@ -59,6 +61,15 @@ internal class TextPainter(private val assets: AssetManager, private val width: 
             Math.floor(cx - box.w * sx / 2 - room).toInt(), Math.floor(cy - box.h * sy / 2 - room).toInt(),
             Math.ceil(cx + box.w * sx / 2 + room).toInt(), Math.ceil(cy + box.h * sy / 2 + room).toInt(),
         )
+        val pinned = if (pin == null || item.pin == null) null else Matrix().apply {
+            val r = item.pin.rect
+            val m = pinMap(Rect(r.x * width, r.y * height, r.w * width, r.h * height), pin.mapIndexed { i, v -> v * if (i % 2 == 0) width else height })
+            setValues(floatArrayOf(m[0].toFloat(), m[1].toFloat(), m[2].toFloat(), m[3].toFloat(), m[4].toFloat(), m[5].toFloat(), m[6].toFloat(), m[7].toFloat(), 1f))
+        }
+        if (pinned != null) {
+            val moved = android.graphics.RectF(place).also { pinned.mapRect(it) }
+            place.set(Math.floor(moved.left.toDouble()).toInt(), Math.floor(moved.top.toDouble()).toInt(), Math.ceil(moved.right.toDouble()).toInt(), Math.ceil(moved.bottom.toDouble()).toInt())
+        }
         // a blur track (v23's glow): the letters are painted with room for what it spreads, also
         // past the frame's edge, and softened afterwards
         val sigma = blocks?.let { textBlurSigma(it.blurPx, it.toFrame) } ?: 0.0
@@ -81,6 +92,7 @@ internal class TextPainter(private val assets: AssetManager, private val width: 
             canvas.concat(blocks.matrix())
             canvas.clipPath(blocks.path())
         }
+        if (pinned != null) canvas.concat(pinned)
         for ((line, at) in lines.zip(box.lines)) {
             canvas.save()
             canvas.translate(cx.toFloat(), baselineY(cy, (at.baseline - box.h / 2) * sy).toFloat())

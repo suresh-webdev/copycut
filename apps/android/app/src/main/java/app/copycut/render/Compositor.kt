@@ -15,7 +15,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 
 /** A text layer's pixels as a texture; [look] is what they were drawn for. */
-internal class DrawnText(val look: TextLook, val texture: Int, val place: android.graphics.Rect?, val blocks: ShapeFrame? = null)
+internal class DrawnText(val look: TextLook, val texture: Int, val place: android.graphics.Rect?, val blocks: ShapeFrame? = null, val pin: List<Double>? = null)
 
 /** ADR 0003 matte for a clip: [text]'s alpha (frame px), at [opacity]; [inverse] shows everything else. */
 internal class Matte(val text: DrawnText, val opacity: Float, val inverse: Boolean)
