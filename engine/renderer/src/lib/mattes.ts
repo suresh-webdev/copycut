@@ -24,6 +24,7 @@ const MATTE_TRACKS = new Set<keyof Tracks>(["x", "y", "scale", "rotate", "anchor
 export function drawableMatte(layer: Layer): boolean {
   if (layer.type === "video_region") return false;
   if (layer.clip || layer.slices || (layer.blend && layer.blend !== "normal")) return false;
+  if (layer.type === "text" && layer.pin) return false; // the SVG matte draws text flat
   if (layer.type === "shape" && layer.geometry?.sourceTurn) return false;
   return Object.entries(layer.tracks ?? {}).every(([k, keys]) => !keys?.length || MATTE_TRACKS.has(k as keyof Tracks));
 }

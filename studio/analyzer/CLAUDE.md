@@ -203,7 +203,7 @@ analyzer generalises. Treat any other Reel as unproven until a hand-made key exi
   adds ~20 s to `make analyze` (6 s model load; more on a busy machine). Weak labels get a per-layer
   `LOW_CONFIDENCE` warning and `provenance.confidence` carries the mean label probability.
   Montage clips that are only a sliver of footage (the band opening) or mostly overlay text
-  cannot be labelled: their confidence is 0. Template text rows are cut out of the crops, and
+  cannot be labelled: their confidence is 0. Template text rows are cut out of the crops (not a corner-pinned text's: it stands in one part of the picture, and v23's road lettering spans 30% of the rows beside the car), and
   frames under a higher layer (strips, cut-outs) are skipped, so neither decides a label or
   the camera motion.
 - Camera motion below `move_rate` (feat_09's slow tilt) is reported static; a dolly is

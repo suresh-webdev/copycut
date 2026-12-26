@@ -72,6 +72,13 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   clip / slice / blend blocks, and `path` clips. Checked on real footage with every registry preset and an
   inline preset from the project itself (a spin-in), unit tested in `lib/blocks.test.ts`.
   A clip with any block is baked into the export overlay (`exportsAsClip`).
+- **Corner pin on text** (`pin`, 2026-12-26): `lib/blocks.ts` `pinCorners` (corners at a time,
+  read 1 ms late as tracks are), `pinMap` (the projective map taking the pin's rect onto them)
+  and `pinTransform` (that map as a CSS `matrix3d` in output px, origin 0 0); `Blocks.tsx`
+  wraps the text in it INSIDE the transform / clip / filter boxes, so those act on the pinned
+  picture. Unit tested (corners land, identity, key interpolation). v23's road lettering, the
+  reference's own word through its pin: ink overlap 0.75-0.78 on five frames, the same as the
+  fit that found the corners (the rest is the face). A pinned text is not a matte source.
 - Assets with `alpha: true` (cut-out elements, e.g. VP9 WebM with alpha) render transparent.
 - An alpha asset with `matteFrames` (ADR 0009) is a matte only: `VideoRegion.tsx` plays the
   ORIGINAL clip (`derivedFrom`, from frame msToFrame(offsetMs) + msToFrame(inMs), so matte frame

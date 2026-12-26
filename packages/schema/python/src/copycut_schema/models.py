@@ -648,6 +648,47 @@ class Clip(BaseModel):
     ] = None
 
 
+class Rect(BaseModel):
+    """
+    The pinned rectangle in OUTPUT-relative units: normally the box of the text's ink.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    x: Rel
+    y: Rel
+    w: Annotated[float, Field(gt=0.0, le=3.0)]
+    h: Annotated[float, Field(gt=0.0, le=3.0)]
+
+
+class CornerItem(RootModel[float]):
+    root: Annotated[float, Field(ge=-4.0, le=5.0)]
+
+
+class Corner(RootModel[list[CornerItem]]):
+    root: Annotated[list[CornerItem], Field(max_length=2, min_length=2)]
+
+
+class PinKey(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    tMs: Annotated[int, Field(description="Relative to the layer's startMs.", ge=0)]
+    corners: Annotated[
+        list[Corner],
+        Field(
+            description="Where the rectangle's top-left, top-right, bottom-right and bottom-left corners land: [x, y] in OUTPUT-relative units.",
+            max_length=4,
+            min_length=4,
+        ),
+    ]
+    ease: Annotated[
+        Ease | None,
+        Field(description="Easing of the segment from THIS key to the next ('hold': a step)."),
+    ] = "linear"
+
+
 class Slices(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -1123,6 +1164,23 @@ class VideoRegionLayer(BaseModel):
     presets: Annotated[list[PresetUse] | None, Field(max_length=32)] = None
 
 
+class Pin(BaseModel):
+    """
+    Corner pin: the text is drawn in perspective so that the rectangle `rect` of the frame, where it sits unpinned, lands on four points of the frame (lettering standing along a road). It places the text itself; the layer's tracks, clip and filters then act on the pinned picture. validate.py: keys move forward inside the layer, every key's corners make a convex quadrilateral.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    rect: Annotated[
+        Rect,
+        Field(
+            description="The pinned rectangle in OUTPUT-relative units: normally the box of the text's ink."
+        ),
+    ]
+    keyframes: Annotated[list[PinKey], Field(max_length=600, min_length=1)]
+
+
 class TextLayer(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -1143,6 +1201,7 @@ class TextLayer(BaseModel):
     animation: Animation | None = None
     tracks: Tracks | None = None
     clip: Clip | None = None
+    pin: Pin | None = None
     slices: Slices | None = None
     matte: Matte | None = None
     blend: Blend | None = "normal"

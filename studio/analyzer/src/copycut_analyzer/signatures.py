@@ -281,7 +281,9 @@ def text_rows(
     t0, t1 = frames.start * 1000 / fps, frames.stop * 1000 / fps
     out = []
     for la in texts:
-        if la["startMs"] < t1 and la["endMs"] > t0 and "position" in la:
+        # a pinned text stands in one part of the picture, not at its `position`: its rows stay
+        # (v23's roadside lettering spans 30% of the rows beside the car the shot is about)
+        if la["startMs"] < t1 and la["endMs"] > t0 and "position" in la and "pin" not in la:
             half = 0.5 * la["style"]["sizeRel"] * la["style"].get("scaleY", 1.0) * height + pad
             y = la["position"]["y"] * height
             out.append((int(y - half), math.ceil(y + half)))

@@ -1,13 +1,13 @@
 import type React from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
-import type { Clip, Slices, Tracks } from "../../../../packages/schema/ts/project";
-import { blockLook } from "../lib/blocks";
+import type { Clip, Pin, Slices, Tracks } from "../../../../packages/schema/ts/project";
+import { blockLook, pinTransform } from "../lib/blocks";
 import { MotionSmear, smearFilterId } from "./MotionSmear";
 import { EdgeStreak, edgeStreakFilterId } from "./EdgeStreak";
 import { maskStyle } from "../lib/mattes";
 
 interface Props {
-  layer: { id: string; tracks?: Tracks; clip?: Clip; slices?: Slices; blend?: string };
+  layer: { id: string; tracks?: Tracks; clip?: Clip; slices?: Slices; blend?: string; pin?: Pin };
   box: { left: number; top: number; width: number; height: number }; // px
   mask?: string; // a matte (lib/mattes.ts): this layer shows only through it
   children: React.ReactNode;
@@ -19,6 +19,8 @@ export const Blocks: React.FC<Props> = ({ layer, box, mask, children }) => {
   const { fps, width, height } = useVideoConfig();
   const look = blockLook(layer, (frame / fps) * 1000, frame, box.width, box.height, width, height);
   const fill: React.CSSProperties = { position: "absolute", inset: 0 };
+  // a corner pin places the content itself (a text: its box is the frame); the blocks act on that
+  const content = layer.pin ? <div style={{ ...fill, transformOrigin: "0 0", transform: pinTransform(layer.pin, (frame / fps) * 1000, width, height) }}>{children}</div> : children;
   return (
     <div
       style={{
@@ -33,10 +35,10 @@ export const Blocks: React.FC<Props> = ({ layer, box, mask, children }) => {
       {look.slices
         ? look.slices.map((sl, i) => (
             <div key={i} style={{ ...fill, overflow: "hidden", clipPath: sliceClip(sl), transform: `translateX(${sl.dx.toFixed(1)}px)` }}>
-              {children}
+              {content}
             </div>
           ))
-        : children}
+        : content}
     </div>
   );
 };

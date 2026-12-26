@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { blockLook, clipAt, NEUTRAL, trackValue } from "./blocks";
+import type { Pin } from "../../../../packages/schema/ts/project";
+import { blockLook, clipAt, NEUTRAL, pinCorners, pinMap, pinTransform, trackValue } from "./blocks";
 
 const layer = (over: object) => ({ id: "clip_1", ...over });
 
@@ -73,6 +74,37 @@ describe("slices", () => {
     expect(a.slices).toHaveLength(6);
     expect(a.slices).toEqual(blockLook(l, 10, 3, 1000, 500, 1000, 500).slices);
     expect(blockLook(l, 100, 6, 1000, 500, 1000, 500).slices).toBeUndefined();
+  });
+});
+
+describe("corner pin", () => {
+  const corners = [[1470, 613], [1890, 600], [1800, 900], [1440, 750]];
+  const at = (m: number[], x: number, y: number) => {
+    const w = m[6]! * x + m[7]! * y + 1;
+    return [(m[0]! * x + m[1]! * y + m[2]!) / w, (m[3]! * x + m[4]! * y + m[5]!) / w];
+  };
+  it("lands the rectangle's corners on the pin's corners, top-left first", () => {
+    const rect = { x: 300, y: 400, w: 1300, h: 240 };
+    const m = pinMap(rect, corners);
+    const from = [[300, 400], [1600, 400], [1600, 640], [300, 640]];
+    from.forEach(([x, y], i) => at(m, x!, y!).forEach((v, j) => expect(v).toBeCloseTo(corners[i]![j]!, 6)));
+    // the far (left) end is the short side, so the middle of the rectangle lands left of the quad's middle
+    expect(at(m, 950, 520)[0]!).toBeLessThan((1470 + 1890 + 1800 + 1440) / 4);
+    // a rectangle pinned onto itself is left alone
+    pinMap(rect, from).forEach((v, i) => expect(v).toBeCloseTo([1, 0, 0, 0, 1, 0, 0, 0][i]!, 9));
+  });
+  it("moves its corners between keys, read 1 ms late, and writes a matrix3d", () => {
+    const pin = { rect: { x: 0, y: 0, w: 1, h: 1 }, keyframes: [
+      { tMs: 0, corners: [[0, 0], [1, 0], [1, 1], [0, 1]] },
+      { tMs: 100, corners: [[0.2, 0], [1, 0.1], [1, 1], [0, 1]] },
+      { tMs: 200, corners: [[0.2, 0], [1, 0.1], [1, 1], [0, 1]], ease: "hold" as const },
+      { tMs: 300, corners: [[0, 0], [1, 0], [1, 1], [0, 1]] },
+    ] } as unknown as Pin;
+    expect(pinCorners(pin, 49)[0]![0]).toBeCloseTo(0.1);
+    expect(pinCorners(pin, 49)[1]![1]).toBeCloseTo(0.05);
+    expect(pinCorners(pin, 250)[0]).toEqual([0.2, 0]); // held
+    expect(pinCorners(pin, 299)[0]).toEqual([0, 0]); // the last key, a ms early
+    expect(pinTransform(pin, 299, 1920, 1080)).toBe("matrix3d(1.0000000000, 0.0000000000, 0, 0.0000000000, 0.0000000000, 1.0000000000, 0, 0.0000000000, 0, 0, 1, 0, 0.0000000000, 0.0000000000, 0, 1)");
   });
 });
 

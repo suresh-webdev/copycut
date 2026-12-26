@@ -1,4 +1,4 @@
-import type { Clip, Slices, TrackKey, Tracks } from "../../../../packages/schema/ts/project";
+import type { Clip, Pin, Slices, TrackKey, Tracks } from "../../../../packages/schema/ts/project";
 import { applyEase } from "./geometry";
 import { FRAME_MS_SLACK } from "./time";
 import { hash01, shapeClip, tilesClip } from "./shapes";
@@ -102,6 +102,45 @@ export function clipAt(clip: Clip, p: number, w: number, h: number): string | un
     case "path":
       return undefined; // refused as unsupported (support.ts) until drawn
   }
+}
+
+/** A corner pin's four corners (frame fractions) at `tMs` (layer time), read 1 ms late as the
+ * tracks are; between keys each corner moves along a straight line. */
+export function pinCorners(pin: Pin, tMs: number): number[][] {
+  const keys = pin.keyframes;
+  const at = tMs + FRAME_MS_SLACK;
+  let i = 0;
+  while (i < keys.length - 1 && at >= keys[i + 1]!.tMs) i++;
+  const a = keys[i]!;
+  const b = keys[i + 1];
+  if (!b || at <= a.tMs) return a.corners;
+  const k = applyEase(a.ease, (at - a.tMs) / (b.tMs - a.tMs));
+  return a.corners.map((c, j) => [c[0]! + (b.corners[j]![0]! - c[0]!) * k, c[1]! + (b.corners[j]![1]! - c[1]!) * k]);
+}
+
+/** The projective map that takes the rectangle (x, y, w, h) onto `corners` (top-left, top-right,
+ * bottom-right, bottom-left), all in px: [a, b, c, d, e, f, g, h] with
+ * x' = (a x + b y + c) / (g x + h y + 1), y' = (d x + e y + f) / (g x + h y + 1). */
+export function pinMap(rect: { x: number; y: number; w: number; h: number }, corners: number[][]): number[] {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = corners as [[number, number], [number, number], [number, number], [number, number]];
+  const [dx1, dx2, sx] = [x1 - x2, x3 - x2, x0 - x1 + x2 - x3];
+  const [dy1, dy2, sy] = [y1 - y2, y3 - y2, y0 - y1 + y2 - y3];
+  const den = dx1 * dy2 - dy1 * dx2;
+  const g = (sx * dy2 - sy * dx2) / den;
+  const h = (dx1 * sy - dy1 * sx) / den;
+  // unit square -> corners, after rectangle -> unit square (u = (x - rect.x) / rect.w, ...)
+  const [a, b, d, e] = [(x1 - x0 + g * x1) / rect.w, (x3 - x0 + h * x3) / rect.h, (y1 - y0 + g * y1) / rect.w, (y3 - y0 + h * y3) / rect.h];
+  const [gu, hv] = [g / rect.w, h / rect.h];
+  const w0 = 1 - gu * rect.x - hv * rect.y; // the divisor at the frame's origin, scaled back to 1
+  return [a, b, x0 - a * rect.x - b * rect.y, d, e, y0 - d * rect.x - e * rect.y, gu, hv].map((v) => v / w0);
+}
+
+/** The pin as a CSS transform for an element laid over the frame with its origin top-left. */
+export function pinTransform(pin: Pin, tMs: number, outW: number, outH: number): string {
+  const rect = { x: pin.rect.x * outW, y: pin.rect.y * outH, w: pin.rect.w * outW, h: pin.rect.h * outH };
+  const [a, b, c, d, e, f, g, h] = pinMap(rect, pinCorners(pin, tMs).map(([x, y]) => [x! * outW, y! * outH])) as [number, number, number, number, number, number, number, number];
+  const n = (v: number) => v.toFixed(10);
+  return `matrix3d(${n(a)}, ${n(d)}, 0, ${n(g)}, ${n(b)}, ${n(e)}, 0, ${n(h)}, 0, 0, 1, 0, ${n(c)}, ${n(f)}, 0, 1)`;
 }
 
 function seedOf(id: string): number {

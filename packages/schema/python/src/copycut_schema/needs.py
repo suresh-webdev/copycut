@@ -27,7 +27,15 @@ def _box_at_start(layer: Doc) -> tuple[float, float, float, float]:
 
 
 def text_box(text: Doc, width: int, height: int) -> tuple[float, float, float, float]:
-    """Estimated (x, y, w, h) of a text layer, relative to the frame, margin included."""
+    """Estimated (x, y, w, h) of a text layer, relative to the frame, margin included. A pinned
+    text is where its corners put it (all its keys together)."""
+    if "pin" in text:
+        points = [c for k in text["pin"]["keyframes"] for c in k["corners"]]
+        px0, py0 = min(p[0] for p in points), min(p[1] for p in points)
+        px1, py1 = max(p[0] for p in points), max(p[1] for p in points)
+        x0, y0 = max(0.0, px0 - TEXT_MARGIN), max(0.0, py0 - TEXT_MARGIN)
+        x1, y1 = min(1.0, px1 + TEXT_MARGIN), min(1.0, py1 + TEXT_MARGIN)
+        return x0, y0, x1 - x0, y1 - y0
     style = text.get("style", {})
     size = style.get("sizeRel", 0.05) * height  # px
     lines = str(text.get("text", "")).split("\n") or [""]

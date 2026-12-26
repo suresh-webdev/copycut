@@ -77,6 +77,16 @@ existing field needs a version bump plus a migration for stored projects.
   taller than any face (v6's lyrics 1.55-2.10, v14's BROOKLYN 1.30). `text_box` (`needs.py`),
   `cutout_context._ink_box`, the analyzer's text rows and Android's `maxTextSize` use it;
   `set_text_style` keeps it (the editor cannot change it).
+- **Text `pin`** (corner pin; added 2026-12-26 under the owner's standing go-ahead, additive:
+  no version bump; text layers only): `{rect: {x, y, w, h}, keyframes: [{tMs, corners, ease}]}`
+  in output-relative units. The part `rect` of the frame (normally the text's own ink box, as
+  it would be drawn without the pin) is drawn onto the four `corners` (top-left, top-right,
+  bottom-right, bottom-left), in perspective: lettering lying on a road or a wall (v23).
+  Corners move between keys as geometry does and hold outside them. The pin places the text;
+  tracks, clip and filters then act on the pinned picture. `check_blocks`: keys forward and
+  inside the layer (`TRACK_ORDER`), each key's corners a convex quadrilateral (`PIN_SHAPE`).
+  `text_box` is the box round all its corners; the analyzer keeps a pinned text's rows in
+  its reference crops; the renderer does not use a pinned text as a matte.
 - **Continuity rule** (hard invariant, §2.3): `slot.source` is one object `{assetId, inMs, outMs}`.
   `validate.py` checks interval length equals the slot length (±1 frame), stays inside the asset,
   and that templates have `source: null`.

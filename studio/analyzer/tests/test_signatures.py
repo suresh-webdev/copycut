@@ -186,6 +186,9 @@ def test_template_text_rows_are_cut_out() -> None:
     rows = sig.text_rows([text], range(0, 1), 30, 400, 0)
     assert rows == [(180, 220)]
     assert sig.text_rows([text], range(30, 40), 30, 400, 0) == []  # not on screen then
+    pin = {"rect": {"x": 0, "y": 0, "w": 1, "h": 1}, "keyframes": [
+        {"tMs": 0, "corners": [[0.7, 0.5], [0.9, 0.5], [0.9, 0.8], [0.7, 0.7]]}]}  # fmt: skip
+    assert sig.text_rows([{**text, "pin": pin}], range(0, 1), 30, 400, 2) == []  # pinned: kept
     crop = torch.arange(200).view(200, 1, 1).expand(200, 4, 3)  # rows 100..300 of the frame
     kept = sig.without_rows(crop, 0, 100, rows, 1.0, 1)
     assert kept.shape[0] == 160 and 100 not in kept[:, 0, 0].tolist()

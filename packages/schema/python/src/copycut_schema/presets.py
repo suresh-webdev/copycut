@@ -199,6 +199,16 @@ def expand_presets(doc: Doc) -> None:
         expand_layer(doc, layer)
 
 
+def _convex(corners: list[list[float]]) -> bool:
+    """The corners turn the same way all round (top-left, top-right, bottom-right, bottom-left)
+    and enclose an area: a pin that folds over itself has no picture to draw."""
+    turns = []
+    for i in range(4):
+        (ax, ay), (bx, by), (cx, cy) = corners[i], corners[(i + 1) % 4], corners[(i + 2) % 4]
+        turns.append((bx - ax) * (cy - by) - (by - ay) * (cx - bx))
+    return all(t > 1e-9 for t in turns)
+
+
 def check_blocks(doc: Doc, layer: Doc, lp: str, layer_ids: set[str]) -> list[tuple[str, str, str]]:
     """Pure: (code, path, message) for every block rule the schema cannot express."""
     issues: list[tuple[str, str, str]] = []
@@ -235,6 +245,17 @@ def check_blocks(doc: Doc, layer: Doc, lp: str, layer_ids: set[str]) -> list[tup
         and not clip.get("points" if clip["shape"] == "polygon" else "path")
     ):
         issues.append(("CLIP_PARAMS", f"{lp}/clip", f"{clip['shape']} needs its points or path"))
+    pin = layer.get("pin")
+    if pin:
+        times = [k["tMs"] for k in pin["keyframes"]]
+        if any(b <= a for a, b in pairwise(times)) or times[-1] > length:
+            issues.append(
+                ("TRACK_ORDER", f"{lp}/pin", "keys must move forward and stay inside the layer")
+            )
+        if not all(_convex(k["corners"]) for k in pin["keyframes"]):
+            issues.append(
+                ("PIN_SHAPE", f"{lp}/pin", "the four corners make a convex quadrilateral")
+            )
     matte = layer.get("matte")
     if matte and (matte["layerId"] not in layer_ids or matte["layerId"] == layer["id"]):
         issues.append(("UNKNOWN_LAYER", f"{lp}/matte/layerId", "a matte names another layer"))

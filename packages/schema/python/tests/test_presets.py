@@ -128,6 +128,27 @@ def test_blocks_need_their_shapes_and_mattes_their_layers(doc: dict[str, Any]) -
     assert "TRACK_RANGE" in _codes(doc)
 
 
+def test_a_pin_keeps_time_and_a_convex_shape(doc: dict[str, Any]) -> None:
+    text = next(la for la in doc["layers"] if la["type"] == "text")
+    square = [[0.6, 0.5], [0.9, 0.45], [0.85, 0.8], [0.62, 0.7]]
+    text["pin"] = {
+        "rect": {"x": 0.2, "y": 0.4, "w": 0.6, "h": 0.2},
+        "keyframes": [{"tMs": 0, "corners": square}, {"tMs": 100, "corners": square}],
+    }
+    assert not check_project(doc)
+    text["pin"]["keyframes"][1]["tMs"] = 0
+    assert "TRACK_ORDER" in _codes(doc)
+    text["pin"]["keyframes"][1]["tMs"] = text["endMs"] - text["startMs"] + 1
+    assert "TRACK_ORDER" in _codes(doc)
+    text["pin"]["keyframes"][1]["tMs"] = 100
+    # two corners swapped: the picture folds over itself
+    text["pin"]["keyframes"][0]["corners"] = [square[0], square[2], square[1], square[3]]
+    assert "PIN_SHAPE" in _codes(doc)
+    # a pin is for text only
+    _clip(doc)["pin"] = copy.deepcopy(text["pin"])
+    assert "SCHEMA" in _codes(doc)
+
+
 def test_a_white_flash_is_a_shape_layer_with_a_preset(doc: dict[str, Any]) -> None:
     doc["layers"].append(
         {

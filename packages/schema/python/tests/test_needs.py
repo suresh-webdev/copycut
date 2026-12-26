@@ -75,3 +75,8 @@ def test_text_box_grows_with_letters_lines_and_spacing() -> None:
     _, _, wy, hy = text_box({**base, "style": {"sizeRel": 0.05, "scaleY": 1.8}}, 1080, 1920)
     assert w6 > w3 and h2 > h1 and ws > w3
     assert wy == w3 and hy > h1  # a vertical stretch makes it taller, not wider
+    pinned = {**base, "pin": {"rect": {"x": 0.4, "y": 0.45, "w": 0.2, "h": 0.1}, "keyframes": [
+        {"tMs": 0, "corners": [[0.7, 0.5], [0.9, 0.5], [0.9, 0.8], [0.7, 0.7]]},
+        {"tMs": 100, "corners": [[0.68, 0.5], [0.9, 0.5], [0.9, 0.82], [0.7, 0.7]]},
+    ]}}  # fmt: skip
+    assert text_box(pinned, 1080, 1920) == pytest.approx((0.66, 0.48, 0.26, 0.36))

@@ -959,6 +959,9 @@
         "clip": {
           "$ref": "#/$defs/Clip"
         },
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
         "slices": {
           "$ref": "#/$defs/Slices"
         },
@@ -1315,6 +1318,73 @@
           },
           "maxItems": 256,
           "description": "tiles: tile indices (row-major) in the order they show; a permutation of 0..cols*rows-1."
+        }
+      }
+    },
+    "Pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rect",
+        "keyframes"
+      ],
+      "description": "Corner pin: the text is drawn in perspective so that the rectangle `rect` of the frame, where it sits unpinned, lands on four points of the frame (lettering standing along a road). It places the text itself; the layer's tracks, clip and filters then act on the pinned picture. validate.py: keys move forward inside the layer, every key's corners make a convex quadrilateral.",
+      "properties": {
+        "rect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "w", "h"],
+          "description": "The pinned rectangle in OUTPUT-relative units: normally the box of the text's ink.",
+          "properties": {
+            "x": { "$ref": "#/$defs/Rel" },
+            "y": { "$ref": "#/$defs/Rel" },
+            "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 3 },
+            "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 3 }
+          }
+        },
+        "keyframes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 600,
+          "items": {
+            "$ref": "#/$defs/PinKey"
+          }
+        }
+      }
+    },
+    "PinKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tMs",
+        "corners"
+      ],
+      "properties": {
+        "tMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Relative to the layer's startMs."
+        },
+        "corners": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -4,
+              "maximum": 5
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "Where the rectangle's top-left, top-right, bottom-right and bottom-left corners land: [x, y] in OUTPUT-relative units."
+        },
+        "ease": {
+          "$ref": "#/$defs/Ease",
+          "default": "linear",
+          "description": "Easing of the segment from THIS key to the next ('hold': a step)."
         }
       }
     },

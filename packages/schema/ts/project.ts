@@ -832,6 +832,7 @@ export interface TextLayer {
   };
   tracks?: Tracks;
   clip?: Clip;
+  pin?: Pin;
   slices?: Slices;
   matte?: Matte;
   blend?: Blend;
@@ -865,6 +866,49 @@ export interface TextStyle {
    * Italic (or oblique) face of fontFamily.
    */
   italic?: boolean;
+}
+/**
+ * Corner pin: the text is drawn in perspective so that the rectangle `rect` of the frame, where it sits unpinned, lands on four points of the frame (lettering standing along a road). It places the text itself; the layer's tracks, clip and filters then act on the pinned picture. validate.py: keys move forward inside the layer, every key's corners make a convex quadrilateral.
+ *
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "Pin".
+ */
+export interface Pin {
+  /**
+   * The pinned rectangle in OUTPUT-relative units: normally the box of the text's ink.
+   */
+  rect: {
+    x: Rel;
+    y: Rel;
+    w: number;
+    h: number;
+  };
+  /**
+   * @minItems 1
+   * @maxItems 600
+   */
+  keyframes: [PinKey, ...PinKey[]];
+}
+/**
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "PinKey".
+ */
+export interface PinKey {
+  /**
+   * Relative to the layer's startMs.
+   */
+  tMs: number;
+  /**
+   * Where the rectangle's top-left, top-right, bottom-right and bottom-left corners land: [x, y] in OUTPUT-relative units.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  corners: [[number, number], [number, number], [number, number], [number, number]];
+  /**
+   * Easing of the segment from THIS key to the next ('hold': a step).
+   */
+  ease?: "linear" | "easeIn" | "easeOut" | "easeInOut" | "hold";
 }
 /**
  * A drawn layer: a solid or gradient (flashes, bars, frames) or grid lines, inside an optional box (default: the whole frame).
