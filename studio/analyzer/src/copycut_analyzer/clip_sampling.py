@@ -12,7 +12,8 @@ Rect = tuple[int, int, int, int]
 Box = tuple[float, float, float, float]
 RASTER_SIZE = 96
 SUPPORTED_SHAPES = {"polygon", "tiles"}
-SOFTENED = ("motionSmear", "radialSmear", "blur", "sliceAmount")  # tracks at rest at 0
+# tracks at rest at 0: a frame with one of them on shows the shot in another look
+ALTERED = ("motionSmear", "radialSmear", "blur", "sliceAmount", "invert")
 
 
 def easing(name: str | None, p: float) -> float:
@@ -214,13 +215,16 @@ def clear_run(layer: dict[str, Any], span: tuple[int, int], fps: int) -> tuple[i
     """The longest run of the span's frames that show the shot as it is, when it has one: its
     own clip shape fully open (through a clip still opening the crop is a sliver of the shot,
     or the shot shown early in another look: v30's phone screen, grey and faint in a window
-    before its cut) and no smear, blur or slices on it (a transition's frames)."""
+    before its cut), no smear, blur or slices on it (a transition's frames), not a negative
+    and not hidden (v6's opener: black and negative frames between the picture's)."""
     start = frame_number(layer["startMs"], fps)
 
     def clear(frame: int) -> bool:
         t = (frame - start) * 1000 / fps
-        return (not shaped(layer) or progress(layer, t) >= 1) and not any(
-            track_at(layer, key, t, 0.0) for key in SOFTENED
+        return (
+            (not shaped(layer) or progress(layer, t) >= 1)
+            and not any(track_at(layer, key, t, 0.0) for key in ALTERED)
+            and track_at(layer, "opacity", t, 1.0) > 0
         )
 
     opened = [f for f in range(*span) if clear(f)]
@@ -228,3 +232,14 @@ def clear_run(layer: dict[str, Any], span: tuple[int, int], fps: int) -> tuple[i
     runs = [[f for _, f in g] for _, g in groups]
     longest = max(runs, key=len, default=None)
     return (longest[0], longest[-1] + 1) if longest else span
+
+
+def own_subject(above: dict[str, Any], layer: dict[str, Any], frame: int, fps: int) -> bool:
+    """Whether `above` is a cut-out of `layer`'s own footage laid where the layer has it, in
+    the layer's own look or hidden on this frame: a subject kept in front of a title (v6's
+    peak, v22's people) shows nothing the shot under it does not."""
+    same = above.get("cutout", {}).get("continues") == layer["slot"]["slotId"]
+    if not same or above["geometry"] != layer["geometry"]:
+        return False
+    t = (frame - frame_number(above["startMs"], fps)) * 1000 / fps
+    return "tracks" not in above or track_at(above, "opacity", t, 1.0) <= 0

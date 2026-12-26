@@ -182,6 +182,13 @@ def test_a_smeared_or_blurred_frame_is_not_sampled() -> None:
     assert clip_sampling.clear_run({**_layer(False), "tracks": always}, (30, 60), 30) == (30, 60)
 
 
+def test_a_negative_or_hidden_frame_is_not_sampled() -> None:
+    hold = [{"tMs": 0, "v": 1, "ease": "hold"}, {"tMs": 200, "v": 0, "ease": "hold"}]
+    flicker = {"invert": hold, "opacity": [*hold, {"tMs": 400, "v": 1, "ease": "hold"}]}
+    # frames 30-35 negative, 36-41 hidden, the picture from 42
+    assert clip_sampling.clear_run({**_layer(False), "tracks": flicker}, (30, 60), 30) == (42, 60)
+
+
 def test_frames_under_a_layer_above_are_skipped() -> None:
     base = _layer(False)
     over = {**_layer(False), "id": "cut", "zIndex": 1, "startMs": 1500, "endMs": 1800}
@@ -191,6 +198,12 @@ def test_frames_under_a_layer_above_are_skipped() -> None:
     assert sig.free_span(base, [base, beside], 30, 200, 400) == (30, 60)  # no overlap
     whole = {**over, "startMs": 1000, "endMs": 2000}
     assert sig.free_span(base, [base, whole], 30, 200, 400) == (30, 60)  # nothing free: all
+    # the shot's own subject kept in front of a title covers nothing; in another look it does
+    front = {**whole, "cutout": {"subject": "person", "continues": base["slot"]["slotId"]}}
+    assert sig.free_span(base, [base, over, front], 30, 200, 400) == (30, 45)
+    blink = [{"tMs": 0, "v": 0, "ease": "hold"}, {"tMs": 500, "v": 1, "ease": "hold"}]
+    negative = {**front, "tracks": {"invert": [{"tMs": 0, "v": 1}], "opacity": blink}}
+    assert sig.free_span(base, [base, negative], 30, 200, 400) == (30, 45)
 
 
 def test_long_crops_become_near_square_tiles() -> None:

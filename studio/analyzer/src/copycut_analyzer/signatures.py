@@ -153,7 +153,8 @@ def free_span(
     def covered(f: int) -> bool:
         a = visible_rect(layer, f, fps, width, height)
         for la in above:
-            if _frame(la["startMs"], fps) <= f < _frame(la["endMs"], fps):
+            shown = _frame(la["startMs"], fps) <= f < _frame(la["endMs"], fps)
+            if shown and not clip_sampling.own_subject(la, layer, f, fps):
                 b = visible_rect(la, f, fps, width, height)
                 if min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1]):
                     return True
