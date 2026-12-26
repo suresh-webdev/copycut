@@ -54,9 +54,24 @@
         }
       },
       "tracks": {
-        "invert": [
+        "opacity": [
           {
             "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
             "v": 0,
             "ease": "hold"
           },
@@ -66,7 +81,46 @@
             "ease": "hold"
           },
           {
+            "tMs": 333,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
             "tMs": 400,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 333,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "grayscale": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
             "v": 0,
             "ease": "hold"
           }
@@ -649,7 +703,7 @@
       "id": "traveler_by_lodge",
       "type": "video_region",
       "startMs": 9633,
-      "endMs": 9867,
+      "endMs": 9800,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -671,7 +725,7 @@
           "subject": "person",
           "colorMood": "cool",
           "role": "people",
-          "minContinuousMs": 234,
+          "minContinuousMs": 167,
           "refFrames": [
             "emb:ref/traveler_by_lodge_start",
             "emb:ref/traveler_by_lodge_mid",
@@ -683,7 +737,7 @@
     {
       "id": "alpine_waterline",
       "type": "video_region",
-      "startMs": 9867,
+      "startMs": 9800,
       "endMs": 9967,
       "geometry": {
         "fit": "cover",
@@ -706,13 +760,59 @@
           "subject": "scenery",
           "colorMood": "saturated",
           "role": "transition",
-          "minContinuousMs": 100,
+          "minContinuousMs": 167,
           "refFrames": [
             "emb:ref/alpine_waterline_start",
             "emb:ref/alpine_waterline_mid",
             "emb:ref/alpine_waterline_end"
           ]
         }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1.02,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.86,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0
+          }
+        ],
+        "grayscale": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0
+          }
+        ]
       }
     },
     {
@@ -1795,6 +1895,225 @@
       }
     },
     {
+      "id": "sky_traveler_negative",
+      "type": "video_region",
+      "startMs": 9467,
+      "endMs": 9633,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sky_traveler_negative",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 166,
+          "refFrames": [
+            "emb:ref/sky_traveler_negative_start",
+            "emb:ref/sky_traveler_negative_mid",
+            "emb:ref/sky_traveler_negative_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "cutout": {
+        "subject": "person",
+        "continues": "traveler_against_sky",
+        "subjectBox": {
+          "x": 0.1,
+          "y": 0.07,
+          "w": 0.55,
+          "h": 0.93
+        }
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0.96
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.94
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ],
+        "grayscale": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "valley_peak",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1033,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "valley_peak",
+        "source": null,
+        "signature": {
+          "shotType": "extreme_wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "opener",
+          "minContinuousMs": 1033,
+          "refFrames": [
+            "emb:ref/valley_peak_start",
+            "emb:ref/valley_peak_mid",
+            "emb:ref/valley_peak_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "cutout": {
+        "subject": "object",
+        "continues": "valley_opener",
+        "subjectBox": {
+          "x": 0.22,
+          "y": 0.46,
+          "w": 0.46,
+          "h": 0.29
+        }
+      }
+    },
+    {
+      "id": "ridge_traveler_front",
+      "type": "video_region",
+      "startMs": 1033,
+      "endMs": 3867,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "ridge_traveler_front",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "warm",
+          "role": "establishing",
+          "minContinuousMs": 2834,
+          "refFrames": [
+            "emb:ref/ridge_traveler_front_start",
+            "emb:ref/ridge_traveler_front_mid",
+            "emb:ref/ridge_traveler_front_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "cutout": {
+        "subject": "person",
+        "continues": "ridge_traveler",
+        "subjectBox": {
+          "x": 0.44,
+          "y": 0.45,
+          "w": 0.07,
+          "h": 0.24
+        }
+      },
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 1634,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 0.6666666666666666,
+            "ease": "hold"
+          },
+          {
+            "tMs": 2300,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
       "id": "take",
       "type": "text",
       "text": "TAKE",
@@ -2461,7 +2780,7 @@
       "editable": true,
       "zIndex": 5,
       "startMs": 9633,
-      "endMs": 9867,
+      "endMs": 9800,
       "position": {
         "x": 0.5,
         "y": 0.5
@@ -2475,12 +2794,12 @@
       }
     },
     {
-      "id": "love_296",
+      "id": "love_294",
       "type": "text",
       "text": "LOVE",
       "editable": true,
       "zIndex": 5,
-      "startMs": 9867,
+      "startMs": 9800,
       "endMs": 9967,
       "position": {
         "x": 0.5,

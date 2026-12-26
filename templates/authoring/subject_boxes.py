@@ -10,6 +10,8 @@ anchor's type (vehicle; the train read as "boat" but boxed the train); pot, toas
 the five untyped leads (stall, balloon, relief, lamppost, temple) by eye from the reference frames
 on a 10% grid, as the rest of the hand key (the detector sees no food and boxes the background).
 v32's food lead (2026-12-26) by eye on a 5% grid over reference frame 75.
+v6's peak (2026-12-26) from the frames where only it is lit (2-3), its traveler by eye on
+crops of frames 35-92, its sky traveler from the pixels that change between 284 and 285.
 A cut-out without a box has no size requirement.
 """
 

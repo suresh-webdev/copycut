@@ -36,7 +36,7 @@ SHOTS = (
     (279, "trees_against_clouds", "wide", "scenery", "neutral", "transition"),
     (284, "traveler_against_sky", "medium", "person", "cool", "people"),
     (289, "traveler_by_lodge", "medium", "person", "cool", "people"),
-    (296, "alpine_waterline", "wide", "scenery", "saturated", "transition"),
+    (294, "alpine_waterline", "wide", "scenery", "saturated", "transition"),
     (299, "distant_view_through_glass", "wide", "scenery", "muted", "transition"),
     (304, "mountain_flank", "wide", "scenery", "cool", "transition"),
     (309, "road_through_window", "wide", "scenery", "dark", "transition"),
@@ -85,7 +85,7 @@ LOVE_CUES = (
     (279, "LOVE", "Georgia", 400, 0.22),
     (284, "Love", "Georgia", 900, 0.21),
     (289, "Love", "Times New Roman", 900, 0.19),
-    (296, "LOVE", "Impact", 900, 0.22),
+    (294, "LOVE", "Impact", 900, 0.22),
     (299, "Love", "Snell Roundhand", 400, 0.22),
     (304, "Love", "Georgia", 900, 0.23),
     (309, "Love", "Georgia", 900, 0.24),
@@ -124,18 +124,30 @@ def template() -> dict[str, Any]:
             SHOTS, [row[0] for row in SHOTS[1:]] + [END], strict=True
         )
     ]
-    layers[0]["tracks"] = {"invert": [
-        {"tMs": ms(frame), "v": value, "ease": "hold"}
-        for frame, value in ((0, 0), (8, 1), (12, 0))
-    ]}  # fmt: skip
-    # The portrait enters as a grey negative for two frames (128-129: luma = 227 - 0.68 x the
-    # colour frame's); brightness then contrast then invert reproduce it in the renderer's order.
-    portrait = next(la for la in layers if la["id"] == "mountain_shop_portrait")
-    portrait["tracks"] = {
-        prop: [{"tMs": 0, "v": on, "ease": "hold"}, {"tMs": ms(2), "v": off}]
-        for prop, on, off in (("brightness", 0.872, 1), ("contrast", 0.78, 1),
-                              ("invert", 1, 0), ("grayscale", 1, 0))
-    }  # fmt: skip
+    # The opener flickers two frames at a time (frames 0-12, each fitted as a colour transform
+    # of frame 1): picture, black, grey negative, black, colour negative, black. The peak stays
+    # as it is through all of it (`valley_peak`).
+    layers[0]["tracks"] = {
+        prop: [{"tMs": ms(frame), "v": value, "ease": "hold"} for frame, value in keys]
+        for prop, keys in (
+            ("opacity", ((0, 1), (2, 0), (4, 1), (6, 0), (8, 1), (10, 0), (12, 1))),
+            ("invert", ((0, 0), (4, 1), (10, 0))),
+            ("grayscale", ((0, 0), (4, 1), (8, 0))),
+        )
+    }
+    # Two shots enter as a grey negative for two frames (the portrait, 128-129: luma = 227 -
+    # 0.68 x the colour frame's; the lake, 294-295: 237 - 0.87 x); brightness then contrast
+    # then invert reproduce it in the renderer's order.
+    for name, bright, contrast in (
+        ("mountain_shop_portrait", 0.872, 0.78),
+        ("alpine_waterline", 1.02, 0.86),
+    ):
+        entering = next(la for la in layers if la["id"] == name)
+        entering["tracks"] = {
+            prop: [{"tMs": 0, "v": on, "ease": "hold"}, {"tMs": ms(2), "v": off}]
+            for prop, on, off in (("brightness", bright, 1), ("contrast", contrast, 1),
+                                  ("invert", 1, 0), ("grayscale", 1, 0))
+        }  # fmt: skip
     # The mountain flank turns negative for its last two frames (307-308, correlation -0.98
     # with the frame before), then the road cuts in at 309 with the next lettering.
     flank = next(la for la in layers if la["id"] == "mountain_flank")
@@ -186,6 +198,28 @@ def template() -> dict[str, Any]:
         "invert": [{"tMs": 0, "v": 1}],
     }
     layers.append(silhouette)
+    # The traveler against the sky turns into a grey negative on 284, 286 and 288 (about
+    # 247 - 0.9 x luma inside the figure) while the sky stays as it is.
+    flicker = video("sky_traveler_negative", 284, 289, "medium", "person", "cool", "people")
+    flicker.update(zIndex=4, cutout={"subject": "person", "continues": "traveler_against_sky"})
+    flicker["tracks"] = {
+        "opacity": [{"tMs": ms(284 + step) - ms(284), "v": 1 - step % 2, "ease": "hold"}
+                    for step in range(5)],
+        **{prop: [{"tMs": 0, "v": value}] for prop, value in (
+            ("brightness", 0.96), ("contrast", 0.94), ("invert", 1), ("grayscale", 1))},
+    }  # fmt: skip
+    layers.append(flicker)
+    # TAKE stands behind the opener's peak and ME / TO behind the traveler, for the whole of
+    # each shot. The cell under the traveler (80-100) covers the legs.
+    peak = video("valley_peak", 0, 31, "extreme_wide", "scenery", "cool", "opener")
+    peak.update(zIndex=6, cutout={"subject": "object", "continues": "valley_opener"})
+    walker = video("ridge_traveler_front", 31, 116, "wide", "person", "warm", "establishing")
+    walker.update(zIndex=6, cutout={"subject": "person", "continues": "ridge_traveler"})
+    walker["mask"] = {"keyframes": [
+        {"tMs": ms(frame) - ms(31), "x": 0, "y": 0, "w": 1, "h": height, "ease": "hold"}
+        for frame, height in ((31, 1), (80, 2 / 3), (100, 1))
+    ]}  # fmt: skip
+    layers.extend([peak, walker])
     layers.extend(
         [
             title("take", 0, 31, "TAKE", RED, 0.39, y=0.40),

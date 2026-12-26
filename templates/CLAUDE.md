@@ -206,6 +206,22 @@ at separate moments in order. The next shot's food arrives three frames early ov
 (`food_lead`, an `object` cut-out with a held invert from its second frame; its box by eye).
 The tracking graphics over the train shot are the reference's own and are flagged.
 
+v6 read frame by frame (2026-12-26; a whole-Reel list of cut-like frames with no key event
+within a frame pointed at 2-10 and 294). The opener flickers two frames at a time: picture,
+black, grey negative, black, colour negative, black (each negative fitted as a colour transform
+of frame 1: the grey one is 255 - luma within a few levels, the colour one a plain negative),
+and the snow peak stays as it is through all of it and in front of TAKE for the whole shot
+(`valley_peak`, an `object` cut-out of the opener above the title). ME and TO stand behind
+the traveler (`ridge_traveler_front`, masked to the upper two thirds while the cell under the
+traveler's legs is up). The lake enters as a grey negative two frames before the key had its
+cut (294-295, like the portrait at 128). The traveler against the sky turns into a grey
+negative on 284, 286 and 288 while the sky stays (`sky_traveler_negative`, a `person` cut-out
+with steps). Checked on renders with stills of the reference as footage, the peak and the
+negative traveler made by the matcher's own matte step: the same frame kind on every frame
+(the ME / TO cut-out was not rendered). Still wrong in the key: MY,
+Minds, AWAKE, I and SO are white letters in a difference blend (they show the negative of the
+picture under them); the key has one flat colour per word.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 
