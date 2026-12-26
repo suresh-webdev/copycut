@@ -356,6 +356,15 @@ flash over the picture for four). BOTH's size and height were never fitted: now 
 of the reference's ink box. A red-ink mask must be limited to the word's area: fires, signs
 and a watermark are red too.
 
+Smaller finds of the same sweep (2026-12-26), all subject flashes one to four frames long
+that the keys lacked, none rendered: v23's woods walker as a white shape over the car
+(15-16); v14's park sitter as a white shape in a red box on the inset's last two frames
+(199-200, built like its closing outline); v30's walker as a grey negative for one frame
+at 73, two frames before the colour negative at 75; v15's fence viewer as a white shape
+over the lane (183-186), gone for three frames before the keyed one, and its closer's
+shape on 270-273 (the key had 271-275). Looked at and left: v19, v20, v22, v24, v25, v26,
+v27 and v33 (fast footage, whips or events the key already has), v17 (its strips).
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

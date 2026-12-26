@@ -1232,6 +1232,66 @@
       "zIndex": 31
     },
     {
+      "id": "woods_lead",
+      "type": "video_region",
+      "startMs": 500,
+      "endMs": 567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "woods_lead",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 67,
+          "refFrames": [
+            "emb:ref/woods_lead_start",
+            "emb:ref/woods_lead_mid",
+            "emb:ref/woods_lead_end"
+          ]
+        }
+      },
+      "zIndex": 32,
+      "cutout": {
+        "subject": "person",
+        "continues": "first_woods",
+        "subjectBox": {
+          "x": 0.46,
+          "y": 0.4,
+          "w": 0.14,
+          "h": 0.6
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
       "id": "last_steps",
       "type": "video_region",
       "startMs": 23167,

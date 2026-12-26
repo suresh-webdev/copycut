@@ -1623,6 +1623,90 @@
       "blend": "screen"
     },
     {
+      "id": "sitter_outline",
+      "type": "video_region",
+      "startMs": 8292,
+      "endMs": 8375,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.057,
+            "y": 0.067,
+            "w": 0.625,
+            "h": 0.87,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "sitter_outline",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "dark",
+          "role": "transition",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/sitter_outline_start",
+            "emb:ref/sitter_outline_mid",
+            "emb:ref/sitter_outline_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "cutout": {
+        "subject": "person",
+        "continues": "park_and_tower_inset",
+        "subjectBox": {
+          "x": 0.208,
+          "y": 0.5,
+          "w": 0.24,
+          "h": 0.354
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "sitter_box",
+      "type": "shape",
+      "startMs": 8292,
+      "endMs": 8375,
+      "zIndex": 3,
+      "fill": {
+        "kind": "solid",
+        "color": "#78101A"
+      },
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.203,
+            "y": 0.5,
+            "w": 0.26,
+            "h": 0.354
+          }
+        ]
+      },
+      "blend": "screen"
+    },
+    {
       "id": "negative_red_25",
       "type": "shape",
       "startMs": 1042,

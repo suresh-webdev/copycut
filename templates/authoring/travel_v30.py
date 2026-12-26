@@ -355,6 +355,10 @@ def template() -> dict[str, Any]:
     silhouette = video("walker_negative", 75, 76, "wide", "person", "cool", "transition")
     silhouette.update(zIndex=26, cutout={"subject": "person", "continues": "walker_into_mist"})
     silhouette["tracks"] = {"invert": [{"tMs": 0, "v": 1}]}
+    # and two frames earlier, for one frame, as a grey negative
+    grey = video("walker_negative_grey", 73, 74, "wide", "person", "cool", "transition")
+    grey.update(zIndex=26, cutout={"subject": "person", "continues": "walker_into_mist"})
+    grey["tracks"] = {"invert": [{"tMs": 0, "v": 1}], "grayscale": [{"tMs": 0, "v": 1}]}
     ghost = video("landmark_ghost", 236, 243, "wide", "object", "cool", "transition")
     ghost.update(
         zIndex=26,
@@ -407,7 +411,7 @@ def template() -> dict[str, Any]:
     top, bottom, opacity = LAST_BARS
     bars = surround("window_358_bars", 358, [top] * 29, [bottom] * 29)
     bars["tracks"]["opacity"] = [{"tMs": 0, "v": opacity}]
-    layers.extend([silhouette, ghost, front, wash, *whites, credit, flash, *window, bars])
+    layers.extend([grey, silhouette, ghost, front, wash, *whites, credit, flash, *window, bars])
     return {
         "schemaVersion": "1.1", "id": "travel_v30", "kind": "template",
         "meta": {"title": "A random day on the road", "durationMs": ms(END), "fps": 30,

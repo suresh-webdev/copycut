@@ -269,6 +269,18 @@ def template() -> dict[str, Any]:
         if tracks:
             layer["tracks"] = tracks
         layers.append(layer)
+    # The walker of the next shot shows two frames early, as a white shape over the car.
+    lead = video("woods_lead", 15, 17, "medium", "person", "neutral", "transition")
+    lead.update(
+        zIndex=len(SHOTS),
+        cutout={
+            "subject": "person",
+            "continues": "first_woods",
+            "subjectBox": {"x": 0.46, "y": 0.4, "w": 0.14, "h": 0.6},
+        },
+        tracks={"brightness": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}]},
+    )
+    layers.append(lead)
     layers.extend(panels())
     layers.extend(opener_return())
     layers.extend(bars())

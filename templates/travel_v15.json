@@ -2481,6 +2481,66 @@
       }
     },
     {
+      "id": "subject_183",
+      "type": "video_region",
+      "startMs": 6100,
+      "endMs": 6233,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_183",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/subject_183_start",
+            "emb:ref/subject_183_mid",
+            "emb:ref/subject_183_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "cutout": {
+        "subject": "person",
+        "continues": "view_from_fence",
+        "subjectBox": {
+          "x": 0.616,
+          "y": 0.355,
+          "w": 0.106,
+          "h": 0.518
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
       "id": "subject_190",
       "type": "video_region",
       "startMs": 6333,
@@ -2541,10 +2601,10 @@
       }
     },
     {
-      "id": "subject_271",
+      "id": "subject_270",
       "type": "video_region",
-      "startMs": 9033,
-      "endMs": 9200,
+      "startMs": 9000,
+      "endMs": 9133,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -2559,18 +2619,18 @@
         ]
       },
       "slot": {
-        "slotId": "subject_271",
+        "slotId": "subject_270",
         "source": null,
         "signature": {
           "shotType": "medium",
           "subject": "person",
           "colorMood": "neutral",
           "role": "transition",
-          "minContinuousMs": 167,
+          "minContinuousMs": 133,
           "refFrames": [
-            "emb:ref/subject_271_start",
-            "emb:ref/subject_271_mid",
-            "emb:ref/subject_271_end"
+            "emb:ref/subject_270_start",
+            "emb:ref/subject_270_mid",
+            "emb:ref/subject_270_end"
           ]
         }
       },
@@ -2779,7 +2839,7 @@
     },
     {
       "code": "UNSUPPORTED_EFFECT",
-      "layerId": "subject_271",
+      "layerId": "subject_270",
       "message": "The silhouette flashes depend on clean mattes in replacement shots."
     },
     {

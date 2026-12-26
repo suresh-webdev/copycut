@@ -129,8 +129,10 @@ def template() -> dict[str, Any]:
         (86, 88, "traveler_by_flags", True),
         (90, 95, "traveler_by_flags", True),
         (100, 110, "traveler_by_flags", False),
+        # the fence viewer likewise: four frames over the lane (183-186), gone for three
+        (183, 187, "view_from_fence", True),
         (190, 193, "view_from_fence", True),
-        (271, 276, "mountain_walker_closer", True),
+        (270, 274, "mountain_walker_closer", True),
         (278, 281, "mountain_walker_closer", False),
     ):
         overlay = video(f"subject_{start}", start, end, "medium", "person", "neutral", "transition")
@@ -165,7 +167,7 @@ def template() -> dict[str, Any]:
         "warnings": [
             {"code": "UNSUPPORTED_EFFECT", "layerId": "traveler_by_flags",
              "message": "Motion smear represents the layered whip blur."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "subject_271",
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "subject_270",
              "message": "The silhouette flashes depend on clean mattes in replacement shots."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "rocky_river_lead",
              "message": "Each opening shot's lead is smeared by eye on its first frame."},

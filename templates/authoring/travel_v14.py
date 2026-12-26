@@ -198,6 +198,19 @@ def template() -> dict[str, Any]:
     box = plate("closer_box", 346, 347, 3, NEGATIVE_RED, (0.16, 0, 0.736, 0.786))
     box["blend"] = "screen"
     layers.extend([outline, box])
+    # The same on the park inset's last two frames (199-200), with the inset's own sitter.
+    inset = (0.057, 0.067, 0.625, 0.87)
+    sitter = video("sitter_outline", 199, 201, "medium", "person", "dark", "transition", inset)
+    sitter.update(
+        startMs=ms(199), endMs=ms(201), zIndex=4,
+        cutout={"subject": "person", "continues": "park_and_tower_inset",
+                "subjectBox": {"x": 0.208, "y": 0.5, "w": 0.24, "h": 0.354}},
+        tracks={"brightness": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}]},
+    )  # fmt: skip
+    sitter["slot"]["signature"]["minContinuousMs"] = ms(201) - ms(199)
+    sitter_box = plate("sitter_box", 199, 201, 3, NEGATIVE_RED, (0.203, 0.5, 0.26, 0.354))
+    sitter_box["blend"] = "screen"
+    layers.extend([sitter, sitter_box])
     for start, end in RED_NEGATIVES:
         tint = plate(f"negative_red_{start}", start, end, 2, NEGATIVE_RED, FULL)
         tint["blend"] = "screen"

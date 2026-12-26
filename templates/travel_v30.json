@@ -4902,6 +4902,7 @@
         "color": "#FFFFFF",
         "align": "center"
       },
+      "blend": "difference",
       "tracks": {
         "opacity": [
           {
@@ -4946,6 +4947,7 @@
         "color": "#FFFFFF",
         "align": "center"
       },
+      "blend": "difference",
       "tracks": {
         "opacity": [
           {
@@ -4990,6 +4992,7 @@
         "color": "#FFFFFF",
         "align": "center"
       },
+      "blend": "difference",
       "tracks": {
         "opacity": [
           {
@@ -7414,6 +7417,60 @@
             0.2511,
             0.7613
           ]
+        ]
+      }
+    },
+    {
+      "id": "walker_negative_grey",
+      "type": "video_region",
+      "startMs": 2433,
+      "endMs": 2467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "walker_negative_grey",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 34,
+          "refFrames": [
+            "emb:ref/walker_negative_grey_start",
+            "emb:ref/walker_negative_grey_mid",
+            "emb:ref/walker_negative_grey_end"
+          ]
+        }
+      },
+      "zIndex": 26,
+      "cutout": {
+        "subject": "person",
+        "continues": "walker_into_mist"
+      },
+      "tracks": {
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ],
+        "grayscale": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
         ]
       }
     },
