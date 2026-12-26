@@ -1354,6 +1354,112 @@
       }
     },
     {
+      "id": "summits_preveal",
+      "type": "video_region",
+      "startMs": 4300,
+      "endMs": 4367,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "summits_preveal",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "scenery",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 67,
+          "refFrames": [
+            "emb:ref/summits_preveal_start",
+            "emb:ref/summits_preveal_mid",
+            "emb:ref/summits_preveal_end"
+          ]
+        }
+      },
+      "zIndex": 7,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "snow_summits_at_night",
+        "subjectBox": {
+          "x": 0.0,
+          "y": 0.52,
+          "w": 1.0,
+          "h": 0.48
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "summits_in_front_of_lyric",
+      "type": "video_region",
+      "startMs": 4367,
+      "endMs": 4900,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "summits_in_front_of_lyric",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "scenery",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 533,
+          "refFrames": [
+            "emb:ref/summits_in_front_of_lyric_start",
+            "emb:ref/summits_in_front_of_lyric_mid",
+            "emb:ref/summits_in_front_of_lyric_end"
+          ]
+        }
+      },
+      "zIndex": 7,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "snow_summits_at_night",
+        "subjectBox": {
+          "x": 0.0,
+          "y": 0.45,
+          "w": 1.0,
+          "h": 0.55
+        }
+      }
+    },
+    {
       "id": "take",
       "type": "text",
       "text": "TAKE",
@@ -1861,11 +1967,6 @@
       "code": "FONT_APPROXIMATED",
       "layerId": "take",
       "message": "Editable faces approximate the title's display lettering."
-    },
-    {
-      "code": "UNSUPPORTED_EFFECT",
-      "layerId": "snow_summits_at_night",
-      "message": "The mountain contours do not mask the text in the hand key."
     },
     {
       "code": "UNSUPPORTED_EFFECT",

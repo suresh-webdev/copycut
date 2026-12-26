@@ -124,9 +124,15 @@ def template() -> dict[str, Any]:
         ("car_preveal", 31, 34, "traveler_at_car", 7, True),
         ("car_in_front_of_lyric", 34, 56, "traveler_at_car", 7, False),
         ("inset_subject_flash", 282, 286, "friends_inset", 7, True),
+        # The night summits show two frames early as a white shape over the valley and THE,
+        # then stand in front of MOON for their whole shot.
+        ("summits_preveal", 129, 131, "snow_summits_at_night", 7, True),
+        ("summits_in_front_of_lyric", 131, 147, "snow_summits_at_night", 7, False),
     ):
-        people = "people" if anchor == "friends_inset" else "person"
-        overlay = video(name, start, end, "medium", people, "neutral", "transition")
+        kinds = {"friends_inset": "people", "snow_summits_at_night": "foreground"}
+        people = kinds.get(anchor, "person")
+        label = "scenery" if people == "foreground" else people
+        overlay = video(name, start, end, "medium", label, "neutral", "transition")
         overlay.update(zIndex=depth, cutout={"subject": people, "continues": anchor})
         if white:
             overlay["tracks"] = {"brightness": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}]}
@@ -162,8 +168,6 @@ def template() -> dict[str, Any]:
         "warnings": [
             {"code": "FONT_APPROXIMATED", "layerId": "take",
              "message": "Editable faces approximate the title's display lettering."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "snow_summits_at_night",
-             "message": "The mountain contours do not mask the text in the hand key."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "car_preveal",
              "message": "Matte follows a matched subject; the vehicle foreground is approximate."},
         ],

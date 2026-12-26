@@ -12,6 +12,9 @@ on a 10% grid, as the rest of the hand key (the detector sees no food and boxes 
 v32's food lead (2026-12-26) by eye on a 5% grid over reference frame 75.
 v6's peak (2026-12-26) from the frames where only it is lit (2-3), its traveler by eye on
 crops of frames 35-92, its sky traveler from the pixels that change between 284 and 285.
+v13's night summits (2026-12-26) by eye on frames 129-131: the range fills the frame's width from
+45% down; the white pre-reveal's box starts at 52%, where the ridge crosses THE (a box from 45%
+claimed the whole word covered and the matcher refused its own reference as off the title).
 A cut-out without a box has no size requirement.
 """
 

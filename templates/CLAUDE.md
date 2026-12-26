@@ -228,6 +228,17 @@ reference's ink box. Check: rendered over the reference's own footage, our lette
 reference's wherever the two agree; thin outlines are left, since the reference's face is
 heavier (font flag stays). The phone does not draw a text with a blend yet.
 
+v8 and v13, from the same whole-Reel list (2026-12-26). v8's sunset peak cuts in at 289, two
+frames before the key had it, under a warm light leak that also washes the side labels: two
+one-frame gradient shapes blended `screen` (the leak's colour per cell of a 4 x 3 grid is
+1 - (1 - frame) / (1 - settled frame); orange left to right on 289, yellow from the lower left
+on 290). v13's night summits show two frames early (129-130) as a white shape over the valley
+and in front of THE, then stand in front of MOON for their whole shot: two `foreground`
+cut-outs of the night shot (the key had flagged the second as not built). Both checked on
+renders with reference stills, v13's mattes made by the matcher's own step. A cut-out shown
+before its shot needs footage before the shot's first frame; when the clip has none the
+planner's reason reads `off_title`, which is not the cause.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 
