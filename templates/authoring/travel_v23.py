@@ -166,6 +166,51 @@ def shout() -> list[dict[str, Any]]:
     return [layer("shout_glow", "#F0781E", top, GLOW_BLUR), layer("shout", "#F3AD29", top + 1, 0)]
 
 
+# The lettering that stands along the roadside in perspective: where the four corners of its
+# block (top-left, top-right, bottom-right, bottom-left; frame fractions) are on each reference
+# frame. Found by drawing the reference's own letters, upright and flat, through a corner pin
+# and moving the corners until they covered its ink; frames 60-61, where it is still wiping
+# in, continue the path of 62-65.
+ROAD_PIN = (
+    (60, (0.7676, 0.5581), (0.9805, 0.5645), (0.9360, 0.8148), (0.7446, 0.6892)),
+    (61, (0.7687, 0.5586), (0.9817, 0.5654), (0.9364, 0.8196), (0.7462, 0.6905)),
+    (62, (0.7697, 0.5594), (0.9832, 0.5658), (0.9369, 0.8240), (0.7478, 0.6921)),
+    (63, (0.7709, 0.5592), (0.9841, 0.5679), (0.9372, 0.8299), (0.7494, 0.6930)),
+    (64, (0.7719, 0.5599), (0.9855, 0.5686), (0.9376, 0.8348), (0.7512, 0.6943)),
+    (65, (0.7729, 0.5608), (0.9870, 0.5686), (0.9381, 0.8387), (0.7526, 0.6961)),
+    (66, (0.7736, 0.5612), (0.9876, 0.5686), (0.9384, 0.8420), (0.7535, 0.6973)),
+    (67, (0.7736, 0.5614), (0.9865, 0.5688), (0.9375, 0.8448), (0.7538, 0.6979)),
+    (68, (0.7726, 0.5612), (0.9831, 0.5688), (0.9341, 0.8467), (0.7532, 0.6988)),
+    (69, (0.7705, 0.5603), (0.9757, 0.5676), (0.9272, 0.8477), (0.7512, 0.6996)),
+    (70, (0.7675, 0.5594), (0.9638, 0.5654), (0.9173, 0.8488), (0.7484, 0.6994)),
+)
+# The reference spells the creator's name there; the template carries a neutral word of as
+# many letters. ROAD_INK: the box of that word's ink when it is drawn unpinned (x, y, w, h),
+# measured on a render: the rectangle the pin places.
+ROAD_TEXT, ROAD_SIZE = "TRAVEL", 0.4
+ROAD_INK = (0.0828, 0.3398, 0.8344, 0.2759)
+ROAD_WIPE = ((60, 0.115), (61, 0.185), (62, 1.0))  # share of the frame shown, from the right
+
+
+def road_lettering() -> dict[str, Any]:
+    start = ROAD_PIN[0][0]
+    x, y, w, h = ROAD_INK
+    return {
+        "id": "road_lettering", "type": "text", "text": ROAD_TEXT, "editable": True,
+        "zIndex": len(SHOTS) + len(PANELS) + 10, "startMs": ms(start), "endMs": ms(71),
+        "position": {"x": 0.5, "y": 0.5},
+        "style": {"fontFamily": "Oxanium", "sizeRel": ROAD_SIZE, "weight": 800,
+                  "color": "#65C2A0", "align": "center"},
+        "animation": {"in": "none", "out": "none"},
+        "pin": {"rect": {"x": x, "y": y, "w": w, "h": h}, "keyframes": [
+            {"tMs": ms(row[0]) - ms(start), "corners": [list(c) for c in row[1:]]}
+            for row in ROAD_PIN
+        ]},
+        "clip": {"shape": "rect", "dir": "right"},
+        "tracks": {"clipProgress": [{"tMs": ms(n) - ms(start), "v": v} for n, v in ROAD_WIPE]},
+    }  # fmt: skip
+
+
 def template() -> dict[str, Any]:
     layers = []
     starts = [row[0] for row in SHOTS] + [755]
@@ -185,6 +230,7 @@ def template() -> dict[str, Any]:
     layers.extend(panels())
     layers.extend(bars())
     layers.extend(shout())
+    layers.append(road_lettering())
     return {
         "schemaVersion": "1.1", "id": "travel_v23", "kind": "template",
         "meta": {"title": "Woodland journey", "durationMs": ms(755), "fps": 30,
@@ -197,8 +243,11 @@ def template() -> dict[str, Any]:
              "message": "The car from the opening that assembles in front of the three closing "
                         "panels, and the tree trunk that slides over the left one, are left "
                         "out."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "road_departure",
-             "message": "The lettering laid in perspective on the road is left out."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "road_lettering",
+             "message": "The roadside lettering wipes in with a hard edge; the reference's "
+                        "wipe has a soft, see-through edge for its first two frames."},
+            {"code": "FONT_APPROXIMATED", "layerId": "road_lettering",
+             "message": "Oxanium ExtraBold stands in for the reference's square display face."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "shout",
              "message": "The shout is drawn on a straight line with every letter one size and "
                         "in front of the traveler. The reference bends it along an arc, pops "
