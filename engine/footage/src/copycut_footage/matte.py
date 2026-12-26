@@ -107,6 +107,15 @@ def matte_height(masks: list[torch.Tensor], height: Callable[[Box], float]) -> f
 TIMEOUT_S = 900  # one matte encode, as cutout.TIMEOUT_S
 
 
+def seek(in_ms: int) -> str:
+    """ffmpeg's -ss for a clip time kept in whole ms: 1 ms early. A frame rarely starts on a
+    whole ms (every 41.67 at 24 fps), so "one frame before the shot" lands just after that
+    frame's start, and ffmpeg, keeping the frames that start at or after -ss, would begin with
+    the next one: a one-frame cut-out ahead of its shot read no frame at all. A frame that
+    started within that ms is the one on screen at the time."""
+    return f"{max(0, in_ms - 1) / 1000:.3f}"
+
+
 def write_alpha(
     src: Path, in_ms: int, out_ms: int, masks: list[torch.Tensor], fps: float, out: Path
 ) -> None:
@@ -122,7 +131,7 @@ def write_alpha(
         "[m0][v]scale2ref=flags=bilinear[m][v2];[v2][m]alphamerge,format=yuva420p[out]"
     )
     cmd = ["ffmpeg", "-nostdin", "-v", "error", "-y",
-           "-ss", f"{in_ms / 1000:.3f}", "-t", dur, "-i", str(src),
+           "-ss", seek(in_ms), "-t", dur, "-i", str(src),
            "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{mw}x{mh}", "-r", str(fps), "-i", "-",
            "-filter_complex", graph, "-map", "[out]", "-an", "-frames:v", str(len(masks)),
            "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-crf", "12", "-b:v", "0",
@@ -188,7 +197,7 @@ def write_matte_frames(
     w, h = size
     dur = f"{(out_ms - in_ms) / 1000 + 2 / fps:.3f}"
     guides = subprocess.run(
-        ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{in_ms / 1000:.3f}", "-t", dur,
+        ["ffmpeg", "-nostdin", "-v", "error", "-ss", seek(in_ms), "-t", dur,
          "-i", str(src), "-map", "0:v:0", "-an",
          "-vf", f"fps={fps},scale={w}:{h}:flags=area,format=gray",
          "-frames:v", str(len(masks)), "-f", "rawvideo", "-"],

@@ -37,7 +37,15 @@ from .cutout_context import (
 )
 from .describe import Box, Description
 from .fit import Labels, in_window, subjects_of
-from .matte import MatteError, MatteRules, matte_height, matte_ok, open_edges, write_alpha
+from .matte import (
+    MatteError,
+    MatteRules,
+    matte_height,
+    matte_ok,
+    open_edges,
+    seek,
+    write_alpha,
+)
 
 TIMEOUT_S = 900
 
@@ -185,7 +193,7 @@ def read_frames(
     src: Path, in_ms: int, out_ms: int, fps: float, width: int, height: int
 ) -> list[torch.Tensor]:
     """The interval at `fps`, scaled to width x height, as uint8 (H, W, 3) frames."""
-    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{in_ms / 1000:.3f}", "-i", str(src),
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-ss", seek(in_ms), "-i", str(src),
            "-t", f"{(out_ms - in_ms) / 1000:.3f}", "-map", "0:v:0", "-an",
            "-vf", f"fps={fps},scale={width}:{height}:flags=area,format=rgb24",
            "-f", "rawvideo", "-"]  # fmt: skip

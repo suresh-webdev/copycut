@@ -202,3 +202,22 @@ def test_matte_frames_are_written_one_png_per_mask(tmp_path: Path) -> None:
     assert probe == "320,180,gray"
     with pytest.raises(MatteError):  # the clip ends before the masks do
         write_matte_frames(clip, 900, 1900, masks * 20, 30.0, out, (320, 180), edge)
+
+
+def test_the_frame_before_a_shot_is_read_when_it_starts_between_two_ms(tmp_path: Path) -> None:
+    import shutil
+    import subprocess
+
+    from copycut_footage.cutout import read_frames
+
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("needs ffmpeg")
+    clip = tmp_path / "c.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=0x30a050:s=320x180:d=1:r=24",
+         "-pix_fmt", "yuv420p", str(clip)],
+        check=True, timeout=60,
+    )  # fmt: skip
+    # a shot starting on frame 6 (250 ms): the frame before it starts at 208.33 ms, kept as 209
+    assert len(read_frames(clip, 209, 250, 24.0, 160, 90)) == 1
+    assert len(read_frames(clip, 250, 500, 24.0, 160, 90)) == 6
