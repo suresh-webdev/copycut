@@ -11,6 +11,12 @@ to the reference's ink WIDTH and centre (its lettering is stretched taller than 
 height still falls short by 1.5-2.6x on the big words, the small "Where"/"We" fit within 12%).
 A `scaleY` (schema `style.scaleY`, approved 2026-11-26) then stretches the letters to the
 reference ink height, and `y` is re-centred on a render with it.
+
+2026-12-26, v6's six difference-blend words (MY, Minds, AWAKE, I, FEEL, SO): their colour is
+the picture's negative, so no colour mask finds them. Their outlines stay put while the picture
+moves: the edge strength each pixel keeps over the word's frames (10th percentile) is the
+letters' outline, its extent the ink box. Size, `scaleY` and place set from two renders of the
+words alone; every ink box within 1 px of the reference's.
 """
 
 from __future__ import annotations

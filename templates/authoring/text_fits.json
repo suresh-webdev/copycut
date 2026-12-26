@@ -216,6 +216,46 @@
    "sizeRel": 0.2141,
    "x": 0.4979,
    "y": 0.4948
+  },
+  "my": {
+   "sizeRel": 0.1554,
+   "x": 0.4984,
+   "y": 0.4938,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.843
+  },
+  "minds": {
+   "sizeRel": 0.2493,
+   "x": 0.4988,
+   "y": 0.5215
+  },
+  "awake": {
+   "sizeRel": 0.1532,
+   "x": 0.5113,
+   "y": 0.4938,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.858
+  },
+  "i": {
+   "sizeRel": 0.1875,
+   "x": 0.5,
+   "y": 0.4938,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.528
+  },
+  "feel": {
+   "sizeRel": 0.166,
+   "x": 0.4996,
+   "y": 0.4938,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.715
+  },
+  "so": {
+   "sizeRel": 0.1568,
+   "x": 0.5004,
+   "y": 0.4924,
+   "fontFamily": "Noto Serif Display Condensed",
+   "scaleY": 1.805
   }
  },
  "travel_v14": {

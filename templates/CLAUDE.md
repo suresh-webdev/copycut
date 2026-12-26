@@ -218,9 +218,15 @@ cut (294-295, like the portrait at 128). The traveler against the sky turns into
 negative on 284, 286 and 288 while the sky stays (`sky_traveler_negative`, a `person` cut-out
 with steps). Checked on renders with stills of the reference as footage, the peak and the
 negative traveler made by the matcher's own matte step: the same frame kind on every frame
-(the ME / TO cut-out was not rendered). Still wrong in the key: MY,
-Minds, AWAKE, I and SO are white letters in a difference blend (they show the negative of the
-picture under them); the key has one flat colour per word.
+(the ME / TO cut-out was not rendered). MY, Minds, AWAKE, I, FEEL and SO show the negative
+of the picture under them (violet over grass, brown over sky, cream over a navy vest): white
+text with `blend: "difference"` (the key had one flat colour per word, and Times at a guessed
+size). Their ink boxes cannot come from a colour mask; the edges that stay put while the
+picture moves give the letters' outlines (see `authoring/text_fits.py`), and the five
+condensed words went to the bundled condensed face with a `scaleY`, each within 1 px of the
+reference's ink box. Check: rendered over the reference's own footage, our letters undo the
+reference's wherever the two agree; thin outlines are left, since the reference's face is
+heavier (font flag stays). The phone does not draw a text with a blend yet.
 
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.

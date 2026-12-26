@@ -16,6 +16,9 @@ from copycut_schema import validate_project
 END = 681
 RED = "#DF0909"
 WHITE = "#F7F6EB"
+# Six words show the negative of the picture under them (violet over grass, brown over sky,
+# cream over a navy vest): pure white letters in a difference blend.
+NEGATIVE = "#FFFFFF"
 
 # V6 is encoded at 29.97 fps. Use the supported 30 fps project timebase to preserve frame indices.
 SHOTS = (
@@ -114,6 +117,7 @@ def title(
         "startMs": ms(start), "endMs": ms(end), "position": {"x": x, "y": y},
         "style": {"fontFamily": font, "sizeRel": size, "weight": weight,
                   "color": color, "align": "center"},
+        **({"blend": "difference"} if color == NEGATIVE else {}),
     }  # fmt: skip
 
 
@@ -234,12 +238,12 @@ def template() -> dict[str, Any]:
             title("we", 167, 187, "We", WHITE, 0.085, x=0.65),
             title("fall", 187, 207, "Fall", RED, 0.32),
             title("in", 201, 207, "In", WHITE, 0.06, x=0.38, y=0.415),
-            title("my", 339, 351, "MY", "#8975FF", 0.21),
-            title("minds", 351, 363, "Minds", "#130A0C", 0.23, "Georgia", 400),
-            title("awake", 363, 392, "AWAKE", WHITE, 0.25),
-            title("i", 392, 416, "I", "#83281C", 0.23),
-            title("feel", 416, 451, "FEEL", WHITE, 0.26),
-            title("so", 451, 529, "SO", "#260D11", 0.22),
+            title("my", 339, 351, "MY", NEGATIVE, 0.21),
+            title("minds", 351, 363, "Minds", NEGATIVE, 0.23, "Georgia", 400),
+            title("awake", 363, 392, "AWAKE", NEGATIVE, 0.25),
+            title("i", 392, 416, "I", NEGATIVE, 0.23),
+            title("feel", 416, 451, "FEEL", NEGATIVE, 0.26),
+            title("so", 451, 529, "SO", NEGATIVE, 0.22),
             title("alive", 529, 680, "ALIVE", RED, 0.39),
         ]
     )
