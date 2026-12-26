@@ -127,6 +127,27 @@ text layers, except the creator's watermark handle at the bottom of v12 and v13 
 copied) and signs inside the footage. v27's words differ from the reference's on purpose (new
 copy on the measured cues). v23's perspective lettering on the road and its shout are built (the lettering with a neutral word: the reference's spells the creator's name).
 
+### Cut-like frames the key did not explain (swept 2026-12-26)
+
+For every reference frame: the change from the frame before and the likeness of the two
+(96 x 54 grey); a frame that changes like a cut with no layer edge or track key within a frame
+of it was looked at beside its neighbours. It finds abrupt changes only, not slow ones.
+
+| Template | Frames | What it was | Result |
+|---|---|---|---|
+| v6 | 2-10, 294 | opening flicker, lake entering as a negative | rebuilt |
+| v7 | 49, 57, 84, 92, 121, 241 | strips, washed entries, a missing lead, the meadow's bands | rebuilt (all panels, not only these frames) |
+| v8 | 289 | cut two frames early under a light leak | fixed |
+| v13 | 129 | white pre-reveal of the next shot's summits | built (cut-out) |
+| v15 | 88 | the traveller's first white flash, 86-87 | added (cut-out). 115 is the keyed smear |
+| v17 | 232, 235 | two missed cuts | fixed |
+| v21 | 210, 212 | white pop-in of the dusk traveller | added (cut-out). 171 is the plateau's five figures: open |
+| v22 | 118 | the push is held stills, not a zoom | rebuilt. 3 is fast footage |
+| v27 | 330 | jump cut inside one clip | fixed |
+| v10 | 216-295 | the key's own cuts (reference 29.787 fps, key 30) | no change |
+| v12 | 100 | the key's clip-opening transition | no change |
+| himachal, others | none | | |
+
 ## Matching: unrelated shots scored as a full fit
 
 - **Picks and the fit score move a lot when the vectors move a little (found 2026-12-26).** The
