@@ -180,6 +180,9 @@ class TextTest {
         assertEquals(1L, p.endFrame) // at least one frame, as the web renderer's Sequence
         assertEquals(listOf(0.5, 0.5, 0.0, 1.0), listOf(p.x, p.y, p.letterSpacing, p.scaleY))
         assertEquals(0xFF102030.toInt(), p.color); assertEquals(400L, p.animMs); assertEquals("center", p.align)
+        assertEquals(0.0, p.outlineRel, 0.0) // filled letters
+        val lined = JSONObject(plain.toString()).apply { getJSONObject("style").put("outlineRel", 0.003) }
+        assertNull(textNotDrawn(lined)); assertEquals(0.003, textItem(lined, 0, 30).outlineRel, 0.0)
 
         fun with(extra: String) = JSONObject(plain.toString()).apply { JSONObject(extra).let { e -> e.keys().forEach { put(it, e.get(it)) } } }
         assertEquals(null, textNotDrawn(plain)) // a matte source is decided by the plan (RenderPlanTest)

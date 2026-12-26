@@ -46,6 +46,9 @@ internal class TextPainter(private val assets: AssetManager, private val width: 
         paint.isFakeBoldText = fauxBold(face, item.weight)
         paint.textSkewX = if (item.italic) -0.25f else 0f // no italic faces are bundled: the browser's slant
         paint.color = item.color
+        // `style.outlineRel`: the web's -webkit-text-stroke, centred on the letters' edge, mitred
+        paint.style = if (item.outlineRel > 0) Paint.Style.STROKE else Paint.Style.FILL
+        paint.strokeWidth = (item.outlineRel * height).toFloat()
         val lines = look.text.split("\n")
         val metrics = paint.fontMetrics
         val spacing = look.letterSpacing * fontSize

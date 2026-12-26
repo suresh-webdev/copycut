@@ -33,6 +33,8 @@ data class TextItem(
     val blocks: Blocks? = null,
     /** A corner pin: the text is drawn in perspective, before [blocks] act on it. */
     val pin: Pin? = null,
+    /** Only the letters' outline is drawn, this wide (a fraction of the output height); 0 = filled letters. */
+    val outlineRel: Double = 0.0,
 )
 
 /** Schema `Pin`: the frame rectangle [rect] is drawn onto each key's four corners. */
@@ -283,5 +285,6 @@ fun textItem(layer: JSONObject, paint: Int, fps: Int): TextItem {
                 },
             )
         },
+        outlineRel = style.optDouble("outlineRel", 0.0),
     )
 }
