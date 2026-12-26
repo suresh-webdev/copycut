@@ -323,7 +323,7 @@
       "id": "road_traffic_from_scooter",
       "type": "video_region",
       "startMs": 4967,
-      "endMs": 5733,
+      "endMs": 5700,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -345,7 +345,7 @@
           "subject": "vehicle",
           "colorMood": "cool",
           "role": "action",
-          "minContinuousMs": 766,
+          "minContinuousMs": 733,
           "refFrames": [
             "emb:ref/road_traffic_from_scooter_start",
             "emb:ref/road_traffic_from_scooter_mid",
@@ -364,13 +364,65 @@
             "tMs": 133,
             "v": 0
           }
+        ],
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 82,
+            "ease": "hold"
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 1.16,
+            "ease": "hold"
+          }
         ]
+      },
+      "slices": {
+        "count": 14,
+        "seed": 170
       }
     },
     {
       "id": "open_field_in_fog",
       "type": "video_region",
-      "startMs": 5667,
+      "startMs": 5700,
       "endMs": 6533,
       "geometry": {
         "fit": "cover",
@@ -393,7 +445,7 @@
           "subject": "scenery",
           "colorMood": "muted",
           "role": "establishing",
-          "minContinuousMs": 866,
+          "minContinuousMs": 833,
           "refFrames": [
             "emb:ref/open_field_in_fog_start",
             "emb:ref/open_field_in_fog_mid",
@@ -402,39 +454,113 @@
         }
       },
       "zIndex": 8,
-      "slices": {
-        "count": 14,
-        "seed": 170
-      },
       "tracks": {
-        "sliceAmount": [
-          {
-            "tMs": 0,
-            "v": 0.8
-          },
-          {
-            "tMs": 166,
-            "v": 0
-          }
-        ],
         "motionSmear": [
           {
             "tMs": 0,
-            "v": 82
+            "v": 300,
+            "ease": "hold"
           },
           {
-            "tMs": 200,
-            "v": 0
+            "tMs": 33,
+            "v": 200,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 50,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 20,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 20,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
           }
         ],
         "brightness": [
           {
             "tMs": 0,
-            "v": 1.25
+            "v": 1,
+            "ease": "hold"
           },
           {
-            "tMs": 166,
-            "v": 1
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1.03,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1.01,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
           }
         ]
       }
@@ -443,7 +569,7 @@
       "id": "passenger_ride_in_rain",
       "type": "video_region",
       "startMs": 6533,
-      "endMs": 7400,
+      "endMs": 7333,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -465,7 +591,7 @@
           "subject": "person",
           "colorMood": "cool",
           "role": "action",
-          "minContinuousMs": 867,
+          "minContinuousMs": 800,
           "refFrames": [
             "emb:ref/passenger_ride_in_rain_start",
             "emb:ref/passenger_ride_in_rain_mid",
@@ -484,13 +610,65 @@
             "tMs": 134,
             "v": 0
           }
+        ],
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ],
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 82,
+            "ease": "hold"
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 1.5,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 1.16,
+            "ease": "hold"
+          }
         ]
+      },
+      "slices": {
+        "count": 14,
+        "seed": 219
       }
     },
     {
       "id": "roadside_bus",
       "type": "video_region",
-      "startMs": 7300,
+      "startMs": 7333,
       "endMs": 8100,
       "geometry": {
         "fit": "cover",
@@ -513,7 +691,7 @@
           "subject": "vehicle",
           "colorMood": "saturated",
           "role": "action",
-          "minContinuousMs": 800,
+          "minContinuousMs": 767,
           "refFrames": [
             "emb:ref/roadside_bus_start",
             "emb:ref/roadside_bus_mid",
@@ -524,37 +702,55 @@
       "zIndex": 10,
       "slices": {
         "count": 14,
-        "seed": 219
+        "seed": 220
       },
       "tracks": {
         "sliceAmount": [
           {
             "tMs": 0,
-            "v": 1
+            "v": 1,
+            "ease": "hold"
           },
           {
-            "tMs": 167,
-            "v": 0
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
           }
         ],
         "motionSmear": [
           {
             "tMs": 0,
-            "v": 82
+            "v": 150,
+            "ease": "hold"
           },
           {
-            "tMs": 200,
-            "v": 0
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
           }
         ],
         "brightness": [
           {
             "tMs": 0,
-            "v": 1.25
+            "v": 1.7,
+            "ease": "hold"
           },
           {
-            "tMs": 167,
-            "v": 1
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
           }
         ]
       }
@@ -562,8 +758,8 @@
     {
       "id": "roadside_landmark",
       "type": "video_region",
-      "startMs": 8000,
-      "endMs": 8833,
+      "startMs": 8100,
+      "endMs": 8867,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -585,7 +781,7 @@
           "subject": "object",
           "colorMood": "cool",
           "role": "detail",
-          "minContinuousMs": 833,
+          "minContinuousMs": 767,
           "refFrames": [
             "emb:ref/roadside_landmark_start",
             "emb:ref/roadside_landmark_mid",
@@ -594,47 +790,172 @@
         }
       },
       "zIndex": 11,
-      "slices": {
-        "count": 14,
-        "seed": 240
-      },
       "tracks": {
-        "sliceAmount": [
-          {
-            "tMs": 0,
-            "v": 0.9
-          },
-          {
-            "tMs": 233,
-            "v": 0
-          }
-        ],
         "motionSmear": [
           {
             "tMs": 0,
-            "v": 82
+            "v": 150,
+            "ease": "hold"
           },
           {
-            "tMs": 267,
-            "v": 0
+            "tMs": 33,
+            "v": 150,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 50,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 20,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 82,
+            "ease": "hold"
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0,
+            "ease": "hold"
           }
         ],
         "brightness": [
           {
             "tMs": 0,
-            "v": 1.25
+            "v": 2.2,
+            "ease": "hold"
           },
           {
-            "tMs": 233,
-            "v": 1
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.85,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.87,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0.97,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 1.6,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1.03,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1.01,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 1.16,
+            "ease": "hold"
+          }
+        ],
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 0.9,
+            "ease": "hold"
           }
         ]
+      },
+      "slices": {
+        "count": 14,
+        "seed": 265
       }
     },
     {
       "id": "green_mountain_profile",
       "type": "video_region",
-      "startMs": 8833,
+      "startMs": 8867,
       "endMs": 9667,
       "geometry": {
         "fit": "cover",
@@ -657,7 +978,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 834,
+          "minContinuousMs": 800,
           "refFrames": [
             "emb:ref/green_mountain_profile_start",
             "emb:ref/green_mountain_profile_mid",
@@ -667,39 +988,113 @@
         "sameClipAs": "clouded_ridge_glimpse"
       },
       "zIndex": 12,
-      "slices": {
-        "count": 14,
-        "seed": 265
-      },
       "tracks": {
-        "sliceAmount": [
-          {
-            "tMs": 0,
-            "v": 0.9
-          },
-          {
-            "tMs": 167,
-            "v": 0
-          }
-        ],
         "motionSmear": [
           {
             "tMs": 0,
-            "v": 82
+            "v": 300,
+            "ease": "hold"
           },
           {
-            "tMs": 200,
-            "v": 0
+            "tMs": 33,
+            "v": 150,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 50,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 20,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 30,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
           }
         ],
         "brightness": [
           {
             "tMs": 0,
-            "v": 1.25
+            "v": 1.28,
+            "ease": "hold"
           },
           {
-            "tMs": 167,
-            "v": 1
+            "tMs": 33,
+            "v": 1.11,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.2,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1.03,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1.01,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
           }
         ]
       }
@@ -831,6 +1226,18 @@
           {
             "tMs": 700,
             "v": 1.25,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 1.14,
             "ease": "hold"
           }
         ]
@@ -1854,9 +2261,132 @@
       }
     },
     {
+      "id": "landmark_ghost",
+      "type": "video_region",
+      "startMs": 7867,
+      "endMs": 8100,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "landmark_ghost",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "object",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 233,
+          "refFrames": [
+            "emb:ref/landmark_ghost_start",
+            "emb:ref/landmark_ghost_mid",
+            "emb:ref/landmark_ghost_end"
+          ]
+        }
+      },
+      "zIndex": 26,
+      "cutout": {
+        "subject": "object",
+        "continues": "roadside_landmark",
+        "subjectBox": {
+          "x": 0.36,
+          "y": 0.14,
+          "w": 0.5,
+          "h": 0.75
+        }
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.25,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.4,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.55,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0.8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "white_170",
+      "type": "shape",
+      "startMs": 5667,
+      "endMs": 5700,
+      "zIndex": 30,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.27
+          }
+        ]
+      }
+    },
+    {
+      "id": "white_265",
+      "type": "shape",
+      "startMs": 8833,
+      "endMs": 8867,
+      "zIndex": 30,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3
+          }
+        ]
+      }
+    },
+    {
       "id": "end_credit",
       "type": "text",
-      "text": "AE.VIVEKX",
+      "text": "YOUR.NAME",
       "editable": true,
       "zIndex": 25,
       "startMs": 12867,

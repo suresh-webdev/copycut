@@ -99,6 +99,22 @@ Rendered over a flat sky colour against the reference: dark and light disagree o
 of the pixels on frames 341-356 (3.8% on 338, whose edges glow). The bird's `mask` is the box
 round the window on each frame, so its reference crops stay inside the picture.
 
+v30's glitch cuts (2026-12-26, every cut read frame by frame). The key had sliced each
+ENTERING shot for 5-7 frames; the reference slices the OUTGOING shot on its last frame (170,
+219, 265; the map shot on 335-336), and the entering shot arrives smeared sideways and out of
+focus and settles in 3-4 frames (the bus alone enters sliced, 220-221). Shot boundaries moved
+to match (road 149-171, field 171-196, ride 196-220, bus 220-243, landmark 243-266, mountain
+266-290). Entering smear and blur per frame were fitted by synthesis: the shot's settled
+reference frame held still through the renderer with candidate `motionSmear` + `blur` pairs,
+matched to the reference frame's detail across and up (13 smear copies alone cannot go as
+soft as the reference's first frames; with blur they do). A smeared or blurred picture fades
+at its own edges and slices leave gaps, so those frames carry a `scale` just large enough to
+keep that out of frame (not measured). The landmark fades in over the bus on 236-242 as a
+cut-out of its own shot (`landmark_ghost`, opacity per frame by eye). Checked on a render
+with each shot a still of its own reference frame beside the reference: the same shot is on
+screen on every frame and settles on the same frame; the slices' texture differs (flagged).
+The reference's closing credit is its maker's handle; the template's default is a placeholder.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

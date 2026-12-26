@@ -21,12 +21,12 @@ SHOTS = (
     (112, 118, "traveler_by_river", "medium", "person", "cool", "people"),
     (118, 124, "feet_on_rain_path", "detail", "person", "saturated", "detail"),
     (124, 149, "cliffside_steps", "wide", "person", "cool", "action"),
-    (149, 172, "road_traffic_from_scooter", "wide", "vehicle", "cool", "action"),
-    (170, 196, "open_field_in_fog", "wide", "scenery", "muted", "establishing"),
-    (196, 222, "passenger_ride_in_rain", "wide", "person", "cool", "action"),
-    (219, 243, "roadside_bus", "wide", "vehicle", "saturated", "action"),
-    (240, 265, "roadside_landmark", "wide", "object", "cool", "detail"),
-    (265, 290, "green_mountain_profile", "extreme_wide", "scenery", "cool", "establishing"),
+    (149, 171, "road_traffic_from_scooter", "wide", "vehicle", "cool", "action"),
+    (171, 196, "open_field_in_fog", "wide", "scenery", "muted", "establishing"),
+    (196, 220, "passenger_ride_in_rain", "wide", "person", "cool", "action"),
+    (220, 243, "roadside_bus", "wide", "vehicle", "saturated", "action"),
+    (243, 266, "roadside_landmark", "wide", "object", "cool", "detail"),
+    (266, 290, "green_mountain_profile", "extreme_wide", "scenery", "cool", "establishing"),
     (287, 314, "friends_at_green_overlook", "wide", "people", "cool", "people"),
     (314, 337, "map_in_hand", "detail", "object", "warm", "detail"),
     (337, 359, "bird_over_ridge", "wide", "animal", "muted", "transition"),
@@ -35,11 +35,35 @@ SHOTS = (
 GLITCHES = {
     # The transition texture is layered on the entering slot's own moving footage.
     "cliffside_steps": (3, 0.9),
-    "open_field_in_fog": (5, 0.8),
-    "roadside_bus": (5, 1),
-    "roadside_landmark": (7, 0.9),
-    "green_mountain_profile": (5, 0.9),
 }
+# The glitch cuts, read frame by frame off the reference (2026-12-26). The OUTGOING shot is
+# sliced, smeared and brightened on its last frame (the map shot on its last two, see below):
+# shot -> (that frame, brightness) ...
+SLICED_OUT = {
+    "road_traffic_from_scooter": (170, 1),
+    "passenger_ride_in_rain": (219, 1.5),
+    "roadside_landmark": (265, 1.6),
+}
+# ... and the entering shot arrives smeared sideways and out of focus, then settles: per frame
+# (frame, motionSmear, blur, brightness, scale). Smear and blur were fitted by rendering the
+# shot's settled frame with candidate values and matching the reference frame's detail across
+# and up; brightness is the frame's mean against the settled one. A smeared, blurred picture
+# fades out at its own edges, so it is drawn just large enough to keep them out of the frame
+# (the scale: not measured, though the reference's entering frames do sit larger).
+ENTRIES = {
+    "open_field_in_fog": ((171, 300, 20, 1, 1.18), (172, 200, 8, 1, 1.1), (173, 50, 0, 1, 1.03),
+                          (174, 20, 0, 1, 1.01), (175, 0, 0, 1, 1)),
+    "roadside_landmark": ((243, 150, 6, 2.2, 1.1), (244, 150, 6, 1, 1.1), (245, 50, 0, 0.85, 1.03),
+                          (246, 20, 0, 0.87, 1.01), (247, 0, 0, 0.97, 1), (248, 0, 0, 1, 1)),
+    "green_mountain_profile": ((266, 300, 30, 1.28, 1.2), (267, 150, 6, 1.11, 1.1),
+                               (268, 50, 0, 1, 1.03), (269, 20, 0, 1, 1.01), (270, 0, 0, 1, 1)),
+}  # fmt: skip
+# White over the whole picture where a sliced frame is washed out, not just brighter (how far
+# its darkest tones are lifted): (frame, share of white).
+WHITEN = ((170, 0.27), (265, 0.3))
+# The landmark fades in over the bus before its shot (236-242): a cut-out of that shot's
+# subject, opacity per frame judged by eye against the bus behind it.
+GHOST = (0.1, 0.25, 0.4, 0.55, 0.8, 0.9, 1)
 # The bird's window (frames 338-358): its top and bottom edge at 29 columns on every frame,
 # read off the reference where the dark surround meets the picture. It closes in with wavy
 # edges, straightens and opens again; on 358 a second, half-clear surround shows inside it.
@@ -126,6 +150,31 @@ def template() -> dict[str, Any]:
             }
         if name in ("rain_swollen_stream", "road_traffic_from_scooter", "passenger_ride_in_rain"):
             layer["tracks"] = {"radialSmear": track(start, (start, 0.91), (start + 4, 0))}
+        if name in ENTRIES:
+            rows = ENTRIES[name]
+            layer["tracks"] = {
+                key: steps(start, *((row[0], row[at]) for row in rows))
+                for at, key in ((1, "motionSmear"), (2, "blur"), (3, "brightness"), (4, "scale"))
+            }
+        if name == "roadside_bus":
+            layer["slices"] = {"count": 14, "seed": start}
+            layer["tracks"] = {
+                "sliceAmount": steps(start, (start, 1), (start + 2, 0)),
+                "motionSmear": steps(start, (start, 150), (start + 2, 0)),
+                "brightness": steps(start, (start, 1.7), (start + 2, 1)),
+                "scale": steps(start, (start, 1.18), (start + 2, 1)),
+            }
+        if name in SLICED_OUT:
+            at, bright = SLICED_OUT[name]
+            tracks = layer.setdefault("tracks", {})
+            layer["slices"] = {"count": 14, "seed": at}
+            tracks["sliceAmount"] = steps(start, (start, 0), (at, 0.9))
+            # slices move bands out of the picture's box: drawn larger, no gap shows
+            for key, rest, value in (
+                ("motionSmear", 0, 82), ("brightness", 1, bright), ("scale", 1, 1.16),
+            ):  # fmt: skip
+                tracks[key] = [*(tracks.get(key) or steps(start, (start, rest))),
+                               *steps(start, (at, value))]  # fmt: skip
         if name == "friends_at_green_overlook":
             layer["tracks"] = {
                 "motionSmear": track(start, (start, 96), (start + 5, 0)),
@@ -138,6 +187,7 @@ def template() -> dict[str, Any]:
                 "sliceAmount": steps(start, (start, 0), (335, 0.75)),
                 "motionSmear": steps(start, (start, 0), (335, 82)),
                 "brightness": steps(start, (start, 1), (335, 1.25)),
+                "scale": steps(start, (start, 1), (335, 1.14)),
             }
         if name == "bird_over_ridge":
             # whole frame under the flash (337), then the box round its window frame by frame
@@ -193,7 +243,23 @@ def template() -> dict[str, Any]:
     silhouette = video("walker_negative", 75, 76, "wide", "person", "cool", "transition")
     silhouette.update(zIndex=26, cutout={"subject": "person", "continues": "walker_into_mist"})
     silhouette["tracks"] = {"invert": [{"tMs": 0, "v": 1}]}
-    credit = title("end_credit", 386, 423, "AE.VIVEKX", "#F5F1EB", 0.060, "Arial", 900)
+    ghost = video("landmark_ghost", 236, 243, "wide", "object", "cool", "transition")
+    ghost.update(
+        zIndex=26,
+        cutout={"subject": "object", "continues": "roadside_landmark",
+                "subjectBox": {"x": 0.36, "y": 0.14, "w": 0.5, "h": 0.75}},
+        tracks={"opacity": steps(236, *((236 + k, v) for k, v in enumerate(GHOST)))},
+    )  # fmt: skip
+    whites = [
+        {
+            "id": f"white_{frame}", "type": "shape", "startMs": ms(frame), "endMs": ms(frame + 1),
+            "zIndex": 30, "fill": {"kind": "solid", "color": "#FFFFFF"},
+            "tracks": {"opacity": [{"tMs": 0, "v": share}]},
+        }
+        for frame, share in WHITEN
+    ]  # fmt: skip
+    # the reference ends on its maker's handle; the template's default is a placeholder
+    credit = title("end_credit", 386, 423, "YOUR.NAME", "#F5F1EB", 0.060, "Arial", 900)
     credit.update(zIndex=25, tracks={"opacity": track(386, (386, 0.5), (388, 1), (422, 1))})
     # A white flash hides the cut into the bird's window and whitens its picture for six more
     # frames, and once more on its last (share of white per frame, from the window's sky against
@@ -213,7 +279,7 @@ def template() -> dict[str, Any]:
     top, bottom, opacity = LAST_BARS
     bars = surround("window_358_bars", 358, [top] * 29, [bottom] * 29)
     bars["tracks"]["opacity"] = [{"tMs": 0, "v": opacity}]
-    layers.extend([silhouette, credit, flash, *window, bars])
+    layers.extend([silhouette, ghost, *whites, credit, flash, *window, bars])
     return {
         "schemaVersion": "1.1", "id": "travel_v30", "kind": "template",
         "meta": {"title": "A random day on the road", "durationMs": ms(END), "fps": 30,
