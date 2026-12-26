@@ -38,7 +38,12 @@ class RenderActivity : Activity() {
             return
         }
         if (intent.getBooleanExtra("looksFixture", false) || intent.getBooleanExtra("looksClips", false)) {
-            runLooks(dir, status, clips = intent.getBooleanExtra("looksClips", false))
+            val clips = intent.getBooleanExtra("looksClips", false)
+            runCheck(status, "looks") { if (clips) looksOfClips(applicationContext, dir) else looksOfPixels(dir) }
+            return
+        }
+        if (intent.getBooleanExtra("cutoutsFixture", false)) {
+            runCheck(status, "cut-outs") { cutoutsOfPixels(dir) }
             return
         }
         scope.launch {
@@ -81,13 +86,13 @@ class RenderActivity : Activity() {
         }
     }
 
-    private fun runLooks(dir: File, status: TextView, clips: Boolean) {
+    private fun runCheck(status: TextView, name: String, check: () -> String) {
         scope.launch {
             val message = try {
-                withContext(Dispatchers.Default) { if (clips) looksOfClips(applicationContext, dir) else looksOfPixels(dir) }
+                withContext(Dispatchers.Default) { check() }
             } catch (e: Exception) {
-                Log.e(TAG, "looks check failed", e)
-                "looks check failed: ${e.javaClass.simpleName}"
+                Log.e(TAG, "$name check failed", e)
+                "$name check failed: ${e.javaClass.simpleName}"
             }
             Log.i(TAG, message)
             status.text = message

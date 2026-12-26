@@ -3,6 +3,8 @@
     python -m copycut_analyzer.phone_cutouts export build/phone-models/cutouts
     python -m copycut_analyzer.phone_cutouts check build/phone-models/cutouts VIDEO \\
         --start 100 --count 24 --box 0.44 0.14 0.72 0.99
+    python -m copycut_analyzer.phone_cutouts fixture build/cutouts-fixture VIDEO --box ...
+    python -m copycut_analyzer.phone_cutouts compare build/cutouts-fixture PHONE_MASKS
 
 transformers runs EdgeTAM through a session object that the phone does not have. Here the same
 sums are three plain parts, tensors in and tensors out:
@@ -16,9 +18,11 @@ sums are three plain parts, tensors in and tensors out:
 are given back, `score` is under 0 when the subject is not in the frame. `loop` is the whole of
 the bookkeeping: which earlier frames each frame is given. The phone's loop must be this one.
 `check` runs the original model and the exported files on the same frames and fails when their
-mattes differ. Weights stay float32: stored in half precision like the looks model's, the files
-are half the size (46 MB for 90) but an unsteady track drifts (agreement 0.83 at worst on a
-reference clip, against 1.00). Offline, local weights.
+mattes differ; `fixture` writes frames, the box and the original's masks for the app's debug
+RenderActivity (apps/android/CLAUDE.md) and `compare` checks the masks it wrote. Weights stay
+float32: stored in half precision like the looks model's, the files are half the size (46 MB
+for 90) but an unsteady track drifts (agreement 0.83 at worst on a reference clip, against
+1.00). Offline, local weights.
 """
 
 from __future__ import annotations
@@ -260,8 +264,10 @@ def _frames(video: Path, start: int, count: int) -> np.ndarray:
     return np.frombuffer(raw, np.uint8).reshape(-1, height, width, 3)
 
 
-def check(folder: Path, video: Path, start: int, count: int, box: list[float]) -> bool:
-    import onnxruntime
+def _original(
+    video: Path, start: int, count: int, box: list[float]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The original model's masks, the frames as it took them, the box in the model's pixels."""
     from transformers import Sam2VideoProcessor
 
     weights = model_dir(AnalyzerConfig.load().models)
@@ -281,6 +287,25 @@ def check(folder: Path, video: Path, start: int, count: int, box: list[float]) -
         steps = model.propagate_in_video_iterator(session, start_frame_idx=0)
         want = torch.stack([s.pred_masks for s in steps]).reshape(-1, 256, 256).numpy()
         pixels = torch.stack([session.get_frame(i) for i in range(len(frames))]).numpy()
+    return want, pixels, (np.array(box, np.float32) * SIDE).astype(np.float32)
+
+
+def _report(want: np.ndarray, got: np.ndarray) -> bool:
+    agree = [agreement(a > 0, b > 0) for a, b in zip(want, got, strict=True)]
+    ok = min(agree) >= MIN_AGREE
+    print(
+        f"{'ok' if ok else 'FAIL'}: {len(agree)} frames, matte agreement mean "
+        f"{sum(agree) / len(agree):.4f} min {min(agree):.4f}, subject on "
+        f"{float((want > 0).mean()):.3f} of the frame, largest logit difference "
+        f"{float(np.abs(want - got).max()):.3f}"
+    )
+    return ok
+
+
+def check(folder: Path, video: Path, start: int, count: int, box: list[float]) -> bool:
+    import onnxruntime
+
+    want, pixels, corners = _original(video, start, count, box)
 
     def part(name: str) -> Part:
         run = onnxruntime.InferenceSession(
@@ -294,32 +319,52 @@ def check(folder: Path, video: Path, start: int, count: int, box: list[float]) -
 
         return call
 
-    corners = (np.array(box, np.float32) * SIDE).astype(np.float32)
-    got = loop(part("enc"), part("first"), part("track"), pixels, corners)
-    agree = [agreement(a > 0, b > 0) for a, b in zip(want, got, strict=True)]
-    ok = min(agree) >= MIN_AGREE
-    print(
-        f"{'ok' if ok else 'FAIL'}: {len(agree)} frames, matte agreement mean "
-        f"{sum(agree) / len(agree):.4f} min {min(agree):.4f}, subject on "
-        f"{float((want > 0).mean()):.3f} of the frame, largest logit difference "
-        f"{float(np.abs(want - got).max()):.3f}"
-    )
-    return ok
+    return _report(want, loop(part("enc"), part("first"), part("track"), pixels, corners))
+
+
+def fixture(out: Path, video: Path, start: int, count: int, box: list[float]) -> None:
+    """For the app's debug run: frames as the model takes them, the box, the original's masks."""
+    want, pixels, corners = _original(video, start, count, box)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "pixels.f32").write_bytes(pixels.astype("<f4").tobytes())
+    (out / "box.f32").write_bytes(corners.astype("<f4").tobytes())
+    (out / "masks.f32").write_bytes(want.astype("<f4").tobytes())
+    print(f"fixture: {len(want)} frames")
+
+
+def compare(folder: Path, phone: Path) -> bool:
+    def read(path: Path) -> np.ndarray:
+        return np.frombuffer(path.read_bytes(), "<f4").reshape(-1, 256, 256)
+
+    want, got = read(folder / "masks.f32"), read(phone)
+    if want.shape != got.shape:
+        print(f"FAIL: {len(got)} masks, expected {len(want)}")
+        return False
+    return _report(want, got)
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="The phone's cut-out model and its check.")
+    ap = argparse.ArgumentParser(description="The phone's cut-out model and its checks.")
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("export").add_argument("out", type=Path)
-    ck = sub.add_parser("check")
-    ck.add_argument("folder", type=Path)
-    ck.add_argument("video", type=Path)
-    ck.add_argument("--start", type=int, default=0, help="first frame")
-    ck.add_argument("--count", type=int, default=24, help="frames to follow the subject through")
-    ck.add_argument("--box", type=float, nargs=4, required=True, help="x1 y1 x2 y2, 0-1")
+    for name in ("check", "fixture"):
+        clip = sub.add_parser(name)
+        clip.add_argument("folder", type=Path)
+        clip.add_argument("video", type=Path)
+        clip.add_argument("--start", type=int, default=0, help="first frame")
+        clip.add_argument("--count", type=int, default=24, help="frames to follow the subject")
+        clip.add_argument("--box", type=float, nargs=4, required=True, help="x1 y1 x2 y2, 0-1")
+    cp = sub.add_parser("compare")
+    cp.add_argument("folder", type=Path)
+    cp.add_argument("phone", type=Path)
     args = ap.parse_args()
     if args.command == "export":
         export(args.out)
+    elif args.command == "fixture":
+        fixture(args.folder, args.video, args.start, args.count, args.box)
+    elif args.command == "compare":
+        ok = compare(args.folder, args.phone)
+        raise SystemExit(0 if ok else 1)
     elif not check(args.folder, args.video, args.start, args.count, args.box):
         raise SystemExit(1)
 
