@@ -300,7 +300,7 @@ class RenderPlanTest {
                "style": {"fontFamily": "Arial", "sizeRel": 0.08, "color": "#FFFFFF"}},
               {"id": "spun", "type": "text", "startMs": 0, "endMs": 2000, "text": "GOA",
                "style": {"fontFamily": "Arial", "sizeRel": 0.08, "color": "#FFFFFF"},
-               "tracks": {"blur": [{"tMs": 0, "v": 0}, {"tMs": 500, "v": 9}]}},
+               "tracks": {"grayscale": [{"tMs": 0, "v": 0}, {"tMs": 500, "v": 1}]}},
               {"id": "tilted", "type": "text", "startMs": 0, "endMs": 2000, "text": "GOA",
                "style": {"fontFamily": "Arial", "sizeRel": 0.08, "color": "#FFFFFF"}, "clip": {"shape": "rect", "dir": "left"},
                "tracks": {"clipProgress": [{"tMs": 0, "v": 0.5}], "rotate": [{"tMs": 0, "v": 90}]}}

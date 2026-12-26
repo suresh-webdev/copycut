@@ -163,12 +163,17 @@ class TextTest {
         assertEquals("text through a matte", textNotDrawn(with("""{"matte": {"layerId": "x"}}""")))
         // a straight wipe and transform tracks are drawn (v11's lyrics); not when the text is a matte
         assertNull(textNotDrawn(with("""{"clip": {"shape": "rect", "dir": "left"}, "tracks": {"clipProgress": [], "rotate": []}}""")))
+        // a blurred text is drawn (v23's glow), not one that is also clipped
+        assertNull(textNotDrawn(with("""{"tracks": {"blur": [], "rotate": []}}""")))
+        assertEquals("text with a blur and a clip", textNotDrawn(with("""{"clip": {"shape": "rect", "dir": "left"}, "tracks": {"blur": []}}""")))
+        // blurred, then turned 30 degrees and shrunk to 0.5: half the sigma in the frame
+        assertEquals(3.0, textBlurSigma(6.0, listOf(0.433, -0.25, 10.0, 0.25, 0.433, 20.0)), 1e-3)
         assertEquals("text with a clip or block tracks", textNotDrawn(with("""{"clip": {"shape": "rect"}}"""), asMatte = true))
         assertEquals("text with a clip that is not a straight rect", textNotDrawn(with("""{"clip": {"shape": "rect", "dir": "topLeft"}}""")))
         assertEquals("text with a clip that is not a straight rect", textNotDrawn(with("""{"clip": {"shape": "ellipse"}}""")))
         assertEquals("text with slices", textNotDrawn(with("""{"slices": {"count": 4}}""")))
         assertEquals("text with a blend", textNotDrawn(with("""{"blend": "screen"}""")))
-        assertEquals("text with block tracks", textNotDrawn(with("""{"tracks": {"opacity": [], "blur": []}}""")))
+        assertEquals("text with block tracks", textNotDrawn(with("""{"tracks": {"opacity": [], "grayscale": []}}""")))
         val unknown = with("{}").apply { getJSONObject("style").put("fontFamily", "Papyrus") }
         assertEquals("text in a font that is not bundled", textNotDrawn(unknown))
     }

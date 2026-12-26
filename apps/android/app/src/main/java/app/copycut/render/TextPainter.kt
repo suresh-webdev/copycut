@@ -2,6 +2,7 @@ package app.copycut.render
 
 import android.content.res.AssetManager
 import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect as PixelRect
@@ -58,6 +59,10 @@ internal class TextPainter(private val assets: AssetManager, private val width: 
             Math.floor(cx - box.w * sx / 2 - room).toInt(), Math.floor(cy - box.h * sy / 2 - room).toInt(),
             Math.ceil(cx + box.w * sx / 2 + room).toInt(), Math.ceil(cy + box.h * sy / 2 + room).toInt(),
         )
+        // a blur track (v23's glow): the letters are painted with room for what it spreads, also
+        // past the frame's edge, and softened afterwards
+        val sigma = blocks?.let { textBlurSigma(it.blurPx, it.toFrame) } ?: 0.0
+        val spread = Math.ceil(3 * sigma).toInt()
         if (blocks != null) {
             // where the transform puts the text's room, inside what the clip shows
             val moved = android.graphics.RectF(place).also { blocks.matrix().mapRect(it) }
@@ -68,7 +73,7 @@ internal class TextPainter(private val assets: AssetManager, private val width: 
             )
             if (place.isEmpty) return null
         }
-        if (!place.intersect(0, 0, width, height)) return null
+        if (!place.intersect(-spread, -spread, width + spread, height + spread)) return null
         val bitmap = Bitmap.createBitmap(place.width(), place.height(), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.translate(-place.left.toFloat(), -place.top.toFloat())
@@ -84,6 +89,26 @@ internal class TextPainter(private val assets: AssetManager, private val width: 
             canvas.drawText(line, (at.x - box.w / 2 - spacing / 2).toFloat(), 0f, paint)
             canvas.restore()
         }
-        return bitmap to place
+        // Skia's radius for a Gaussian of that sigma; under half a pixel there is nothing to soften
+        val radius = (sigma - 0.5) / 0.57735
+        return if (radius > 0) soften(bitmap, place, radius.toFloat(), item.color) else bitmap to place
+    }
+
+    /**
+     * [bitmap] (one colour, at [place]) blurred: its coverage through Skia's Gaussian, painted in
+     * the colour again (the same as blurring the premultiplied pixels), cut to the frame.
+     */
+    private fun soften(bitmap: Bitmap, place: PixelRect, radius: Float, color: Int): Pair<Bitmap, PixelRect>? {
+        val offset = IntArray(2)
+        val coverage = bitmap.extractAlpha(Paint().apply { maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL) }, offset)
+        bitmap.recycle()
+        val grown = PixelRect(place.left + offset[0], place.top + offset[1], place.left + offset[0] + coverage.width, place.top + offset[1] + coverage.height)
+        val shown = PixelRect(grown)
+        if (!shown.intersect(0, 0, width, height)) return null.also { coverage.recycle() }
+        val out = Bitmap.createBitmap(shown.width(), shown.height(), Bitmap.Config.ARGB_8888)
+        // the coverage already carries the colour's own alpha
+        Canvas(out).drawBitmap(coverage, (grown.left - shown.left).toFloat(), (grown.top - shown.top).toFloat(), Paint().apply { this.color = color or (0xFF shl 24) })
+        coverage.recycle()
+        return out to shown
     }
 }

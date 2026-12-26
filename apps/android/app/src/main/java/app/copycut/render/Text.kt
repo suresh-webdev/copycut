@@ -148,6 +148,13 @@ fun drawnWeight(face: FontFace, weight: Int): Int = weight.coerceIn(face.weights
 /** The browser thickens a face lighter than 600 when 600 or more is asked for. */
 fun fauxBold(face: FontFace, weight: Int): Boolean = weight >= 600 && face.weights.last < 600
 
+/**
+ * The sigma, in frame px, of a text's CSS blur of [blurPx] once its transform [toFrame] (a turn
+ * and an even scale, as the block tracks give) has been applied: the web blurs, then transforms.
+ */
+fun textBlurSigma(blurPx: Double, toFrame: List<Double>): Double =
+    blurPx * Math.sqrt(Math.abs(toFrame[0] * toFrame[4] - toFrame[1] * toFrame[3]))
+
 /** A line's left edge and baseline inside the text's box, in px before the box is scaled. */
 data class TextLine(val x: Double, val baseline: Double)
 
@@ -198,7 +205,8 @@ fun textNotDrawn(layer: JSONObject, asMatte: Boolean = false): String? {
         asMatte && (layer.has("clip") || tracks?.keys()?.asSequence()?.any { it != "opacity" } == true) -> "text with a clip or block tracks"
         layer.optJSONObject("clip")?.let { it.optString("shape") != "rect" || it.optString("dir", "center") in DIAGONALS } == true -> "text with a clip that is not a straight rect"
         layer.optString("blend", "normal") != "normal" -> "text with a blend"
-        tracks?.keys()?.asSequence()?.any { it !in SHAPE_TRACKS } == true -> "text with block tracks"
+        tracks?.keys()?.asSequence()?.any { it !in SHAPE_TRACKS && it != "blur" } == true -> "text with block tracks"
+        tracks?.has("blur") == true && layer.has("clip") -> "text with a blur and a clip" // CSS blurs first, then clips
         fontFace(style.getString("fontFamily"), style.optInt("weight", 400)) == null -> "text in a font that is not bundled"
         else -> null
     }
