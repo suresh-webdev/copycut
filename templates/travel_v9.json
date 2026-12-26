@@ -532,7 +532,26 @@
           ]
         }
       },
-      "zIndex": 3
+      "zIndex": 3,
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 42,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 84,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
     },
     {
       "id": "city_tile_6",
@@ -677,6 +696,236 @@
         }
       },
       "zIndex": 3
+    },
+    {
+      "id": "market_flick_1",
+      "type": "video_region",
+      "startMs": 4417,
+      "endMs": 4500,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_flick_1",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/market_flick_1_start",
+            "emb:ref/market_flick_1_mid",
+            "emb:ref/market_flick_1_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "timeMap": [
+        {
+          "tMs": 0,
+          "v": 0
+        },
+        {
+          "tMs": 83,
+          "v": 0
+        }
+      ]
+    },
+    {
+      "id": "market_flick_2",
+      "type": "video_region",
+      "startMs": 4500,
+      "endMs": 4583,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_flick_2",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/market_flick_2_start",
+            "emb:ref/market_flick_2_mid",
+            "emb:ref/market_flick_2_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "timeMap": [
+        {
+          "tMs": 0,
+          "v": 0
+        },
+        {
+          "tMs": 83,
+          "v": 0
+        }
+      ]
+    },
+    {
+      "id": "market_flick_3",
+      "type": "video_region",
+      "startMs": 4583,
+      "endMs": 4667,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_flick_3",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 84,
+          "refFrames": [
+            "emb:ref/market_flick_3_start",
+            "emb:ref/market_flick_3_mid",
+            "emb:ref/market_flick_3_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "timeMap": [
+        {
+          "tMs": 0,
+          "v": 0
+        },
+        {
+          "tMs": 84,
+          "v": 0
+        }
+      ]
+    },
+    {
+      "id": "market_flick_4",
+      "type": "video_region",
+      "startMs": 4667,
+      "endMs": 4750,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_flick_4",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/market_flick_4_start",
+            "emb:ref/market_flick_4_mid",
+            "emb:ref/market_flick_4_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "timeMap": [
+        {
+          "tMs": 0,
+          "v": 0
+        },
+        {
+          "tMs": 83,
+          "v": 0
+        }
+      ]
+    },
+    {
+      "id": "market_flick_5",
+      "type": "video_region",
+      "startMs": 4750,
+      "endMs": 4833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3333333333333333,
+            "y": 0.3333333333333333,
+            "w": 0.3333333333333333,
+            "h": 0.3333333333333333,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "market_flick_5",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "warm",
+          "role": "detail",
+          "minContinuousMs": 83,
+          "refFrames": [
+            "emb:ref/market_flick_5_start",
+            "emb:ref/market_flick_5_mid",
+            "emb:ref/market_flick_5_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "timeMap": [
+        {
+          "tMs": 0,
+          "v": 0
+        },
+        {
+          "tMs": 83,
+          "v": 0
+        }
+      ]
     },
     {
       "id": "market_tile_5",
@@ -1622,11 +1871,6 @@
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "city_at_night",
       "message": "Closing tile order and the light intensity of flashes are approximate."
-    },
-    {
-      "code": "UNSUPPORTED_EFFECT",
-      "layerId": "market_tile_5",
-      "message": "The central tile flickers through several photo cuts before it settles."
     }
   ],
   "music": {

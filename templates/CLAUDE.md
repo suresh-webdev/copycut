@@ -293,6 +293,13 @@ reference's settled frame as footage beside the reference. Flagged: the iris cli
 edge (the reference feathers them and they follow the eye's slow push-in), the faint streaks
 beside the captions. The earlier caption sweep missed these captions (yellow on skin).
 
+v9's centre tile (2026-12-26, its flagged flicker). The change inside the tile per frame
+shows it: the first grid's centre tile shows for one frame (44), gives way to the opener for
+one, then stays; before the second grid's centre tile settles at 116 it cuts through five
+held pictures, two frames each (106-115): five short held shots (`market_flick_1` ... `5`).
+Checked on a render over one flat colour per layer kind beside the reference: the same
+layer is in the tile on every frame.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

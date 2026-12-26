@@ -87,9 +87,24 @@ def template() -> dict[str, Any]:
     for cell, start, stop in first:
         # Corner frames, shop details, and night street lights are independent source slots.
         subject = "person" if cell in (3, 4) else "scenery"
-        layers.append(
-            shot(f"city_tile_{cell + 1}", start, stop, subject, "warm", "detail", 3, cell)
-        )
+        tile = shot(f"city_tile_{cell + 1}", start, stop, subject, "warm", "detail", 3, cell)
+        if cell == 4:
+            # the centre tile shows for one frame, gives way to the opener for one, then stays
+            tile["tracks"] = {
+                "opacity": [
+                    {"tMs": at(f) - at(start), "v": v, "ease": "hold"}
+                    for f, v in ((44, 1), (45, 0), (46, 1))
+                ]
+            }
+        layers.append(tile)
+
+    # Before the centre tile settles it cuts through five held pictures, two frames each
+    # (the change inside the tile per frame: 106, 108, 110, 112, 114, then the tile at 116).
+    for i, start in enumerate((106, 108, 110, 112, 114)):
+        still = shot(f"market_flick_{i + 1}", start, start + 2, "scenery", "warm", "detail", 6, 4)
+        span = still["endMs"] - still["startMs"]
+        still["timeMap"] = [{"tMs": 0, "v": 0}, {"tMs": span, "v": 0}]
+        layers.append(still)
 
     second = (
         (4, 116),
@@ -177,8 +192,6 @@ def template() -> dict[str, Any]:
         "warnings": [
             {"code": "UNSUPPORTED_EFFECT", "layerId": "city_at_night",
              "message": "Closing tile order and the light intensity of flashes are approximate."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "market_tile_5",
-             "message": "The central tile flickers through several photo cuts before it settles."},
         ],
         "music": {"assetId": None, "beatsMs": []},
     }  # fmt: skip
