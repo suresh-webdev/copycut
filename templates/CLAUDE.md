@@ -156,6 +156,20 @@ reference, cut by cut: same shot on screen and the same kind of frame on every f
 entering shots' radial smear shows its eight copies as fine lines where the reference is
 smooth.
 
+v30's viewfinder (2026-12-26, frames 290-313 over the friends shot): corner brackets, a
+battery, a tape, REC with a light, a counter and a motto. Built as 19 bar shapes, two ring
+shapes (one `polygon` clip: the outer circle, then the inner one the other way round, left
+open by the non-zero fill rule), two discs for the light (`ellipse` clip at 0.7071) and three
+texts, all at opacity 0.9, placed in the reference's pixels. Reading small fixed graphics
+over moving footage: take the DARKEST value of each pixel over a dozen frames, which keeps the
+marks and drops the picture; it showed the reels are rings and that the REC light is lit on
+294-303 only (white, then warm), which one frame did not. The marks ride the whip in, smeared
+up and down on 290 and 292 and sharp on 291: drawn faint on those two frames, since a smear
+track on a shape or text is not drawn by the phone; the REC word breaks up on 312-313 and is
+drawn whole; both flagged. The counter's digits cannot be read at this size: a stand-in, not
+editable. Rendered alone over a flat colour beside the reference: places, weights and frames
+agree. Not seen over a user's clip yet.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

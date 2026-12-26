@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -193,6 +194,26 @@ WINDOW: dict[str, Any] = json.loads(
 SURROUND = "#292D31"
 LAST_BARS = (0.179, 0.82, 0.43)  # frame 358's inner surround: top edge, bottom edge, opacity
 
+# The camera viewfinder drawn over the friends shot (290-313), read off the reference enlarged
+# (the darkest value of twelve frames keeps the marks and drops the moving picture): boxes in
+# the reference's pixels (1280 x 602) as x0, y0, x1, y1. Corner brackets, a battery (outline,
+# charge, tip) and a tape (outline, a tick between its reels) are bars; REELS are rings (centre,
+# outer and inner radius); LIGHT is the REC light, lit on 294-303 only, white then warm.
+VIEWFINDER = (
+    (128, 59, 159, 60.6), (128, 59, 129.6, 89), (1122, 59, 1152, 60.6), (1150.4, 59, 1152, 89),
+    (128, 540, 159, 541.6), (128, 512, 129.6, 541.6), (1122, 540, 1152, 541.6),
+    (1150.4, 512, 1152, 541.6),
+    (1122.9, 66.1, 1142.2, 67.3), (1122.9, 73.7, 1142.2, 74.9), (1122.9, 66.1, 1124.1, 74.9),
+    (1141, 66.1, 1142.2, 74.9), (1124.7, 67.9, 1139.5, 73), (1142.2, 68.5, 1145, 72.5),
+    (1125, 526.2, 1143.8, 527.3), (1125, 533.7, 1143.8, 534.8), (1125, 526.2, 1126.1, 534.8),
+    (1142.7, 526.2, 1143.8, 534.8), (1133.9, 529, 1135.1, 532.2),
+)  # fmt: skip
+REELS = ((1129.9, 530.4, 2.9, 1.6), (1139, 530.4, 2.9, 1.6))
+LIGHT = (139.5, 70, 3.8, ((294, 300, "#F3F3F4"), (300, 304, "#FBF1EB")))
+# The marks ride the whip in: smeared up and down with the picture on 290 and 292 (drawn faint
+# there, flagged), sharp on 291 and from 293.
+MARKS_OPACITY = ((290, 0.3), (291, 0.9), (292, 0.6), (293, 0.9))
+
 WHITE, DIM = "#EDEDE6", "#D0D0C9"
 CAPTIONS = (
     # id, first frame, end frame, text, colour, size, weight, centre x, centre y
@@ -222,6 +243,10 @@ CAPTIONS = (
     ("city_tag", 314, 337, "pune", DIM, 0.034, 600, 0.875, 0.084),
     ("camera_rate_detail", 314, 337, "30 FPS", WHITE, 0.040, 700, 0.127, 0.904),
     ("year", 314, 337, "2026", WHITE, 0.046, 700, 0.8808, 0.8716),
+    # the viewfinder over the friends shot (the counter is too small to read: a stand-in)
+    ("viewfinder_rec", 290, 314, "REC", "#FFFFFF", 0.0175, 400, 0.1219, 0.1163),
+    ("viewfinder_counter", 290, 314, "00:00:10:08", "#FFFFFF", 0.0101, 400, 0.1182, 0.8857),
+    ("viewfinder_motto", 290, 314, "EAT | SHOOT | REPEAT", "#FFFFFF", 0.019, 400, 0.499, 0.9016),
     ("code", 359, 384, "csn", WHITE, 0.039, 700, 0.118, 0.117),
     ("way_home", 359, 384, "back to home", "#F2C6A4", 0.039, 700, 0.4985, 0.932),
 )
@@ -238,12 +263,22 @@ def steps(start: int, *points: tuple[int, float]) -> list[dict[str, Any]]:
 
 def frame_tracks(start: int, rows: dict[int, dict[str, float]]) -> dict[str, Any]:
     """FRAMES rows as hold tracks for a layer that starts on frame `start`."""
-    lead = [(start, {})] if min(rows) > start else []
+    lead: list[tuple[int, dict[str, float]]] = [(start, {})] if min(rows) > start else []
     return {
         key: steps(start, *((n, row.get(key, rest)) for n, row in (*lead, *rows.items())))
         for key, rest in AT_REST.items()
         if any(key in row for row in rows.values())
     }
+
+
+def ring(hole: float) -> list[list[float]]:
+    """A ring filling its box as one polygon: the outer circle, then the inner one (`hole` of
+    the radius) the other way round, which the non-zero fill rule leaves open."""
+    turn = [(math.cos(math.tau * i / 30) / 2, math.sin(math.tau * i / 30) / 2) for i in range(31)]
+    return [
+        *([round(0.5 + x, 3), round(0.5 + y, 3)] for x, y in turn),
+        *([round(0.5 + x * hole, 3), round(0.5 + y * hole, 3)] for x, y in reversed(turn)),
+    ]
 
 
 def surround(name: str, frame: int, top: list[float], bottom: list[float]) -> dict[str, Any]:
@@ -316,6 +351,10 @@ def template() -> dict[str, Any]:
     for name, start, end, words, color, size, weight, x, y in CAPTIONS:
         caption = title(name, start, end, words, color, size, "Arial", weight, x=x, y=y)
         caption["zIndex"] = 25
+        if name in ("viewfinder_rec", "viewfinder_counter"):  # part of the picture, not words
+            caption.update(editable=False)
+        if name.startswith("viewfinder"):
+            caption["tracks"] = {"opacity": steps(290, *MARKS_OPACITY)}
         layers.append(caption)
     for name, start, end, color, box in (
         ("label_underline", 0, 76, "#EDEDE6", (0.1034, 0.0865, 0.0391, 0.0033)),
@@ -327,6 +366,32 @@ def template() -> dict[str, Any]:
             "geometry": {"keyframes": [
                 {"tMs": 0, "x": box[0], "y": box[1], "w": box[2], "h": box[3]}]},
         })  # fmt: skip
+    lx, ly, lr, lit = LIGHT
+    marks: list[tuple[str, int, int, str, tuple[float, ...], dict[str, Any] | None]] = [
+        *((f"viewfinder_{i}", 290, 314, "#FFFFFF", box, None) for i, box in enumerate(VIEWFINDER)),
+        *((f"viewfinder_reel_{i}", 290, 314, "#FFFFFF", (cx - r, cy - r, cx + r, cy + r),
+           {"shape": "polygon", "points": ring(hole / r)})
+          for i, (cx, cy, r, hole) in enumerate(REELS)),
+        # a disc is a circle clip over a square: at 0.7071 of the diagonal it touches the sides
+        *((f"viewfinder_light_{start}", start, end, colour,
+           (lx - lr, ly - lr, lx + lr, ly + lr), {"shape": "ellipse"})
+          for start, end, colour in lit),
+    ]  # fmt: skip
+    for name, start, end, colour, (x0, y0, x1, y1), clip in marks:
+        shown = steps(start, *MARKS_OPACITY) if start == 290 else [{"tMs": 0, "v": 0.9}]
+        mark: dict[str, Any] = {
+            "id": name, "type": "shape", "startMs": ms(start), "endMs": ms(end), "zIndex": 25,
+            "fill": {"kind": "solid", "color": colour},
+            "geometry": {"keyframes": [{
+                "tMs": 0, "x": round(x0 / 1280, 5), "y": round(y0 / 602, 5),
+                "w": round((x1 - x0) / 1280, 5), "h": round((y1 - y0) / 602, 5)}]},
+            "tracks": {"opacity": shown},
+        }  # fmt: skip
+        if clip:
+            mark.update(clip=clip)
+            progress = 0.7071 if clip["shape"] == "ellipse" else 0.9999
+            mark["tracks"]["clipProgress"] = [{"tMs": 0, "v": progress}]
+        layers.append(mark)
     silhouette = video("walker_negative", 75, 76, "wide", "person", "cool", "transition")
     silhouette.update(zIndex=26, cutout={"subject": "person", "continues": "walker_into_mist"})
     silhouette["tracks"] = {"invert": [{"tMs": 0, "v": 1}]}
@@ -404,11 +469,12 @@ def template() -> dict[str, Any]:
             {"code": "UNSUPPORTED_EFFECT", "layerId": "green_mountain_profile",
              "message": "The whip out of this shot passes through other dark footage; this "
                         "shot and the next, smeared and darkened, stand in."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "friends_at_green_overlook",
-             "message": "The camera viewfinder marks over this shot are not drawn."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "friends_in_front",
              "message": "The tree and grass that also stay in front of the early window are "
                         "not cut out; one person is."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "viewfinder_rec",
+             "message": "The viewfinder marks smear with the picture on two frames and this "
+                        "word breaks up on its last two; drawn faint there, and whole."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "roadside_bus",
              "message": "Deterministic slices approximate the source's layered glitch textures."},
         ],

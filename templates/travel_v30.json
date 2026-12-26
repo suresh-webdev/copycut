@@ -4764,6 +4764,138 @@
       }
     },
     {
+      "id": "viewfinder_rec",
+      "type": "text",
+      "text": "REC",
+      "editable": false,
+      "zIndex": 25,
+      "startMs": 9667,
+      "endMs": 10467,
+      "position": {
+        "x": 0.1219,
+        "y": 0.1163
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.0175,
+        "weight": 400,
+        "color": "#FFFFFF",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_counter",
+      "type": "text",
+      "text": "00:00:10:08",
+      "editable": false,
+      "zIndex": 25,
+      "startMs": 9667,
+      "endMs": 10467,
+      "position": {
+        "x": 0.1182,
+        "y": 0.8857
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.0101,
+        "weight": 400,
+        "color": "#FFFFFF",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_motto",
+      "type": "text",
+      "text": "EAT | SHOOT | REPEAT",
+      "editable": true,
+      "zIndex": 25,
+      "startMs": 9667,
+      "endMs": 10467,
+      "position": {
+        "x": 0.499,
+        "y": 0.9016
+      },
+      "style": {
+        "fontFamily": "Arial",
+        "sizeRel": 0.019,
+        "weight": 400,
+        "color": "#FFFFFF",
+        "align": "center"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
       "id": "code",
       "type": "text",
       "text": "csn",
@@ -4845,6 +4977,1568 @@
             "h": 0.045
           }
         ]
+      }
+    },
+    {
+      "id": "viewfinder_0",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.1,
+            "y": 0.09801,
+            "w": 0.02422,
+            "h": 0.00266
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_1",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.1,
+            "y": 0.09801,
+            "w": 0.00125,
+            "h": 0.04983
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_2",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.87656,
+            "y": 0.09801,
+            "w": 0.02344,
+            "h": 0.00266
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_3",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.89875,
+            "y": 0.09801,
+            "w": 0.00125,
+            "h": 0.04983
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_4",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.1,
+            "y": 0.89701,
+            "w": 0.02422,
+            "h": 0.00266
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_5",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.1,
+            "y": 0.8505,
+            "w": 0.00125,
+            "h": 0.04917
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_6",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.87656,
+            "y": 0.89701,
+            "w": 0.02344,
+            "h": 0.00266
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_7",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.89875,
+            "y": 0.8505,
+            "w": 0.00125,
+            "h": 0.04917
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_8",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.87727,
+            "y": 0.1098,
+            "w": 0.01508,
+            "h": 0.00199
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_9",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.87727,
+            "y": 0.12243,
+            "w": 0.01508,
+            "h": 0.00199
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_10",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.87727,
+            "y": 0.1098,
+            "w": 0.00094,
+            "h": 0.01462
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_11",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.89141,
+            "y": 0.1098,
+            "w": 0.00094,
+            "h": 0.01462
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_12",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.87867,
+            "y": 0.11279,
+            "w": 0.01156,
+            "h": 0.00847
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_13",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.89234,
+            "y": 0.11379,
+            "w": 0.00219,
+            "h": 0.00664
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_14",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.87891,
+            "y": 0.87409,
+            "w": 0.01469,
+            "h": 0.00183
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_15",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.87891,
+            "y": 0.88654,
+            "w": 0.01469,
+            "h": 0.00183
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_16",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.87891,
+            "y": 0.87409,
+            "w": 0.00086,
+            "h": 0.01429
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_17",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.89273,
+            "y": 0.87409,
+            "w": 0.00086,
+            "h": 0.01429
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_18",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.88586,
+            "y": 0.87874,
+            "w": 0.00094,
+            "h": 0.00532
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_reel_0",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.88047,
+            "y": 0.87625,
+            "w": 0.00453,
+            "h": 0.00963
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999
+          }
+        ]
+      },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            1.0,
+            0.5
+          ],
+          [
+            0.989,
+            0.604
+          ],
+          [
+            0.957,
+            0.703
+          ],
+          [
+            0.905,
+            0.794
+          ],
+          [
+            0.835,
+            0.872
+          ],
+          [
+            0.75,
+            0.933
+          ],
+          [
+            0.655,
+            0.976
+          ],
+          [
+            0.552,
+            0.997
+          ],
+          [
+            0.448,
+            0.997
+          ],
+          [
+            0.345,
+            0.976
+          ],
+          [
+            0.25,
+            0.933
+          ],
+          [
+            0.165,
+            0.872
+          ],
+          [
+            0.095,
+            0.794
+          ],
+          [
+            0.043,
+            0.703
+          ],
+          [
+            0.011,
+            0.604
+          ],
+          [
+            0.0,
+            0.5
+          ],
+          [
+            0.011,
+            0.396
+          ],
+          [
+            0.043,
+            0.297
+          ],
+          [
+            0.095,
+            0.206
+          ],
+          [
+            0.165,
+            0.128
+          ],
+          [
+            0.25,
+            0.067
+          ],
+          [
+            0.345,
+            0.024
+          ],
+          [
+            0.448,
+            0.003
+          ],
+          [
+            0.552,
+            0.003
+          ],
+          [
+            0.655,
+            0.024
+          ],
+          [
+            0.75,
+            0.067
+          ],
+          [
+            0.835,
+            0.128
+          ],
+          [
+            0.905,
+            0.206
+          ],
+          [
+            0.957,
+            0.297
+          ],
+          [
+            0.989,
+            0.396
+          ],
+          [
+            1.0,
+            0.5
+          ],
+          [
+            0.776,
+            0.5
+          ],
+          [
+            0.77,
+            0.443
+          ],
+          [
+            0.752,
+            0.388
+          ],
+          [
+            0.723,
+            0.338
+          ],
+          [
+            0.685,
+            0.295
+          ],
+          [
+            0.638,
+            0.261
+          ],
+          [
+            0.585,
+            0.238
+          ],
+          [
+            0.529,
+            0.226
+          ],
+          [
+            0.471,
+            0.226
+          ],
+          [
+            0.415,
+            0.238
+          ],
+          [
+            0.362,
+            0.261
+          ],
+          [
+            0.315,
+            0.295
+          ],
+          [
+            0.277,
+            0.338
+          ],
+          [
+            0.248,
+            0.388
+          ],
+          [
+            0.23,
+            0.443
+          ],
+          [
+            0.224,
+            0.5
+          ],
+          [
+            0.23,
+            0.557
+          ],
+          [
+            0.248,
+            0.612
+          ],
+          [
+            0.277,
+            0.662
+          ],
+          [
+            0.315,
+            0.705
+          ],
+          [
+            0.362,
+            0.739
+          ],
+          [
+            0.415,
+            0.762
+          ],
+          [
+            0.471,
+            0.774
+          ],
+          [
+            0.529,
+            0.774
+          ],
+          [
+            0.585,
+            0.762
+          ],
+          [
+            0.638,
+            0.739
+          ],
+          [
+            0.685,
+            0.705
+          ],
+          [
+            0.723,
+            0.662
+          ],
+          [
+            0.752,
+            0.612
+          ],
+          [
+            0.77,
+            0.557
+          ],
+          [
+            0.776,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_reel_1",
+      "type": "shape",
+      "startMs": 9667,
+      "endMs": 10467,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FFFFFF"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.88758,
+            "y": 0.87625,
+            "w": 0.00453,
+            "h": 0.00963
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999
+          }
+        ]
+      },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            1.0,
+            0.5
+          ],
+          [
+            0.989,
+            0.604
+          ],
+          [
+            0.957,
+            0.703
+          ],
+          [
+            0.905,
+            0.794
+          ],
+          [
+            0.835,
+            0.872
+          ],
+          [
+            0.75,
+            0.933
+          ],
+          [
+            0.655,
+            0.976
+          ],
+          [
+            0.552,
+            0.997
+          ],
+          [
+            0.448,
+            0.997
+          ],
+          [
+            0.345,
+            0.976
+          ],
+          [
+            0.25,
+            0.933
+          ],
+          [
+            0.165,
+            0.872
+          ],
+          [
+            0.095,
+            0.794
+          ],
+          [
+            0.043,
+            0.703
+          ],
+          [
+            0.011,
+            0.604
+          ],
+          [
+            0.0,
+            0.5
+          ],
+          [
+            0.011,
+            0.396
+          ],
+          [
+            0.043,
+            0.297
+          ],
+          [
+            0.095,
+            0.206
+          ],
+          [
+            0.165,
+            0.128
+          ],
+          [
+            0.25,
+            0.067
+          ],
+          [
+            0.345,
+            0.024
+          ],
+          [
+            0.448,
+            0.003
+          ],
+          [
+            0.552,
+            0.003
+          ],
+          [
+            0.655,
+            0.024
+          ],
+          [
+            0.75,
+            0.067
+          ],
+          [
+            0.835,
+            0.128
+          ],
+          [
+            0.905,
+            0.206
+          ],
+          [
+            0.957,
+            0.297
+          ],
+          [
+            0.989,
+            0.396
+          ],
+          [
+            1.0,
+            0.5
+          ],
+          [
+            0.776,
+            0.5
+          ],
+          [
+            0.77,
+            0.443
+          ],
+          [
+            0.752,
+            0.388
+          ],
+          [
+            0.723,
+            0.338
+          ],
+          [
+            0.685,
+            0.295
+          ],
+          [
+            0.638,
+            0.261
+          ],
+          [
+            0.585,
+            0.238
+          ],
+          [
+            0.529,
+            0.226
+          ],
+          [
+            0.471,
+            0.226
+          ],
+          [
+            0.415,
+            0.238
+          ],
+          [
+            0.362,
+            0.261
+          ],
+          [
+            0.315,
+            0.295
+          ],
+          [
+            0.277,
+            0.338
+          ],
+          [
+            0.248,
+            0.388
+          ],
+          [
+            0.23,
+            0.443
+          ],
+          [
+            0.224,
+            0.5
+          ],
+          [
+            0.23,
+            0.557
+          ],
+          [
+            0.248,
+            0.612
+          ],
+          [
+            0.277,
+            0.662
+          ],
+          [
+            0.315,
+            0.705
+          ],
+          [
+            0.362,
+            0.739
+          ],
+          [
+            0.415,
+            0.762
+          ],
+          [
+            0.471,
+            0.774
+          ],
+          [
+            0.529,
+            0.774
+          ],
+          [
+            0.585,
+            0.762
+          ],
+          [
+            0.638,
+            0.739
+          ],
+          [
+            0.685,
+            0.705
+          ],
+          [
+            0.723,
+            0.662
+          ],
+          [
+            0.752,
+            0.612
+          ],
+          [
+            0.77,
+            0.557
+          ],
+          [
+            0.776,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "viewfinder_light_294",
+      "type": "shape",
+      "startMs": 9800,
+      "endMs": 10000,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#F3F3F4"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.10602,
+            "y": 0.10997,
+            "w": 0.00594,
+            "h": 0.01262
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.9
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071
+          }
+        ]
+      },
+      "clip": {
+        "shape": "ellipse"
+      }
+    },
+    {
+      "id": "viewfinder_light_300",
+      "type": "shape",
+      "startMs": 10000,
+      "endMs": 10133,
+      "zIndex": 25,
+      "fill": {
+        "kind": "solid",
+        "color": "#FBF1EB"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.10602,
+            "y": 0.10997,
+            "w": 0.00594,
+            "h": 0.01262
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.9
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071
+          }
+        ]
+      },
+      "clip": {
+        "shape": "ellipse"
       }
     },
     {
@@ -11337,13 +13031,13 @@
     },
     {
       "code": "UNSUPPORTED_EFFECT",
-      "layerId": "friends_at_green_overlook",
-      "message": "The camera viewfinder marks over this shot are not drawn."
+      "layerId": "friends_in_front",
+      "message": "The tree and grass that also stay in front of the early window are not cut out; one person is."
     },
     {
       "code": "UNSUPPORTED_EFFECT",
-      "layerId": "friends_in_front",
-      "message": "The tree and grass that also stay in front of the early window are not cut out; one person is."
+      "layerId": "viewfinder_rec",
+      "message": "The viewfinder marks smear with the picture on two frames and this word breaks up on its last two; drawn faint there, and whole."
     },
     {
       "code": "UNSUPPORTED_EFFECT",
