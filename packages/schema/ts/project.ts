@@ -866,6 +866,10 @@ export interface TextStyle {
    * Italic (or oblique) face of fontFamily.
    */
   italic?: boolean;
+  /**
+   * Draw only the letters' outline, this wide (a fraction of output height, centred on the letters' edge), in `color`; the letters are not filled. For a title that stays readable as an outline over a subject standing in front of it (v22).
+   */
+  outlineRel?: number;
 }
 /**
  * Corner pin: the text is drawn in perspective so that the rectangle `rect` of the frame, where it sits unpinned, lands on four points of the frame (lettering standing along a road). It places the text itself; the layer's tracks, clip and filters then act on the pinned picture. validate.py: keys move forward inside the layer, every key's corners make a convex quadrilateral.

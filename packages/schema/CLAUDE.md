@@ -77,6 +77,11 @@ existing field needs a version bump plus a migration for stored projects.
   taller than any face (v6's lyrics 1.55-2.10, v14's BROOKLYN 1.30). `text_box` (`needs.py`),
   `cutout_context._ink_box`, the analyzer's text rows and Android's `maxTextSize` use it;
   `set_text_style` keeps it (the editor cannot change it).
+- **Text `style.outlineRel`** (added 2026-12-26 under the owner's standing go-ahead, additive: no
+  version bump): the letters are drawn as their outline only, this wide (a fraction of output
+  height, centred on the letters' edge, at most 0.05), in the text's colour, with no fill. For a
+  title that still reads as an outline over a subject standing in front of it: the title, the
+  cut-out, then a copy of the title with `outlineRel` on top (v22). Drawn by both renderers.
 - **Text `pin`** (corner pin; added 2026-12-26 under the owner's standing go-ahead, additive:
   no version bump; text layers only): `{rect: {x, y, w, h}, keyframes: [{tMs, corners, ease}]}`
   in output-relative units. The part `rect` of the frame (normally the text's own ink box, as

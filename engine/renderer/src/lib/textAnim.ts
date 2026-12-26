@@ -100,6 +100,9 @@ export function textCss(layer: TextLayer, look: TextLook, width: number, height:
     textAlign: s.align ?? "center",
     lineHeight: 1,
     WebkitFontSmoothing: FONT_SMOOTHING,
+    // schema `style.outlineRel`: only the letters' outline, in the text's colour (the fill is
+    // switched off by its own property: a text matte sets `color` itself)
+    ...(s.outlineRel ? { WebkitTextFillColor: "transparent", WebkitTextStroke: `${s.outlineRel * height}px ${s.color}` } : {}),
   };
 }
 

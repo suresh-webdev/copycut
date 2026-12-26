@@ -438,6 +438,14 @@ class TextStyle(BaseModel):
     italic: Annotated[bool | None, Field(description="Italic (or oblique) face of fontFamily.")] = (
         False
     )
+    outlineRel: Annotated[
+        float | None,
+        Field(
+            description="Draw only the letters' outline, this wide (a fraction of output height, centred on the letters' edge), in `color`; the letters are not filled. For a title that stays readable as an outline over a subject standing in front of it (v22).",
+            gt=0.0,
+            le=0.05,
+        ),
+    ] = None
 
 
 class Position(BaseModel):

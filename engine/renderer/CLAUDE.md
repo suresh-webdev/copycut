@@ -53,6 +53,11 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
 - Text `position` is the centre of the visible ink: trailing letter-spacing is compensated.
   `style.scaleY` stretches the letters about it (CSS `scale(s, s x scaleY)`; text mattes use the same
   CSS).
+- Text `style.outlineRel` (2026-12-26): `textCss` switches the fill off (`-webkit-text-fill-color:
+  transparent`, its own property because a text matte sets `color`) and strokes the letters
+  (`-webkit-text-stroke`, outlineRel x output height px, the text's colour). The stroke is part of
+  the text, so `scaleY` and animation scales stretch it with the letters. v22's title outline on a
+  render: lines 1-2 px of 718 wide, as the reference's.
 - Effects are colour only (schema 1.1): `color_grade` as `{look: "cinematic", strength: 0..1}`
   (a subtle CSS filter set by the editor's `set_color_strength`) or as an auto look from the
   footage grader (`autoLookParams`: tone tables + saturation + skin protection, drawn by the

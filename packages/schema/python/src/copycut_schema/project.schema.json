@@ -852,6 +852,12 @@
           "type": "boolean",
           "default": false,
           "description": "Italic (or oblique) face of fontFamily."
+        },
+        "outlineRel": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.05,
+          "description": "Draw only the letters' outline, this wide (a fraction of output height, centred on the letters' edge), in `color`; the letters are not filled. For a title that stays readable as an outline over a subject standing in front of it (v22)."
         }
       }
     },

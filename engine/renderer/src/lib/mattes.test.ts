@@ -60,6 +60,13 @@ describe("mattes (ADR 0003)", () => {
     expect(m).toContain(";transform:translate(-50%, -50%) scale(1, 1.8);");
   });
 
+  it("draw an outlined text as its outline only, in the text's colour", () => {
+    const lined = { ...word, style: { ...word.style, outlineRel: 0.04 } };
+    const m = decodeURIComponent(matteMask(lined, false, 100, 50, 0, 30)!);
+    expect(m).toContain(`;-webkit-text-fill-color:transparent;-webkit-text-stroke:2px ${word.style.color}`);
+    expect(decodeURIComponent(matteMask(word, false, 100, 50, 0, 30)!)).not.toContain("text-stroke");
+  });
+
   it("line the frame-sized mask up with the element's box", () => {
     expect(maskStyle("url(x)", { left: 30, top: 10 }, 100, 50)).toMatchObject({ maskPosition: "-30px -10px", maskSize: "100px 50px" });
   });
