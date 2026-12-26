@@ -31,16 +31,28 @@ Reproduce the screen (37 s, no models):
 they are not in the catalog (root `CLAUDE.md` rule 4: templates are hand-verified first).
 Open task: author and verify v2 to v5, or confirm the launch catalog is 30.
 
-## Blocking all cut-out templates (owner decisions needed)
+## Cut-outs on the phone (decided 2026-12-26; not built)
 
-16 templates author 61 cut-outs. On the product path (profiles only, the phone keeps the
-videos) none is bound: 0 of 61 on both test galleries (rerun 2026-12-25). The local `match`
-command makes them with SAM 2.1, the phone path cannot. What is missing, in order:
+The 30 templates author 133 cut-outs (61 before the 2026-12-26 sweeps). On the product path
+(profiles only, the phone keeps the videos) none is bound: 0 of 61 on both test galleries
+(rerun 2026-12-25). The local `match` command makes them with SAM 2.1, the phone path cannot.
 
-1. The owner's choice of the cut-out model gate (ADR 0009; proposal in `docs/roadmap.md`).
-2. Approval of an on-device runtime (LiteRT or ExecuTorch): a new dependency.
-3. Until then the alternative is making mattes in the server's render worker from the uploaded
-   pieces. That changes ADR 0006/0009 (cut-outs made on the phone), so it is the owner's call.
+Owner, 2026-12-26, asked whether mattes are made on the phone or cut-out templates are held
+back from v1: "go with ur recommeded approach". Taken as: build ADR 0009's phone path
+(EdgeTAM + connected-region cleanup, model gate accepted 2026-12-10). Runtime:
+onnxruntime-android, already approved for the looks model (2026-12-25), so no new
+dependency. Not waived: the owner's blind side-by-side review of the disagreeing prompts
+(ADR 0009 gate b) and gate 5 on a real phone.
+
+| Step | State |
+|---|---|
+| EdgeTAM's image encoder as an ONNX file | tried 2026-12-26 in a scratch script: exports with plain operations, 19.8 MB in float32 (three feature maps for a 1024 px frame); not checked against the original's numbers, not in the repo |
+| First frame: box prompt + mask decoder | not started |
+| Memory encoder and memory attention (the tracking step) | not started; the hardest part to export |
+| A desktop loop over the exported parts that reproduces the original's mattes | not started; it is the spec for the phone's loop |
+| The same loop in the app, writing matte frames | not started |
+| Matcher on the phone decides which cut-outs to make | depends on the phone matcher |
+| Gates: matte decision vs SAM 2.1 small, owner's blind review, speed and memory on a real phone | open |
 
 The Android editor already tells the user when a matched project has unfilled cut-outs, and
 stops before upload when a project references a mask the clip-only upload cannot carry.
