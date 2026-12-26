@@ -200,8 +200,8 @@ def template() -> dict[str, Any]:
             {"code": "UNSUPPORTED_EFFECT", "layerId": "oncoming_vehicle",
              "message": "The natural vehicle occlusion and reflection use timed gradient shapes."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "word_08",
-             "message": "The measured word timing uses editable travel copy. Background-dependent "
-                        "letter inversion uses color approximations."},
+             "message": "The words are our own copy on the reference's measured cues, not the "
+                        "reference's words."},
         ],
         "music": {"assetId": None, "beatsMs": list(BEATS), "bpm": 137.08, "sections": [
             {"name": "The road", "startMs": 0},

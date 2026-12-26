@@ -1869,7 +1869,7 @@
     {
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "word_08",
-      "message": "The measured word timing uses editable travel copy. Background-dependent letter inversion uses color approximations."
+      "message": "The words are our own copy on the reference's measured cues, not the reference's words."
     }
   ],
   "music": {
