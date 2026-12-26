@@ -1210,6 +1210,29 @@
       }
     },
     {
+      "id": "title_outline",
+      "type": "text",
+      "startMs": 1567,
+      "endMs": 3700,
+      "zIndex": 7,
+      "text": "JAPAN",
+      "editable": true,
+      "position": {
+        "x": 0.5,
+        "y": 0.252
+      },
+      "style": {
+        "fontFamily": "Arial Black",
+        "weight": 900,
+        "color": "#B70000",
+        "align": "center",
+        "sizeRel": 0.443,
+        "scaleY": 1.25,
+        "letterSpacing": -0.043,
+        "outlineRel": 0.0028
+      }
+    },
+    {
       "id": "leak_27",
       "type": "shape",
       "zIndex": 8,
@@ -1513,11 +1536,6 @@
       "code": "FONT_APPROXIMATED",
       "layerId": "title",
       "message": "Title face is a bundled stand-in fitted to the reference's size."
-    },
-    {
-      "code": "UNSUPPORTED_EFFECT",
-      "layerId": "title_foreground",
-      "message": "The thin outline of the title over the people is not drawn."
     }
   ],
   "music": {

@@ -76,6 +76,17 @@ set in Impact's stand-in stretched 2.4 tall (ink box within 1 px, ink overlap 0.
 Gothic Condensed gave 0.74). Left flagged: the dashed lines, numbers and tracking boxes drawn
 over several shots (the reference's own graphics).
 
+v22 (2026-12-26): where the people stand in front of the title the reference still shows the
+title as a thin outline (2 px of its 718, every frame 47-110). Built as a copy of the title on
+top of the cut-out with `style.outlineRel` (`title_outline`): over the fill it changes nothing
+but 1.4 px of weight, over the people it is the outline. The line lies on OUR letters' edges;
+the reference's face differs (its A's bar sits higher, its P's bowl is wider), so only a third
+of the reference's outline pixels are within a pixel of ours. Faces tried for it on frame 50
+(ink overlap, the woman's head left out; ours now 0.84): Archivo Black at best 0.86, Archivo
+900 at width 112 0.88, Inter 900 0.87, Roboto 900 0.84, Hanken Grotesk 900 0.80, the Mac's
+Arial Black 0.80, Helvetica Neue Condensed Black 0.75: none has the reference's A, so the
+face stays and stays flagged.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

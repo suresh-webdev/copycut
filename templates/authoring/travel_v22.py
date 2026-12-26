@@ -87,7 +87,11 @@ def template() -> dict[str, Any]:
     ]  # fmt: skip
     foreground = video("title_foreground", 47, 111, "medium", "person", "neutral", "people")
     foreground.update(zIndex=6, cutout={"subject": "person", "continues": "title_entrance"})
-    layers.extend([title, *words, foreground])
+    # Over the people in front of it the title still reads: its letters' outline, 2 px of the
+    # reference's 718 (most red runs across its lines on frame 70), is drawn on top of them.
+    outline = {**title, "id": "title_outline", "zIndex": 7,
+               "style": {**title["style"], "outlineRel": 0.0028}}  # fmt: skip
+    layers.extend([title, *words, foreground, outline])
     for start, peak, end in LEAKS:
         layers.append({
             "id": f"leak_{start}", "type": "shape", "zIndex": 8, "blend": "screen",
@@ -114,8 +118,6 @@ def template() -> dict[str, Any]:
              "message": "Film burn timing is measured. Light textures are approximate."},
             {"code": "FONT_APPROXIMATED", "layerId": "title",
              "message": "Title face is a bundled stand-in fitted to the reference's size."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "title_foreground",
-             "message": "The thin outline of the title over the people is not drawn."},
         ],
         "music": {"assetId": None, "beatsMs": []},
     }  # fmt: skip
