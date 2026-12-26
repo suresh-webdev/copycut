@@ -31,7 +31,7 @@ Reproduce the screen (37 s, no models):
 they are not in the catalog (root `CLAUDE.md` rule 4: templates are hand-verified first).
 Open task: author and verify v2 to v5, or confirm the launch catalog is 30.
 
-## Cut-outs on the phone (decided 2026-12-26; not built)
+## Cut-outs on the phone (decided 2026-12-26; model exported, app side not built)
 
 The 30 templates author 133 cut-outs (61 before the 2026-12-26 sweeps). On the product path
 (profiles only, the phone keeps the videos) none is bound: 0 of 61 on both test galleries
@@ -46,10 +46,9 @@ dependency. Not waived: the owner's blind side-by-side review of the disagreeing
 
 | Step | State |
 |---|---|
-| EdgeTAM's image encoder as an ONNX file | tried 2026-12-26 in a scratch script: exports with plain operations, 19.8 MB in float32 (three feature maps for a 1024 px frame); not checked against the original's numbers, not in the repo |
-| First frame: box prompt + mask decoder | not started |
-| Memory encoder and memory attention (the tracking step) | not started; the hardest part to export |
-| A desktop loop over the exported parts that reproduces the original's mattes | not started; it is the spec for the phone's loop |
+| EdgeTAM as ONNX files: image encoder, first frame (box prompt + mask decoder + memory), tracking step (memory attention + decoder + memory) | done 2026-12-26, desktop only: `python -m copycut_analyzer.phone_cutouts export build/phone-models/cutouts` writes `enc.onnx` 18.8 MB, `first.onnx` 23.4 MB, `track.onnx` 47.5 MB (float32; any number of memory frames and pointers) |
+| A desktop loop over the exported parts that reproduces the original's mattes | done 2026-12-26: `phone_cutouts.loop` (the spec for the phone's loop), run through onnxruntime by `phone_cutouts check`. Two reference clips (v15 frames 100-123, v23 frames 17-46, one boxed person each): the same matte as transformers' EdgeTAM on all 54 frames (agreement 1.0000, logits within 0.003), 0.6 s a frame on this Mac's CPU. With weights stored in half precision the v23 track drifted (0.83 at worst), so the files stay float32 |
+| The phone's own frame preparation (1024 px square, normalised) against the processor's | not started |
 | The same loop in the app, writing matte frames | not started |
 | Matcher on the phone decides which cut-outs to make | depends on the phone matcher |
 | Gates: matte decision vs SAM 2.1 small, owner's blind review, speed and memory on a real phone | open |

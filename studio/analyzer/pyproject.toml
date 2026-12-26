@@ -7,6 +7,7 @@ dependencies = [
   "copycut-media",
   "copycut-schema",
   "onnx>=1.17",
+  "onnxruntime>=1.20",
   "pillow>=11",
   "torch>=2.5,<3",
   "torchvision>=0.20",

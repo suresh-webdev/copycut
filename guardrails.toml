@@ -66,6 +66,10 @@ pillow = { where = ["studio/analyzer"], why = "image I/O for the model pre-proce
 # phone-only path, ADR 0006). Apache-2.0 (LF AI & Data). Run by us only: writes and checks the
 # ONNX file of the phone's looks model (phone_looks.py); torch's exporter needs it too.
 onnx = { where = ["studio/analyzer"], why = "writes the phone's looks model as an ONNX file with half-precision weights (ADR 0006)" }
+# Added 2026-12-26 under the same approval, for cut-outs made on the phone (ADR 0009, owner's
+# go-ahead 2026-12-26). MIT (Microsoft). Run by us only: `phone_cutouts check` runs the exported
+# cut-out model the way the phone will (onnxruntime-android) and compares it with the original.
+onnxruntime = { where = ["studio/analyzer"], why = "runs the phone's exported cut-out model on the desktop to check it against the original (ADR 0009)" }
 # Model weights approved 2026-12-10 by the product owner (ADR 0009): EdgeTAM (Meta, Apache-2.0
 # code and weights, ~56 MB) for cut-outs on the phone, via the transformers conversion
 # yonigozlan/EdgeTAM-hf, verified tensor for tensor against Meta's facebook/EdgeTAM checkpoint.
