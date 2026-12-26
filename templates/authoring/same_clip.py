@@ -18,7 +18,12 @@ SAME_CLIP: dict[str, dict[str, str]] = {
         **{f"closing_window_{i}": "closing_window_0" for i in range(1, 8)},
         **{f"closing_meadow_{i}": "closing_meadow" for i in range(2, 6)},
     },
-    "travel_v8": {"night_ridge_window": "night_mountain_ridge"},
+    "travel_v8": {
+        "night_ridge_window": "night_mountain_ridge",
+        "valley_return": "road_in_valley",
+        "valley_return_2": "road_in_valley",
+        "ridge_flick_2": "ridge_flick_1",
+    },
     "travel_v9": {"city_at_night": "city_tile_9"},
     "travel_v10": {
         "sunset_return": "sunset",

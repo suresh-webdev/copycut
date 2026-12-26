@@ -332,6 +332,19 @@ cut-out design); the painted strokes, butterflies, letters and scribbles are the
 own graphics. The wipes' edges follow the incoming picture's shapes (a ridge line, bushes);
 ours are straight.
 
+v8, same sweep (2026-12-26). Five more white subject shapes ahead of a cut, two frames each:
+two figures over the passenger window (18-19; they are in no shot of the Reel, so the cut-out
+is linked to the walkers' shot and flagged), the river's water (153-154), the runner
+(160-161), the mirror (219-220) and the hilltown traveler (274-275), who then stands as
+themselves over the truck shot until their own shot has opened (one cut-out, white for two
+frames). Under the river's shape the valley road's picture is back, over-exposed, for three
+frames (152-154), and again for one frame under the runner's (161): two short shots linked
+to the valley road's clip. In the ridge's two windows another picture shows for one frame
+twice (213, 215): two one-frame shots, linked. Checked on a render over flat colours beside
+the reference: the window pictures are where and when the reference has them. Not rendered:
+the cut-outs. Left as flagged: the windows' own choreography (after 213 the reference's
+right window is gone on the frames between).
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

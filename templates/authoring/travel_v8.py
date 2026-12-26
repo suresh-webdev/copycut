@@ -166,17 +166,48 @@ def template() -> dict[str, Any]:
                 "keyframes": [{"tMs": 0, "x": 0.246, "y": 0.245, "w": 0.254, "h": 0.505}]
             }
         layers.append(layer)
-    for name, start, end, anchor in (
-        ("jeep_stop_silhouette", 33, 35, "jeep_stop"),
-        ("ridge_walker_silhouette", 81, 84, "walker_by_ridge"),
-        ("roadside_silhouette", 110, 113, "roadside_friends"),
+    # One-frame returns of an earlier picture: the valley road under the river's white shape
+    # and under the runner's, and another picture twice in the ridge's two windows.
+    for name, start, end, brightness, window in (
+        ("valley_return", 152, 155, ((152, 1), (153, 2)), None),
+        ("valley_return_2", 161, 162, (), None),
+        ("ridge_flick_1", 213, 214, (), (0.25, 0.25, 0.5, 0.5)),
+        ("ridge_flick_2", 215, 216, (), (0.25, 0.25, 0.5, 0.5)),
+    ):
+        layer = region(name, start, end, "wide", "scenery", "muted", "transition")
+        layer["zIndex"] = 30
+        if brightness:
+            layer["tracks"] = {
+                "brightness": [
+                    {"tMs": ms(frame - start), "v": value, "ease": "hold"}
+                    for frame, value in brightness
+                ]
+            }
+        if window:
+            x, y, w, h = window
+            layer["mask"] = {"keyframes": [{"tMs": 0, "x": x, "y": y, "w": w, "h": h}]}
+        layers.append(layer)
+    # A subject ahead of its shot as a white shape; the last one then shows as itself.
+    for name, start, end, anchor, subject, white in (
+        ("pair_silhouette", 18, 20, "walkers_by_water", "people", 2),
+        ("jeep_stop_silhouette", 33, 35, "jeep_stop", "person", 2),
+        ("ridge_walker_silhouette", 81, 84, "walker_by_ridge", "person", 3),
+        ("roadside_silhouette", 110, 113, "roadside_friends", "person", 3),
+        ("river_silhouette", 153, 155, "river_at_sunset", "foreground", 2),
+        ("runner_silhouette", 160, 162, "roadside_activity", "person", 2),
+        ("mirror_silhouette", 219, 221, "rearview_mirror", "object", 2),
+        ("hilltown_silhouette", 274, 279, "hilltown_portrait", "person", 2),
     ):
         layer = region(name, start, end, "medium", "person", "bright", "transition")
-        layer.update(
-            zIndex=45,
-            cutout={"subject": "person", "continues": anchor},
-            tracks={"brightness": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}]},
-        )
+        tracks = {"brightness": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}]}
+        if white < end - start:
+            tracks = {
+                "brightness": [
+                    {"tMs": 0, "v": 0, "ease": "hold"}, {"tMs": ms(white), "v": 1}
+                ],
+                "invert": [{"tMs": 0, "v": 1, "ease": "hold"}, {"tMs": ms(white), "v": 0}],
+            }  # fmt: skip
+        layer.update(zIndex=45, cutout={"subject": subject, "continues": anchor}, tracks=tracks)
         layers.append(layer)
     layers.extend(labels())
     # The sunset peak cuts in under a warm light leak for two frames, over the labels too.
@@ -204,6 +235,12 @@ def template() -> dict[str, Any]:
              "message": "The paired moving windows use one tracked window for each reveal."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "roadside_silhouette",
              "message": "Included silhouette beats need a clean subject matte in the new footage."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "pair_silhouette",
+             "message": "The two white figures at the start belong to no shot of the Reel; "
+                        "they are cut from the walkers' shot."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "mirror_silhouette",
+             "message": "The mirror's own picture, in a window behind its white shape, "
+                        "is not drawn."},
         ],
         "music": {"assetId": None, "beatsMs": []},
     }  # fmt: skip

@@ -1344,6 +1344,249 @@
       }
     },
     {
+      "id": "valley_return",
+      "type": "video_region",
+      "startMs": 6080,
+      "endMs": 6200,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "valley_return",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 120,
+          "refFrames": [
+            "emb:ref/valley_return_start",
+            "emb:ref/valley_return_mid",
+            "emb:ref/valley_return_end"
+          ]
+        },
+        "sameClipAs": "road_in_valley"
+      },
+      "zIndex": 30,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 40,
+            "v": 2,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "valley_return_2",
+      "type": "video_region",
+      "startMs": 6440,
+      "endMs": 6480,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "valley_return_2",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 40,
+          "refFrames": [
+            "emb:ref/valley_return_2_start",
+            "emb:ref/valley_return_2_mid",
+            "emb:ref/valley_return_2_end"
+          ]
+        },
+        "sameClipAs": "road_in_valley"
+      },
+      "zIndex": 30
+    },
+    {
+      "id": "ridge_flick_1",
+      "type": "video_region",
+      "startMs": 8520,
+      "endMs": 8560,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "ridge_flick_1",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 40,
+          "refFrames": [
+            "emb:ref/ridge_flick_1_start",
+            "emb:ref/ridge_flick_1_mid",
+            "emb:ref/ridge_flick_1_end"
+          ]
+        }
+      },
+      "zIndex": 30,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.25,
+            "y": 0.25,
+            "w": 0.5,
+            "h": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "ridge_flick_2",
+      "type": "video_region",
+      "startMs": 8600,
+      "endMs": 8640,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "ridge_flick_2",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 40,
+          "refFrames": [
+            "emb:ref/ridge_flick_2_start",
+            "emb:ref/ridge_flick_2_mid",
+            "emb:ref/ridge_flick_2_end"
+          ]
+        },
+        "sameClipAs": "ridge_flick_1"
+      },
+      "zIndex": 30,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.25,
+            "y": 0.25,
+            "w": 0.5,
+            "h": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "pair_silhouette",
+      "type": "video_region",
+      "startMs": 720,
+      "endMs": 800,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "pair_silhouette",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 80,
+          "refFrames": [
+            "emb:ref/pair_silhouette_start",
+            "emb:ref/pair_silhouette_mid",
+            "emb:ref/pair_silhouette_end"
+          ]
+        }
+      },
+      "zIndex": 45,
+      "cutout": {
+        "subject": "people",
+        "continues": "walkers_by_water",
+        "subjectBox": {
+          "x": 0.2,
+          "y": 0.15,
+          "w": 0.45,
+          "h": 0.85
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
       "id": "jeep_stop_silhouette",
       "type": "video_region",
       "startMs": 1320,
@@ -1524,6 +1767,244 @@
       }
     },
     {
+      "id": "river_silhouette",
+      "type": "video_region",
+      "startMs": 6120,
+      "endMs": 6200,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "river_silhouette",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 80,
+          "refFrames": [
+            "emb:ref/river_silhouette_start",
+            "emb:ref/river_silhouette_mid",
+            "emb:ref/river_silhouette_end"
+          ]
+        }
+      },
+      "zIndex": 45,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "river_at_sunset"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "runner_silhouette",
+      "type": "video_region",
+      "startMs": 6400,
+      "endMs": 6480,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "runner_silhouette",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 80,
+          "refFrames": [
+            "emb:ref/runner_silhouette_start",
+            "emb:ref/runner_silhouette_mid",
+            "emb:ref/runner_silhouette_end"
+          ]
+        }
+      },
+      "zIndex": 45,
+      "cutout": {
+        "subject": "person",
+        "continues": "roadside_activity",
+        "subjectBox": {
+          "x": 0.435,
+          "y": 0.33,
+          "w": 0.07,
+          "h": 0.5
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "mirror_silhouette",
+      "type": "video_region",
+      "startMs": 8760,
+      "endMs": 8840,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "mirror_silhouette",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 80,
+          "refFrames": [
+            "emb:ref/mirror_silhouette_start",
+            "emb:ref/mirror_silhouette_mid",
+            "emb:ref/mirror_silhouette_end"
+          ]
+        }
+      },
+      "zIndex": 45,
+      "cutout": {
+        "subject": "object",
+        "continues": "rearview_mirror"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "hilltown_silhouette",
+      "type": "video_region",
+      "startMs": 10960,
+      "endMs": 11160,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "hilltown_silhouette",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "bright",
+          "role": "transition",
+          "minContinuousMs": 200,
+          "refFrames": [
+            "emb:ref/hilltown_silhouette_start",
+            "emb:ref/hilltown_silhouette_mid",
+            "emb:ref/hilltown_silhouette_end"
+          ]
+        }
+      },
+      "zIndex": 45,
+      "cutout": {
+        "subject": "person",
+        "continues": "hilltown_portrait",
+        "subjectBox": {
+          "x": 0.36,
+          "y": 0.3,
+          "w": 0.17,
+          "h": 0.7
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 80,
+            "v": 1
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 80,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
       "id": "elevation",
       "type": "text",
       "text": "14,800 FEET",
@@ -1612,6 +2093,16 @@
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "roadside_silhouette",
       "message": "Included silhouette beats need a clean subject matte in the new footage."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "pair_silhouette",
+      "message": "The two white figures at the start belong to no shot of the Reel; they are cut from the walkers' shot."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "mirror_silhouette",
+      "message": "The mirror's own picture, in a window behind its white shape, is not drawn."
     }
   ],
   "music": {
