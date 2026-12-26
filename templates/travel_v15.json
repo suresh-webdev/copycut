@@ -1136,6 +1136,66 @@
       "zIndex": 2
     },
     {
+      "id": "subject_86",
+      "type": "video_region",
+      "startMs": 2867,
+      "endMs": 2933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_86",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 66,
+          "refFrames": [
+            "emb:ref/subject_86_start",
+            "emb:ref/subject_86_mid",
+            "emb:ref/subject_86_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "cutout": {
+        "subject": "person",
+        "continues": "traveler_by_flags",
+        "subjectBox": {
+          "x": 0.558,
+          "y": 0.113,
+          "w": 0.194,
+          "h": 0.885
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
       "id": "subject_90",
       "type": "video_region",
       "startMs": 3000,

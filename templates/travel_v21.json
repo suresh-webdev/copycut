@@ -617,6 +617,66 @@
       ]
     },
     {
+      "id": "subject_210",
+      "type": "video_region",
+      "startMs": 7000,
+      "endMs": 7067,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "subject_210",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "muted",
+          "role": "transition",
+          "minContinuousMs": 67,
+          "refFrames": [
+            "emb:ref/subject_210_start",
+            "emb:ref/subject_210_mid",
+            "emb:ref/subject_210_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "cutout": {
+        "subject": "person",
+        "continues": "traveler_entering_dusk_ridge",
+        "subjectBox": {
+          "x": 0.335,
+          "y": 0.3,
+          "w": 0.21,
+          "h": 0.7
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
       "id": "subject_237",
       "type": "video_region",
       "startMs": 7900,

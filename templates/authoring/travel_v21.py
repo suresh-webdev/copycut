@@ -100,6 +100,9 @@ def template() -> dict[str, Any]:
     for anchor, start, end, white, hold in (
         ("traveler_with_goggles", 0, 2, True, False),
         ("traveler_with_goggles", 107, 132, False, True),
+        # The dusk traveler pops in as a white shape (210-211) on a ridge that was empty until
+        # then; the empty ridge before it is not built (the shot shows its traveler from 192).
+        ("traveler_entering_dusk_ridge", 210, 212, True, False),
         ("traveler_entering_dusk_ridge", 237, 249, False, False),
         ("pair_at_misty_outlook", 248, 249, True, False),
         ("pair_at_misty_outlook", 310, 311, False, False),

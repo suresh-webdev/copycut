@@ -92,6 +92,9 @@ def template() -> dict[str, Any]:
         layers.append(layer)
 
     for start, end, anchor, white in (
+        # the traveler's white shape shows twice: over the ridge two frames (gone again on
+        # 88-89), then over their own shot
+        (86, 88, "traveler_by_flags", True),
         (90, 95, "traveler_by_flags", True),
         (100, 110, "traveler_by_flags", False),
         (190, 193, "view_from_fence", True),

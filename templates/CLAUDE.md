@@ -267,6 +267,18 @@ thin dark lines between the meadow's bands (224-231). To check a key's geometry 
 over flat colours: with the reference as footage every window shows the whole frame again
 and the numbers mean little.
 
+v15, v21 and v22, same list (2026-12-26). v15's traveller shows as a white shape twice: two
+frames over the ridge shot (86-87), gone for two, then over their own shot (the key had only
+the second). v21's dusk traveller pops in as a white shape (210-211) on a ridge that is empty
+until then: the flash is keyed, the empty ridge before it is not (the shot shows its
+traveller from 192; a person-free plate with a held cut-out, like the plateau's five
+figures at 146-170, is the open cut-out design). v22's push into the city is five held
+stills of one clip at stepped size and smear (frames inside a step are identical: measure
+the change from frame to frame before calling something a zoom): a `timeMap` in hold steps
+with `scale` and `radialSmear` steps; the key had a smooth zoom. Its opening frames only
+move fast (footage). Of the three only v22's push was rendered (a slow zoom on a reference
+still as footage, beside the reference: steps on the same frames).
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 
