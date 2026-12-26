@@ -238,6 +238,20 @@
             "emb:ref/lodge_fire_end"
           ]
         }
+      },
+      "tracks": {
+        "grayscale": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 567,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
       }
     },
     {
@@ -1022,6 +1036,42 @@
       "zIndex": 2
     },
     {
+      "id": "selfie_window",
+      "type": "video_region",
+      "startMs": 7700,
+      "endMs": 7767,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.245,
+            "y": 0.25,
+            "w": 0.505,
+            "h": 0.5,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "selfie_window",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 67,
+          "refFrames": [
+            "emb:ref/selfie_window_start",
+            "emb:ref/selfie_window_mid",
+            "emb:ref/selfie_window_end"
+          ]
+        }
+      },
+      "zIndex": 3
+    },
+    {
       "id": "statue_color_strip",
       "type": "video_region",
       "startMs": 7967,
@@ -1132,7 +1182,7 @@
     {
       "id": "friends_inset",
       "type": "video_region",
-      "startMs": 9400,
+      "startMs": 9467,
       "endMs": 10300,
       "geometry": {
         "fit": "cover",
@@ -1155,7 +1205,7 @@
           "subject": "people",
           "colorMood": "muted",
           "role": "people",
-          "minContinuousMs": 900,
+          "minContinuousMs": 833,
           "refFrames": [
             "emb:ref/friends_inset_start",
             "emb:ref/friends_inset_mid",
@@ -1175,7 +1225,7 @@
             "ease": "hold"
           },
           {
-            "tMs": 400,
+            "tMs": 333,
             "x": 0.08,
             "y": 0.06,
             "w": 0.84,
@@ -1303,7 +1353,7 @@
       "id": "inset_subject_flash",
       "type": "video_region",
       "startMs": 9400,
-      "endMs": 9533,
+      "endMs": 9467,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1325,7 +1375,7 @@
           "subject": "people",
           "colorMood": "neutral",
           "role": "transition",
-          "minContinuousMs": 133,
+          "minContinuousMs": 67,
           "refFrames": [
             "emb:ref/inset_subject_flash_start",
             "emb:ref/inset_subject_flash_mid",
@@ -1337,6 +1387,114 @@
       "cutout": {
         "subject": "people",
         "continues": "friends_inset"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "ridge_preveal",
+      "type": "video_region",
+      "startMs": 5467,
+      "endMs": 5533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "ridge_preveal",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "scenery",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 66,
+          "refFrames": [
+            "emb:ref/ridge_preveal_start",
+            "emb:ref/ridge_preveal_mid",
+            "emb:ref/ridge_preveal_end"
+          ]
+        }
+      },
+      "zIndex": 7,
+      "cutout": {
+        "subject": "foreground",
+        "continues": "ridge_walkers"
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "selfie_flash",
+      "type": "video_region",
+      "startMs": 7633,
+      "endMs": 7700,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.245,
+            "y": 0.25,
+            "w": 0.505,
+            "h": 0.5,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "selfie_flash",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 67,
+          "refFrames": [
+            "emb:ref/selfie_flash_start",
+            "emb:ref/selfie_flash_mid",
+            "emb:ref/selfie_flash_end"
+          ]
+        }
+      },
+      "zIndex": 4,
+      "cutout": {
+        "subject": "person",
+        "continues": "selfie_window"
       },
       "tracks": {
         "brightness": [
@@ -1568,14 +1726,14 @@
       "editable": true,
       "zIndex": 5,
       "startMs": 4900,
-      "endMs": 5033,
+      "endMs": 4967,
       "position": {
-        "x": 0.5,
-        "y": 0.5
+        "x": 0.4225,
+        "y": 0.5185
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.12,
+        "sizeRel": 0.1201,
         "weight": 700,
         "color": "#F7F6EB",
         "align": "center"
@@ -1587,8 +1745,8 @@
       "text": "WHERE",
       "editable": true,
       "zIndex": 5,
-      "startMs": 5033,
-      "endMs": 5533,
+      "startMs": 4967,
+      "endMs": 5467,
       "position": {
         "x": 0.4225,
         "y": 0.5185
@@ -1602,6 +1760,46 @@
       }
     },
     {
+      "id": "we",
+      "type": "text",
+      "text": "WE",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 5200,
+      "endMs": 5467,
+      "position": {
+        "x": 0.659,
+        "y": 0.5185
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.1201,
+        "weight": 700,
+        "color": "#F7F6EB",
+        "align": "center"
+      }
+    },
+    {
+      "id": "both_white",
+      "type": "text",
+      "text": "BOTH",
+      "editable": true,
+      "zIndex": 5,
+      "startMs": 5467,
+      "endMs": 5533,
+      "position": {
+        "x": 0.5,
+        "y": 0.529
+      },
+      "style": {
+        "fontFamily": "Georgia",
+        "sizeRel": 0.125,
+        "weight": 700,
+        "color": "#F7F6EB",
+        "align": "center"
+      }
+    },
+    {
       "id": "both",
       "type": "text",
       "text": "BOTH",
@@ -1611,11 +1809,11 @@
       "endMs": 6233,
       "position": {
         "x": 0.5,
-        "y": 0.5
+        "y": 0.529
       },
       "style": {
         "fontFamily": "Georgia",
-        "sizeRel": 0.14,
+        "sizeRel": 0.125,
         "weight": 700,
         "color": "#DF0909",
         "align": "center"

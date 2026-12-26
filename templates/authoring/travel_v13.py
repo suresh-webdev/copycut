@@ -65,6 +65,9 @@ LOVE_CUES = (
 )
 
 
+SELFIE = (0.245, 0.25, 0.505, 0.5)
+
+
 def template() -> dict[str, Any]:
     layers = [
         video(name, start, end, shot, subject, mood, role)
@@ -92,23 +95,32 @@ def template() -> dict[str, Any]:
         )
         tile["zIndex"] = 1
         layers.append(tile)
+    lodge = next(layer for layer in layers if layer["id"] == "lodge_fire")
+    lodge["tracks"] = {
+        "grayscale": [
+            {"tMs": 0, "v": 0, "ease": "hold"},
+            {"tMs": ms(164) - ms(147), "v": 1, "ease": "hold"},
+        ]
+    }
     for start, end, name, shot, subject, box in (
         (225, 233, "snow_detail_window", "wide", "scenery", (0.15, 0.13, 0.70, 0.70)),
+        # a second, smaller picture inside the snow window for its last two frames
+        (231, 233, "selfie_window", "medium", "person", SELFIE),
         (239, 254, "statue_color_strip", "medium", "object", (2 / 3, 0, 1 / 3, 1)),
         (244, 254, "traveler_in_center_strip", "medium", "person", (1 / 3, 0, 1 / 3, 1)),
         (249, 254, "hillside_left_strip", "wide", "scenery", (0, 0, 1 / 3, 1)),
     ):
         panel = video(name, start, end, shot, subject, "cool", "transition", box)
-        panel["zIndex"] = 2
+        panel["zIndex"] = 3 if name == "selfie_window" else 2
         layers.append(panel)
-    goodbye = video("friends_inset", 282, 309, "medium", "people", "muted", "people")
+    goodbye = video("friends_inset", 284, 309, "medium", "people", "muted", "people")
     goodbye.update(
         zIndex=3,
         mask={
             "keyframes": [
                 {"tMs": 0, "x": 0.22, "y": 0.22, "w": 0.56, "h": 0.56, "ease": "hold"},
                 {
-                    "tMs": ms(294) - ms(282),
+                    "tMs": ms(294) - ms(284),
                     "x": 0.08,
                     "y": 0.06,
                     "w": 0.84,
@@ -123,16 +135,25 @@ def template() -> dict[str, Any]:
     for name, start, end, anchor, depth, white in (
         ("car_preveal", 31, 34, "traveler_at_car", 7, True),
         ("car_in_front_of_lyric", 34, 56, "traveler_at_car", 7, False),
-        ("inset_subject_flash", 282, 286, "friends_inset", 7, True),
+        ("inset_subject_flash", 282, 284, "friends_inset", 7, True),
+        # the walkers and their hill, white, over the lodge's last two frames
+        ("ridge_preveal", 164, 166, "ridge_walkers", 7, True),
+        # the selfie's subject, white, in its window two frames before the picture
+        ("selfie_flash", 229, 231, "selfie_window", 4, True),
         # The night summits show two frames early as a white shape over the valley and THE,
         # then stand in front of MOON for their whole shot.
         ("summits_preveal", 129, 131, "snow_summits_at_night", 7, True),
         ("summits_in_front_of_lyric", 131, 147, "snow_summits_at_night", 7, False),
     ):
-        kinds = {"friends_inset": "people", "snow_summits_at_night": "foreground"}
+        kinds = {
+            "friends_inset": "people",
+            "snow_summits_at_night": "foreground",
+            "ridge_walkers": "foreground",
+        }
         people = kinds.get(anchor, "person")
         label = "scenery" if people == "foreground" else people
-        overlay = video(name, start, end, "medium", label, "neutral", "transition")
+        box = SELFIE if anchor == "selfie_window" else (0, 0, 1, 1)
+        overlay = video(name, start, end, "medium", label, "neutral", "transition", box)
         overlay.update(zIndex=depth, cutout={"subject": people, "continues": anchor})
         if white:
             overlay["tracks"] = {"brightness": [{"tMs": 0, "v": 0}], "invert": [{"tMs": 0, "v": 1}]}
@@ -145,9 +166,13 @@ def template() -> dict[str, Any]:
             title("to", 56, 104, "TO", WHITE, 0.23, "Georgia", y=0.56),
             title("the", 115, 131, "THE", RED, 0.23, "Georgia"),
             title("moon", 131, 147, "MOON", WHITE, 0.23, "Georgia", y=0.42),
-            title("where_white", 147, 151, "WHERE", WHITE, 0.12, "Georgia"),
-            title("where_red", 151, 166, "WHERE", RED, 0.12, "Georgia"),
-            title("both", 166, 187, "BOTH", RED, 0.14, "Georgia"),
+            title("where_white", 147, 149, "WHERE", WHITE, 0.1201, "Georgia", x=0.4225, y=0.5185),
+            title("where_red", 149, 164, "WHERE", RED, 0.12, "Georgia"),
+            # WE joins WHERE; its E stands behind a person (not built)
+            title("we", 156, 164, "WE", WHITE, 0.1201, "Georgia", x=0.659, y=0.5185),
+            title("both_white", 164, 166, "BOTH", WHITE, 0.125, "Georgia", y=0.529),
+            # size and place from the reference's ink box (frame 172)
+            title("both", 166, 187, "BOTH", RED, 0.125, "Georgia", y=0.529),
             title("fall", 187, 194, "FALL", WHITE, 0.17, "Georgia"),
             title("fall_in", 194, 207, "FALL IN", WHITE, 0.17, "Georgia"),
         ]

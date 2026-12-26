@@ -345,6 +345,17 @@ the reference: the window pictures are where and when the reference has them. No
 the cut-outs. Left as flagged: the windows' own choreography (after 213 the reference's
 right window is gone on the frames between).
 
+v13, same sweep (2026-12-26). WHERE stands left of centre from its first frame and a white WE
+joins it at 156 (the key had WHERE alone; the E of WE stands behind a person, not built).
+BOTH arrives white at 164, two frames before its shot, over the lodge turned grey, with the
+next shot's hill and walkers as a white shape (`ridge_preveal`). Inside the snow window a
+second, smaller picture shows for its last two frames (231-232, `selfie_window`), its
+subject white in the same box for the two frames before (`selfie_flash`). The friends'
+white flash is two frames (282-283) and their picture starts after it (284; the key had the
+flash over the picture for four). BOTH's size and height were never fitted: now within 3 px
+of the reference's ink box. A red-ink mask must be limited to the word's area: fires, signs
+and a watermark are red too.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 
