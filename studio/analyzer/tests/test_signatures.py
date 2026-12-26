@@ -189,6 +189,15 @@ def test_a_negative_or_hidden_frame_is_not_sampled() -> None:
     assert clip_sampling.clear_run({**_layer(False), "tracks": flicker}, (30, 60), 30) == (42, 60)
 
 
+def test_an_over_exposed_entry_is_not_sampled() -> None:
+    # frames 30-32 washed out, the picture from 33; also through a clip that never opens fully
+    washed = {"brightness": [{"tMs": 0, "v": 8, "ease": "hold"}, {"tMs": 100, "v": 1}]}
+    assert clip_sampling.clear_run({**_layer(False), "tracks": washed}, (30, 60), 30) == (33, 60)
+    band = {**washed, "clipProgress": [{"tMs": 0, "v": 0.9999}]}
+    shaped = {**_layer(False), "clip": {"shape": "polygon", "points": []}, "tracks": band}
+    assert clip_sampling.clear_run(shaped, (30, 60), 30) == (33, 60)
+
+
 def test_frames_under_a_layer_above_are_skipped() -> None:
     base = _layer(False)
     over = {**_layer(False), "id": "cut", "zIndex": 1, "startMs": 1500, "endMs": 1800}

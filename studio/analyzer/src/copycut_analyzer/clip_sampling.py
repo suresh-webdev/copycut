@@ -14,6 +14,8 @@ RASTER_SIZE = 96
 SUPPORTED_SHAPES = {"polygon", "tiles"}
 # tracks at rest at 0: a frame with one of them on shows the shot in another look
 ALTERED = ("motionSmear", "radialSmear", "blur", "sliceAmount", "invert")
+# A brightness over this is a shot's over-exposed entry (v7's panels at 8), not a grade.
+WASHED = 2.0
 
 
 def easing(name: str | None, p: float) -> float:
@@ -216,18 +218,25 @@ def clear_run(layer: dict[str, Any], span: tuple[int, int], fps: int) -> tuple[i
     own clip shape fully open (through a clip still opening the crop is a sliver of the shot,
     or the shot shown early in another look: v30's phone screen, grey and faint in a window
     before its cut), no smear, blur or slices on it (a transition's frames), not a negative
-    and not hidden (v6's opener: black and negative frames between the picture's)."""
+    and not hidden (v6's opener: black and negative frames between the picture's), not
+    over-exposed (v7's panels enter washed out). A clip that never opens fully (v7's leaning
+    bands) still leaves out the frames that fail the other tests."""
     start = frame_number(layer["startMs"], fps)
+
+    def plain(frame: int) -> bool:
+        t = (frame - start) * 1000 / fps
+        return (
+            not any(track_at(layer, key, t, 0.0) for key in ALTERED)
+            and track_at(layer, "opacity", t, 1.0) > 0
+            and track_at(layer, "brightness", t, 1.0) <= WASHED
+        )
 
     def clear(frame: int) -> bool:
         t = (frame - start) * 1000 / fps
-        return (
-            (not shaped(layer) or progress(layer, t) >= 1)
-            and not any(track_at(layer, key, t, 0.0) for key in ALTERED)
-            and track_at(layer, "opacity", t, 1.0) > 0
-        )
+        return (not shaped(layer) or progress(layer, t) >= 1) and plain(frame)
 
-    opened = [f for f in range(*span) if clear(f)]
+    frames = range(*span)
+    opened = [f for f in frames if clear(f)] or [f for f in frames if plain(f)]
     groups = itertools.groupby(enumerate(opened), lambda p: p[1] - p[0])
     runs = [[f for _, f in g] for _, g in groups]
     longest = max(runs, key=len, default=None)
