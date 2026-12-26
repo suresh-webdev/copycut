@@ -727,6 +727,7 @@ class Blend(StrEnum):
     add = "add"
     lighten = "lighten"
     darken = "darken"
+    difference = "difference"
 
 
 class PresetUse(BaseModel):

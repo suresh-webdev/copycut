@@ -1444,7 +1444,8 @@
         "overlay",
         "add",
         "lighten",
-        "darken"
+        "darken",
+        "difference"
       ],
       "default": "normal"
     },

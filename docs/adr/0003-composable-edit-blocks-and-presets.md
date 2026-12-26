@@ -36,7 +36,7 @@ Every layer (`video_region`, `text`, and a new `shape` layer) may carry:
 - `slices`: `{count, seed}` (offsets from a hash of seed + frame: deterministic).
 - `matte`: `{layerId, mode: alpha / luma / inverse}`: show this layer only through another one
   (image-filled text, text behind the subject, cut-outs).
-- `blend`: `normal / screen / multiply / overlay / add / lighten / darken`.
+- `blend`: `normal / screen / multiply / overlay / add / lighten / darken / difference`.
 
 `shape` layer: `solid`, `gradient` or `grid` (lines) fill, with the same tracks: a white flash is a
 white `shape` with an `opacity` track; grid lines are a `grid` shape.

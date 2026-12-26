@@ -26,7 +26,7 @@ export type Rel = number;
  * This interface was referenced by `Project`'s JSON-Schema
  * via the `definition` "Blend".
  */
-export type Blend = "normal" | "screen" | "multiply" | "overlay" | "add" | "lighten" | "darken";
+export type Blend = "normal" | "screen" | "multiply" | "overlay" | "add" | "lighten" | "darken" | "difference";
 /**
  * This interface was referenced by `Project`'s JSON-Schema
  * via the `definition` "Color".

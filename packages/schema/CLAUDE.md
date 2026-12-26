@@ -86,6 +86,10 @@ existing field needs a version bump plus a migration for stored projects.
   text layers with the same words, position and time. `edit_text` on either changes both, and
   `set_text_style` carries each changed field to the copy where the two shared its value (a
   glow of another colour keeps its colour): `operations._drawn_again`. The app still lists both.
+- **`blend: "difference"`** (added 2026-12-26 under the owner's standing go-ahead, additive: no
+  version bump): the layer shows the difference between its colour and the picture under it, so
+  white letters show that picture's negative (v6's MY, Minds, AWAKE, I, FEEL, SO). The web
+  renderer draws it as CSS `mix-blend-mode: difference`.
 - **Text `pin`** (corner pin; added 2026-12-26 under the owner's standing go-ahead, additive:
   no version bump; text layers only): `{rect: {x, y, w, h}, keyframes: [{tMs, corners, ease}]}`
   in output-relative units. The part `rect` of the frame (normally the text's own ink box, as
