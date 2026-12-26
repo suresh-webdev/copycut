@@ -50,18 +50,11 @@ class TemplatesViewModel(
         refresh()
     }
 
+    /** The list comes from the app itself, so it shows without a connection. */
     fun refresh() {
         viewModelScope.launch {
-            try {
-                val arr = api.templates()
-                val items = (0 until arr.length()).map { i ->
-                    val o = arr.getJSONObject(i)
-                    TemplateItem(o.getString("id"), o.getLong("durationMs"), o.getInt("width"), o.getInt("height"), o.getInt("slots"))
-                }
-                _state.update { it.copy(templates = items, loading = false, error = null) }
-            } catch (e: ApiException) {
-                _state.update { it.copy(loading = false, error = e.message) }
-            }
+            val items = withContext(Dispatchers.IO) { bundledTemplates(getApplication<Application>().assets) }
+            _state.update { it.copy(templates = items, loading = false, error = null) }
         }
     }
 

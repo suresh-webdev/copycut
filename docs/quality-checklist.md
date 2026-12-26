@@ -31,6 +31,25 @@ Reproduce the screen (37 s, no models):
 they are not in the catalog (root `CLAUDE.md` rule 4: templates are hand-verified first).
 Open task: author and verify v2 to v5, or confirm the launch catalog is 30.
 
+## App flow (owner, 2026-12-27)
+
+The owner's words: "we go inside and then we allow them to view existing user created vidioea
+dn anew video option and then , when lcikc they can select tempalte first adn then user videos
+and then we analyse and say how well it suits, or give an auto select button we picks vidoe
+from gallery a suitbale ones for that template and ten give the final edited vidoe with an
+video editor like inshot whey they acn edit their user made template video adn then export
+and save like that, we give all the template json on the app, itself, itsonly json, so its
+fine 12MB its fine, and then we give option to slee" (the message ended there).
+
+| Step | State |
+|---|---|
+| Every template's JSON inside the app | done 2026-12-27: 30 files in the APK, the list is read from them (unit tested; the screen itself not seen). The reference vectors (10 MB, `.npz`) are not in the app yet: they are needed when the matcher runs on the phone |
+| Home: the user's finished videos, and "new video" | not checked against today's screens |
+| New video: template first, then the user's videos | today the videos come first (the library), then the template |
+| Analyse and say how well the videos suit the template | the score and the missing shots show only when a match is refused; needs a server today |
+| "Auto select": pick suitable videos from the gallery for the chosen template | not built |
+| The finished video opens in the editor; export and save | editor and export exist, through the server |
+
 ## Cut-outs on the phone (decided 2026-12-26; model exported, app side not built)
 
 The 30 templates author 133 cut-outs (61 before the 2026-12-26 sweeps). On the product path

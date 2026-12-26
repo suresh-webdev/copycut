@@ -14,6 +14,12 @@ val local = Properties().apply {
 }
 fun firebase(key: String): String = "\"" + local.getProperty("firebase.$key", "") + "\""
 
+val bundledTemplates = tasks.register<Copy>("bundleTemplates") {
+    from("../../../templates") { include("*.json") }
+    into(layout.buildDirectory.dir("generated/bundled/templates"))
+}
+tasks.named("preBuild") { dependsOn(bundledTemplates) }
+
 android {
     namespace = "app.copycut"
     compileSdk = 35
@@ -53,6 +59,9 @@ android {
     // The web renderer's own font files and their OFL licences: one copy, so both renderers set
     // text with the same faces (render/Text.kt names them as lib/fonts.ts does).
     sourceSets["main"].assets.srcDir("../../../engine/renderer/src/fonts")
+    // The built-in templates (owner, 2026-12-27: every template's JSON ships inside the app, so the
+    // list needs no server): one copy, taken from the repo's templates/ at build time.
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/bundled"))
     buildFeatures {
         compose = true
         buildConfig = true
