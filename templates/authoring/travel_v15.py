@@ -66,6 +66,26 @@ def movement(start: int, *beats: tuple[int, float]) -> list[dict[str, Any]]:
     return [{"tMs": ms(frame) - ms(start), "v": value} for frame, value in beats]
 
 
+def leads(
+    opening: tuple[tuple[Any, ...], ...],
+    kinds: dict[str, str],
+    box: tuple[float, float, float, float] = (0, 0, 1, 1),
+) -> list[dict[str, Any]]:
+    """Each opening shot's foreground or subject, two frames ahead of its cut."""
+    made = []
+    for start, name, *_ in opening[1:]:
+        lead = video(
+            f"{name}_lead", start - 2, start, "medium", "scenery", "neutral", "transition", box
+        )
+        lead.update(zIndex=6, cutout={"subject": kinds[name], "continues": name})
+        # the lead's first frame is still on the move
+        lead["tracks"] = {"motionSmear": [
+            {"tMs": 0, "v": 40, "ease": "hold"}, {"tMs": ms(start - 1) - ms(start - 2), "v": 0}
+        ]}  # fmt: skip
+        made.append(lead)
+    return made
+
+
 def template() -> dict[str, Any]:
     layers = [
         video(name, start, end, shot, subject, mood, "opener" if start == 0 else "transition")
@@ -73,14 +93,7 @@ def template() -> dict[str, Any]:
             OPENING, [row[0] for row in OPENING[1:]] + [90], strict=True
         )
     ]
-    for start, name, *_ in OPENING[1:]:
-        lead = video(f"{name}_lead", start - 2, start, "medium", "scenery", "neutral", "transition")
-        lead.update(zIndex=6, cutout={"subject": LEADS[name], "continues": name})
-        # the lead's first frame is still on the move
-        lead["tracks"] = {"motionSmear": [
-            {"tMs": 0, "v": 40, "ease": "hold"}, {"tMs": ms(start - 1) - ms(start - 2), "v": 0}
-        ]}  # fmt: skip
-        layers.append(lead)
+    layers.extend(leads(OPENING, LEADS))
     scenes = {
         name: video(name, start, end, shot, subject, mood, role)
         for start, end, name, shot, subject, mood, role in SHOTS

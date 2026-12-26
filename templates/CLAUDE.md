@@ -311,6 +311,8 @@ people and props from the pixels that change on the lead's first frame, none for
 ground leads). The shots' reference vectors had been sampling frames with the next shot's
 subject on them (mid / end vectors moved by up to 0.18; covered frames are now skipped).
 Not rendered: the leads need mattes of a user's clips.
+v18 is by the same maker and does the same on its 21 opening cuts, inside its band: the same
+builder (`travel_v15.leads`), its own `LEADS`.
 
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.

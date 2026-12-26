@@ -11,6 +11,7 @@ from subject_boxes import apply as apply_subject_boxes
 from text_fits import apply as apply_text_fits
 from travel_v6 import title
 from travel_v10 import ms, video
+from travel_v15 import leads
 
 from copycut_schema import validate_project
 
@@ -42,6 +43,18 @@ OPENING = (
     (80, "night_commerce", "wide", "scenery", "dark"),
     (84, "valley_at_blue_hour", "wide", "scenery", "dark"),
 )
+# What of each opening shot shows two frames ahead of its cut, over the shot before.
+LEADS = {
+    "river_and_village": "foreground", "warm_courtyard": "object", "bridge_cars": "object",
+    "roof_in_woods": "object", "sunny_green_hills": "foreground",
+    "tall_corner_facade": "object", "object_in_trees": "object", "night_statue": "object",
+    "traveler_in_snow": "person", "sleeping_dog": "object", "yak_in_snow": "object",
+    "temple_exterior": "object", "temple_interior": "object", "temple_walkers": "people",
+    "large_clouds": "foreground", "sunrise_at_buildings": "object",
+    "pasture_and_snowline": "foreground", "trail_flags_in_wind": "foreground",
+    "roof_and_forested_hills": "foreground", "night_commerce": "foreground",
+    "valley_at_blue_hour": "foreground",
+}  # fmt: skip
 SHOTS = (
     (90, 113, "riverside_traveler", "medium", "person", "cool", "people"),
     (113, 135, "meadow_above_valley", "wide", "scenery", "cool", "establishing"),
@@ -89,6 +102,7 @@ def template() -> dict[str, Any]:
             OPENING, [row[0] for row in OPENING[1:]] + [90], strict=True
         )
     ]
+    layers.extend(leads(OPENING, LEADS, INSET))
     for start, end, name, shot, subject, mood, role in SHOTS:
         layer = video(name, start, end, shot, subject, mood, role, INSET)
         if name == "riverside_traveler":
@@ -178,6 +192,8 @@ def template() -> dict[str, Any]:
         "warnings": [
             {"code": "UNSUPPORTED_EFFECT", "layerId": "night_orb",
              "message": "Orb and directional smear approximate the custom transition graphics."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "river_and_village_lead",
+             "message": "Each opening shot's lead is smeared by eye on its first frame."},
             {"code": "FONT_APPROXIMATED", "layerId": "eyes",
              "message": "The source's red text is represented with an editable typeface."},
         ],
