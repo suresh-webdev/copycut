@@ -364,6 +364,9 @@ at 73, two frames before the colour negative at 75; v15's fence viewer as a whit
 over the lane (183-186), gone for three frames before the keyed one, and its closer's
 shape on 270-273 (the key had 271-275). Looked at and left: v19, v20, v22, v24, v25, v26,
 v27 and v33 (fast footage, whips or events the key already has), v17 (its strips).
+v18's white shapes, compared frame by frame afterwards: the traveler's shows twice like v15's
+(86-87 over the valley, then 90-93), the snow walker's for two frames before the walker
+(266-267), the temple visitor's from 202, not 199.
 
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.

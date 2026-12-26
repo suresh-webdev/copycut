@@ -164,9 +164,13 @@ def template() -> dict[str, Any]:
             "tracks": {"opacity": [{"tMs": 0, "v": 0.92}, {"tMs": ms(end) - ms(start), "v": 0.4}]},
         })  # fmt: skip
     layers.extend([
+        # the traveler's white shape shows twice: two frames over the valley, gone for two,
+        # then over their own shot
+        matte("riverside_traveler", 86, 88, True),
         matte("riverside_traveler", 90, 94, True),
         matte("riverside_traveler", 99, 113, False),
-        matte("front_of_temple", 199, 209, True),
+        matte("front_of_temple", 202, 209, True),
+        matte("distant_walker_in_snow", 266, 268, True),
         matte("distant_walker_in_snow", 268, 278, False),
         title("eyes", 99, 113, "EYES", "#E61E16", 0.165, "Arial Black", 900, y=0.48),
         {
