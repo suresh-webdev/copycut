@@ -28,7 +28,7 @@ SHOTS = (
     (243, 266, "roadside_landmark", "wide", "object", "cool", "detail"),
     (266, 290, "green_mountain_profile", "extreme_wide", "scenery", "cool", "establishing"),
     (287, 314, "friends_at_green_overlook", "wide", "people", "cool", "people"),
-    (314, 337, "map_in_hand", "detail", "object", "warm", "detail"),
+    (306, 337, "map_in_hand", "detail", "object", "warm", "detail"),
     (337, 359, "bird_over_ridge", "wide", "animal", "muted", "transition"),
     (359, 384, "night_bus_closer", "wide", "vehicle", "warm", "closer"),
 )
@@ -71,6 +71,21 @@ WINDOW: dict[str, Any] = json.loads(
     Path(__file__).with_name("travel_v30_window.json").read_text("utf-8")
 )
 SURROUND = "#292D31"
+# The map shot's phone screen shows EARLY (frames 306-313): a leaning window at the screen's
+# own place fades in over the friends shot, grey, while that shot dims, lifts and is crushed
+# dark on its last frame; the cut at 314 opens the window to the whole picture, in colour.
+# Corners of the window read off frame 312. Per frame: the window's opacity (from how much of
+# the friends shot's colour is left inside it), brightness (its mean against the settled
+# screen) and contrast, then the friends shot's brightness, contrast and saturation (frame
+# 305 put through candidate values, matched to five areas away from the window).
+SCREEN = ((0.500, 0.231), (0.660, 0.378), (0.502, 0.826), (0.361, 0.698))
+SCREEN_GREY = 0.1  # the saturation left in the early window
+EARLY = {
+    306: (0.11, 1.03, 1, 1, 1, 1), 307: (0.3, 0.9, 1, 0.98, 1, 1),
+    308: (0.41, 0.88, 1, 0.95, 1, 1), 309: (0.6, 0.84, 1, 0.92, 1, 1),
+    310: (0.74, 0.87, 1, 0.92, 1, 1), 311: (0.98, 0.95, 1, 0.96, 1.1, 0.9),
+    312: (1, 1.04, 1, 0.9, 2, 0.55), 313: (1, 0.84, 1.35, 0.74, 4.9, 0.25),
+}  # fmt: skip
 LAST_BARS = (0.179, 0.82, 0.43)  # frame 358's inner surround: top edge, bottom edge, opacity
 
 WHITE, DIM = "#EDEDE6", "#D0D0C9"
@@ -114,6 +129,15 @@ def track(start: int, *points: tuple[int, float]) -> list[dict[str, Any]]:
 def steps(start: int, *points: tuple[int, float]) -> list[dict[str, Any]]:
     """Like `track`, each value held until the next frame named."""
     return [{**key, "ease": "hold"} for key in track(start, *points)]
+
+
+def dimming(start: int) -> dict[str, Any]:
+    """The friends shot's colour steps under the early window, for a layer from `start`."""
+    first = [(start, 1)] if start < min(EARLY) else []
+    return {
+        key: steps(start, *first, *((n, row[at]) for n, row in EARLY.items()))
+        for at, key in ((3, "brightness"), (4, "contrast"), (5, "saturate"))
+    }
 
 
 def surround(name: str, frame: int, top: list[float], bottom: list[float]) -> dict[str, Any]:
@@ -179,14 +203,25 @@ def template() -> dict[str, Any]:
             layer["tracks"] = {
                 "motionSmear": track(start, (start, 96), (start + 5, 0)),
                 "smearAngle": [{"tMs": 0, "v": 90}],
+                **dimming(start),
             }
         if name == "map_in_hand":
             # the glitch before the flash is on THIS shot's last two frames (335-336)
             layer["slices"] = {"count": 14, "seed": 335}
+            early = EARLY.items()
+            # its first eight frames show through the early window only (a clip at progress 1
+            # is no clip at all: just under it, the shape as given)
+            layer["clip"] = {"shape": "polygon", "points": [list(point) for point in SCREEN]}
             layer["tracks"] = {
+                "clipProgress": steps(start, (start, 0.9999), (314, 1)),
+                "opacity": steps(start, *((n, row[0]) for n, row in early), (314, 1)),
+                "saturate": steps(start, (start, SCREEN_GREY), (314, 1)),
                 "sliceAmount": steps(start, (start, 0), (335, 0.75)),
                 "motionSmear": steps(start, (start, 0), (335, 82)),
-                "brightness": steps(start, (start, 1), (335, 1.25)),
+                "brightness": steps(
+                    start, *((n, row[1]) for n, row in early), (314, 1), (335, 1.25)
+                ),
+                "contrast": steps(start, *((n, row[2]) for n, row in early), (314, 1)),
                 "scale": steps(start, (start, 1), (335, 1.14)),
             }
         if name == "bird_over_ridge":
@@ -250,6 +285,14 @@ def template() -> dict[str, Any]:
                 "subjectBox": {"x": 0.36, "y": 0.14, "w": 0.5, "h": 0.75}},
         tracks={"opacity": steps(236, *((236 + k, v) for k, v in enumerate(GHOST)))},
     )  # fmt: skip
+    # one of the friends stays in FRONT of the early window: cut out of their own shot
+    front = video("friends_in_front", 306, 314, "wide", "people", "cool", "transition")
+    front.update(
+        zIndex=26,
+        cutout={"subject": "person", "continues": "friends_at_green_overlook",
+                "subjectBox": {"x": 0.47, "y": 0.5, "w": 0.21, "h": 0.47}},
+        tracks=dimming(306),
+    )  # fmt: skip
     whites = [
         {
             "id": f"white_{frame}", "type": "shape", "startMs": ms(frame), "endMs": ms(frame + 1),
@@ -279,7 +322,7 @@ def template() -> dict[str, Any]:
     top, bottom, opacity = LAST_BARS
     bars = surround("window_358_bars", 358, [top] * 29, [bottom] * 29)
     bars["tracks"]["opacity"] = [{"tMs": 0, "v": opacity}]
-    layers.extend([silhouette, ghost, *whites, credit, flash, *window, bars])
+    layers.extend([silhouette, ghost, front, *whites, credit, flash, *window, bars])
     return {
         "schemaVersion": "1.1", "id": "travel_v30", "kind": "template",
         "meta": {"title": "A random day on the road", "durationMs": ms(END), "fps": 30,
@@ -294,6 +337,9 @@ def template() -> dict[str, Any]:
              "message": "The small cloud icon beside the caption is not drawn."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "friends_at_green_overlook",
              "message": "The camera viewfinder marks over this shot are not drawn."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "friends_in_front",
+             "message": "The tree and grass that also stay in front of the early window are "
+                        "not cut out; one person is."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "roadside_bus",
              "message": "Deterministic slices approximate the source's layered glitch textures."},
         ],

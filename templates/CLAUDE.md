@@ -115,6 +115,23 @@ with each shot a still of its own reference frame beside the reference: the same
 screen on every frame and settles on the same frame; the slices' texture differs (flagged).
 The reference's closing credit is its maker's handle; the template's default is a placeholder.
 
+v30's early phone screen (2026-12-26, frames 306-313): eight frames before the cut to the map
+shot its phone screen already shows, grey, in a leaning window over the friends shot, fading in
+while that shot dims, lifts and on its last frame is crushed dark and colourless; the cut at
+314 opens the window to the whole picture in colour. Built as the map shot itself starting at
+306 with a `polygon` clip (the window's corners, read off frame 312) that opens at 314, with
+opacity, brightness, contrast and saturation steps per frame; the friends shot carries its own
+brightness / contrast / saturation steps, and one of the friends stays in front as a `person`
+cut-out of their shot (`friends_in_front`) with the same steps. Numbers fitted by synthesis:
+the window's opacity from how much of the friends shot's colour is left inside it, the friends
+shot's steps by putting frame 305 through candidate values against five areas of each frame.
+Rendered with the friends shot a still of frame 305 and the map shot a still of 318, beside the
+reference: mean brightness inside the window within 2 levels on 306-313, colour within 2,
+mist and bushes outside it within 11 and 4; the corners lie on the reference's (first read
+0.03 too far in at the top left: check corners on a crop at matching scale). Not rendered: the
+cut-out. Flagged: the tree and grass the reference also keeps in front of the window. The map
+shot's reference vectors are still taken from 316 on (see `studio/analyzer` `clip_sampling`).
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

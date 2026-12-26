@@ -1150,13 +1150,154 @@
             "tMs": 0,
             "v": 90
           }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 633,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 666,
+            "v": 0.98,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0.95,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 0.92,
+            "ease": "hold"
+          },
+          {
+            "tMs": 766,
+            "v": 0.92,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0.96,
+            "ease": "hold"
+          },
+          {
+            "tMs": 833,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 866,
+            "v": 0.74,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 633,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 666,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 766,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 833,
+            "v": 2,
+            "ease": "hold"
+          },
+          {
+            "tMs": 866,
+            "v": 4.9,
+            "ease": "hold"
+          }
+        ],
+        "saturate": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 633,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 666,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 766,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 833,
+            "v": 0.55,
+            "ease": "hold"
+          },
+          {
+            "tMs": 866,
+            "v": 0.25,
+            "ease": "hold"
+          }
         ]
       }
     },
     {
       "id": "map_in_hand",
       "type": "video_region",
-      "startMs": 10467,
+      "startMs": 10200,
       "endMs": 11233,
       "geometry": {
         "fit": "cover",
@@ -1179,7 +1320,7 @@
           "subject": "object",
           "colorMood": "warm",
           "role": "detail",
-          "minContinuousMs": 766,
+          "minContinuousMs": 1033,
           "refFrames": [
             "emb:ref/map_in_hand_start",
             "emb:ref/map_in_hand_mid",
@@ -1192,7 +1333,99 @@
         "count": 14,
         "seed": 335
       },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            0.5,
+            0.231
+          ],
+          [
+            0.66,
+            0.378
+          ],
+          [
+            0.502,
+            0.826
+          ],
+          [
+            0.361,
+            0.698
+          ]
+        ]
+      },
       "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.11,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.41,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0.74,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.98,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "saturate": [
+          {
+            "tMs": 0,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
         "sliceAmount": [
           {
             "tMs": 0,
@@ -1200,7 +1433,7 @@
             "ease": "hold"
           },
           {
-            "tMs": 700,
+            "tMs": 967,
             "v": 0.75,
             "ease": "hold"
           }
@@ -1212,7 +1445,7 @@
             "ease": "hold"
           },
           {
-            "tMs": 700,
+            "tMs": 967,
             "v": 82,
             "ease": "hold"
           }
@@ -1220,12 +1453,99 @@
         "brightness": [
           {
             "tMs": 0,
+            "v": 1.03,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.84,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0.87,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.95,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1.04,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 0.84,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
             "v": 1,
             "ease": "hold"
           },
           {
-            "tMs": 700,
+            "tMs": 967,
             "v": 1.25,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 1.35,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 1,
             "ease": "hold"
           }
         ],
@@ -1236,7 +1556,7 @@
             "ease": "hold"
           },
           {
-            "tMs": 700,
+            "tMs": 967,
             "v": 1.14,
             "ease": "hold"
           }
@@ -2340,6 +2660,180 @@
           {
             "tMs": 200,
             "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "friends_in_front",
+      "type": "video_region",
+      "startMs": 10200,
+      "endMs": 10467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "friends_in_front",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "people",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 267,
+          "refFrames": [
+            "emb:ref/friends_in_front_start",
+            "emb:ref/friends_in_front_mid",
+            "emb:ref/friends_in_front_end"
+          ]
+        }
+      },
+      "zIndex": 26,
+      "cutout": {
+        "subject": "person",
+        "continues": "friends_at_green_overlook",
+        "subjectBox": {
+          "x": 0.47,
+          "y": 0.5,
+          "w": 0.21,
+          "h": 0.47
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.98,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.95,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.92,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0.92,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.96,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 0.74,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 2,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 4.9,
+            "ease": "hold"
+          }
+        ],
+        "saturate": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0.55,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 0.25,
             "ease": "hold"
           }
         ]
@@ -8485,6 +8979,11 @@
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "friends_at_green_overlook",
       "message": "The camera viewfinder marks over this shot are not drawn."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "friends_in_front",
+      "message": "The tree and grass that also stay in front of the early window are not cut out; one person is."
     },
     {
       "code": "UNSUPPORTED_EFFECT",
