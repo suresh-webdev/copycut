@@ -1457,6 +1457,181 @@
       }
     },
     {
+      "id": "departure_return_source",
+      "type": "video_region",
+      "startMs": 24567,
+      "endMs": 25167,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "departure_return_source",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "warm",
+          "role": "closer",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/departure_return_source_start",
+            "emb:ref/departure_return_source_mid",
+            "emb:ref/departure_return_source_end"
+          ]
+        },
+        "sameClipAs": "departure"
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "departure_return",
+      "type": "video_region",
+      "startMs": 24567,
+      "endMs": 25167,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "departure_return",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "warm",
+          "role": "closer",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/departure_return_start",
+            "emb:ref/departure_return_mid",
+            "emb:ref/departure_return_end"
+          ]
+        }
+      },
+      "zIndex": 35,
+      "cutout": {
+        "subject": "object",
+        "continues": "departure_return_source",
+        "subjectBox": {
+          "x": 0.21,
+          "y": 0.27,
+          "w": 0.62,
+          "h": 0.58
+        }
+      },
+      "timeMap": [
+        {
+          "tMs": 0,
+          "v": 0
+        },
+        {
+          "tMs": 600,
+          "v": 0
+        }
+      ],
+      "clip": {
+        "shape": "tiles",
+        "cols": 6,
+        "rows": 4,
+        "order": [
+          8,
+          9,
+          10,
+          13,
+          14,
+          16,
+          15,
+          7,
+          1,
+          2,
+          6,
+          12,
+          19,
+          20,
+          22,
+          0,
+          11,
+          17,
+          21,
+          23,
+          18,
+          3,
+          4,
+          5
+        ]
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.1042,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.2292,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.3958,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.5208,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0.6458,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 0.7708,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0.8958,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
       "id": "bar_top_1",
       "type": "shape",
       "zIndex": 60,
@@ -2739,8 +2914,13 @@
   "warnings": [
     {
       "code": "UNSUPPORTED_EFFECT",
+      "layerId": "departure_return",
+      "message": "The opening shot's subject returns in front of the three closing panels building up in tiles; the reference builds it from its own parts (roof, body, wheels, the people beside it), each fading in."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
       "layerId": "last_steps",
-      "message": "The car from the opening that assembles in front of the three closing panels, and the tree trunk that slides over the left one, are left out."
+      "message": "The tree trunk that slides in over the left closing panel is left out."
     },
     {
       "code": "UNSUPPORTED_EFFECT",

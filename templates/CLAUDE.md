@@ -35,7 +35,7 @@ listed generator as `slot.sameClipAs`): labelled by eye, never from vector liken
 (look-alike scenes are different clips). Every template's look-alike shots (reference vectors
 over 0.93 alike, start / middle / end of each shot side by side) were looked at on 2026-12-25:
 29 links in 14 templates, plus v7's intro windows (below) (v6, v9, v10, v13, v16, v18, v19, v21, v24, v25, v27, v29, v30,
-v31; v23's car reprise went when its ending became three panels, the car being a cut-out that is not built). Left unlinked because the pair was not clear: v7's rows, v8's peak closer, v10's last
+v31; v23's car reprise went when its ending became three panels; since 2026-12-26 its hidden cut-out source `departure_return_source` is linked to `departure`). Left unlinked because the pair was not clear: v7's rows, v8's peak closer, v10's last
 water shot, v12's rain road, v14's bridge, v16's bathers, v18's snow walker, v23's pool, v29's
 palms; v17 and himachal showed no pair (their likeness comes from the title, bars or the
 composite, not one clip). Shots under 0.93 alike were not looked at.
@@ -54,8 +54,16 @@ The fits were measured with macOS font smoothing on; the renderer now draws text
 
 v23's closing composite (frames 695-754) is three leaning panels over the lake shot, keyed as
 video layers with a `polygon` clip (corners read off reference frame 728) that fade in left to
-right. The opener's car that assembles in front of them from frame 739 would be a cut-out with
-no shot of its own to continue, so it is flagged, not built.
+right. The opener's car returns in front of them (frames 737-754) exactly where the opener's
+first frame has it (a patch of that frame laid over frame 754 fits best unmoved, unscaled),
+as a still. Built 2026-12-26 as a held `object` cut-out (`departure_return`) of a hidden shot
+(`departure_return_source`, opacity 0) linked to the opener's clip in `same_clip.py`: the
+matcher gives it another moment of the opener's clip and cuts a vehicle out of it when one
+stands clear, else leaves the cut-out out with a note. It builds up in tiles (6 x 4, top
+middle first, then body, sides, bottom) over frames 737-744; the reference builds it from the
+car's own parts, flagged. Checked on a local render with the reference's own opening frames
+as that clip: the car sits on the reference's (0 px off). The tree trunk that slides over
+the left panel is not built (flagged).
 
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.

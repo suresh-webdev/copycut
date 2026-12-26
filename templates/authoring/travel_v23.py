@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from same_clip import apply as apply_same_clip
 from travel_v10 import ms, video
 
 from copycut_schema import validate_project
@@ -211,6 +212,47 @@ def road_lettering() -> dict[str, Any]:
     }  # fmt: skip
 
 
+# The opening shot's subject comes back in front of the three panels, where and as large as
+# the opening shot's first frame has it (a patch of that frame laid over reference frame 754
+# agrees best unmoved and unscaled, 0.987), held still. It is a cut-out of a hidden shot
+# linked to the opening shot's clip. The reference builds it up part by part over frames
+# 737-744 (roof and windows, body, the people at its sides, wheels); here it builds up in
+# tiles in about that order: (frame, tiles of a 6 x 4 grid over the picture, row by row,
+# that show from it).
+RETURN_START, RETURN_GRID = 737, (6, 4)
+RETURN_TILES = (
+    (737, (8, 9, 10)), (738, (13, 14, 16)), (739, (15, 7, 1, 2)), (740, (6, 12, 19)),
+    (741, (20, 22, 0)), (742, (11, 17, 21)), (743, (23, 18, 3)), (744, (4, 5)),
+)  # fmt: skip
+RETURN_SUBJECT = {"x": 0.21, "y": 0.27, "w": 0.62, "h": 0.58}  # the car, by eye on a 5% grid
+
+
+def opener_return() -> list[dict[str, Any]]:
+    source = video("departure_return_source", RETURN_START, 755, "wide", "vehicle", "warm",
+                   "closer")  # fmt: skip
+    source["tracks"] = {"opacity": [{"tMs": 0, "v": 0}]}
+    front = video("departure_return", RETURN_START, 755, "wide", "vehicle", "warm", "closer")
+    cols, rows = RETURN_GRID
+    order = [tile for _, tiles in RETURN_TILES for tile in tiles]
+    shown, progress = 0, []
+    for frame, tiles in RETURN_TILES:
+        shown += len(tiles)
+        progress.append({
+            "tMs": ms(frame) - ms(RETURN_START),
+            "v": 1 if shown == len(order) else round((shown - 0.5) / len(order), 4),
+            "ease": "hold",
+        })  # fmt: skip
+    front.update(
+        zIndex=len(SHOTS) + len(PANELS),
+        cutout={"subject": "object", "continues": source["slot"]["slotId"],
+                "subjectBox": dict(RETURN_SUBJECT)},
+        timeMap=[{"tMs": 0, "v": 0}, {"tMs": ms(755) - ms(RETURN_START), "v": 0}],
+        clip={"shape": "tiles", "cols": cols, "rows": rows, "order": order},
+        tracks={"clipProgress": progress},
+    )  # fmt: skip
+    return [source, front]
+
+
 def template() -> dict[str, Any]:
     layers = []
     starts = [row[0] for row in SHOTS] + [755]
@@ -228,6 +270,7 @@ def template() -> dict[str, Any]:
             layer["tracks"] = tracks
         layers.append(layer)
     layers.extend(panels())
+    layers.extend(opener_return())
     layers.extend(bars())
     layers.extend(shout())
     layers.append(road_lettering())
@@ -239,9 +282,12 @@ def template() -> dict[str, Any]:
         "provenance": {"createdBy": "hand"},
         "assets": [], "layers": layers,
         "warnings": [
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "departure_return",
+             "message": "The opening shot's subject returns in front of the three closing "
+                        "panels building up in tiles; the reference builds it from its own "
+                        "parts (roof, body, wheels, the people beside it), each fading in."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "last_steps",
-             "message": "The car from the opening that assembles in front of the three closing "
-                        "panels, and the tree trunk that slides over the left one, are left "
+             "message": "The tree trunk that slides in over the left closing panel is left "
                         "out."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "road_lettering",
              "message": "The roadside lettering wipes in with a hard edge; the reference's "
@@ -265,6 +311,7 @@ def template() -> dict[str, Any]:
 
 if __name__ == "__main__":
     doc = template()
+    apply_same_clip(doc, "travel_v23")
     validate_project(doc)
     output = Path(__file__).parents[1] / "travel_v23.json"
     output.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
