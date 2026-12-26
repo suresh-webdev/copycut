@@ -148,6 +148,28 @@ of it was looked at beside its neighbours. It finds abrupt changes only, not slo
 | v12 | 100 | the key's clip-opening transition | no change |
 | himachal, others | none | | |
 
+### The same sweep on a 4 x 4 grid of cells (2026-12-26)
+
+The whole-frame sweep misses a change that fills only part of the frame (v9's centre tile
+got past it). Each of 16 cells is tested on its own; every listed frame was looked at beside
+its neighbours. Nothing listed here was seen on a user gallery or on a phone; cut-outs are
+keyed, not rendered.
+
+| Template | What it found | Result |
+|---|---|---|
+| v15, v18 | every opening cut is led by the next shot's subject two frames early (21 each); white shapes shown twice or at other frames than keyed | keyed (cut-outs) |
+| v12 | subjects slide in ahead of their shot and stay after it; the wheel is a sliding cut-out, not a portal; jump cut at 239; late lead starts | rebuilt; the wheel's slide rendered |
+| v8 | five white subject shapes, the valley road's picture back for 1-3 frames twice, a one-frame picture twice in the ridge's windows | keyed; window pictures rendered over flat colours |
+| v13 | WE beside WHERE, BOTH two frames early over a grey picture and a white shape, a second inset, a two-frame flash keyed as four | keyed; words rendered |
+| v14, v23, v30 | one subject flash each (199-200, 15-16, 73) | keyed |
+| v19, v20, v22, v24, v25, v26, v27, v33, v17 | fast footage, whips, or events the key has | no change |
+| v21 | 170-171, the plateau's five figures | open (cut-out design) |
+| v6, v7, v9, v10, v11, v16, v28, v29, v31, v32, v34, himachal | nothing listed | |
+
+Still open from it: subjects that slide into their OWN shot after it starts (v12's opener,
+valley and meadow) need a plate without them, like v21's plateau: the cut-out design
+decision. v8's window choreography after frame 213 stays the flagged approximation.
+
 ## Matching: unrelated shots scored as a full fit
 
 - **Picks and the fit score move a lot when the vectors move a little (found 2026-12-26).** The
