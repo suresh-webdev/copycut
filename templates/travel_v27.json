@@ -110,7 +110,7 @@
       "id": "snow_ridge",
       "type": "video_region",
       "startMs": 10567,
-      "endMs": 11467,
+      "endMs": 11000,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -132,13 +132,49 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 900,
+          "minContinuousMs": 433,
           "refFrames": [
             "emb:ref/snow_ridge_start",
             "emb:ref/snow_ridge_mid",
             "emb:ref/snow_ridge_end"
           ]
         }
+      }
+    },
+    {
+      "id": "snow_ridge_past_trees",
+      "type": "video_region",
+      "startMs": 11000,
+      "endMs": 11467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_ridge_past_trees",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 467,
+          "refFrames": [
+            "emb:ref/snow_ridge_past_trees_start",
+            "emb:ref/snow_ridge_past_trees_mid",
+            "emb:ref/snow_ridge_past_trees_end"
+          ]
+        },
+        "sameClipAs": "snow_ridge"
       }
     },
     {
@@ -1127,6 +1163,7 @@
       "startMs": 0,
       "endMs": 767,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1135,7 +1172,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1148,6 +1185,7 @@
       "startMs": 767,
       "endMs": 1167,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1156,7 +1194,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1169,6 +1207,7 @@
       "startMs": 1167,
       "endMs": 1333,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1177,7 +1216,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1190,6 +1229,7 @@
       "startMs": 1333,
       "endMs": 1700,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1198,7 +1238,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1211,6 +1251,7 @@
       "startMs": 1700,
       "endMs": 1933,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1219,7 +1260,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1232,6 +1273,7 @@
       "startMs": 1933,
       "endMs": 2267,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1240,7 +1282,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1253,6 +1295,7 @@
       "startMs": 2267,
       "endMs": 3200,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1261,7 +1304,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1274,6 +1317,7 @@
       "startMs": 9400,
       "endMs": 10333,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1282,7 +1326,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1295,6 +1339,7 @@
       "startMs": 10333,
       "endMs": 11533,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1303,7 +1348,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1316,6 +1361,7 @@
       "startMs": 11533,
       "endMs": 12033,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1324,7 +1370,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1337,6 +1383,7 @@
       "startMs": 12033,
       "endMs": 13000,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1345,7 +1392,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1358,6 +1405,7 @@
       "startMs": 13100,
       "endMs": 13800,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1366,7 +1414,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#EFCCD1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1379,6 +1427,7 @@
       "startMs": 13800,
       "endMs": 14000,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1387,7 +1436,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#EFCCD1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1400,6 +1449,7 @@
       "startMs": 14000,
       "endMs": 14733,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1408,7 +1458,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#EFCCD1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1421,6 +1471,7 @@
       "startMs": 14733,
       "endMs": 14933,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1429,7 +1480,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#EFCCD1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1442,6 +1493,7 @@
       "startMs": 14933,
       "endMs": 15267,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1450,7 +1502,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#EFCCD1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1463,6 +1515,7 @@
       "startMs": 15267,
       "endMs": 15600,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1471,7 +1524,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#EFCCD1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1484,6 +1537,7 @@
       "startMs": 15600,
       "endMs": 15933,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1492,7 +1546,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#EFCCD1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1505,6 +1559,7 @@
       "startMs": 15933,
       "endMs": 16267,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1513,7 +1568,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#EFCCD1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1526,6 +1581,7 @@
       "startMs": 16267,
       "endMs": 16467,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1534,7 +1590,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#FFF7F1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1547,6 +1603,7 @@
       "startMs": 16467,
       "endMs": 16700,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1555,7 +1612,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#FFF7F1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1568,6 +1625,7 @@
       "startMs": 16700,
       "endMs": 17167,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1576,7 +1634,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#FFF7F1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1589,6 +1647,7 @@
       "startMs": 17167,
       "endMs": 17500,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1597,7 +1656,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#EFCCD1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1610,6 +1669,7 @@
       "startMs": 17500,
       "endMs": 18933,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1618,7 +1678,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#EFCCD1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1631,6 +1691,7 @@
       "startMs": 18933,
       "endMs": 20067,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1639,7 +1700,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#FFF7F1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1652,6 +1713,7 @@
       "startMs": 20267,
       "endMs": 20767,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1660,7 +1722,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1673,6 +1735,7 @@
       "startMs": 20767,
       "endMs": 21067,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1681,7 +1744,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1694,6 +1757,7 @@
       "startMs": 21067,
       "endMs": 21467,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1702,7 +1766,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1715,6 +1779,7 @@
       "startMs": 21467,
       "endMs": 21933,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1723,7 +1788,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1736,6 +1801,7 @@
       "startMs": 21933,
       "endMs": 22367,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1744,7 +1810,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1757,6 +1823,7 @@
       "startMs": 22367,
       "endMs": 22700,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1765,7 +1832,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#D18879",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }
@@ -1778,6 +1845,7 @@
       "startMs": 22700,
       "endMs": 23267,
       "zIndex": 10,
+      "blend": "difference",
       "position": {
         "x": 0.5,
         "y": 0.483
@@ -1786,7 +1854,7 @@
         "sizeRel": 0.147,
         "weight": 500,
         "fontFamily": "Arial",
-        "color": "#FFF7F1",
+        "color": "#FFFFFF",
         "letterSpacing": 0.025,
         "align": "center"
       }

@@ -226,7 +226,7 @@ picture moves give the letters' outlines (see `authoring/text_fits.py`), and the
 condensed words went to the bundled condensed face with a `scaleY`, each within 1 px of the
 reference's ink box. Check: rendered over the reference's own footage, our letters undo the
 reference's wherever the two agree; thin outlines are left, since the reference's face is
-heavier (font flag stays). The phone does not draw a text with a blend yet.
+heavier (font flag stays). The phone draws white difference text with one GL blend function (unit tested only, not run on an emulator or phone).
 
 v8 and v13, from the same whole-Reel list (2026-12-26). v8's sunset peak cuts in at 289, two
 frames before the key had it, under a warm light leak that also washes the side labels: two
@@ -238,6 +238,13 @@ cut-outs of the night shot (the key had flagged the second as not built). Both c
 renders with reference stills, v13's mattes made by the matcher's own step. A cut-out shown
 before its shot needs footage before the shot's first frame; when the clip has none the
 planner's reason reads `off_title`, which is not the cause.
+
+v17 and v27, same list (2026-12-26). v17's back-view montage had one shot where the
+reference has three (snowy fence 230-232, sheep meadow 232-235, snow slope 235-237). v27's
+ridge shot jumps on in its clip at 330 (two shots linked in `same_clip.py`), and ALL its words
+are white letters in a difference blend like v6's (the key had three flat inks picked by the
+background). Rendered over the reference's footage: where our word is the reference's the
+letters cancel but for the face's fringes.
 
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.

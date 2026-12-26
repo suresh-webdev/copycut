@@ -17,6 +17,7 @@ SHOTS = (
     (0, "opening_drive", "scenery", "cool", "opener"),
     (284, "window_view", "scenery", "dark", "transition"),
     (317, "snow_ridge", "scenery", "cool", "establishing"),
+    (330, "snow_ridge_past_trees", "scenery", "cool", "establishing"),  # a jump on in the clip
     (344, "glacier", "scenery", "cool", "establishing"),
     (357, "golden_woods", "scenery", "warm", "establishing"),
     (371, "woodland_creek", "scenery", "warm", "establishing"),
@@ -138,15 +139,14 @@ BEATS = (
 
 
 def caption(index: int, start: int, end: int, text: str) -> dict[str, Any]:
-    ink = "#D18879" if start < 390 or start >= 608 else "#EFCCD1"
-    if start in (488, 494, 501, 568, 681):
-        ink = "#FFF7F1"
+    # Every word shows the negative of the picture under it (salmon over the teal hills, white
+    # over dark trees, dark over snow): white letters in a difference blend.
     return {
         "id": f"word_{index:02d}", "type": "text", "text": text, "editable": True,
-        "startMs": ms(start), "endMs": ms(end), "zIndex": 10,
+        "startMs": ms(start), "endMs": ms(end), "zIndex": 10, "blend": "difference",
         "position": {"x": 0.50, "y": 0.483},
         "style": {"sizeRel": 0.147, "weight": 500, "fontFamily": "Arial",
-                  "color": ink, "letterSpacing": 0.025, "align": "center"},
+                  "color": "#FFFFFF", "letterSpacing": 0.025, "align": "center"},
     }  # fmt: skip
 
 

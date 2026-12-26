@@ -45,6 +45,7 @@ SAME_CLIP: dict[str, dict[str, str]] = {
     },
     "travel_v27": {
         "road_reprise": "opening_drive",
+        "snow_ridge_past_trees": "snow_ridge",
         "snow_pass": "mountain_through_glass",
         "forest_return": "mountains_and_forest",
         "running_water": "woodland_creek",
