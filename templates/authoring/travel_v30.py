@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 from typing import Any
 
 from same_clip import apply as apply_same_clip
 from travel_v6 import title
 from travel_v10 import ms, video
+from travel_v30_marks import MARKS_OPACITY, rain_cloud, viewfinder
 
 from copycut_schema import validate_project
 
@@ -194,25 +194,12 @@ WINDOW: dict[str, Any] = json.loads(
 SURROUND = "#292D31"
 LAST_BARS = (0.179, 0.82, 0.43)  # frame 358's inner surround: top edge, bottom edge, opacity
 
-# The camera viewfinder drawn over the friends shot (290-313), read off the reference enlarged
-# (the darkest value of twelve frames keeps the marks and drops the moving picture): boxes in
-# the reference's pixels (1280 x 602) as x0, y0, x1, y1. Corner brackets, a battery (outline,
-# charge, tip) and a tape (outline, a tick between its reels) are bars; REELS are rings (centre,
-# outer and inner radius); LIGHT is the REC light, lit on 294-303 only, white then warm.
-VIEWFINDER = (
-    (128, 59, 159, 60.6), (128, 59, 129.6, 89), (1122, 59, 1152, 60.6), (1150.4, 59, 1152, 89),
-    (128, 540, 159, 541.6), (128, 512, 129.6, 541.6), (1122, 540, 1152, 541.6),
-    (1150.4, 512, 1152, 541.6),
-    (1122.9, 66.1, 1142.2, 67.3), (1122.9, 73.7, 1142.2, 74.9), (1122.9, 66.1, 1124.1, 74.9),
-    (1141, 66.1, 1142.2, 74.9), (1124.7, 67.9, 1139.5, 73), (1142.2, 68.5, 1145, 72.5),
-    (1125, 526.2, 1143.8, 527.3), (1125, 533.7, 1143.8, 534.8), (1125, 526.2, 1126.1, 534.8),
-    (1142.7, 526.2, 1143.8, 534.8), (1133.9, 529, 1135.1, 532.2),
-)  # fmt: skip
-REELS = ((1129.9, 530.4, 2.9, 1.6), (1139, 530.4, 2.9, 1.6))
-LIGHT = (139.5, 70, 3.8, ((294, 300, "#F3F3F4"), (300, 304, "#FBF1EB")))
-# The marks ride the whip in: smeared up and down with the picture on 290 and 292 (drawn faint
-# there, flagged), sharp on 291 and from 293.
-MARKS_OPACITY = ((290, 0.3), (291, 0.9), (292, 0.6), (293, 0.9))
+# How much of each caption the walker's swirl leaves on frames 97 and 98 (by eye: the swirl
+# bends and greys the top left one, and wipes out the others); the rain cloud goes as "weather".
+SWIRLED = {
+    "place_name": (0.5, 0.5), "place_kind": (0.5, 0.5), "weather": (0, 0),
+    "diary_city": (0, 0.3), "diary_word": (0, 0),
+}  # fmt: skip
 
 WHITE, DIM = "#EDEDE6", "#D0D0C9"
 CAPTIONS = (
@@ -261,6 +248,11 @@ def steps(start: int, *points: tuple[int, float]) -> list[dict[str, Any]]:
     return [{**key, "ease": "hold"} for key in track(start, *points)]
 
 
+def swirled(name: str) -> list[dict[str, Any]]:
+    first, second = SWIRLED[name]
+    return steps(76, (76, 1), (97, first), (98, second), (99, 1))
+
+
 def frame_tracks(start: int, rows: dict[int, dict[str, float]]) -> dict[str, Any]:
     """FRAMES rows as hold tracks for a layer that starts on frame `start`."""
     lead: list[tuple[int, dict[str, float]]] = [(start, {})] if min(rows) > start else []
@@ -269,16 +261,6 @@ def frame_tracks(start: int, rows: dict[int, dict[str, float]]) -> dict[str, Any
         for key, rest in AT_REST.items()
         if any(key in row for row in rows.values())
     }
-
-
-def ring(hole: float) -> list[list[float]]:
-    """A ring filling its box as one polygon: the outer circle, then the inner one (`hole` of
-    the radius) the other way round, which the non-zero fill rule leaves open."""
-    turn = [(math.cos(math.tau * i / 30) / 2, math.sin(math.tau * i / 30) / 2) for i in range(31)]
-    return [
-        *([round(0.5 + x, 3), round(0.5 + y, 3)] for x, y in turn),
-        *([round(0.5 + x * hole, 3), round(0.5 + y * hole, 3)] for x, y in reversed(turn)),
-    ]
 
 
 def surround(name: str, frame: int, top: list[float], bottom: list[float]) -> dict[str, Any]:
@@ -355,6 +337,8 @@ def template() -> dict[str, Any]:
             caption.update(editable=False)
         if name.startswith("viewfinder"):
             caption["tracks"] = {"opacity": steps(290, *MARKS_OPACITY)}
+        if name in SWIRLED:
+            caption["tracks"] = {"opacity": swirled(name)}
         layers.append(caption)
     for name, start, end, color, box in (
         ("label_underline", 0, 76, "#EDEDE6", (0.1034, 0.0865, 0.0391, 0.0033)),
@@ -366,32 +350,8 @@ def template() -> dict[str, Any]:
             "geometry": {"keyframes": [
                 {"tMs": 0, "x": box[0], "y": box[1], "w": box[2], "h": box[3]}]},
         })  # fmt: skip
-    lx, ly, lr, lit = LIGHT
-    marks: list[tuple[str, int, int, str, tuple[float, ...], dict[str, Any] | None]] = [
-        *((f"viewfinder_{i}", 290, 314, "#FFFFFF", box, None) for i, box in enumerate(VIEWFINDER)),
-        *((f"viewfinder_reel_{i}", 290, 314, "#FFFFFF", (cx - r, cy - r, cx + r, cy + r),
-           {"shape": "polygon", "points": ring(hole / r)})
-          for i, (cx, cy, r, hole) in enumerate(REELS)),
-        # a disc is a circle clip over a square: at 0.7071 of the diagonal it touches the sides
-        *((f"viewfinder_light_{start}", start, end, colour,
-           (lx - lr, ly - lr, lx + lr, ly + lr), {"shape": "ellipse"})
-          for start, end, colour in lit),
-    ]  # fmt: skip
-    for name, start, end, colour, (x0, y0, x1, y1), clip in marks:
-        shown = steps(start, *MARKS_OPACITY) if start == 290 else [{"tMs": 0, "v": 0.9}]
-        mark: dict[str, Any] = {
-            "id": name, "type": "shape", "startMs": ms(start), "endMs": ms(end), "zIndex": 25,
-            "fill": {"kind": "solid", "color": colour},
-            "geometry": {"keyframes": [{
-                "tMs": 0, "x": round(x0 / 1280, 5), "y": round(y0 / 602, 5),
-                "w": round((x1 - x0) / 1280, 5), "h": round((y1 - y0) / 602, 5)}]},
-            "tracks": {"opacity": shown},
-        }  # fmt: skip
-        if clip:
-            mark.update(clip=clip)
-            progress = 0.7071 if clip["shape"] == "ellipse" else 0.9999
-            mark["tracks"]["clipProgress"] = [{"tMs": 0, "v": progress}]
-        layers.append(mark)
+    layers += viewfinder(steps(290, *MARKS_OPACITY))
+    layers += rain_cloud(WHITE, swirled("weather"))
     silhouette = video("walker_negative", 75, 76, "wide", "person", "cool", "transition")
     silhouette.update(zIndex=26, cutout={"subject": "person", "continues": "walker_into_mist"})
     silhouette["tracks"] = {"invert": [{"tMs": 0, "v": 1}]}
@@ -458,11 +418,9 @@ def template() -> dict[str, Any]:
         "warnings": [
             {"code": "FONT_APPROXIMATED", "layerId": "day",
              "message": "Editable text and a staggered reveal approximate the original lettering."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "weather",
-             "message": "The small cloud icon beside the caption is not drawn."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "walker_into_mist",
              "message": "The swirl over this shot's last frames before the wash is not drawn: "
-                        "a grey, smeared picture stands in."},
+                        "a grey, smeared picture stands in, its captions dimmed or hidden."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "cliffside_steps",
              "message": "The whip into this shot passes through other blurred footage; the "
                         "entering shot, smeared and darkened, stands in."},

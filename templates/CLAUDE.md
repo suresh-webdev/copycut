@@ -170,6 +170,18 @@ drawn whole; both flagged. The counter's digits cannot be read at this size: a s
 editable. Rendered alone over a flat colour beside the reference: places, weights and frames
 agree. Not seen over a user's clip yet.
 
+v30's rain cloud (2026-12-26, beside "Rainy days", frames 76-100): four shapes sharing one
+box, each a `polygon` clip: the outline as two strokes (arcs of five circles over a flat base
+with a break in it; a stroke is its centre line pushed out on one side and back on the other),
+the front bump's inner line, and all ten rain dashes as ONE polygon (each dash walked round
+from its first corner, then the way between first corners walked back, which encloses
+nothing; 58 of the 64 points a clip may have). The circles were read off the darkest-value
+picture, then refined by coordinate descent on a 16x oversampled drawing of the model against
+it (correlation 0.89 -> 0.96); through the renderer the outline lies on the reference's. The
+walker's captions and the cloud are bent, greyed or wiped out by the swirl on 97-98: each
+has its own opacity for those two frames (`SWIRLED`, by eye). The viewfinder and the cloud
+live in `authoring/travel_v30_marks.py` (the generator was at the 500-line limit).
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 
