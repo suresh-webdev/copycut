@@ -236,42 +236,6 @@
       "zIndex": 0
     },
     {
-      "id": "snow_portrait",
-      "type": "video_region",
-      "startMs": 1500,
-      "endMs": 2000,
-      "geometry": {
-        "fit": "cover",
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0.1,
-            "y": 0.15,
-            "w": 0.79,
-            "h": 0.7,
-            "ease": "hold"
-          }
-        ]
-      },
-      "slot": {
-        "slotId": "snow_portrait",
-        "source": null,
-        "signature": {
-          "shotType": "medium",
-          "subject": "person",
-          "colorMood": "cool",
-          "role": "establishing",
-          "minContinuousMs": 500,
-          "refFrames": [
-            "emb:ref/snow_portrait_start",
-            "emb:ref/snow_portrait_mid",
-            "emb:ref/snow_portrait_end"
-          ]
-        }
-      },
-      "zIndex": 3
-    },
-    {
       "id": "waterfall_traveler",
       "type": "video_region",
       "startMs": 2000,
@@ -310,7 +274,7 @@
     {
       "id": "sheep_row",
       "type": "video_region",
-      "startMs": 2500,
+      "startMs": 2433,
       "endMs": 3333,
       "geometry": {
         "fit": "cover",
@@ -333,7 +297,7 @@
           "subject": "animal",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 833,
+          "minContinuousMs": 900,
           "refFrames": [
             "emb:ref/sheep_row_start",
             "emb:ref/sheep_row_mid",
@@ -341,12 +305,38 @@
           ]
         }
       },
-      "zIndex": 3
+      "zIndex": 3,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
     },
     {
       "id": "snow_row",
       "type": "video_region",
-      "startMs": 2733,
+      "startMs": 2633,
       "endMs": 3333,
       "geometry": {
         "fit": "cover",
@@ -369,7 +359,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 600,
+          "minContinuousMs": 700,
           "refFrames": [
             "emb:ref/snow_row_start",
             "emb:ref/snow_row_mid",
@@ -377,12 +367,38 @@
           ]
         }
       },
-      "zIndex": 3
+      "zIndex": 3,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
     },
     {
       "id": "river_row",
       "type": "video_region",
-      "startMs": 2867,
+      "startMs": 2800,
       "endMs": 3333,
       "geometry": {
         "fit": "cover",
@@ -405,7 +421,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 466,
+          "minContinuousMs": 533,
           "refFrames": [
             "emb:ref/river_row_start",
             "emb:ref/river_row_mid",
@@ -413,12 +429,38 @@
           ]
         }
       },
-      "zIndex": 3
+      "zIndex": 3,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
     },
     {
       "id": "left_valley",
       "type": "video_region",
-      "startMs": 3167,
+      "startMs": 3067,
       "endMs": 4133,
       "geometry": {
         "fit": "cover",
@@ -441,7 +483,7 @@
           "subject": "animal",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 966,
+          "minContinuousMs": 1066,
           "refFrames": [
             "emb:ref/left_valley_start",
             "emb:ref/left_valley_mid",
@@ -449,12 +491,38 @@
           ]
         }
       },
-      "zIndex": 4
+      "zIndex": 4,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
     },
     {
       "id": "right_lake",
       "type": "video_region",
-      "startMs": 3433,
+      "startMs": 3333,
       "endMs": 4133,
       "geometry": {
         "fit": "cover",
@@ -477,7 +545,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 700,
+          "minContinuousMs": 800,
           "refFrames": [
             "emb:ref/right_lake_start",
             "emb:ref/right_lake_mid",
@@ -485,43 +553,33 @@
           ]
         }
       },
-      "zIndex": 4
-    },
-    {
-      "id": "inset_peak",
-      "type": "video_region",
-      "startMs": 3700,
-      "endMs": 4133,
-      "geometry": {
-        "fit": "cover",
-        "keyframes": [
+      "zIndex": 4,
+      "tracks": {
+        "brightness": [
           {
             "tMs": 0,
-            "x": 0.35,
-            "y": 0.06,
-            "w": 0.3,
-            "h": 0.88,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
             "ease": "hold"
           }
         ]
-      },
-      "slot": {
-        "slotId": "inset_peak",
-        "source": null,
-        "signature": {
-          "shotType": "wide",
-          "subject": "scenery",
-          "colorMood": "cool",
-          "role": "establishing",
-          "minContinuousMs": 433,
-          "refFrames": [
-            "emb:ref/inset_peak_start",
-            "emb:ref/inset_peak_mid",
-            "emb:ref/inset_peak_end"
-          ]
-        }
-      },
-      "zIndex": 5
+      }
     },
     {
       "id": "friends_on_rocks",
@@ -602,12 +660,97 @@
         "brightness": [
           {
             "tMs": 0,
-            "v": 6,
+            "v": 0,
             "ease": "hold"
           },
           {
             "tMs": 34,
-            "v": 1
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "waterfall_lead",
+      "type": "video_region",
+      "startMs": 1800,
+      "endMs": 2000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "waterfall_lead",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 200,
+          "refFrames": [
+            "emb:ref/waterfall_lead_start",
+            "emb:ref/waterfall_lead_mid",
+            "emb:ref/waterfall_lead_end"
+          ]
+        }
+      },
+      "zIndex": 10,
+      "cutout": {
+        "subject": "person",
+        "continues": "waterfall_traveler",
+        "subjectBox": {
+          "x": 0.28,
+          "y": 0.62,
+          "w": 0.45,
+          "h": 0.38
+        }
+      },
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
           }
         ]
       }
@@ -661,12 +804,25 @@
         "brightness": [
           {
             "tMs": 0,
-            "v": 6,
+            "v": 0,
             "ease": "hold"
           },
           {
-            "tMs": 34,
-            "v": 1
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "invert": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
           }
         ]
       }
@@ -674,17 +830,17 @@
     {
       "id": "intro_window_0",
       "type": "video_region",
-      "startMs": 100,
+      "startMs": 133,
       "endMs": 400,
       "geometry": {
         "fit": "cover",
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.3,
-            "y": 0.08,
-            "w": 0.465,
-            "h": 0.82,
+            "x": 0.249,
+            "y": 0.154,
+            "w": 0.476,
+            "h": 0.692,
             "ease": "hold"
           }
         ]
@@ -697,7 +853,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 300,
+          "minContinuousMs": 267,
           "refFrames": [
             "emb:ref/intro_window_0_start",
             "emb:ref/intro_window_0_mid",
@@ -710,10 +866,37 @@
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.3,
-            "y": 0.08,
-            "w": 0.105,
-            "h": 0.82
+            "x": 0.249,
+            "y": 0.154,
+            "w": 0.101,
+            "h": 0.692
+          }
+        ]
+      }
+    },
+    {
+      "id": "intro_window_0_flash",
+      "type": "shape",
+      "startMs": 100,
+      "endMs": 133,
+      "zIndex": 5,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.2062,
+            "y": 0.0917,
+            "w": 0.1192,
+            "h": 0.8166
           }
         ]
       }
@@ -721,17 +904,17 @@
     {
       "id": "intro_window_1",
       "type": "video_region",
-      "startMs": 167,
+      "startMs": 200,
       "endMs": 400,
       "geometry": {
         "fit": "cover",
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.3,
-            "y": 0.08,
-            "w": 0.465,
-            "h": 0.82,
+            "x": 0.249,
+            "y": 0.154,
+            "w": 0.476,
+            "h": 0.692,
             "ease": "hold"
           }
         ]
@@ -744,7 +927,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 233,
+          "minContinuousMs": 200,
           "refFrames": [
             "emb:ref/intro_window_1_start",
             "emb:ref/intro_window_1_mid",
@@ -758,10 +941,37 @@
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.42,
-            "y": 0.08,
-            "w": 0.105,
-            "h": 0.82
+            "x": 0.374,
+            "y": 0.154,
+            "w": 0.101,
+            "h": 0.692
+          }
+        ]
+      }
+    },
+    {
+      "id": "intro_window_1_flash",
+      "type": "shape",
+      "startMs": 167,
+      "endMs": 200,
+      "zIndex": 5,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3537,
+            "y": 0.0917,
+            "w": 0.1192,
+            "h": 0.8166
           }
         ]
       }
@@ -769,17 +979,17 @@
     {
       "id": "intro_window_2",
       "type": "video_region",
-      "startMs": 200,
+      "startMs": 267,
       "endMs": 400,
       "geometry": {
         "fit": "cover",
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.3,
-            "y": 0.08,
-            "w": 0.465,
-            "h": 0.82,
+            "x": 0.249,
+            "y": 0.154,
+            "w": 0.476,
+            "h": 0.692,
             "ease": "hold"
           }
         ]
@@ -792,7 +1002,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 200,
+          "minContinuousMs": 133,
           "refFrames": [
             "emb:ref/intro_window_2_start",
             "emb:ref/intro_window_2_mid",
@@ -806,10 +1016,37 @@
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.54,
-            "y": 0.08,
-            "w": 0.105,
-            "h": 0.82
+            "x": 0.499,
+            "y": 0.154,
+            "w": 0.102,
+            "h": 0.692
+          }
+        ]
+      }
+    },
+    {
+      "id": "intro_window_2_flash",
+      "type": "shape",
+      "startMs": 233,
+      "endMs": 267,
+      "zIndex": 5,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.5012,
+            "y": 0.0917,
+            "w": 0.1204,
+            "h": 0.8166
           }
         ]
       }
@@ -817,17 +1054,17 @@
     {
       "id": "intro_window_3",
       "type": "video_region",
-      "startMs": 267,
+      "startMs": 300,
       "endMs": 400,
       "geometry": {
         "fit": "cover",
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.3,
-            "y": 0.08,
-            "w": 0.465,
-            "h": 0.82,
+            "x": 0.249,
+            "y": 0.154,
+            "w": 0.476,
+            "h": 0.692,
             "ease": "hold"
           }
         ]
@@ -840,7 +1077,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 133,
+          "minContinuousMs": 100,
           "refFrames": [
             "emb:ref/intro_window_3_start",
             "emb:ref/intro_window_3_mid",
@@ -854,10 +1091,758 @@
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.6599999999999999,
-            "y": 0.08,
-            "w": 0.105,
-            "h": 0.82
+            "x": 0.625,
+            "y": 0.154,
+            "w": 0.1,
+            "h": 0.692
+          }
+        ]
+      }
+    },
+    {
+      "id": "intro_window_3_flash",
+      "type": "shape",
+      "startMs": 267,
+      "endMs": 300,
+      "zIndex": 5,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6498,
+            "y": 0.0917,
+            "w": 0.118,
+            "h": 0.8166
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_0",
+      "type": "video_region",
+      "startMs": 1733,
+      "endMs": 2000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.081,
+            "y": 0.083,
+            "w": 0.834,
+            "h": 0.834,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_window_0",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 267,
+          "refFrames": [
+            "emb:ref/snow_window_0_start",
+            "emb:ref/snow_window_0_mid",
+            "emb:ref/snow_window_0_end"
+          ]
+        },
+        "sameClipAs": "snow_window_1"
+      },
+      "zIndex": 3,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.081,
+            "y": 0.083,
+            "w": 0.1157,
+            "h": 0.834
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_0_flash",
+      "type": "shape",
+      "startMs": 1700,
+      "endMs": 1733,
+      "zIndex": 2,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": -0.0024,
+            "y": 0.0,
+            "w": 0.1388,
+            "h": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_1",
+      "type": "video_region",
+      "startMs": 1500,
+      "endMs": 2000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.081,
+            "y": 0.083,
+            "w": 0.834,
+            "h": 0.834,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_window_1",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 500,
+          "refFrames": [
+            "emb:ref/snow_window_1_start",
+            "emb:ref/snow_window_1_mid",
+            "emb:ref/snow_window_1_end"
+          ]
+        }
+      },
+      "zIndex": 3,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.2007,
+            "y": 0.083,
+            "w": 0.1157,
+            "h": 0.834
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_1_flash",
+      "type": "shape",
+      "startMs": 1467,
+      "endMs": 1500,
+      "zIndex": 2,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.1412,
+            "y": 0.0,
+            "w": 0.1388,
+            "h": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_2",
+      "type": "video_region",
+      "startMs": 1633,
+      "endMs": 2000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.081,
+            "y": 0.083,
+            "w": 0.834,
+            "h": 0.834,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_window_2",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 367,
+          "refFrames": [
+            "emb:ref/snow_window_2_start",
+            "emb:ref/snow_window_2_mid",
+            "emb:ref/snow_window_2_end"
+          ]
+        },
+        "sameClipAs": "snow_window_1"
+      },
+      "zIndex": 3,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3204,
+            "y": 0.083,
+            "w": 0.1157,
+            "h": 0.834
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_2_flash",
+      "type": "shape",
+      "startMs": 1600,
+      "endMs": 1633,
+      "zIndex": 2,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.2849,
+            "y": 0.0,
+            "w": 0.1388,
+            "h": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_3",
+      "type": "video_region",
+      "startMs": 1733,
+      "endMs": 2000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.081,
+            "y": 0.083,
+            "w": 0.834,
+            "h": 0.834,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_window_3",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 267,
+          "refFrames": [
+            "emb:ref/snow_window_3_start",
+            "emb:ref/snow_window_3_mid",
+            "emb:ref/snow_window_3_end"
+          ]
+        },
+        "sameClipAs": "snow_window_1"
+      },
+      "zIndex": 3,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.4401,
+            "y": 0.083,
+            "w": 0.1157,
+            "h": 0.834
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_3_flash",
+      "type": "shape",
+      "startMs": 1700,
+      "endMs": 1733,
+      "zIndex": 2,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.4285,
+            "y": 0.0,
+            "w": 0.1388,
+            "h": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_4",
+      "type": "video_region",
+      "startMs": 1633,
+      "endMs": 2000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.081,
+            "y": 0.083,
+            "w": 0.834,
+            "h": 0.834,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_window_4",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 367,
+          "refFrames": [
+            "emb:ref/snow_window_4_start",
+            "emb:ref/snow_window_4_mid",
+            "emb:ref/snow_window_4_end"
+          ]
+        },
+        "sameClipAs": "snow_window_1"
+      },
+      "zIndex": 3,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.5598,
+            "y": 0.083,
+            "w": 0.1157,
+            "h": 0.834
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_4_flash",
+      "type": "shape",
+      "startMs": 1600,
+      "endMs": 1633,
+      "zIndex": 2,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.5722,
+            "y": 0.0,
+            "w": 0.1388,
+            "h": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_5",
+      "type": "video_region",
+      "startMs": 1500,
+      "endMs": 2000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.081,
+            "y": 0.083,
+            "w": 0.834,
+            "h": 0.834,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_window_5",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 500,
+          "refFrames": [
+            "emb:ref/snow_window_5_start",
+            "emb:ref/snow_window_5_mid",
+            "emb:ref/snow_window_5_end"
+          ]
+        },
+        "sameClipAs": "snow_window_1"
+      },
+      "zIndex": 3,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.6795,
+            "y": 0.083,
+            "w": 0.1157,
+            "h": 0.834
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_5_flash",
+      "type": "shape",
+      "startMs": 1467,
+      "endMs": 1500,
+      "zIndex": 2,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.7158,
+            "y": 0.0,
+            "w": 0.1388,
+            "h": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_6",
+      "type": "video_region",
+      "startMs": 1733,
+      "endMs": 2000,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.081,
+            "y": 0.083,
+            "w": 0.834,
+            "h": 0.834,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "snow_window_6",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 267,
+          "refFrames": [
+            "emb:ref/snow_window_6_start",
+            "emb:ref/snow_window_6_mid",
+            "emb:ref/snow_window_6_end"
+          ]
+        },
+        "sameClipAs": "snow_window_1"
+      },
+      "zIndex": 3,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.7991999999999999,
+            "y": 0.083,
+            "w": 0.1157,
+            "h": 0.834
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow_window_6_flash",
+      "type": "shape",
+      "startMs": 1700,
+      "endMs": 1733,
+      "zIndex": 2,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.8594,
+            "y": 0.0,
+            "w": 0.1388,
+            "h": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "inset_window_0",
+      "type": "video_region",
+      "startMs": 3633,
+      "endMs": 4133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.307,
+            "y": 0.157,
+            "w": 0.386,
+            "h": 0.687,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "inset_window_0",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 500,
+          "refFrames": [
+            "emb:ref/inset_window_0_start",
+            "emb:ref/inset_window_0_mid",
+            "emb:ref/inset_window_0_end"
+          ]
+        }
+      },
+      "zIndex": 6,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.307,
+            "y": 0.157,
+            "w": 0.125,
+            "h": 0.687
+          }
+        ]
+      }
+    },
+    {
+      "id": "inset_window_1",
+      "type": "video_region",
+      "startMs": 3767,
+      "endMs": 4133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.307,
+            "y": 0.157,
+            "w": 0.386,
+            "h": 0.687,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "inset_window_1",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 366,
+          "refFrames": [
+            "emb:ref/inset_window_1_start",
+            "emb:ref/inset_window_1_mid",
+            "emb:ref/inset_window_1_end"
+          ]
+        },
+        "sameClipAs": "inset_window_0"
+      },
+      "zIndex": 6,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.438,
+            "y": 0.157,
+            "w": 0.124,
+            "h": 0.687
+          }
+        ]
+      }
+    },
+    {
+      "id": "inset_window_1_flash",
+      "type": "shape",
+      "startMs": 3700,
+      "endMs": 3767,
+      "zIndex": 5,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.4291,
+            "y": 0.1075,
+            "w": 0.1419,
+            "h": 0.7859
+          }
+        ]
+      }
+    },
+    {
+      "id": "inset_window_2",
+      "type": "video_region",
+      "startMs": 3900,
+      "endMs": 4133,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.307,
+            "y": 0.157,
+            "w": 0.386,
+            "h": 0.687,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "inset_window_2",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "establishing",
+          "minContinuousMs": 233,
+          "refFrames": [
+            "emb:ref/inset_window_2_start",
+            "emb:ref/inset_window_2_mid",
+            "emb:ref/inset_window_2_end"
+          ]
+        },
+        "sameClipAs": "inset_window_0"
+      },
+      "zIndex": 6,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.568,
+            "y": 0.157,
+            "w": 0.125,
+            "h": 0.687
+          }
+        ]
+      }
+    },
+    {
+      "id": "inset_window_2_flash",
+      "type": "shape",
+      "startMs": 3833,
+      "endMs": 3900,
+      "zIndex": 5,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.5778,
+            "y": 0.1075,
+            "w": 0.143,
+            "h": 0.7859
           }
         ]
       }
@@ -865,7 +1850,7 @@
     {
       "id": "diagonal_1",
       "type": "video_region",
-      "startMs": 4767,
+      "startMs": 4633,
       "endMs": 6167,
       "geometry": {
         "fit": "cover",
@@ -888,7 +1873,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 1400,
+          "minContinuousMs": 1534,
           "refFrames": [
             "emb:ref/diagonal_1_start",
             "emb:ref/diagonal_1_mid",
@@ -897,51 +1882,38 @@
         }
       },
       "zIndex": 4,
-      "clip": {
-        "shape": "polygon",
-        "points": [
-          [
-            0.59,
-            0.0
-          ],
-          [
-            0.885,
-            0.0
-          ],
-          [
-            0.385,
-            1.0
-          ],
-          [
-            0.08999999999999997,
-            1.0
-          ]
-        ]
-      },
       "tracks": {
-        "clipProgress": [
+        "brightness": [
           {
             "tMs": 0,
-            "v": 0.9999,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1,
             "ease": "hold"
           }
-        ]
-      }
-    },
-    {
-      "id": "diag_flash_1",
-      "type": "shape",
-      "startMs": 4633,
-      "endMs": 4767,
-      "zIndex": 12,
-      "fill": {
-        "kind": "gradient",
-        "colors": [
-          "#FFF3B4",
-          "#E6FFF8",
-          "#B4EFF4"
         ],
-        "angle": 36
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          }
+        ]
       },
       "clip": {
         "shape": "polygon",
@@ -962,22 +1934,13 @@
             0.08999999999999997,
             1.0
           ]
-        ]
-      },
-      "tracks": {
-        "clipProgress": [
-          {
-            "tMs": 0,
-            "v": 0.9999,
-            "ease": "hold"
-          }
         ]
       }
     },
     {
       "id": "diagonal_2",
       "type": "video_region",
-      "startMs": 5033,
+      "startMs": 4900,
       "endMs": 6167,
       "geometry": {
         "fit": "cover",
@@ -1000,7 +1963,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 1134,
+          "minContinuousMs": 1267,
           "refFrames": [
             "emb:ref/diagonal_2_start",
             "emb:ref/diagonal_2_mid",
@@ -1009,55 +1972,38 @@
         }
       },
       "zIndex": 4,
-      "clip": {
-        "shape": "polygon",
-        "points": [
-          [
-            0.292,
-            0.0
-          ],
-          [
-            0.59,
-            0.0
-          ],
-          [
-            0.08999999999999997,
-            1.0
-          ],
-          [
-            0.0,
-            1.0
-          ],
-          [
-            0.0,
-            0.584
-          ]
-        ]
-      },
       "tracks": {
-        "clipProgress": [
+        "brightness": [
           {
             "tMs": 0,
-            "v": 0.9999,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
             "ease": "hold"
           }
-        ]
-      }
-    },
-    {
-      "id": "diag_flash_2",
-      "type": "shape",
-      "startMs": 4900,
-      "endMs": 5033,
-      "zIndex": 12,
-      "fill": {
-        "kind": "gradient",
-        "colors": [
-          "#FFF3B4",
-          "#E6FFF8",
-          "#B4EFF4"
         ],
-        "angle": 36
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          }
+        ]
       },
       "clip": {
         "shape": "polygon",
@@ -1082,22 +2028,13 @@
             0.0,
             0.584
           ]
-        ]
-      },
-      "tracks": {
-        "clipProgress": [
-          {
-            "tMs": 0,
-            "v": 0.9999,
-            "ease": "hold"
-          }
         ]
       }
     },
     {
       "id": "diagonal_3",
       "type": "video_region",
-      "startMs": 5233,
+      "startMs": 5100,
       "endMs": 6167,
       "geometry": {
         "fit": "cover",
@@ -1120,7 +2057,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 934,
+          "minContinuousMs": 1067,
           "refFrames": [
             "emb:ref/diagonal_3_start",
             "emb:ref/diagonal_3_mid",
@@ -1129,55 +2066,38 @@
         }
       },
       "zIndex": 4,
-      "clip": {
-        "shape": "polygon",
-        "points": [
-          [
-            0.885,
-            0.0
-          ],
-          [
-            1.0,
-            0.0
-          ],
-          [
-            1.0,
-            0.3700000000000001
-          ],
-          [
-            0.685,
-            1.0
-          ],
-          [
-            0.385,
-            1.0
-          ]
-        ]
-      },
       "tracks": {
-        "clipProgress": [
+        "brightness": [
           {
             "tMs": 0,
-            "v": 0.9999,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
             "ease": "hold"
           }
-        ]
-      }
-    },
-    {
-      "id": "diag_flash_3",
-      "type": "shape",
-      "startMs": 5100,
-      "endMs": 5233,
-      "zIndex": 12,
-      "fill": {
-        "kind": "gradient",
-        "colors": [
-          "#FFF3B4",
-          "#E6FFF8",
-          "#B4EFF4"
         ],
-        "angle": 36
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          }
+        ]
       },
       "clip": {
         "shape": "polygon",
@@ -1202,22 +2122,13 @@
             0.385,
             1.0
           ]
-        ]
-      },
-      "tracks": {
-        "clipProgress": [
-          {
-            "tMs": 0,
-            "v": 0.9999,
-            "ease": "hold"
-          }
         ]
       }
     },
     {
       "id": "diagonal_4",
       "type": "video_region",
-      "startMs": 5600,
+      "startMs": 5500,
       "endMs": 6167,
       "geometry": {
         "fit": "cover",
@@ -1240,7 +2151,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 567,
+          "minContinuousMs": 667,
           "refFrames": [
             "emb:ref/diagonal_4_start",
             "emb:ref/diagonal_4_mid",
@@ -1249,47 +2160,38 @@
         }
       },
       "zIndex": 4,
-      "clip": {
-        "shape": "polygon",
-        "points": [
-          [
-            0.0,
-            0.0
-          ],
-          [
-            0.292,
-            0.0
-          ],
-          [
-            0.0,
-            0.584
-          ]
-        ]
-      },
       "tracks": {
-        "clipProgress": [
+        "brightness": [
           {
             "tMs": 0,
-            "v": 0.9999,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
             "ease": "hold"
           }
-        ]
-      }
-    },
-    {
-      "id": "diag_flash_4",
-      "type": "shape",
-      "startMs": 5500,
-      "endMs": 5600,
-      "zIndex": 12,
-      "fill": {
-        "kind": "gradient",
-        "colors": [
-          "#FFF3B4",
-          "#E6FFF8",
-          "#B4EFF4"
         ],
-        "angle": 36
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          }
+        ]
       },
       "clip": {
         "shape": "polygon",
@@ -1306,22 +2208,13 @@
             0.0,
             0.584
           ]
-        ]
-      },
-      "tracks": {
-        "clipProgress": [
-          {
-            "tMs": 0,
-            "v": 0.9999,
-            "ease": "hold"
-          }
         ]
       }
     },
     {
       "id": "diagonal_5",
       "type": "video_region",
-      "startMs": 5767,
+      "startMs": 5667,
       "endMs": 6167,
       "geometry": {
         "fit": "cover",
@@ -1344,7 +2237,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 400,
+          "minContinuousMs": 500,
           "refFrames": [
             "emb:ref/diagonal_5_start",
             "emb:ref/diagonal_5_mid",
@@ -1353,6 +2246,39 @@
         }
       },
       "zIndex": 4,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          }
+        ]
+      },
       "clip": {
         "shape": "polygon",
         "points": [
@@ -1368,91 +2294,13 @@
             0.685,
             1.0
           ]
-        ]
-      },
-      "tracks": {
-        "clipProgress": [
-          {
-            "tMs": 0,
-            "v": 0.9999,
-            "ease": "hold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "diag_flash_5",
-      "type": "shape",
-      "startMs": 5667,
-      "endMs": 5767,
-      "zIndex": 12,
-      "fill": {
-        "kind": "gradient",
-        "colors": [
-          "#FFF3B4",
-          "#E6FFF8",
-          "#B4EFF4"
-        ],
-        "angle": 36
-      },
-      "clip": {
-        "shape": "polygon",
-        "points": [
-          [
-            1.0,
-            0.3700000000000001
-          ],
-          [
-            1.0,
-            1.0
-          ],
-          [
-            0.685,
-            1.0
-          ]
-        ]
-      },
-      "tracks": {
-        "clipProgress": [
-          {
-            "tMs": 0,
-            "v": 0.9999,
-            "ease": "hold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "return_flash_1",
-      "type": "shape",
-      "startMs": 5967,
-      "endMs": 6033,
-      "zIndex": 12,
-      "fill": {
-        "kind": "gradient",
-        "colors": [
-          "#FFF3B4",
-          "#E6FFF8",
-          "#B4EFF4"
-        ],
-        "angle": 36
-      },
-      "geometry": {
-        "keyframes": [
-          {
-            "tMs": 0,
-            "x": 0,
-            "y": 0.0,
-            "w": 1,
-            "h": 0.3333333333333333
-          }
         ]
       }
     },
     {
       "id": "return_row_1",
       "type": "video_region",
-      "startMs": 6033,
+      "startMs": 5967,
       "endMs": 7467,
       "geometry": {
         "fit": "cover",
@@ -1475,7 +2323,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 1434,
+          "minContinuousMs": 1500,
           "refFrames": [
             "emb:ref/return_row_1_start",
             "emb:ref/return_row_1_mid",
@@ -1483,31 +2331,30 @@
           ]
         }
       },
-      "zIndex": 5
-    },
-    {
-      "id": "return_flash_2",
-      "type": "shape",
-      "startMs": 5833,
-      "endMs": 5900,
-      "zIndex": 12,
-      "fill": {
-        "kind": "gradient",
-        "colors": [
-          "#FFF3B4",
-          "#E6FFF8",
-          "#B4EFF4"
-        ],
-        "angle": 36
-      },
-      "geometry": {
-        "keyframes": [
+      "zIndex": 5,
+      "tracks": {
+        "brightness": [
           {
             "tMs": 0,
-            "x": 0,
-            "y": 0.3333333333333333,
-            "w": 1,
-            "h": 0.3333333333333333
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
           }
         ]
       }
@@ -1515,7 +2362,7 @@
     {
       "id": "return_row_2",
       "type": "video_region",
-      "startMs": 5900,
+      "startMs": 5833,
       "endMs": 7467,
       "geometry": {
         "fit": "cover",
@@ -1538,7 +2385,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 1567,
+          "minContinuousMs": 1634,
           "refFrames": [
             "emb:ref/return_row_2_start",
             "emb:ref/return_row_2_mid",
@@ -1546,31 +2393,30 @@
           ]
         }
       },
-      "zIndex": 5
-    },
-    {
-      "id": "return_flash_3",
-      "type": "shape",
-      "startMs": 6133,
-      "endMs": 6167,
-      "zIndex": 12,
-      "fill": {
-        "kind": "gradient",
-        "colors": [
-          "#FFF3B4",
-          "#E6FFF8",
-          "#B4EFF4"
-        ],
-        "angle": 36
-      },
-      "geometry": {
-        "keyframes": [
+      "zIndex": 5,
+      "tracks": {
+        "brightness": [
           {
             "tMs": 0,
-            "x": 0,
-            "y": 0.6666666666666666,
-            "w": 1,
-            "h": 0.3333333333333333
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
           }
         ]
       }
@@ -1578,7 +2424,7 @@
     {
       "id": "return_row_3",
       "type": "video_region",
-      "startMs": 6167,
+      "startMs": 6133,
       "endMs": 7467,
       "geometry": {
         "fit": "cover",
@@ -1601,7 +2447,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 1300,
+          "minContinuousMs": 1334,
           "refFrames": [
             "emb:ref/return_row_3_start",
             "emb:ref/return_row_3_mid",
@@ -1609,49 +2455,29 @@
           ]
         }
       },
-      "zIndex": 5
-    },
-    {
-      "id": "closing_flash",
-      "type": "shape",
-      "startMs": 6733,
-      "endMs": 6767,
-      "zIndex": 12,
-      "fill": {
-        "kind": "gradient",
-        "colors": [
-          "#FFF3B4",
-          "#E6FFF8",
-          "#B4EFF4"
-        ],
-        "angle": 36
-      },
-      "clip": {
-        "shape": "polygon",
-        "points": [
-          [
-            0.34,
-            0.0
-          ],
-          [
-            0.64,
-            0.0
-          ],
-          [
-            0.9500000000000001,
-            1.0
-          ],
-          [
-            0.6500000000000001,
-            1.0
-          ]
-        ]
-      },
+      "zIndex": 5,
       "tracks": {
-        "clipProgress": [
+        "brightness": [
           {
             "tMs": 0,
-            "v": 0.9999,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
             "ease": "hold"
           }
         ]
@@ -1660,7 +2486,7 @@
     {
       "id": "closing_meadow",
       "type": "video_region",
-      "startMs": 6767,
+      "startMs": 6733,
       "endMs": 8533,
       "geometry": {
         "fit": "cover",
@@ -1683,7 +2509,7 @@
           "subject": "animal",
           "colorMood": "bright",
           "role": "closer",
-          "minContinuousMs": 1766,
+          "minContinuousMs": 1800,
           "refFrames": [
             "emb:ref/closing_meadow_start",
             "emb:ref/closing_meadow_mid",
@@ -1691,7 +2517,226 @@
           ]
         }
       },
-      "zIndex": 6,
+      "zIndex": 7,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          }
+        ]
+      },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            0.2035,
+            0.0
+          ],
+          [
+            0.4595,
+            0.0
+          ],
+          [
+            0.7845,
+            1.0
+          ],
+          [
+            0.5285,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "closing_meadow_2",
+      "type": "video_region",
+      "startMs": 6900,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_meadow_2",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "animal",
+          "colorMood": "bright",
+          "role": "closer",
+          "minContinuousMs": 1633,
+          "refFrames": [
+            "emb:ref/closing_meadow_2_start",
+            "emb:ref/closing_meadow_2_mid",
+            "emb:ref/closing_meadow_2_end"
+          ]
+        },
+        "sameClipAs": "closing_meadow"
+      },
+      "zIndex": 7,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          }
+        ]
+      },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            0.4595,
+            0.0
+          ],
+          [
+            0.7095,
+            0.0
+          ],
+          [
+            1.0,
+            0.893846153846154
+          ],
+          [
+            1.0,
+            1.0
+          ],
+          [
+            0.7845,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "closing_meadow_3",
+      "type": "video_region",
+      "startMs": 7033,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_meadow_3",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "animal",
+          "colorMood": "bright",
+          "role": "closer",
+          "minContinuousMs": 1500,
+          "refFrames": [
+            "emb:ref/closing_meadow_3_start",
+            "emb:ref/closing_meadow_3_mid",
+            "emb:ref/closing_meadow_3_end"
+          ]
+        },
+        "sameClipAs": "closing_meadow"
+      },
+      "zIndex": 7,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          }
+        ]
+      },
       "clip": {
         "shape": "polygon",
         "points": [
@@ -1700,53 +2745,200 @@
             0.0
           ],
           [
+            0.2035,
+            0.0
+          ],
+          [
+            0.5285,
+            1.0
+          ],
+          [
+            0.27249999999999996,
+            1.0
+          ],
+          [
+            0.0,
+            0.16153846153846152
+          ]
+        ]
+      }
+    },
+    {
+      "id": "closing_meadow_4",
+      "type": "video_region",
+      "startMs": 7233,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_meadow_4",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "animal",
+          "colorMood": "bright",
+          "role": "closer",
+          "minContinuousMs": 1300,
+          "refFrames": [
+            "emb:ref/closing_meadow_4_start",
+            "emb:ref/closing_meadow_4_mid",
+            "emb:ref/closing_meadow_4_end"
+          ]
+        },
+        "sameClipAs": "closing_meadow"
+      },
+      "zIndex": 7,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          }
+        ]
+      },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            0.7095,
+            0.0
+          ],
+          [
             1.0,
             0.0
           ],
           [
             1.0,
+            0.893846153846154
+          ]
+        ]
+      }
+    },
+    {
+      "id": "closing_meadow_5",
+      "type": "video_region",
+      "startMs": 7433,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_meadow_5",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "animal",
+          "colorMood": "bright",
+          "role": "closer",
+          "minContinuousMs": 1100,
+          "refFrames": [
+            "emb:ref/closing_meadow_5_start",
+            "emb:ref/closing_meadow_5_mid",
+            "emb:ref/closing_meadow_5_end"
+          ]
+        },
+        "sameClipAs": "closing_meadow"
+      },
+      "zIndex": 7,
+      "tracks": {
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          }
+        ]
+      },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            0.27249999999999996,
             1.0
           ],
           [
             0.0,
             1.0
+          ],
+          [
+            0.0,
+            0.16153846153846152
           ]
-        ],
-        "cx": 0.5,
-        "cy": 0.5
-      },
-      "tracks": {
-        "clipProgress": [
-          {
-            "tMs": 0,
-            "v": 0.36,
-            "ease": "hold"
-          },
-          {
-            "tMs": 166,
-            "v": 0.53,
-            "ease": "hold"
-          },
-          {
-            "tMs": 300,
-            "v": 0.71,
-            "ease": "hold"
-          },
-          {
-            "tMs": 500,
-            "v": 0.88,
-            "ease": "hold"
-          },
-          {
-            "tMs": 700,
-            "v": 1,
-            "ease": "hold"
-          }
         ]
       }
     },
     {
-      "id": "closing_snow_inset",
+      "id": "closing_window_0",
       "type": "video_region",
       "startMs": 7867,
       "endMs": 8533,
@@ -1755,16 +2947,16 @@
         "keyframes": [
           {
             "tMs": 0,
-            "x": 0.1,
-            "y": 0.16,
-            "w": 0.78,
+            "x": 0,
+            "y": 0.159,
+            "w": 1,
             "h": 0.68,
             "ease": "hold"
           }
         ]
       },
       "slot": {
-        "slotId": "closing_snow_inset",
+        "slotId": "closing_window_0",
         "source": null,
         "signature": {
           "shotType": "medium",
@@ -1773,25 +2965,583 @@
           "role": "people",
           "minContinuousMs": 666,
           "refFrames": [
-            "emb:ref/closing_snow_inset_start",
-            "emb:ref/closing_snow_inset_mid",
-            "emb:ref/closing_snow_inset_end"
+            "emb:ref/closing_window_0_start",
+            "emb:ref/closing_window_0_mid",
+            "emb:ref/closing_window_0_end"
           ]
         }
       },
-      "zIndex": 7
+      "zIndex": 9,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.159,
+            "w": 0.113,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_0_flash",
+      "type": "shape",
+      "startMs": 7833,
+      "endMs": 7867,
+      "zIndex": 8,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.0,
+            "y": 0.159,
+            "w": 0.113,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_1",
+      "type": "video_region",
+      "startMs": 7933,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.159,
+            "w": 1,
+            "h": 0.68,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_window_1",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 600,
+          "refFrames": [
+            "emb:ref/closing_window_1_start",
+            "emb:ref/closing_window_1_mid",
+            "emb:ref/closing_window_1_end"
+          ]
+        },
+        "sameClipAs": "closing_window_0"
+      },
+      "zIndex": 9,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.127,
+            "y": 0.159,
+            "w": 0.117,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_1_flash",
+      "type": "shape",
+      "startMs": 7900,
+      "endMs": 7933,
+      "zIndex": 8,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.127,
+            "y": 0.159,
+            "w": 0.117,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_2",
+      "type": "video_region",
+      "startMs": 8033,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.159,
+            "w": 1,
+            "h": 0.68,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_window_2",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 500,
+          "refFrames": [
+            "emb:ref/closing_window_2_start",
+            "emb:ref/closing_window_2_mid",
+            "emb:ref/closing_window_2_end"
+          ]
+        },
+        "sameClipAs": "closing_window_0"
+      },
+      "zIndex": 9,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.254,
+            "y": 0.159,
+            "w": 0.119,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_2_flash",
+      "type": "shape",
+      "startMs": 7967,
+      "endMs": 8033,
+      "zIndex": 8,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.254,
+            "y": 0.159,
+            "w": 0.119,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_3",
+      "type": "video_region",
+      "startMs": 8067,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.159,
+            "w": 1,
+            "h": 0.68,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_window_3",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 466,
+          "refFrames": [
+            "emb:ref/closing_window_3_start",
+            "emb:ref/closing_window_3_mid",
+            "emb:ref/closing_window_3_end"
+          ]
+        },
+        "sameClipAs": "closing_window_0"
+      },
+      "zIndex": 9,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.383,
+            "y": 0.159,
+            "w": 0.117,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_3_flash",
+      "type": "shape",
+      "startMs": 8033,
+      "endMs": 8067,
+      "zIndex": 8,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.383,
+            "y": 0.159,
+            "w": 0.117,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_4",
+      "type": "video_region",
+      "startMs": 8133,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.159,
+            "w": 1,
+            "h": 0.68,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_window_4",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 400,
+          "refFrames": [
+            "emb:ref/closing_window_4_start",
+            "emb:ref/closing_window_4_mid",
+            "emb:ref/closing_window_4_end"
+          ]
+        },
+        "sameClipAs": "closing_window_0"
+      },
+      "zIndex": 9,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.508,
+            "y": 0.159,
+            "w": 0.117,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_4_flash",
+      "type": "shape",
+      "startMs": 8100,
+      "endMs": 8133,
+      "zIndex": 8,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.508,
+            "y": 0.159,
+            "w": 0.117,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_5",
+      "type": "video_region",
+      "startMs": 8200,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.159,
+            "w": 1,
+            "h": 0.68,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_window_5",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 333,
+          "refFrames": [
+            "emb:ref/closing_window_5_start",
+            "emb:ref/closing_window_5_mid",
+            "emb:ref/closing_window_5_end"
+          ]
+        },
+        "sameClipAs": "closing_window_0"
+      },
+      "zIndex": 9,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.633,
+            "y": 0.159,
+            "w": 0.119,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_5_flash",
+      "type": "shape",
+      "startMs": 8167,
+      "endMs": 8200,
+      "zIndex": 8,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.633,
+            "y": 0.159,
+            "w": 0.119,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_6",
+      "type": "video_region",
+      "startMs": 8300,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.159,
+            "w": 1,
+            "h": 0.68,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_window_6",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 233,
+          "refFrames": [
+            "emb:ref/closing_window_6_start",
+            "emb:ref/closing_window_6_mid",
+            "emb:ref/closing_window_6_end"
+          ]
+        },
+        "sameClipAs": "closing_window_0"
+      },
+      "zIndex": 9,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.76,
+            "y": 0.159,
+            "w": 0.117,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_6_flash",
+      "type": "shape",
+      "startMs": 8267,
+      "endMs": 8300,
+      "zIndex": 8,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.76,
+            "y": 0.159,
+            "w": 0.117,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_7",
+      "type": "video_region",
+      "startMs": 8400,
+      "endMs": 8533,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.159,
+            "w": 1,
+            "h": 0.68,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "closing_window_7",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "cool",
+          "role": "people",
+          "minContinuousMs": 133,
+          "refFrames": [
+            "emb:ref/closing_window_7_start",
+            "emb:ref/closing_window_7_mid",
+            "emb:ref/closing_window_7_end"
+          ]
+        },
+        "sameClipAs": "closing_window_0"
+      },
+      "zIndex": 9,
+      "mask": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.89,
+            "y": 0.159,
+            "w": 0.11,
+            "h": 0.68
+          }
+        ]
+      }
+    },
+    {
+      "id": "closing_window_7_flash",
+      "type": "shape",
+      "startMs": 8367,
+      "endMs": 8400,
+      "zIndex": 8,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FFF3B4",
+          "#E6FFF8",
+          "#B4EFF4"
+        ],
+        "angle": 36
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.89,
+            "y": 0.159,
+            "w": 0.11,
+            "h": 0.68
+          }
+        ]
+      }
     }
   ],
   "warnings": [
     {
       "code": "UNSUPPORTED_EFFECT",
-      "layerId": "snow_portrait",
-      "message": "The window and its timings are approximate across the fast inner slats."
-    },
-    {
-      "code": "UNSUPPORTED_EFFECT",
       "layerId": "closing_meadow",
-      "message": "The moving diagonal inserts at the end are approximate."
+      "message": "The thin dark lines left between the meadow's strips are not drawn."
     }
   ],
   "music": {

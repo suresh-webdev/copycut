@@ -11,7 +11,13 @@ from typing import Any
 
 SAME_CLIP: dict[str, dict[str, str]] = {
     "travel_v6": {"valley_reprise": "valley_opener"},
-    "travel_v7": {f"intro_window_{i}": "intro_window_0" for i in (1, 2, 3)},
+    "travel_v7": {
+        **{f"intro_window_{i}": "intro_window_0" for i in (1, 2, 3)},
+        **{f"snow_window_{i}": "snow_window_1" for i in (0, 2, 3, 4, 5, 6)},
+        **{f"inset_window_{i}": "inset_window_0" for i in (1, 2)},
+        **{f"closing_window_{i}": "closing_window_0" for i in range(1, 8)},
+        **{f"closing_meadow_{i}": "closing_meadow" for i in range(2, 6)},
+    },
     "travel_v8": {"night_ridge_window": "night_mountain_ridge"},
     "travel_v9": {"city_at_night": "city_tile_9"},
     "travel_v10": {

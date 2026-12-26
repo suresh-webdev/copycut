@@ -246,6 +246,27 @@ are white letters in a difference blend like v6's (the key had three flat inks p
 background). Rendered over the reference's footage: where our word is the reference's the
 letters cancel but for the face's fringes.
 
+v7, same list, rebuilt from a frame-by-frame read (2026-12-26). Its maker's entry effect,
+everywhere: a panel (row, half, leaning panel or band) shows its own picture over-exposed for
+one to four frames before it settles (dark hair stays dark, grass turns yellow, a lake cyan:
+a plain gain; keyed as the shot starting early with held `brightness` 8 and `contrast` 0.88;
+the key had gradient shapes on some and nothing on others). A strip of a window pops in as a
+pale shape, the strip grown about the window's centre (1.18, 1.2, 1.14; not grown in the
+closing window), one or two frames ahead. A subject ahead of its shot is a plain white shape
+for one or three frames, then itself (`pack_lead`, `friends_lead`, and `waterfall_lead`,
+which the key did not have). The snow window (45-60), the inset (109-124) and the closing
+window (236-256) are 7, 3 and 8 strips onto one picture, each with its own first frame, like
+the intro's four (whose boxes and first frames were also off: 0.05 of the width, one frame);
+the key had one box each. The closing meadow is a leaning band that widens right, left,
+right, left (five bands onto one picture; the key had a centred rectangle that grew). The
+sunrise traveller stands BEHIND the intro strips (the checklist had said in front). Checked
+on desktop renders: with the reference as footage for timing, and over flat colours for
+where panels and pale shapes are (strip flashes share 0.88-0.96 of their area with the
+reference's; the leaning bands by eye). Not rendered: the three cut-outs. Left flagged: the
+thin dark lines between the meadow's bands (224-231). To check a key's geometry render it
+over flat colours: with the reference as footage every window shows the whole frame again
+and the numbers mean little.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 
