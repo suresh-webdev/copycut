@@ -35,6 +35,8 @@ data class TextItem(
     val pin: Pin? = null,
     /** Only the letters' outline is drawn, this wide (a fraction of the output height); 0 = filled letters. */
     val outlineRel: Double = 0.0,
+    /** `blend: "difference"` on white letters: they show the negative of the picture under them. */
+    val difference: Boolean = false,
 )
 
 /** Schema `Pin`: the frame rectangle [rect] is drawn onto each key's four corners. */
@@ -247,7 +249,8 @@ fun textNotDrawn(layer: JSONObject, asMatte: Boolean = false): String? {
         asMatte && layer.has("pin") -> "text with a pin" // a matte is laid over the clip flat
         asMatte && (layer.has("clip") || tracks?.keys()?.asSequence()?.any { it != "opacity" } == true) -> "text with a clip or block tracks"
         layer.optJSONObject("clip")?.let { it.optString("shape") != "rect" || it.optString("dir", "center") in DIAGONALS } == true -> "text with a clip that is not a straight rect"
-        layer.optString("blend", "normal") != "normal" -> "text with a blend"
+        // white in a difference blend is one GL blend function; any other blend needs the frame read back
+        layer.optString("blend", "normal").let { it != "normal" && !(it == "difference" && whiteInk(style)) } -> "text with a blend"
         tracks?.keys()?.asSequence()?.any { it !in SHAPE_TRACKS && it != "blur" } == true -> "text with block tracks"
         tracks?.has("blur") == true && layer.has("clip") -> "text with a blur and a clip" // CSS blurs first, then clips
         fontFace(style.getString("fontFamily"), style.optInt("weight", 400)) == null -> "text in a font that is not bundled"
@@ -286,5 +289,8 @@ fun textItem(layer: JSONObject, paint: Int, fps: Int): TextItem {
             )
         },
         outlineRel = style.optDouble("outlineRel", 0.0),
+        difference = layer.optString("blend", "normal") == "difference",
     )
 }
+
+private fun whiteInk(style: JSONObject): Boolean = style.getString("color").equals("#FFFFFF", ignoreCase = true)

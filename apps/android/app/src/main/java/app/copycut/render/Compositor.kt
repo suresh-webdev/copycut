@@ -82,7 +82,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     private var targetW = 0
     private var targetH = 0
 
-    private fun quad(program: Int, blend: Int?, screen: Boolean = false) {
+    private fun quad(program: Int, blend: Int?, screen: Boolean = false, difference: Boolean = false) {
         val position = GLES20.glGetAttribLocation(program, "aPos")
         GLES20.glEnableVertexAttribArray(position)
         GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, quad)
@@ -90,6 +90,9 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
             GLES20.glEnable(GLES20.GL_BLEND)
             // Premultiplied screen: src + dst * (1 - src), with normal alpha compositing.
             if (screen) GLES20.glBlendFuncSeparate(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_COLOR, GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            // White in a difference blend, premultiplied (src = coverage): src * (1 - dst) + dst * (1 - src),
+            // the picture's negative under the letters and the picture beside them, as CSS composites it.
+            else if (difference) GLES20.glBlendFuncSeparate(GLES20.GL_ONE_MINUS_DST_COLOR, GLES20.GL_ONE_MINUS_SRC_COLOR, GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
             else GLES20.glBlendFunc(blend, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         }
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -98,11 +101,11 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     }
 
     /** Premultiplied text pixels, one texel per output pixel at the text's place (frame px, y down). */
-    fun drawText(text: DrawnText, opacity: Float) {
+    fun drawText(text: DrawnText, opacity: Float, difference: Boolean = false) {
         val place = text.place ?: return
-        drawPremultiplied(text.texture, place, opacity)
+        drawPremultiplied(text.texture, place, opacity, difference = difference)
     }
-    private fun drawPremultiplied(texture: Int, place: android.graphics.Rect, opacity: Float, screen: Boolean = false) {
+    private fun drawPremultiplied(texture: Int, place: android.graphics.Rect, opacity: Float, screen: Boolean = false, difference: Boolean = false) {
         if (opacity <= 0f) return
         val program = textProgram
         GLES20.glUseProgram(program)
@@ -112,7 +115,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uText"), 0)
         GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uOpacity"), opacity)
-        quad(program, GLES20.GL_ONE, screen)
+        quad(program, GLES20.GL_ONE, screen, difference)
     }
     private val shapeTexture = IntArray(1)
     /** A shape layer's painted pixels ([shapeBitmap]) laid into the frame at [place]. */

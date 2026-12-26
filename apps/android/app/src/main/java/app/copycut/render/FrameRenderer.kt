@@ -138,7 +138,7 @@ class FrameRenderer(private val context: Context) {
                         if (item.blocks == null || blocks != null) {
                             val opacity = look.opacity * (blocks?.opacity ?: opacityAt(item.opacity, frame * 1000.0 / plan.fps + FRAME_MS_SLACK))
                             val pin = item.pin?.let { pinCorners(it, frame * 1000.0 / plan.fps) }
-                            compositor.drawText(textTexture(painter, texts, item, look.copy(opacity = 1.0), blocks?.copy(opacity = 1f), pin), opacity.toFloat())
+                            compositor.drawText(textTexture(painter, texts, item, look.copy(opacity = 1.0), blocks?.copy(opacity = 1f), pin), opacity.toFloat(), item.difference)
                         }
                     }
                 }

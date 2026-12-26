@@ -199,6 +199,12 @@ class TextTest {
         assertEquals("text with a clip that is not a straight rect", textNotDrawn(with("""{"clip": {"shape": "ellipse"}}""")))
         assertEquals("text with slices", textNotDrawn(with("""{"slices": {"count": 4}}""")))
         assertEquals("text with a blend", textNotDrawn(with("""{"blend": "screen"}""")))
+        // white letters in a difference blend are drawn (v6's and v27's words); another colour is not
+        val base = with("""{"blend": "difference"}""")
+        base.getJSONObject("style").put("color", "#ffffff")
+        assertNull(textNotDrawn(base)); assertEquals(true, textItem(base, 0, 30).difference)
+        base.getJSONObject("style").put("color", "#DF0909")
+        assertEquals("text with a blend", textNotDrawn(base))
         assertEquals("text with block tracks", textNotDrawn(with("""{"tracks": {"opacity": [], "grayscale": []}}""")))
         val unknown = with("{}").apply { getJSONObject("style").put("fontFamily", "Papyrus") }
         assertEquals("text in a font that is not bundled", textNotDrawn(unknown))
