@@ -42,6 +42,27 @@ def test_edit_text_rejects_locked_and_oversized_text(project: dict[str, Any]) ->
     assert _code(project, {**op, "text": "GOA"}) == "NOT_EDITABLE"
 
 
+def test_a_text_drawn_twice_is_edited_as_one(project: dict[str, Any]) -> None:
+    """A title's outline or glow is a second layer with the same words, place and time."""
+    title = _layer(project, "title_main")
+    glow = {**copy.deepcopy(title), "id": "title_glow"}
+    glow["style"] = {**glow["style"], "color": "#FFAA00", "outlineRel": 0.003}
+    project["layers"].append(glow)
+    out = apply_operation(project, {"op": "edit_text", "layerId": "title_main", "text": "GOA"})
+    assert _layer(out, "title_glow")["text"] == "GOA"
+    style = {"sizeRel": 0.2, "color": "#00FF00"}
+    out = apply_operation(out, {"op": "set_text_style", "layerId": "title_main", "style": style})
+    assert _layer(out, "title_main")["style"]["color"] == "#00FF00"
+    # the size they shared follows, the copy's own colour and outline stay
+    assert _layer(out, "title_glow")["style"]["sizeRel"] == 0.2
+    assert _layer(out, "title_glow")["style"]["color"] == "#FFAA00"
+    assert _layer(out, "title_glow")["style"]["outlineRel"] == 0.003
+    # the other way round too, and a text elsewhere is left alone
+    out = apply_operation(out, {"op": "edit_text", "layerId": "title_glow", "text": "LEH"})
+    assert _layer(out, "title_main")["text"] == "LEH"
+    assert all(la["text"] != "LEH" for la in out["layers"] if la["id"].startswith("tag_"))
+
+
 def test_swap_source_keeps_slot_length(project: dict[str, Any]) -> None:
     out = apply_operation(
         project, {"op": "swap_source", "layerId": "feat_05", "assetId": "clip_b", "inMs": 4000}

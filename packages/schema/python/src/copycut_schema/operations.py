@@ -134,6 +134,19 @@ def _retime_keyframes(layer: Doc, old_len: int) -> None:
         k["tMs"] = round(k["tMs"] * new_len / old_len)
 
 
+def _drawn_again(doc: Doc, layer: Doc) -> list[Doc]:
+    """The other text layers that are this text drawn a second time (its glow, its outline): the
+    same words at the same place over the same time. An edit of the text is an edit of them."""
+    same = ("text", "position", "startMs", "endMs")
+    return [
+        other
+        for other in doc["layers"]
+        if other is not layer
+        and other["type"] == "text"
+        and all(other.get(k) == layer.get(k) for k in same)
+    ]
+
+
 def _edit_text(doc: Doc, op: Op) -> None:
     layer = _layer(doc, _need(op, "layerId", str), "text")
     if not layer.get("editable", True):
@@ -141,7 +154,8 @@ def _edit_text(doc: Doc, op: Op) -> None:
     text = _need(op, "text", str)
     if len(text) > MAX_TEXT_LEN:
         raise OperationError("TEXT_TOO_LONG", f"text is longer than {MAX_TEXT_LEN} characters")
-    layer["text"] = text
+    for drawn in (*_drawn_again(doc, layer), layer):
+        drawn["text"] = text
 
 
 def _set_text_style(doc: Doc, op: Op) -> None:
@@ -153,6 +167,10 @@ def _set_text_style(doc: Doc, op: Op) -> None:
     unknown = set(style) - _STYLE_FIELDS
     if unknown or not style:
         raise OperationError("BAD_OPERATION", "'style' has no or unknown fields")
+    for drawn in _drawn_again(doc, layer):
+        # only what the copy shares with the text: a glow of another colour keeps its own
+        shared = {k: v for k, v in style.items() if drawn["style"].get(k) == layer["style"].get(k)}
+        drawn["style"] = {**drawn["style"], **shared}
     layer["style"] = {**layer["style"], **style}
 
 

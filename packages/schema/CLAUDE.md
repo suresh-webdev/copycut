@@ -82,6 +82,10 @@ existing field needs a version bump plus a migration for stored projects.
   height, centred on the letters' edge, at most 0.05), in the text's colour, with no fill. For a
   title that still reads as an outline over a subject standing in front of it: the title, the
   cut-out, then a copy of the title with `outlineRel` on top (v22). Drawn by both renderers.
+- **A text drawn twice** (a glow under it: v23's shout; an outline over it: v22's title) is two
+  text layers with the same words, position and time. `edit_text` on either changes both, and
+  `set_text_style` carries each changed field to the copy where the two shared its value (a
+  glow of another colour keeps its colour): `operations._drawn_again`. The app still lists both.
 - **Text `pin`** (corner pin; added 2026-12-26 under the owner's standing go-ahead, additive:
   no version bump; text layers only): `{rect: {x, y, w, h}, keyframes: [{tMs, corners, ease}]}`
   in output-relative units. The part `rect` of the frame (normally the text's own ink box, as
