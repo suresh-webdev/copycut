@@ -108,7 +108,7 @@ Sans before). Metric twins: Arimo/Arial, Gelasio/Georgia, Tinos/Times New Roman,
 New. Look-alikes scaled with `sizeAdjust`: Anton/Impact, Archivo Black/Arial Black, Archivo
 Narrow/Arial Narrow, Pinyon Script/Snell Roundhand, Comic Neue Bold/Chalkboard SE, Cabin/Gill
 Sans, PT Sans/Trebuchet MS, Kalam Bold/Marker Felt, Mulish/Avenir Next. Plus Noto Serif Display
-Condensed for v6's lyrics. `fonts.test.ts` fails if a template names an unbundled family. The
+Condensed for v6's lyrics and Orbitron for v23's shout. `fonts.test.ts` fails if a template names an unbundled family. The
 owner gave standing approval to download open fonts as needed.
 
 Key fixes this day: v30 flash, v25 iris and headings, v26 stepped box (eval), v11 lyric

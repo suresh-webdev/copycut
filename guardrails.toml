@@ -113,6 +113,9 @@ vitest = { where = ["engine/renderer"], why = "unit tests" }
 # a16576e6…57), PT Sans Regular/Bold (ofl/ptsans, 9cc83149…0a / 3128bd5e…05), Kalam Bold
 # (ofl/kalam, 2f657660…ed), Mulish[wght] (ofl/mulish, 00f11057…ac). Why: stand-ins for Gill Sans
 # (Himachal), Trebuchet MS, Marker Felt and Avenir Next, so every template font is bundled.
+# Same approval and source, SIL OFL 1.1, the whole variable file unchanged (38 KB): Orbitron[wght]
+# (ofl/orbitron, f42db2dd…fd). Why: v23's shouted caption is a wide square face with flat-topped
+# A's; League Gothic drew it twice as tall and half as wide (2026-12-26).
 
 [imports]
 # Hosted AI SDKs: only engine/assistant may talk to an AI provider (CLAUDE.md §3, §10).

@@ -100,7 +100,8 @@ npx remotion render src/index.ts Project out.mp4 --props=props.json   # props = 
   Narrow, Pinyon Script = Snell Roundhand, Comic Neue Bold = Chalkboard SE (key reconstructions
   v11/v15/v16/v18/v30/v31/v32 within 0.0004 of the Mac fonts, v8 -0.0009). Also Cabin =
   Gill Sans (Himachal's title refitted to it: 0.9929 vs 0.994 with the Mac face), PT Sans =
-  Trebuchet MS, Kalam Bold = Marker Felt, Mulish = Avenir Next. Every family a template names is
+  Trebuchet MS, Kalam Bold = Marker Felt, Mulish = Avenir Next. Orbitron (2026-12-26, under its own name, the
+  whole variable file) for v23's square shouted caption. Every family a template names is
   bundled; `fonts.test.ts` fails if a template names one that is not. Noto for Indic scripts is not bundled yet (TODO in `TextLayer.tsx`).
   The Android renderer uses these same files (Gradle packs `src/fonts` as app assets) through its
   own copy of this table, `apps/android/.../render/Text.kt BUNDLED_FONTS`: its unit test reads

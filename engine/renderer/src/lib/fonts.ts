@@ -16,6 +16,7 @@ import kalamBold from "../fonts/Kalam-Bold.ttf?inline";
 import mulish from "../fonts/Mulish-wght.ttf?inline";
 import ptSansBold from "../fonts/PTSans-Bold.ttf?inline";
 import ptSans from "../fonts/PTSans-Regular.ttf?inline";
+import orbitron from "../fonts/Orbitron-wght.ttf?inline";
 
 // Fonts bundled with the renderer (SIL Open Font License, licences next to the files), so a
 // template can name a face the render machine does not have. Inlined into the bundle as data
@@ -38,6 +39,8 @@ import ptSans from "../fonts/PTSans-Regular.ttf?inline";
 // Comic Neue Bold for Chalkboard SE (0.96-1.08, same stroke weight as its Regular), Cabin for
 // Gill Sans (0.93-1.01; no open face is closer), PT Sans for Trebuchet MS (1.03), Kalam Bold for
 // Marker Felt (1.06-1.19), Mulish for Avenir Next (1.02, though heavier than its Ultra Light).
+// Orbitron (2026-12-26): v23's shouted caption is a wide square display face with flat-topped
+// A's; of ten open faces drawn beside it this is the nearest. The whole variable file, unchanged.
 // Chrome reads `sizeAdjust` (CSS size-adjust); TypeScript's DOM types do not list it yet.
 type Descriptors = FontFaceDescriptors & { sizeAdjust?: string };
 
@@ -63,6 +66,7 @@ export const BUNDLED_FONTS: { family: string; src: string; descriptors: Descript
   { family: "Trebuchet MS", src: ptSansBold, descriptors: { weight: "700", sizeAdjust: "104.9%" } },
   { family: "Marker Felt", src: kalamBold, descriptors: { weight: "100 900", sizeAdjust: "114.9%" } },
   { family: "Avenir Next", src: mulish, descriptors: { weight: "200 900", sizeAdjust: "103.4%" } },
+  { family: "Orbitron", src: orbitron, descriptors: { weight: "400 900" } },
 ];
 
 const CSS_NAME = { weight: "font-weight", stretch: "font-stretch", sizeAdjust: "size-adjust" } as const;

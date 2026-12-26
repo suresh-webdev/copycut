@@ -2055,6 +2055,400 @@
           }
         ]
       }
+    },
+    {
+      "id": "shout_glow",
+      "type": "text",
+      "text": "YEEAAHHHH!!!!",
+      "editable": true,
+      "zIndex": 45,
+      "startMs": 2367,
+      "endMs": 2700,
+      "position": {
+        "x": 0.2619,
+        "y": 0.386
+      },
+      "style": {
+        "fontFamily": "Orbitron",
+        "sizeRel": 0.052,
+        "weight": 900,
+        "italic": true,
+        "color": "#F0781E",
+        "align": "center",
+        "letterSpacing": -0.04,
+        "scaleY": 1.75
+      },
+      "animation": {
+        "in": "typewriter",
+        "out": "none",
+        "durationMs": 67
+      },
+      "tracks": {
+        "x": [
+          {
+            "tMs": 33,
+            "v": 0.107
+          },
+          {
+            "tMs": 66,
+            "v": 0.0722
+          },
+          {
+            "tMs": 100,
+            "v": 0.0178
+          },
+          {
+            "tMs": 133,
+            "v": 0.0115
+          },
+          {
+            "tMs": 166,
+            "v": 0.0154
+          },
+          {
+            "tMs": 200,
+            "v": 0.0149
+          },
+          {
+            "tMs": 233,
+            "v": 0.009
+          },
+          {
+            "tMs": 266,
+            "v": 0.0003
+          },
+          {
+            "tMs": 300,
+            "v": 0.0
+          }
+        ],
+        "y": [
+          {
+            "tMs": 33,
+            "v": 0.0382
+          },
+          {
+            "tMs": 66,
+            "v": 0.0298
+          },
+          {
+            "tMs": 100,
+            "v": 0.0263
+          },
+          {
+            "tMs": 133,
+            "v": 0.0207
+          },
+          {
+            "tMs": 166,
+            "v": 0.0183
+          },
+          {
+            "tMs": 200,
+            "v": 0.0144
+          },
+          {
+            "tMs": 233,
+            "v": 0.0084
+          },
+          {
+            "tMs": 266,
+            "v": 0.0001
+          },
+          {
+            "tMs": 300,
+            "v": 0.0
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 33,
+            "v": 0.0
+          },
+          {
+            "tMs": 66,
+            "v": 6.6
+          },
+          {
+            "tMs": 100,
+            "v": 8.6
+          },
+          {
+            "tMs": 133,
+            "v": 9.6
+          },
+          {
+            "tMs": 166,
+            "v": 10.1
+          },
+          {
+            "tMs": 200,
+            "v": 11.1
+          },
+          {
+            "tMs": 233,
+            "v": 12.7
+          },
+          {
+            "tMs": 266,
+            "v": 14.8
+          },
+          {
+            "tMs": 300,
+            "v": 14.8
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 33,
+            "v": 0.72
+          },
+          {
+            "tMs": 66,
+            "v": 0.9
+          },
+          {
+            "tMs": 100,
+            "v": 1.085
+          },
+          {
+            "tMs": 133,
+            "v": 1.053
+          },
+          {
+            "tMs": 166,
+            "v": 1.014
+          },
+          {
+            "tMs": 200,
+            "v": 1.0
+          },
+          {
+            "tMs": 233,
+            "v": 1.0
+          },
+          {
+            "tMs": 266,
+            "v": 1.0
+          },
+          {
+            "tMs": 300,
+            "v": 1.0
+          }
+        ],
+        "anchorX": [
+          {
+            "tMs": 0,
+            "v": 0.2619
+          }
+        ],
+        "anchorY": [
+          {
+            "tMs": 0,
+            "v": 0.386
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 6.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "shout",
+      "type": "text",
+      "text": "YEEAAHHHH!!!!",
+      "editable": true,
+      "zIndex": 46,
+      "startMs": 2367,
+      "endMs": 2700,
+      "position": {
+        "x": 0.2619,
+        "y": 0.386
+      },
+      "style": {
+        "fontFamily": "Orbitron",
+        "sizeRel": 0.052,
+        "weight": 900,
+        "italic": true,
+        "color": "#F3AD29",
+        "align": "center",
+        "letterSpacing": -0.04,
+        "scaleY": 1.75
+      },
+      "animation": {
+        "in": "typewriter",
+        "out": "none",
+        "durationMs": 67
+      },
+      "tracks": {
+        "x": [
+          {
+            "tMs": 33,
+            "v": 0.107
+          },
+          {
+            "tMs": 66,
+            "v": 0.0722
+          },
+          {
+            "tMs": 100,
+            "v": 0.0178
+          },
+          {
+            "tMs": 133,
+            "v": 0.0115
+          },
+          {
+            "tMs": 166,
+            "v": 0.0154
+          },
+          {
+            "tMs": 200,
+            "v": 0.0149
+          },
+          {
+            "tMs": 233,
+            "v": 0.009
+          },
+          {
+            "tMs": 266,
+            "v": 0.0003
+          },
+          {
+            "tMs": 300,
+            "v": 0.0
+          }
+        ],
+        "y": [
+          {
+            "tMs": 33,
+            "v": 0.0382
+          },
+          {
+            "tMs": 66,
+            "v": 0.0298
+          },
+          {
+            "tMs": 100,
+            "v": 0.0263
+          },
+          {
+            "tMs": 133,
+            "v": 0.0207
+          },
+          {
+            "tMs": 166,
+            "v": 0.0183
+          },
+          {
+            "tMs": 200,
+            "v": 0.0144
+          },
+          {
+            "tMs": 233,
+            "v": 0.0084
+          },
+          {
+            "tMs": 266,
+            "v": 0.0001
+          },
+          {
+            "tMs": 300,
+            "v": 0.0
+          }
+        ],
+        "rotate": [
+          {
+            "tMs": 33,
+            "v": 0.0
+          },
+          {
+            "tMs": 66,
+            "v": 6.6
+          },
+          {
+            "tMs": 100,
+            "v": 8.6
+          },
+          {
+            "tMs": 133,
+            "v": 9.6
+          },
+          {
+            "tMs": 166,
+            "v": 10.1
+          },
+          {
+            "tMs": 200,
+            "v": 11.1
+          },
+          {
+            "tMs": 233,
+            "v": 12.7
+          },
+          {
+            "tMs": 266,
+            "v": 14.8
+          },
+          {
+            "tMs": 300,
+            "v": 14.8
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 33,
+            "v": 0.72
+          },
+          {
+            "tMs": 66,
+            "v": 0.9
+          },
+          {
+            "tMs": 100,
+            "v": 1.085
+          },
+          {
+            "tMs": 133,
+            "v": 1.053
+          },
+          {
+            "tMs": 166,
+            "v": 1.014
+          },
+          {
+            "tMs": 200,
+            "v": 1.0
+          },
+          {
+            "tMs": 233,
+            "v": 1.0
+          },
+          {
+            "tMs": 266,
+            "v": 1.0
+          },
+          {
+            "tMs": 300,
+            "v": 1.0
+          }
+        ],
+        "anchorX": [
+          {
+            "tMs": 0,
+            "v": 0.2619
+          }
+        ],
+        "anchorY": [
+          {
+            "tMs": 0,
+            "v": 0.386
+          }
+        ]
+      }
     }
   ],
   "warnings": [
@@ -2070,8 +2464,13 @@
     },
     {
       "code": "UNSUPPORTED_EFFECT",
-      "layerId": "open_car",
-      "message": "The tilted hand-lettered shout beside the traveler is left out."
+      "layerId": "shout",
+      "message": "The shout is drawn on a straight line with every letter one size and in front of the traveler. The reference bends it along an arc, pops its letters in one by one and starts it behind the traveler's head."
+    },
+    {
+      "code": "FONT_APPROXIMATED",
+      "layerId": "shout",
+      "message": "Orbitron Black, stretched tall, stands in for the reference's square display face; its glow is a blurred copy underneath."
     }
   ],
   "music": {

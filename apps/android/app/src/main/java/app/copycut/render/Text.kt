@@ -126,6 +126,7 @@ val BUNDLED_FONTS = listOf(
     FontFace("Trebuchet MS", "PTSans-Bold.ttf", 700..700, sizeAdjust = 1.049),
     FontFace("Marker Felt", "Kalam-Bold.ttf", 100..900, sizeAdjust = 1.149),
     FontFace("Avenir Next", "Mulish-wght.ttf", 200..900, sizeAdjust = 1.034),
+    FontFace("Orbitron", "Orbitron-wght.ttf", 400..900),
 )
 
 /** CSS font matching by weight among a family's faces; null when the family is not bundled. */

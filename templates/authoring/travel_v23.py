@@ -115,6 +115,57 @@ def panels() -> list[dict[str, Any]]:
     return out
 
 
+# The shout that leaves the traveler's mouth and follows the pointing arm: per reference frame,
+# the middle of its ink (x, y as frame fractions), its tilt in degrees and its size against the
+# settled size, measured on the lettering's own yellow pixels.
+SHOUT = (
+    (72, 0.3749, 0.4242, 0.0, 0.72),
+    (73, 0.3401, 0.4158, 6.6, 0.90),
+    (74, 0.2857, 0.4123, 8.6, 1.085),
+    (75, 0.2794, 0.4067, 9.6, 1.053),
+    (76, 0.2833, 0.4043, 10.1, 1.014),
+    (77, 0.2828, 0.4004, 11.1, 1.0),
+    (78, 0.2769, 0.3944, 12.7, 1.0),
+    (79, 0.2682, 0.3861, 14.8, 1.0),
+    (80, 0.2679, 0.3860, 14.8, 1.0),
+)
+SHOUT_SIZE, SHOUT_SPACING, SHOUT_TALL, GLOW_BLUR = 0.052, -0.04, 1.75, 6.0
+# SHOUT_TALL: the reference's letters are Orbitron's shapes but 1.75 times as tall for their
+# width. Measured as the reference was, the slanted letters come out SHOUT_INK_X right of where
+# the text is placed (and as tilted as it is turned: SHOUT_TILT 0).
+SHOUT_INK_X, SHOUT_TILT = -0.006, 0.0
+
+
+def shout() -> list[dict[str, Any]]:
+    """Two text layers: the lettering, and under it an orange blurred copy as its glow. They
+    start one frame early with nothing typed, so half is out on frame 72 and all on 73."""
+    start, x0, y0 = 71, SHOUT[-1][1] + SHOUT_INK_X, SHOUT[-1][2]
+
+    def track(column: int, base: float = 0.0) -> list[dict[str, Any]]:
+        return [{"tMs": ms(row[0]) - ms(start), "v": round(row[column] - base, 4)} for row in SHOUT]
+
+    def layer(name: str, color: str, z: int, blur: float) -> dict[str, Any]:
+        tracks = {
+            "x": track(1, x0 - SHOUT_INK_X), "y": track(2, y0),
+            "rotate": track(3, -SHOUT_TILT), "scale": track(4),
+            "anchorX": [{"tMs": 0, "v": x0}], "anchorY": [{"tMs": 0, "v": y0}],
+        }  # fmt: skip
+        if blur:
+            tracks["blur"] = [{"tMs": 0, "v": blur}]
+        return {
+            "id": name, "type": "text", "text": "YEEAAHHHH!!!!", "editable": True, "zIndex": z,
+            "startMs": ms(start), "endMs": ms(81), "position": {"x": x0, "y": y0},
+            "style": {"fontFamily": "Orbitron", "sizeRel": SHOUT_SIZE, "weight": 900,
+                      "italic": True, "color": color, "align": "center",
+                      "letterSpacing": SHOUT_SPACING, "scaleY": SHOUT_TALL},
+            "animation": {"in": "typewriter", "out": "none", "durationMs": ms(2)},
+            "tracks": tracks,
+        }  # fmt: skip
+
+    top = len(SHOTS) + len(PANELS) + 10
+    return [layer("shout_glow", "#F0781E", top, GLOW_BLUR), layer("shout", "#F3AD29", top + 1, 0)]
+
+
 def template() -> dict[str, Any]:
     layers = []
     starts = [row[0] for row in SHOTS] + [755]
@@ -133,6 +184,7 @@ def template() -> dict[str, Any]:
         layers.append(layer)
     layers.extend(panels())
     layers.extend(bars())
+    layers.extend(shout())
     return {
         "schemaVersion": "1.1", "id": "travel_v23", "kind": "template",
         "meta": {"title": "Woodland journey", "durationMs": ms(755), "fps": 30,
@@ -147,8 +199,13 @@ def template() -> dict[str, Any]:
                         "out."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "road_departure",
              "message": "The lettering laid in perspective on the road is left out."},
-            {"code": "UNSUPPORTED_EFFECT", "layerId": "open_car",
-             "message": "The tilted hand-lettered shout beside the traveler is left out."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "shout",
+             "message": "The shout is drawn on a straight line with every letter one size and "
+                        "in front of the traveler. The reference bends it along an arc, pops "
+                        "its letters in one by one and starts it behind the traveler's head."},
+            {"code": "FONT_APPROXIMATED", "layerId": "shout",
+             "message": "Orbitron Black, stretched tall, stands in for the reference's square "
+                        "display face; its glow is a blurred copy underneath."},
         ],
         "music": {"assetId": None, "beatsMs": [], "sections": [
             {"name": "Arrival", "startMs": 0}, {"name": "Woodland and lake", "startMs": ms(126)},
