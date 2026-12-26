@@ -871,6 +871,653 @@
       }
     },
     {
+      "id": "iris_1",
+      "type": "video_region",
+      "startMs": 5292,
+      "endMs": 5500,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_1",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 208,
+          "refFrames": [
+            "emb:ref/iris_1_start",
+            "emb:ref/iris_1_mid",
+            "emb:ref/iris_1_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.25,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iris_2",
+      "type": "video_region",
+      "startMs": 5500,
+      "endMs": 5708,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_2",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 208,
+          "refFrames": [
+            "emb:ref/iris_2_start",
+            "emb:ref/iris_2_mid",
+            "emb:ref/iris_2_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.3,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iris_3",
+      "type": "video_region",
+      "startMs": 5708,
+      "endMs": 5917,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_3",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 209,
+          "refFrames": [
+            "emb:ref/iris_3_start",
+            "emb:ref/iris_3_mid",
+            "emb:ref/iris_3_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.35,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iris_4",
+      "type": "video_region",
+      "startMs": 5917,
+      "endMs": 6125,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_4",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 208,
+          "refFrames": [
+            "emb:ref/iris_4_start",
+            "emb:ref/iris_4_mid",
+            "emb:ref/iris_4_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.45,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iris_5",
+      "type": "video_region",
+      "startMs": 6125,
+      "endMs": 6333,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_5",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 208,
+          "refFrames": [
+            "emb:ref/iris_5_start",
+            "emb:ref/iris_5_mid",
+            "emb:ref/iris_5_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.55,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iris_6",
+      "type": "video_region",
+      "startMs": 6333,
+      "endMs": 6542,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_6",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 209,
+          "refFrames": [
+            "emb:ref/iris_6_start",
+            "emb:ref/iris_6_mid",
+            "emb:ref/iris_6_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.7,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iris_7",
+      "type": "video_region",
+      "startMs": 6542,
+      "endMs": 6750,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_7",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 208,
+          "refFrames": [
+            "emb:ref/iris_7_start",
+            "emb:ref/iris_7_mid",
+            "emb:ref/iris_7_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.8,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iris_8",
+      "type": "video_region",
+      "startMs": 6750,
+      "endMs": 6958,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_8",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 208,
+          "refFrames": [
+            "emb:ref/iris_8_start",
+            "emb:ref/iris_8_mid",
+            "emb:ref/iris_8_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.8,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iris_9",
+      "type": "video_region",
+      "startMs": 6958,
+      "endMs": 7167,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_9",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 209,
+          "refFrames": [
+            "emb:ref/iris_9_start",
+            "emb:ref/iris_9_mid",
+            "emb:ref/iris_9_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.85,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iris_10",
+      "type": "video_region",
+      "startMs": 7167,
+      "endMs": 7375,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_10",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 208,
+          "refFrames": [
+            "emb:ref/iris_10_start",
+            "emb:ref/iris_10_mid",
+            "emb:ref/iris_10_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iris_11",
+      "type": "video_region",
+      "startMs": 7375,
+      "endMs": 7583,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.3778,
+            "y": 0.4367,
+            "w": 0.2389,
+            "h": 0.1344,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slot": {
+        "slotId": "iris_11",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "detail",
+          "minContinuousMs": 208,
+          "refFrames": [
+            "emb:ref/iris_11_start",
+            "emb:ref/iris_11_mid",
+            "emb:ref/iris_11_end"
+          ]
+        }
+      },
+      "zIndex": 2,
+      "clip": {
+        "shape": "ellipse"
+      },
+      "tracks": {
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.7071,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.9,
+            "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "caption_1",
+      "type": "text",
+      "startMs": 4917,
+      "endMs": 6375,
+      "zIndex": 5,
+      "text": "EVERY FILMMAKER SEES",
+      "editable": true,
+      "position": {
+        "x": 0.498,
+        "y": 0.6652
+      },
+      "style": {
+        "sizeRel": 0.0206,
+        "weight": 700,
+        "fontFamily": "Avenir Next",
+        "letterSpacing": -0.07,
+        "color": "#F4CE3C",
+        "align": "center"
+      }
+    },
+    {
+      "id": "caption_2",
+      "type": "text",
+      "startMs": 6375,
+      "endMs": 7625,
+      "zIndex": 5,
+      "text": "THE WORLD DIFFERENTLY.",
+      "editable": true,
+      "position": {
+        "x": 0.498,
+        "y": 0.6652
+      },
+      "style": {
+        "sizeRel": 0.0206,
+        "weight": 700,
+        "fontFamily": "Avenir Next",
+        "letterSpacing": -0.07,
+        "color": "#F4CE3C",
+        "align": "center"
+      }
+    },
+    {
       "id": "skyline",
       "type": "video_region",
       "startMs": 7667,
@@ -903,12 +1550,58 @@
             "emb:ref/skyline_end"
           ]
         }
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.25,
+            "ease": "hold"
+          },
+          {
+            "tMs": 41,
+            "v": 1.15,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 1.07,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 41,
+            "v": 3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 2.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 0,
+            "ease": "hold"
+          }
+        ]
       }
     },
     {
       "id": "title_fill",
       "type": "video_region",
-      "startMs": 7667,
+      "startMs": 7792,
       "endMs": 12458,
       "geometry": {
         "fit": "cover",
@@ -931,7 +1624,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "detail",
-          "minContinuousMs": 4791,
+          "minContinuousMs": 4666,
           "refFrames": [
             "emb:ref/title_fill_start",
             "emb:ref/title_fill_mid",
@@ -955,7 +1648,7 @@
     {
       "id": "title",
       "type": "text",
-      "startMs": 7667,
+      "startMs": 7792,
       "endMs": 12458,
       "zIndex": 6,
       "text": "THIS IS LONDON",
@@ -971,6 +1664,85 @@
         "letterSpacing": -0.004,
         "color": "#FFFFFF",
         "align": "center"
+      }
+    },
+    {
+      "id": "title_entry",
+      "type": "text",
+      "startMs": 7667,
+      "endMs": 7792,
+      "zIndex": 6,
+      "text": "THIS IS LONDON",
+      "editable": true,
+      "position": {
+        "x": 0.498,
+        "y": 0.4885
+      },
+      "style": {
+        "sizeRel": 0.0507,
+        "weight": 900,
+        "fontFamily": "Avenir Next",
+        "letterSpacing": -0.004,
+        "color": "#6F8FC8",
+        "align": "center"
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.25,
+            "ease": "hold"
+          },
+          {
+            "tMs": 41,
+            "v": 1.15,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 1.07,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 41,
+            "v": 3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 2.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "anchorX": [
+          {
+            "tMs": 0,
+            "v": 0.5
+          }
+        ],
+        "anchorY": [
+          {
+            "tMs": 0,
+            "v": 0.5
+          }
+        ]
       }
     },
     {
@@ -992,6 +1764,64 @@
         "italic": true,
         "color": "#264086",
         "align": "center"
+      },
+      "tracks": {
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.25,
+            "ease": "hold"
+          },
+          {
+            "tMs": 41,
+            "v": 1.15,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 1.07,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 41,
+            "v": 3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 83,
+            "v": 2.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 125,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "anchorX": [
+          {
+            "tMs": 0,
+            "v": 0.5
+          }
+        ],
+        "anchorY": [
+          {
+            "tMs": 0,
+            "v": 0.5
+          }
+        ]
       }
     }
   ],
@@ -1000,6 +1830,16 @@
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "rush_1",
       "message": "The radial streaks use measured cuts and approximate strengths."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "iris_1",
+      "message": "The iris clips have a hard round edge and do not follow the eye's slow push-in; the reference feathers them into the iris."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "caption_1",
+      "message": "The faint streaks of light beside the captions are not drawn."
     },
     {
       "code": "FONT_APPROXIMATED",

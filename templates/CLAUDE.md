@@ -279,6 +279,20 @@ with `scale` and `radialSmear` steps; the key had a smooth zoom. Its opening fra
 move fast (footage). Of the three only v22's push was rendered (a slow zoom on a reference
 still as footage, beside the reference: steps on the same frames).
 
+v28's eye shot and closing entry (2026-12-26, looked at for its flagged blurred entry; the
+key had the eye as one plain shot). Under the eye two yellow captions cut on and off (118,
+153, 183): heavy caps in the title's face, within 2 px of the reference's ink boxes. Inside
+the iris a clip changes every five frames from 127 until the eye closes (the change inside
+the iris per frame shows the cuts), each stronger than the last: eleven small shots in a
+round clip over the iris (`iris_1` ... `iris_11`, opacity by eye). The closing shot, title
+and subtitle enter 1.25 x large and soft and settle in three frames (size from the title's
+width per frame); a text that is a matte cannot carry tracks, so the footage-filled title
+starts settled at 187 and a flat blue copy stands in for the three frames. Checked on
+desktop renders: captions and iris circle over a still of the eye, the entry with the
+reference's settled frame as footage beside the reference. Flagged: the iris clips' hard
+edge (the reference feathers them and they follow the eye's slow push-in), the faint streaks
+beside the captions. The earlier caption sweep missed these captions (yellow on skin).
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 
