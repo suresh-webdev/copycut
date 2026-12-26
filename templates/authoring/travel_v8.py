@@ -37,8 +37,8 @@ SHOTS = (
     (238, 254, "hillside_village", "wide", "scenery", "muted", "establishing"),
     (254, 271, "walkers_by_water", "wide", "people", "cool", "people"),
     (271, 284, "roadside_truck", "wide", "vehicle", "warm", "transition"),
-    (276, 291, "hilltown_portrait", "medium", "person", "cool", "people"),
-    (291, 305, "mountain_at_sunset", "extreme_wide", "scenery", "warm", "establishing"),
+    (276, 289, "hilltown_portrait", "medium", "person", "cool", "people"),
+    (289, 305, "mountain_at_sunset", "extreme_wide", "scenery", "warm", "establishing"),
     (305, 320, "stars_over_ridge", "extreme_wide", "scenery", "dark", "establishing"),
     (320, 340, "tree_framed_gate", "wide", "scenery", "warm", "establishing"),
     (320, END, "peak_closer", "wide", "person", "cool", "closer"),
@@ -179,6 +179,17 @@ def template() -> dict[str, Any]:
         )
         layers.append(layer)
     layers.extend(labels())
+    # The sunset peak cuts in under a warm light leak for two frames, over the labels too.
+    # Colours: frame 289 and 290 against 291 as a screen blend, read on a 4 x 3 grid.
+    for frame, angle, colors in (
+        (289, 90, ["#F28026", "#A8300D"]),
+        (290, 60, ["#FAF778", "#F28C33", "#C44714"]),
+    ):
+        layers.append({
+            "id": f"sunset_leak_{frame}", "type": "shape", "zIndex": 46, "blend": "screen",
+            "startMs": ms(frame), "endMs": ms(frame + 1),
+            "fill": {"kind": "gradient", "colors": colors, "angle": angle},
+        })  # fmt: skip
     return {
         "schemaVersion": "1.1", "id": "travel_v8", "kind": "template",
         "meta": {"title": "High mountain route", "durationMs": ms(END), "fps": FPS,

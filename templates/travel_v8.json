@@ -1067,7 +1067,7 @@
       "id": "hilltown_portrait",
       "type": "video_region",
       "startMs": 11040,
-      "endMs": 11640,
+      "endMs": 11560,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -1089,7 +1089,7 @@
           "subject": "person",
           "colorMood": "cool",
           "role": "people",
-          "minContinuousMs": 600,
+          "minContinuousMs": 520,
           "refFrames": [
             "emb:ref/hilltown_portrait_start",
             "emb:ref/hilltown_portrait_mid",
@@ -1142,7 +1142,7 @@
     {
       "id": "mountain_at_sunset",
       "type": "video_region",
-      "startMs": 11640,
+      "startMs": 11560,
       "endMs": 12200,
       "geometry": {
         "fit": "cover",
@@ -1165,7 +1165,7 @@
           "subject": "scenery",
           "colorMood": "warm",
           "role": "establishing",
-          "minContinuousMs": 560,
+          "minContinuousMs": 640,
           "refFrames": [
             "emb:ref/mountain_at_sunset_start",
             "emb:ref/mountain_at_sunset_mid",
@@ -1561,6 +1561,39 @@
         "weight": 700,
         "color": "#F6F3DD",
         "align": "center"
+      }
+    },
+    {
+      "id": "sunset_leak_289",
+      "type": "shape",
+      "zIndex": 46,
+      "blend": "screen",
+      "startMs": 11560,
+      "endMs": 11600,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#F28026",
+          "#A8300D"
+        ],
+        "angle": 90
+      }
+    },
+    {
+      "id": "sunset_leak_290",
+      "type": "shape",
+      "zIndex": 46,
+      "blend": "screen",
+      "startMs": 11600,
+      "endMs": 11640,
+      "fill": {
+        "kind": "gradient",
+        "colors": [
+          "#FAF778",
+          "#F28C33",
+          "#C44714"
+        ],
+        "angle": 60
       }
     }
   ],
