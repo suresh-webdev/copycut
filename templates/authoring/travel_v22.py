@@ -64,10 +64,17 @@ def template() -> dict[str, Any]:
         layer["effects"] = [
             {"type": "color_grade", "params": {"look": "cinematic", "strength": 0.7}}
         ]
-    layers[3]["tracks"] = {
-        "scale": [{"tMs": 0, "v": 1.22}, {"tMs": 300, "v": 1}],
-        "radialSmear": [{"tMs": 0, "v": 0.7}, {"tMs": 260, "v": 0}],
-    }
+    # The push is five held stills of one clip, not a smooth zoom (frames inside a step are
+    # identical): each step's size from a billboard's width against the last still's, its
+    # smear by eye.
+    steps = ((114, 0, 1.96, 0.25), (118, 0.25, 2.3, 0.7), (122, 0.5, 1.14, 0.35),
+             (126, 0.75, 1.1, 0), (129, 1, 1, 0))  # fmt: skip
+    for track, column in (("timeMap", 1), ("scale", 2), ("radialSmear", 3)):
+        keys = [{"tMs": ms(row[0]) - ms(114), "v": row[column], "ease": "hold"} for row in steps]
+        if track == "timeMap":
+            layers[3][track] = keys
+        else:
+            layers[3].setdefault("tracks", {})[track] = keys
     # Lettering fitted to the reference's red ink (within 0.5% of the frame) with the bundled
     # heavy face drawn 80% as wide; the small words sit under the title's two ends.
     red = {"fontFamily": "Arial Black", "weight": 900, "color": "#B70000", "align": "center"}
@@ -113,7 +120,7 @@ def template() -> dict[str, Any]:
         "assets": [], "layers": layers,
         "warnings": [
             {"code": "UNSUPPORTED_EFFECT", "layerId": "city_push",
-             "message": "Radial smear intensity and timing are approximate."},
+             "message": "The smear of each held still is set by eye."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "leak_27",
              "message": "Film burn timing is measured. Light textures are approximate."},
             {"code": "FONT_APPROXIMATED", "layerId": "title",

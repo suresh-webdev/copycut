@@ -194,25 +194,86 @@
           }
         }
       ],
+      "timeMap": [
+        {
+          "tMs": 0,
+          "v": 0,
+          "ease": "hold"
+        },
+        {
+          "tMs": 133,
+          "v": 0.25,
+          "ease": "hold"
+        },
+        {
+          "tMs": 267,
+          "v": 0.5,
+          "ease": "hold"
+        },
+        {
+          "tMs": 400,
+          "v": 0.75,
+          "ease": "hold"
+        },
+        {
+          "tMs": 500,
+          "v": 1,
+          "ease": "hold"
+        }
+      ],
       "tracks": {
         "scale": [
           {
             "tMs": 0,
-            "v": 1.22
+            "v": 1.96,
+            "ease": "hold"
           },
           {
-            "tMs": 300,
-            "v": 1
+            "tMs": 133,
+            "v": 2.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 1.14,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 500,
+            "v": 1,
+            "ease": "hold"
           }
         ],
         "radialSmear": [
           {
             "tMs": 0,
-            "v": 0.7
+            "v": 0.25,
+            "ease": "hold"
           },
           {
-            "tMs": 260,
-            "v": 0
+            "tMs": 133,
+            "v": 0.7,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 0.35,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 500,
+            "v": 0,
+            "ease": "hold"
           }
         ]
       }
@@ -1525,7 +1586,7 @@
     {
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "city_push",
-      "message": "Radial smear intensity and timing are approximate."
+      "message": "The smear of each held still is set by eye."
     },
     {
       "code": "UNSUPPORTED_EFFECT",
