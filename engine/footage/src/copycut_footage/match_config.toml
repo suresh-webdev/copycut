@@ -283,5 +283,8 @@ look_margin = 0.02      # the search only takes windows at least this far over `
                         # it does not weigh that line itself, and picks used to land just under it while hundreds of
                         # windows over it were on offer. The margin keeps the verdict when the vectors move a little
                         # (phone vs desktop: under 0.002)
+unjudged_ms = 100       # a shot on screen for less than this (two frames at 24 or 30 fps) is a flash: nobody can tell
+                        # what it shows, so its pick is never reported "Not suitable video". v9's five two-frame
+                        # pictures in its centre tile took its Japan fit from 86% to 77% (refused) when keyed; 86% with this
 min_quality = 0.2       # basic quality gate, equivalent to blur under ~7.8. Static/pan slots
                         # use the camera path gate and carry a filming note on motion fallback.

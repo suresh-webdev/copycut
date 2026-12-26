@@ -32,6 +32,29 @@ def frame(time: int, dx: float = 0, shake: float = 0) -> FrameFeat:
     return FrameFeat(time, 115, 10, 0, 2, 28, 0, dx, 0, shake, 5)
 
 
+def test_a_flash_is_not_judged_on_its_look() -> None:
+    seen, other = torch.tensor([1.0, 0.0]), torch.tensor([0.0, 1.0])
+    stats = WindowStats(luma=120.0, sat=50.0, warmth=0.0, blur=2.0, motion=0.5, motion_spread=0.0)
+
+    def flagged(length: int) -> bool:
+        layer = {
+            "id": "a",
+            "type": "video_region",
+            "startMs": 0,
+            "endMs": length,
+            "geometry": {"keyframes": [{"w": 1, "h": 1, "x": 0, "y": 0}]},
+            "slot": {"slotId": "s", "signature": {}, "source": None},
+        }
+        meta = {"width": 1080, "height": 1920, "durationMs": length}
+        project = {"id": "tmpl", "provenance": {}, "meta": meta, "layers": [layer]}
+        pick = Candidate(Window("clip", 0, length), 0.9, stats, look=other)
+        assets = [FootageAsset("clip", 5000, 1920, 1080, 30, "clip.mp4")]
+        filled, _ = fill_project(project, assets, {"s": pick}, CFG, refs={"s_mid": seen})
+        return any(w["message"].startswith("Not suitable video") for w in filled["warnings"])
+
+    assert flagged(CFG.unjudged_ms) and not flagged(CFG.unjudged_ms - 1)
+
+
 def test_phase_correlation_separates_pan_and_subject_motion() -> None:
     img = np.random.default_rng(6).integers(20, 230, size=(80, 120), dtype=np.uint8)
     stream = io.BytesIO(

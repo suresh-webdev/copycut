@@ -240,7 +240,8 @@ def fill_project(
             slot["source"]["crop"] = crop
         if pick.stabilization is not None:
             slot["source"]["stabilize"] = pick.stabilization.to_json()
-        if looks_unlike(pick, slot["slotId"], refs, cfg.unsuitable_look):
+        flash = layer["endMs"] - layer["startMs"] < cfg.unjudged_ms
+        if not flash and looks_unlike(pick, slot["slotId"], refs, cfg.unsuitable_look):
             usable += 1
             warnings.append(
                 {
