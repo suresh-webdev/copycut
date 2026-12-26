@@ -132,6 +132,30 @@ mist and bushes outside it within 11 and 4; the corners lie on the reference's (
 cut-out. Flagged: the tree and grass the reference also keeps in front of the window. The map
 shot's reference vectors are still taken from 316 on (see `studio/analyzer` `clip_sampling`).
 
+v30's other cuts (2026-12-26, the rest of the Reel read frame by frame; the authoring file is
+now one table, `FRAMES`: shot → frame → the tracks not at rest on that frame, with how each
+kind of number was found at its head). What the reference does, and repeats: the OUTGOING
+shot is crushed dark and drained (148, 193-195, 313) or sliced and smeared (170, 219, 265,
+335-336) on its last frame(s), and the entering shot arrives over-contrasted, drained and dim
+and settles in three to five frames (149, 196, 314, 359), on top of the smear it already
+had. Tone steps were fitted by putting the shot's settled frame through candidate brightness
+/ contrast / saturation and matching the reference frame's brightness distribution (so
+picture motion matters little). Also built: a pale wash over the walker's last two frames
+(half of #E9FAC4 in a box, fitted per channel: the model explains the frame exactly); the
+stream running one frame on under the traveler's see-through first frame (112); the feet
+arriving out of focus and leaving smeared; the whip into the steps (124-130) and the
+up-and-down whip from the mountain to the friends (284-293; boundary moved to 289: mountain
+266-289, friends 289-314); the closing shot entering sliced, then coming up out of the dark
+(359-364). Three places the reference shows what a template cannot hold, each flagged: the
+walker's frames 97-98 are swirled and embossed grey (a grey, smeared picture stands in),
+and both whips pass through other blurred footage for two or three frames (the shot itself,
+smeared and darkened, stands in). A push-in that a fit suggested for the field shot's last
+frames was the footage (a sign sliding into view): look at the frames before trusting a
+scale fit. Checked on renders with each shot a still of its own reference frame beside the
+reference, cut by cut: same shot on screen and the same kind of frame on every frame; the
+entering shots' radial smear shows its eight copies as fine lines where the reference is
+smooth.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

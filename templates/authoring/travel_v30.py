@@ -17,7 +17,7 @@ SHOTS = (
     (0, 76, "scooter_on_green_lane", "wide", "vehicle", "cool", "opener"),
     (76, 101, "walker_into_mist", "wide", "person", "muted", "establishing"),
     (101, 107, "clouded_ridge_glimpse", "wide", "scenery", "muted", "transition"),
-    (107, 112, "rain_swollen_stream", "wide", "scenery", "cool", "transition"),
+    (107, 113, "rain_swollen_stream", "wide", "scenery", "cool", "transition"),
     (112, 118, "traveler_by_river", "medium", "person", "cool", "people"),
     (118, 124, "feet_on_rain_path", "detail", "person", "saturated", "detail"),
     (124, 149, "cliffside_steps", "wide", "person", "cool", "action"),
@@ -26,38 +26,158 @@ SHOTS = (
     (196, 220, "passenger_ride_in_rain", "wide", "person", "cool", "action"),
     (220, 243, "roadside_bus", "wide", "vehicle", "saturated", "action"),
     (243, 266, "roadside_landmark", "wide", "object", "cool", "detail"),
-    (266, 290, "green_mountain_profile", "extreme_wide", "scenery", "cool", "establishing"),
-    (287, 314, "friends_at_green_overlook", "wide", "people", "cool", "people"),
+    (266, 289, "green_mountain_profile", "extreme_wide", "scenery", "cool", "establishing"),
+    (289, 314, "friends_at_green_overlook", "wide", "people", "cool", "people"),
     (306, 337, "map_in_hand", "detail", "object", "warm", "detail"),
     (337, 359, "bird_over_ridge", "wide", "animal", "muted", "transition"),
     (359, 384, "night_bus_closer", "wide", "vehicle", "warm", "closer"),
 )
-GLITCHES = {
-    # The transition texture is layered on the entering slot's own moving footage.
-    "cliffside_steps": (3, 0.9),
-}
-# The glitch cuts, read frame by frame off the reference (2026-12-26). The OUTGOING shot is
-# sliced, smeared and brightened on its last frame (the map shot on its last two, see below):
-# shot -> (that frame, brightness) ...
-SLICED_OUT = {
-    "road_traffic_from_scooter": (170, 1),
-    "passenger_ride_in_rain": (219, 1.5),
-    "roadside_landmark": (265, 1.6),
-}
-# ... and the entering shot arrives smeared sideways and out of focus, then settles: per frame
-# (frame, motionSmear, blur, brightness, scale). Smear and blur were fitted by rendering the
-# shot's settled frame with candidate values and matching the reference frame's detail across
-# and up; brightness is the frame's mean against the settled one. A smeared, blurred picture
-# fades out at its own edges, so it is drawn just large enough to keep them out of the frame
-# (the scale: not measured, though the reference's entering frames do sit larger).
-ENTRIES = {
-    "open_field_in_fog": ((171, 300, 20, 1, 1.18), (172, 200, 8, 1, 1.1), (173, 50, 0, 1, 1.03),
-                          (174, 20, 0, 1, 1.01), (175, 0, 0, 1, 1)),
-    "roadside_landmark": ((243, 150, 6, 2.2, 1.1), (244, 150, 6, 1, 1.1), (245, 50, 0, 0.85, 1.03),
-                          (246, 20, 0, 0.87, 1.01), (247, 0, 0, 0.97, 1), (248, 0, 0, 1, 1)),
-    "green_mountain_profile": ((266, 300, 30, 1.28, 1.2), (267, 150, 6, 1.11, 1.1),
-                               (268, 50, 0, 1, 1.03), (269, 20, 0, 1, 1.01), (270, 0, 0, 1, 1)),
+# Every cut, read frame by frame off the reference (2026-12-26). FRAMES: shot -> frame -> the
+# tracks that are not at rest on that frame (held until the next frame listed; {} = at rest).
+# How each number was found:
+# - motionSmear / blur of an entering or leaving frame: the shot's settled reference frame held
+#   still through the renderer with candidate pairs, matched to the reference frame's detail
+#   across and up (13 smear copies alone cannot go as soft as the reference; with blur they do);
+# - brightness / contrast / saturate: the settled frame put through candidate values (CSS order,
+#   clamped) and matched to the reference frame's brightness distribution and mean colour;
+# - scale of a leaving frame (anchorX / anchorY: the point it is pushed in towards): the
+#   settled frame enlarged, best correlation; radialSmear by eye; scale on a smeared,
+#   blurred or sliced frame is just large enough to keep the picture's faded edges and gaps
+#   out of the frame (not measured).
+# The pattern the reference repeats: the OUTGOING shot is pushed in and crushed dark, or sliced
+# and smeared, on its last frame(s); the entering shot arrives over-contrasted or smeared and
+# dim, and settles in 3-5 frames.
+SMEAR_OUT = {"sliceAmount": 0.9, "motionSmear": 82, "scale": 1.16}
+UP = {"smearAngle": 90}  # the whip between the mountain and the friends runs up and down
+FRAMES: dict[str, dict[int, dict[str, float]]] = {
+    # grey and swirled before a pale wash in the reference: grey and smeared here (flagged)
+    "walker_into_mist": {97: {"contrast": 0.42, "radialSmear": 0.9}, 99: {}},
+    "clouded_ridge_glimpse": {101: {"saturate": 0.5}, 102: {"saturate": 0.9}, 103: {}},
+    # runs one frame on, blurred, under the traveler's see-through first frame
+    # (112 = 0.56 x stream + 0.52 x traveler, fitted; the blur by eye on a render)
+    "rain_swollen_stream": {
+        107: {"radialSmear": 0.91}, 108: {"radialSmear": 0.5}, 109: {"radialSmear": 0.2}, 110: {},
+        112: {"blur": 10, "brightness": 1.08, "scale": 1.04},
+    },
+    "traveler_by_river": {112: {"blur": 18, "brightness": 1.08, "opacity": 0.5}, 113: {}},
+    "feet_on_rain_path": {
+        118: {"blur": 20, "brightness": 1.15, "scale": 1.12}, 119: {},
+        123: {"motionSmear": 300, "blur": 10, "brightness": 0.95, "scale": 1.18},
+    },
+    # the whip into the steps: 124-126 are other blurred footage in the reference (flagged)
+    "cliffside_steps": {
+        124: {"motionSmear": 300, "blur": 10, "brightness": 0.79, "scale": 1.18},
+        125: {"motionSmear": 300, "blur": 20, "brightness": 0.73, "scale": 1.18},
+        126: {"motionSmear": 200, "blur": 8, "brightness": 0.73, "scale": 1.12},
+        127: {"motionSmear": 150, "blur": 6, "brightness": 0.83, "scale": 1.1},
+        128: {"motionSmear": 50, "brightness": 0.88, "scale": 1.03},
+        129: {"motionSmear": 20, "brightness": 0.95, "scale": 1.01},
+        130: {"motionSmear": 10, "brightness": 0.99}, 131: {},
+        147: {"contrast": 1.15, "saturate": 0.75},
+        # pushed into its top left corner (how far: by eye on a render)
+        148: {"blur": 20, "brightness": 0.76, "contrast": 2.85, "saturate": 0.4, "scale": 2.2,
+              "anchorX": 0, "anchorY": 0},
+    },
+    "road_traffic_from_scooter": {
+        149: {"radialSmear": 0.91, "blur": 8,
+              "brightness": 0.98, "contrast": 2.15, "saturate": 0.35},
+        150: {"radialSmear": 0.45, "blur": 4,
+              "brightness": 1.06, "contrast": 1.2, "saturate": 0.75},
+        151: {"radialSmear": 0.1, "brightness": 0.8, "contrast": 1.05, "saturate": 0.85},
+        152: {"brightness": 0.86, "saturate": 0.95}, 153: {},
+        170: SMEAR_OUT,
+    },
+    "open_field_in_fog": {
+        171: {"motionSmear": 300, "blur": 20, "scale": 1.18},
+        172: {"motionSmear": 200, "blur": 8, "scale": 1.1},
+        173: {"motionSmear": 50, "scale": 1.03}, 174: {"motionSmear": 20, "scale": 1.01}, 175: {},
+        # crushed dark over its last three frames (no push: the sign that slides in is footage)
+        193: {"brightness": 1.02, "contrast": 1.15, "saturate": 0.8},
+        194: {"brightness": 0.98, "contrast": 1.7, "saturate": 0.5},
+        195: {"brightness": 0.88, "contrast": 2.5, "saturate": 0.4},
+    },
+    "passenger_ride_in_rain": {
+        196: {"radialSmear": 0.91, "blur": 8, "brightness": 0.9, "contrast": 2.3, "saturate": 0.45},
+        197: {"radialSmear": 0.45, "blur": 4,
+              "brightness": 1.02, "contrast": 1.35, "saturate": 0.75},
+        198: {"radialSmear": 0.1, "brightness": 0.8, "contrast": 1.1, "saturate": 0.85},
+        199: {"brightness": 0.88}, 200: {},
+        219: {**SMEAR_OUT, "brightness": 1.5},
+    },
+    # the bus alone ENTERS sliced, for two frames
+    "roadside_bus": {
+        220: {"sliceAmount": 1, "motionSmear": 150, "brightness": 1.7, "scale": 1.18}, 222: {},
+    },
+    "roadside_landmark": {
+        243: {"motionSmear": 150, "blur": 6, "brightness": 2.2, "scale": 1.1},
+        244: {"motionSmear": 150, "blur": 6, "scale": 1.1},
+        245: {"motionSmear": 50, "brightness": 0.85, "scale": 1.03},
+        246: {"motionSmear": 20, "brightness": 0.87, "scale": 1.01},
+        247: {"brightness": 0.97}, 248: {},
+        265: {**SMEAR_OUT, "brightness": 1.6},
+    },
+    "green_mountain_profile": {
+        266: {"motionSmear": 300, "blur": 30, "brightness": 1.28, "scale": 1.2},
+        267: {"motionSmear": 150, "blur": 6, "brightness": 1.11, "scale": 1.1},
+        268: {"motionSmear": 50, "scale": 1.03}, 269: {"motionSmear": 20, "scale": 1.01}, 270: {},
+        # dims, then whips away upwards; 287-288 are other dark footage in the reference
+        284: {**UP, "motionSmear": 10, "brightness": 0.82, "scale": 1.01},
+        285: {**UP, "blur": 10, "brightness": 0.62, "scale": 1.06},
+        286: {**UP, "motionSmear": 300, "blur": 40, "brightness": 0.53, "scale": 1.4},
+        287: {**UP, "motionSmear": 300, "blur": 40, "brightness": 0.38, "scale": 1.4},
+        288: {**UP, "motionSmear": 300, "blur": 40, "brightness": 0.51, "scale": 1.4},
+    },
+    "friends_at_green_overlook": {
+        289: {**UP, "motionSmear": 300, "blur": 20, "brightness": 0.63, "scale": 1.35},
+        290: {**UP, "motionSmear": 150, "blur": 6, "brightness": 0.86, "scale": 1.16},
+        291: {**UP, "motionSmear": 100, "brightness": 0.9, "scale": 1.1},
+        292: {**UP, "motionSmear": 50, "brightness": 0.95, "scale": 1.05},
+        293: {**UP, "motionSmear": 10, "scale": 1.01}, 294: {},
+        # under the early window (below) it dims, lifts and is crushed dark and colourless
+        307: {"brightness": 0.98}, 308: {"brightness": 0.95}, 309: {"brightness": 0.92},
+        310: {"brightness": 0.92}, 311: {"brightness": 0.96, "contrast": 1.1, "saturate": 0.9},
+        312: {"brightness": 0.9, "contrast": 2, "saturate": 0.55},
+        313: {"brightness": 0.74, "contrast": 4.9, "saturate": 0.25},
+    },
+    # The map shot's phone screen shows EARLY (306-313): a leaning window at the screen's own
+    # place (SCREEN, corners read off frame 312) fades in over the friends shot, grey; the cut
+    # at 314 opens it to the whole picture, in colour, out of focus and dim for four frames.
+    # Opacity from how much of the friends shot's colour is left inside the window. Its last
+    # two frames (335-336) carry the glitch before the flash.
+    "map_in_hand": {
+        306: {"opacity": 0.11, "brightness": 1.03, "saturate": 0.1},
+        307: {"opacity": 0.3, "brightness": 0.9, "saturate": 0.1},
+        308: {"opacity": 0.41, "brightness": 0.88, "saturate": 0.1},
+        309: {"opacity": 0.6, "brightness": 0.84, "saturate": 0.1},
+        310: {"opacity": 0.74, "brightness": 0.87, "saturate": 0.1},
+        311: {"opacity": 0.98, "brightness": 0.95, "saturate": 0.1},
+        312: {"brightness": 1.04, "saturate": 0.1},
+        313: {"brightness": 0.84, "contrast": 1.35, "saturate": 0.1},
+        314: {"blur": 20, "brightness": 0.9, "contrast": 1.15, "saturate": 0.55, "scale": 1.08},
+        315: {"blur": 10, "brightness": 0.8, "contrast": 1.1, "saturate": 0.7, "scale": 1.04},
+        316: {"blur": 5, "brightness": 0.74, "contrast": 1.05, "saturate": 0.95, "scale": 1.02},
+        317: {"brightness": 0.82}, 318: {"brightness": 0.94}, 319: {},
+        335: {"sliceAmount": 0.75, "motionSmear": 82, "brightness": 1.25, "scale": 1.14},
+    },
+    # enters sliced and smeared, then comes up out of the dark
+    "night_bus_closer": {
+        359: {"sliceAmount": 1, "motionSmear": 300, "brightness": 1.34, "contrast": 1.85,
+              "saturate": 0.4, "scale": 1.18},
+        360: {"brightness": 0.18}, 361: {"brightness": 0.3}, 362: {"brightness": 0.42},
+        363: {"brightness": 0.65}, 364: {"brightness": 0.9}, 365: {},
+    },
 }  # fmt: skip
+AT_REST = {"motionSmear": 0, "blur": 0, "brightness": 1, "contrast": 1, "saturate": 1, "scale": 1,
+           "opacity": 1, "radialSmear": 0, "sliceAmount": 0, "smearAngle": 0, "anchorX": 0.5,
+           "anchorY": 0.5}  # fmt: skip
+SLICES = {  # sliced shots: the seed of their bands
+    "road_traffic_from_scooter": 170, "passenger_ride_in_rain": 219, "roadside_bus": 220,
+    "roadside_landmark": 265, "map_in_hand": 335, "night_bus_closer": 359,
+}  # fmt: skip
+SCREEN = ((0.500, 0.231), (0.660, 0.378), (0.502, 0.826), (0.361, 0.698))
+# A pale wash over the walker's last two frames (99-100): half of this colour, inside this
+# box (frame 99 against half of frame 96 plus half a colour, fitted per channel).
+WASH = ("#E9FAC4", 0.5, (0.031, 0.017, 0.969, 0.923))
 # White over the whole picture where a sliced frame is washed out, not just brighter (how far
 # its darkest tones are lifted): (frame, share of white).
 WHITEN = ((170, 0.27), (265, 0.3))
@@ -71,21 +191,6 @@ WINDOW: dict[str, Any] = json.loads(
     Path(__file__).with_name("travel_v30_window.json").read_text("utf-8")
 )
 SURROUND = "#292D31"
-# The map shot's phone screen shows EARLY (frames 306-313): a leaning window at the screen's
-# own place fades in over the friends shot, grey, while that shot dims, lifts and is crushed
-# dark on its last frame; the cut at 314 opens the window to the whole picture, in colour.
-# Corners of the window read off frame 312. Per frame: the window's opacity (from how much of
-# the friends shot's colour is left inside it), brightness (its mean against the settled
-# screen) and contrast, then the friends shot's brightness, contrast and saturation (frame
-# 305 put through candidate values, matched to five areas away from the window).
-SCREEN = ((0.500, 0.231), (0.660, 0.378), (0.502, 0.826), (0.361, 0.698))
-SCREEN_GREY = 0.1  # the saturation left in the early window
-EARLY = {
-    306: (0.11, 1.03, 1, 1, 1, 1), 307: (0.3, 0.9, 1, 0.98, 1, 1),
-    308: (0.41, 0.88, 1, 0.95, 1, 1), 309: (0.6, 0.84, 1, 0.92, 1, 1),
-    310: (0.74, 0.87, 1, 0.92, 1, 1), 311: (0.98, 0.95, 1, 0.96, 1.1, 0.9),
-    312: (1, 1.04, 1, 0.9, 2, 0.55), 313: (1, 0.84, 1.35, 0.74, 4.9, 0.25),
-}  # fmt: skip
 LAST_BARS = (0.179, 0.82, 0.43)  # frame 358's inner surround: top edge, bottom edge, opacity
 
 WHITE, DIM = "#EDEDE6", "#D0D0C9"
@@ -131,12 +236,13 @@ def steps(start: int, *points: tuple[int, float]) -> list[dict[str, Any]]:
     return [{**key, "ease": "hold"} for key in track(start, *points)]
 
 
-def dimming(start: int) -> dict[str, Any]:
-    """The friends shot's colour steps under the early window, for a layer from `start`."""
-    first = [(start, 1)] if start < min(EARLY) else []
+def frame_tracks(start: int, rows: dict[int, dict[str, float]]) -> dict[str, Any]:
+    """FRAMES rows as hold tracks for a layer that starts on frame `start`."""
+    lead = [(start, {})] if min(rows) > start else []
     return {
-        key: steps(start, *first, *((n, row[at]) for n, row in EARLY.items()))
-        for at, key in ((3, "brightness"), (4, "contrast"), (5, "saturate"))
+        key: steps(start, *((n, row.get(key, rest)) for n, row in (*lead, *rows.items())))
+        for key, rest in AT_REST.items()
+        if any(key in row for row in rows.values())
     }
 
 
@@ -164,66 +270,15 @@ def template() -> dict[str, Any]:
     for depth, (start, end, name, shot, subject, mood, role) in enumerate(SHOTS):
         layer = video(name, start, end, shot, subject, mood, role)
         layer["zIndex"] = depth
-        if name in GLITCHES:
-            frames, amount = GLITCHES[name]
-            layer["slices"] = {"count": 14, "seed": start}
-            layer["tracks"] = {
-                "sliceAmount": track(start, (start, amount), (start + frames, 0)),
-                "motionSmear": track(start, (start, 82), (start + frames + 1, 0)),
-                "brightness": track(start, (start, 1.25), (start + frames, 1)),
-            }
-        if name in ("rain_swollen_stream", "road_traffic_from_scooter", "passenger_ride_in_rain"):
-            layer["tracks"] = {"radialSmear": track(start, (start, 0.91), (start + 4, 0))}
-        if name in ENTRIES:
-            rows = ENTRIES[name]
-            layer["tracks"] = {
-                key: steps(start, *((row[0], row[at]) for row in rows))
-                for at, key in ((1, "motionSmear"), (2, "blur"), (3, "brightness"), (4, "scale"))
-            }
-        if name == "roadside_bus":
-            layer["slices"] = {"count": 14, "seed": start}
-            layer["tracks"] = {
-                "sliceAmount": steps(start, (start, 1), (start + 2, 0)),
-                "motionSmear": steps(start, (start, 150), (start + 2, 0)),
-                "brightness": steps(start, (start, 1.7), (start + 2, 1)),
-                "scale": steps(start, (start, 1.18), (start + 2, 1)),
-            }
-        if name in SLICED_OUT:
-            at, bright = SLICED_OUT[name]
-            tracks = layer.setdefault("tracks", {})
-            layer["slices"] = {"count": 14, "seed": at}
-            tracks["sliceAmount"] = steps(start, (start, 0), (at, 0.9))
-            # slices move bands out of the picture's box: drawn larger, no gap shows
-            for key, rest, value in (
-                ("motionSmear", 0, 82), ("brightness", 1, bright), ("scale", 1, 1.16),
-            ):  # fmt: skip
-                tracks[key] = [*(tracks.get(key) or steps(start, (start, rest))),
-                               *steps(start, (at, value))]  # fmt: skip
-        if name == "friends_at_green_overlook":
-            layer["tracks"] = {
-                "motionSmear": track(start, (start, 96), (start + 5, 0)),
-                "smearAngle": [{"tMs": 0, "v": 90}],
-                **dimming(start),
-            }
+        if name in FRAMES:
+            layer["tracks"] = frame_tracks(start, FRAMES[name])
+        if name in SLICES:
+            layer["slices"] = {"count": 14, "seed": SLICES[name]}
         if name == "map_in_hand":
-            # the glitch before the flash is on THIS shot's last two frames (335-336)
-            layer["slices"] = {"count": 14, "seed": 335}
-            early = EARLY.items()
             # its first eight frames show through the early window only (a clip at progress 1
             # is no clip at all: just under it, the shape as given)
             layer["clip"] = {"shape": "polygon", "points": [list(point) for point in SCREEN]}
-            layer["tracks"] = {
-                "clipProgress": steps(start, (start, 0.9999), (314, 1)),
-                "opacity": steps(start, *((n, row[0]) for n, row in early), (314, 1)),
-                "saturate": steps(start, (start, SCREEN_GREY), (314, 1)),
-                "sliceAmount": steps(start, (start, 0), (335, 0.75)),
-                "motionSmear": steps(start, (start, 0), (335, 82)),
-                "brightness": steps(
-                    start, *((n, row[1]) for n, row in early), (314, 1), (335, 1.25)
-                ),
-                "contrast": steps(start, *((n, row[2]) for n, row in early), (314, 1)),
-                "scale": steps(start, (start, 1), (335, 1.14)),
-            }
+            layer["tracks"]["clipProgress"] = steps(start, (start, 0.9999), (314, 1))
         if name == "bird_over_ridge":
             # whole frame under the flash (337), then the box round its window frame by frame
             # (the surround shapes above carve the wavy edges out of it)
@@ -234,10 +289,7 @@ def template() -> dict[str, Any]:
                    "h": round(bottom - top, 4), "ease": "hold"} for n, top, bottom in boxes),
             ]}  # fmt: skip
         if name == "night_bus_closer":
-            layer["tracks"] = {
-                "motionSmear": track(start, (359, 93), (364, 0)),
-                "opacity": track(start, (359, 1), (379, 1), (384, 0)),
-            }
+            layer["tracks"]["opacity"] = track(start, (359, 1), (379, 1), (384, 0))
         layers.append(layer)
 
     # Letter centres and size read off the reference's settled title (cap height 0.153).
@@ -291,8 +343,16 @@ def template() -> dict[str, Any]:
         zIndex=26,
         cutout={"subject": "person", "continues": "friends_at_green_overlook",
                 "subjectBox": {"x": 0.47, "y": 0.5, "w": 0.21, "h": 0.47}},
-        tracks=dimming(306),
+        tracks=frame_tracks(306, {306: {}, **{
+            n: row for n, row in FRAMES["friends_at_green_overlook"].items() if n > 306}}),
     )  # fmt: skip
+    colour, share, (x, y, w, h) = WASH
+    wash = {
+        "id": "wash_99", "type": "shape", "startMs": ms(99), "endMs": ms(101), "zIndex": 27,
+        "fill": {"kind": "solid", "color": colour},
+        "geometry": {"keyframes": [{"tMs": 0, "x": x, "y": y, "w": w, "h": h}]},
+        "tracks": {"opacity": [{"tMs": 0, "v": share}]},
+    }  # fmt: skip
     whites = [
         {
             "id": f"white_{frame}", "type": "shape", "startMs": ms(frame), "endMs": ms(frame + 1),
@@ -322,7 +382,7 @@ def template() -> dict[str, Any]:
     top, bottom, opacity = LAST_BARS
     bars = surround("window_358_bars", 358, [top] * 29, [bottom] * 29)
     bars["tracks"]["opacity"] = [{"tMs": 0, "v": opacity}]
-    layers.extend([silhouette, ghost, front, *whites, credit, flash, *window, bars])
+    layers.extend([silhouette, ghost, front, wash, *whites, credit, flash, *window, bars])
     return {
         "schemaVersion": "1.1", "id": "travel_v30", "kind": "template",
         "meta": {"title": "A random day on the road", "durationMs": ms(END), "fps": 30,
@@ -335,6 +395,15 @@ def template() -> dict[str, Any]:
              "message": "Editable text and a staggered reveal approximate the original lettering."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "weather",
              "message": "The small cloud icon beside the caption is not drawn."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "walker_into_mist",
+             "message": "The swirl over this shot's last frames before the wash is not drawn: "
+                        "a grey, smeared picture stands in."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "cliffside_steps",
+             "message": "The whip into this shot passes through other blurred footage; the "
+                        "entering shot, smeared and darkened, stands in."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "green_mountain_profile",
+             "message": "The whip out of this shot passes through other dark footage; this "
+                        "shot and the next, smeared and darkened, stand in."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "friends_at_green_overlook",
              "message": "The camera viewfinder marks over this shot are not drawn."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "friends_in_front",

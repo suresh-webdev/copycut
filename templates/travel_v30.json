@@ -89,7 +89,43 @@
           ]
         }
       },
-      "zIndex": 1
+      "zIndex": 1,
+      "tracks": {
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0.42,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0,
+            "ease": "hold"
+          }
+        ]
+      }
     },
     {
       "id": "clouded_ridge_glimpse",
@@ -125,13 +161,32 @@
           ]
         }
       },
-      "zIndex": 2
+      "zIndex": 2,
+      "tracks": {
+        "saturate": [
+          {
+            "tMs": 0,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
     },
     {
       "id": "rain_swollen_stream",
       "type": "video_region",
       "startMs": 3567,
-      "endMs": 3733,
+      "endMs": 3767,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -153,7 +208,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "transition",
-          "minContinuousMs": 166,
+          "minContinuousMs": 200,
           "refFrames": [
             "emb:ref/rain_swollen_stream_start",
             "emb:ref/rain_swollen_stream_mid",
@@ -163,14 +218,112 @@
       },
       "zIndex": 3,
       "tracks": {
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 10,
+            "ease": "hold"
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 1.08,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 1.04,
+            "ease": "hold"
+          }
+        ],
         "radialSmear": [
           {
             "tMs": 0,
-            "v": 0.91
+            "v": 0.91,
+            "ease": "hold"
           },
           {
-            "tMs": 133,
-            "v": 0
+            "tMs": 33,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.2,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 0,
+            "ease": "hold"
           }
         ]
       }
@@ -209,7 +362,45 @@
           ]
         }
       },
-      "zIndex": 4
+      "zIndex": 4,
+      "tracks": {
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 18,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1.08,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      }
     },
     {
       "id": "feet_on_rain_path",
@@ -245,7 +436,77 @@
           ]
         }
       },
-      "zIndex": 5
+      "zIndex": 5,
+      "tracks": {
+        "motionSmear": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 300,
+            "ease": "hold"
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 20,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 10,
+            "ease": "hold"
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1.15,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.95,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.12,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1.18,
+            "ease": "hold"
+          }
+        ]
+      }
     },
     {
       "id": "cliffside_steps",
@@ -282,39 +543,421 @@
         }
       },
       "zIndex": 6,
-      "slices": {
-        "count": 14,
-        "seed": 124
-      },
       "tracks": {
-        "sliceAmount": [
-          {
-            "tMs": 0,
-            "v": 0.9
-          },
-          {
-            "tMs": 100,
-            "v": 0
-          }
-        ],
         "motionSmear": [
           {
             "tMs": 0,
-            "v": 82
+            "v": 300,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 300,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 200,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 150,
+            "ease": "hold"
           },
           {
             "tMs": 134,
-            "v": 0
+            "v": 50,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 20,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 10,
+            "ease": "hold"
+          },
+          {
+            "tMs": 234,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 10,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 20,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 234,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 20,
+            "ease": "hold"
           }
         ],
         "brightness": [
           {
             "tMs": 0,
-            "v": 1.25
+            "v": 0.79,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0.73,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.73,
+            "ease": "hold"
           },
           {
             "tMs": 100,
-            "v": 1
+            "v": 0.83,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.95,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0.99,
+            "ease": "hold"
+          },
+          {
+            "tMs": 234,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0.76,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 234,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 1.15,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 2.85,
+            "ease": "hold"
+          }
+        ],
+        "saturate": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 234,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0.75,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0.4,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1.18,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1.12,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1.03,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1.01,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 234,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 2.2,
+            "ease": "hold"
+          }
+        ],
+        "anchorX": [
+          {
+            "tMs": 0,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 234,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "anchorY": [
+          {
+            "tMs": 0,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 234,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0,
+            "ease": "hold"
           }
         ]
       }
@@ -355,31 +998,29 @@
       },
       "zIndex": 7,
       "tracks": {
-        "radialSmear": [
-          {
-            "tMs": 0,
-            "v": 0.91
-          },
-          {
-            "tMs": 133,
-            "v": 0
-          }
-        ],
-        "sliceAmount": [
+        "motionSmear": [
           {
             "tMs": 0,
             "v": 0,
             "ease": "hold"
           },
           {
-            "tMs": 700,
-            "v": 0.9,
+            "tMs": 33,
+            "v": 0,
             "ease": "hold"
-          }
-        ],
-        "motionSmear": [
+          },
           {
-            "tMs": 0,
+            "tMs": 66,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
             "v": 0,
             "ease": "hold"
           },
@@ -389,9 +1030,125 @@
             "ease": "hold"
           }
         ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 4,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
         "brightness": [
           {
             "tMs": 0,
+            "v": 0.98,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1.06,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.86,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 2.15,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1.2,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1.05,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "saturate": [
+          {
+            "tMs": 0,
+            "v": 0.35,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.75,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.85,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.95,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
             "v": 1,
             "ease": "hold"
           },
@@ -408,8 +1165,92 @@
             "ease": "hold"
           },
           {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
             "tMs": 700,
             "v": 1.16,
+            "ease": "hold"
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.91,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.45,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0.9,
             "ease": "hold"
           }
         ]
@@ -480,6 +1321,21 @@
             "tMs": 133,
             "v": 0,
             "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0,
+            "ease": "hold"
           }
         ],
         "blur": [
@@ -505,6 +1361,21 @@
           },
           {
             "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
             "v": 0,
             "ease": "hold"
           }
@@ -534,6 +1405,105 @@
             "tMs": 133,
             "v": 1,
             "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 1.02,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0.98,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0.88,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 1.15,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 1.7,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 2.5,
+            "ease": "hold"
+          }
+        ],
+        "saturate": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 0.8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0.5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0.4,
+            "ease": "hold"
           }
         ],
         "scale": [
@@ -559,6 +1529,21 @@
           },
           {
             "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
             "v": 1,
             "ease": "hold"
           }
@@ -601,31 +1586,29 @@
       },
       "zIndex": 9,
       "tracks": {
-        "radialSmear": [
-          {
-            "tMs": 0,
-            "v": 0.91
-          },
-          {
-            "tMs": 134,
-            "v": 0
-          }
-        ],
-        "sliceAmount": [
+        "motionSmear": [
           {
             "tMs": 0,
             "v": 0,
             "ease": "hold"
           },
           {
-            "tMs": 767,
-            "v": 0.9,
+            "tMs": 34,
+            "v": 0,
             "ease": "hold"
-          }
-        ],
-        "motionSmear": [
+          },
           {
-            "tMs": 0,
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
             "v": 0,
             "ease": "hold"
           },
@@ -635,15 +1618,131 @@
             "ease": "hold"
           }
         ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 4,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
         "brightness": [
           {
             "tMs": 0,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1.02,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.88,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
             "v": 1,
             "ease": "hold"
           },
           {
             "tMs": 767,
             "v": 1.5,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 2.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1.35,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "saturate": [
+          {
+            "tMs": 0,
+            "v": 0.45,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0.75,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.85,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 1,
             "ease": "hold"
           }
         ],
@@ -654,8 +1753,92 @@
             "ease": "hold"
           },
           {
+            "tMs": 34,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
             "tMs": 767,
             "v": 1.16,
+            "ease": "hold"
+          }
+        ],
+        "radialSmear": [
+          {
+            "tMs": 0,
+            "v": 0.91,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0.45,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0.9,
             "ease": "hold"
           }
         ]
@@ -700,23 +1883,7 @@
         }
       },
       "zIndex": 10,
-      "slices": {
-        "count": 14,
-        "seed": 220
-      },
       "tracks": {
-        "sliceAmount": [
-          {
-            "tMs": 0,
-            "v": 1,
-            "ease": "hold"
-          },
-          {
-            "tMs": 67,
-            "v": 0,
-            "ease": "hold"
-          }
-        ],
         "motionSmear": [
           {
             "tMs": 0,
@@ -752,7 +1919,23 @@
             "v": 1,
             "ease": "hold"
           }
+        ],
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          }
         ]
+      },
+      "slices": {
+        "count": 14,
+        "seed": 220
       }
     },
     {
@@ -858,6 +2041,11 @@
             "tMs": 167,
             "v": 0,
             "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 0,
+            "ease": "hold"
           }
         ],
         "brightness": [
@@ -941,6 +2129,31 @@
             "ease": "hold"
           },
           {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
             "tMs": 733,
             "v": 0.9,
             "ease": "hold"
@@ -956,7 +2169,7 @@
       "id": "green_mountain_profile",
       "type": "video_region",
       "startMs": 8867,
-      "endMs": 9667,
+      "endMs": 9633,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -978,7 +2191,7 @@
           "subject": "scenery",
           "colorMood": "cool",
           "role": "establishing",
-          "minContinuousMs": 800,
+          "minContinuousMs": 766,
           "refFrames": [
             "emb:ref/green_mountain_profile_start",
             "emb:ref/green_mountain_profile_mid",
@@ -1014,6 +2227,31 @@
             "tMs": 133,
             "v": 0,
             "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 10,
+            "ease": "hold"
+          },
+          {
+            "tMs": 633,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 666,
+            "v": 300,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 300,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 300,
+            "ease": "hold"
           }
         ],
         "blur": [
@@ -1040,6 +2278,31 @@
           {
             "tMs": 133,
             "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 633,
+            "v": 10,
+            "ease": "hold"
+          },
+          {
+            "tMs": 666,
+            "v": 40,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 40,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 40,
             "ease": "hold"
           }
         ],
@@ -1068,6 +2331,31 @@
             "tMs": 133,
             "v": 1,
             "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 0.82,
+            "ease": "hold"
+          },
+          {
+            "tMs": 633,
+            "v": 0.62,
+            "ease": "hold"
+          },
+          {
+            "tMs": 666,
+            "v": 0.53,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0.38,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 0.51,
+            "ease": "hold"
           }
         ],
         "scale": [
@@ -1095,6 +2383,83 @@
             "tMs": 133,
             "v": 1,
             "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 1.01,
+            "ease": "hold"
+          },
+          {
+            "tMs": 633,
+            "v": 1.06,
+            "ease": "hold"
+          },
+          {
+            "tMs": 666,
+            "v": 1.4,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 1.4,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 1.4,
+            "ease": "hold"
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 90,
+            "ease": "hold"
+          },
+          {
+            "tMs": 633,
+            "v": 90,
+            "ease": "hold"
+          },
+          {
+            "tMs": 666,
+            "v": 90,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 90,
+            "ease": "hold"
+          },
+          {
+            "tMs": 733,
+            "v": 90,
+            "ease": "hold"
           }
         ]
       }
@@ -1102,7 +2467,7 @@
     {
       "id": "friends_at_green_overlook",
       "type": "video_region",
-      "startMs": 9567,
+      "startMs": 9633,
       "endMs": 10467,
       "geometry": {
         "fit": "cover",
@@ -1125,7 +2490,7 @@
           "subject": "people",
           "colorMood": "cool",
           "role": "people",
-          "minContinuousMs": 900,
+          "minContinuousMs": 834,
           "refFrames": [
             "emb:ref/friends_at_green_overlook_start",
             "emb:ref/friends_at_green_overlook_mid",
@@ -1138,62 +2503,200 @@
         "motionSmear": [
           {
             "tMs": 0,
-            "v": 96
+            "v": 300,
+            "ease": "hold"
           },
           {
-            "tMs": 166,
-            "v": 0
+            "tMs": 34,
+            "v": 150,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 100,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 50,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 10,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 634,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 734,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0,
+            "ease": "hold"
           }
         ],
-        "smearAngle": [
+        "blur": [
           {
             "tMs": 0,
-            "v": 90
+            "v": 20,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 634,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 734,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0,
+            "ease": "hold"
           }
         ],
         "brightness": [
           {
             "tMs": 0,
-            "v": 1,
+            "v": 0.63,
             "ease": "hold"
           },
           {
-            "tMs": 633,
-            "v": 1,
+            "tMs": 34,
+            "v": 0.86,
             "ease": "hold"
           },
           {
-            "tMs": 666,
-            "v": 0.98,
-            "ease": "hold"
-          },
-          {
-            "tMs": 700,
-            "v": 0.95,
-            "ease": "hold"
-          },
-          {
-            "tMs": 733,
-            "v": 0.92,
-            "ease": "hold"
-          },
-          {
-            "tMs": 766,
-            "v": 0.92,
-            "ease": "hold"
-          },
-          {
-            "tMs": 800,
-            "v": 0.96,
-            "ease": "hold"
-          },
-          {
-            "tMs": 833,
+            "tMs": 67,
             "v": 0.9,
             "ease": "hold"
           },
           {
-            "tMs": 866,
+            "tMs": 100,
+            "v": 0.95,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 0.98,
+            "ease": "hold"
+          },
+          {
+            "tMs": 634,
+            "v": 0.95,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
+            "v": 0.92,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0.92,
+            "ease": "hold"
+          },
+          {
+            "tMs": 734,
+            "v": 0.96,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
             "v": 0.74,
             "ease": "hold"
           }
@@ -1205,12 +2708,42 @@
             "ease": "hold"
           },
           {
-            "tMs": 633,
+            "tMs": 34,
             "v": 1,
             "ease": "hold"
           },
           {
-            "tMs": 666,
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 634,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
             "v": 1,
             "ease": "hold"
           },
@@ -1220,27 +2753,17 @@
             "ease": "hold"
           },
           {
-            "tMs": 733,
-            "v": 1,
-            "ease": "hold"
-          },
-          {
-            "tMs": 766,
-            "v": 1,
-            "ease": "hold"
-          },
-          {
-            "tMs": 800,
+            "tMs": 734,
             "v": 1.1,
             "ease": "hold"
           },
           {
-            "tMs": 833,
+            "tMs": 767,
             "v": 2,
             "ease": "hold"
           },
           {
-            "tMs": 866,
+            "tMs": 800,
             "v": 4.9,
             "ease": "hold"
           }
@@ -1252,12 +2775,42 @@
             "ease": "hold"
           },
           {
-            "tMs": 633,
+            "tMs": 34,
             "v": 1,
             "ease": "hold"
           },
           {
-            "tMs": 666,
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 634,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
             "v": 1,
             "ease": "hold"
           },
@@ -1267,28 +2820,152 @@
             "ease": "hold"
           },
           {
-            "tMs": 733,
+            "tMs": 734,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0.55,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0.25,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.35,
+            "ease": "hold"
+          },
+          {
+            "tMs": 34,
+            "v": 1.16,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1.05,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 1.01,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
             "v": 1,
             "ease": "hold"
           },
           {
-            "tMs": 766,
+            "tMs": 600,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 634,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 734,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
             "v": 1,
             "ease": "hold"
           },
           {
             "tMs": 800,
-            "v": 0.9,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "smearAngle": [
+          {
+            "tMs": 0,
+            "v": 90,
             "ease": "hold"
           },
           {
-            "tMs": 833,
-            "v": 0.55,
+            "tMs": 34,
+            "v": 90,
             "ease": "hold"
           },
           {
-            "tMs": 866,
-            "v": 0.25,
+            "tMs": 67,
+            "v": 90,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 90,
+            "ease": "hold"
+          },
+          {
+            "tMs": 134,
+            "v": 90,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 600,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 634,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 667,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 700,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 734,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 767,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 800,
+            "v": 0,
             "ease": "hold"
           }
         ]
@@ -1329,115 +3006,7 @@
         }
       },
       "zIndex": 14,
-      "slices": {
-        "count": 14,
-        "seed": 335
-      },
-      "clip": {
-        "shape": "polygon",
-        "points": [
-          [
-            0.5,
-            0.231
-          ],
-          [
-            0.66,
-            0.378
-          ],
-          [
-            0.502,
-            0.826
-          ],
-          [
-            0.361,
-            0.698
-          ]
-        ]
-      },
       "tracks": {
-        "clipProgress": [
-          {
-            "tMs": 0,
-            "v": 0.9999,
-            "ease": "hold"
-          },
-          {
-            "tMs": 267,
-            "v": 1,
-            "ease": "hold"
-          }
-        ],
-        "opacity": [
-          {
-            "tMs": 0,
-            "v": 0.11,
-            "ease": "hold"
-          },
-          {
-            "tMs": 33,
-            "v": 0.3,
-            "ease": "hold"
-          },
-          {
-            "tMs": 67,
-            "v": 0.41,
-            "ease": "hold"
-          },
-          {
-            "tMs": 100,
-            "v": 0.6,
-            "ease": "hold"
-          },
-          {
-            "tMs": 133,
-            "v": 0.74,
-            "ease": "hold"
-          },
-          {
-            "tMs": 167,
-            "v": 0.98,
-            "ease": "hold"
-          },
-          {
-            "tMs": 200,
-            "v": 1,
-            "ease": "hold"
-          },
-          {
-            "tMs": 233,
-            "v": 1,
-            "ease": "hold"
-          },
-          {
-            "tMs": 267,
-            "v": 1,
-            "ease": "hold"
-          }
-        ],
-        "saturate": [
-          {
-            "tMs": 0,
-            "v": 0.1,
-            "ease": "hold"
-          },
-          {
-            "tMs": 267,
-            "v": 1,
-            "ease": "hold"
-          }
-        ],
-        "sliceAmount": [
-          {
-            "tMs": 0,
-            "v": 0,
-            "ease": "hold"
-          },
-          {
-            "tMs": 967,
-            "v": 0.75,
-            "ease": "hold"
-          }
-        ],
         "motionSmear": [
           {
             "tMs": 0,
@@ -1445,8 +3014,150 @@
             "ease": "hold"
           },
           {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 333,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 367,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 433,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
             "tMs": 967,
             "v": 82,
+            "ease": "hold"
+          }
+        ],
+        "blur": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 20,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 10,
+            "ease": "hold"
+          },
+          {
+            "tMs": 333,
+            "v": 5,
+            "ease": "hold"
+          },
+          {
+            "tMs": 367,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 433,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 967,
+            "v": 0,
             "ease": "hold"
           }
         ],
@@ -1493,6 +3204,31 @@
           },
           {
             "tMs": 267,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 0.8,
+            "ease": "hold"
+          },
+          {
+            "tMs": 333,
+            "v": 0.74,
+            "ease": "hold"
+          },
+          {
+            "tMs": 367,
+            "v": 0.82,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 0.94,
+            "ease": "hold"
+          },
+          {
+            "tMs": 433,
             "v": 1,
             "ease": "hold"
           },
@@ -1545,6 +3281,113 @@
           },
           {
             "tMs": 267,
+            "v": 1.15,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 1.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 333,
+            "v": 1.05,
+            "ease": "hold"
+          },
+          {
+            "tMs": 367,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 433,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 967,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "saturate": [
+          {
+            "tMs": 0,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 0.1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 0.55,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 0.7,
+            "ease": "hold"
+          },
+          {
+            "tMs": 333,
+            "v": 0.95,
+            "ease": "hold"
+          },
+          {
+            "tMs": 367,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 433,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 967,
             "v": 1,
             "ease": "hold"
           }
@@ -1556,10 +3399,266 @@
             "ease": "hold"
           },
           {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 1.08,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 1.04,
+            "ease": "hold"
+          },
+          {
+            "tMs": 333,
+            "v": 1.02,
+            "ease": "hold"
+          },
+          {
+            "tMs": 367,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 433,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
             "tMs": 967,
             "v": 1.14,
             "ease": "hold"
           }
+        ],
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.11,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0.41,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.6,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0.74,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0.98,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 333,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 367,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 433,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 967,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 67,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 167,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 233,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 300,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 333,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 367,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 400,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 433,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 967,
+            "v": 0.75,
+            "ease": "hold"
+          }
+        ],
+        "clipProgress": [
+          {
+            "tMs": 0,
+            "v": 0.9999,
+            "ease": "hold"
+          },
+          {
+            "tMs": 267,
+            "v": 1,
+            "ease": "hold"
+          }
+        ]
+      },
+      "slices": {
+        "count": 14,
+        "seed": 335
+      },
+      "clip": {
+        "shape": "polygon",
+        "points": [
+          [
+            0.5,
+            0.231
+          ],
+          [
+            0.66,
+            0.378
+          ],
+          [
+            0.502,
+            0.826
+          ],
+          [
+            0.361,
+            0.698
+          ]
         ]
       }
     },
@@ -1818,11 +3917,223 @@
         "motionSmear": [
           {
             "tMs": 0,
-            "v": 93
+            "v": 300,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
           },
           {
             "tMs": 166,
-            "v": 0
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0,
+            "ease": "hold"
+          }
+        ],
+        "brightness": [
+          {
+            "tMs": 0,
+            "v": 1.34,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0.18,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0.3,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0.42,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0.65,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 0.9,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "contrast": [
+          {
+            "tMs": 0,
+            "v": 1.85,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "saturate": [
+          {
+            "tMs": 0,
+            "v": 0.4,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "scale": [
+          {
+            "tMs": 0,
+            "v": 1.18,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 1,
+            "ease": "hold"
+          }
+        ],
+        "sliceAmount": [
+          {
+            "tMs": 0,
+            "v": 1,
+            "ease": "hold"
+          },
+          {
+            "tMs": 33,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 66,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 100,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 133,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 166,
+            "v": 0,
+            "ease": "hold"
+          },
+          {
+            "tMs": 200,
+            "v": 0,
+            "ease": "hold"
           }
         ],
         "opacity": [
@@ -1839,6 +4150,10 @@
             "v": 0
           }
         ]
+      },
+      "slices": {
+        "count": 14,
+        "seed": 359
       }
     },
     {
@@ -2835,6 +5150,36 @@
             "tMs": 233,
             "v": 0.25,
             "ease": "hold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wash_99",
+      "type": "shape",
+      "startMs": 3300,
+      "endMs": 3367,
+      "zIndex": 27,
+      "fill": {
+        "kind": "solid",
+        "color": "#E9FAC4"
+      },
+      "geometry": {
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0.031,
+            "y": 0.017,
+            "w": 0.969,
+            "h": 0.923
+          }
+        ]
+      },
+      "tracks": {
+        "opacity": [
+          {
+            "tMs": 0,
+            "v": 0.5
           }
         ]
       }
@@ -8974,6 +11319,21 @@
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "weather",
       "message": "The small cloud icon beside the caption is not drawn."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "walker_into_mist",
+      "message": "The swirl over this shot's last frames before the wash is not drawn: a grey, smeared picture stands in."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "cliffside_steps",
+      "message": "The whip into this shot passes through other blurred footage; the entering shot, smeared and darkened, stands in."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "green_mountain_profile",
+      "message": "The whip out of this shot passes through other dark footage; this shot and the next, smeared and darkened, stand in."
     },
     {
       "code": "UNSUPPORTED_EFFECT",
