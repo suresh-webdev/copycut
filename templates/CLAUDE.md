@@ -300,6 +300,18 @@ held pictures, two frames each (106-115): five short held shots (`market_flick_1
 Checked on a render over one flat colour per layer kind beside the reference: the same
 layer is in the tile on every frame.
 
+v15's opening montage (2026-12-26, found by a sweep of a 4 x 4 grid of cells for cut-like
+changes with no key event; a whole-frame sweep misses changes this small). Every one of its
+21 cuts (4, 8, ... 84) is led by the next shot's foreground or subject two frames early, over
+the shot before: the river bed, a building, the road with its car, a statue, a hill, a
+seated person, a group. The first of the two frames is still on the move (soft, smeared), the
+second sits where the shot has it. Keyed as 21 two-frame cut-outs continuing the next shot
+(`<shot>_lead`; kind per shot in `LEADS`, a smear on the first frame by eye; boxes for the
+people and props from the pixels that change on the lead's first frame, none for the
+ground leads). The shots' reference vectors had been sampling frames with the next shot's
+subject on them (mid / end vectors moved by up to 0.18; covered frames are now skipped).
+Not rendered: the leads need mattes of a user's clips.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 

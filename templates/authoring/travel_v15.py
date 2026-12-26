@@ -44,6 +44,17 @@ SHOTS = (
     (190, 257, "view_from_fence", "wide", "person", "warm", "establishing"),
     (281, END, "mountain_walker_closer", "wide", "person", "warm", "closer"),
 )
+# What of each opening shot shows two frames ahead of its cut, over the shot before.
+LEADS = {
+    "rocky_river": "foreground", "stone_building": "object", "green_road": "foreground",
+    "sunset_statues": "object", "snow_range": "foreground", "distant_sunset": "foreground",
+    "figure_at_rapids": "person", "layered_horizon": "foreground", "figure_on_ledge": "person",
+    "woodland_clearance": "foreground", "figure_in_woods": "person",
+    "flagged_landmark": "object", "hiker_below_ridge": "person", "walkers_by_road": "people",
+    "sun_on_horizon": "foreground", "forest_group": "people", "interior_to_outside": "person",
+    "flags_in_sun": "foreground", "evening_figure": "person", "sunlit_snowline": "foreground",
+    "blue_hour_ridge": "foreground",
+}  # fmt: skip
 PANEL_STARTS = (
     (232, "lodge_left", 0, "wide", "scenery", "bright"),
     (245, "woodland_hut_right", 2, "medium", "scenery", "warm"),
@@ -62,6 +73,14 @@ def template() -> dict[str, Any]:
             OPENING, [row[0] for row in OPENING[1:]] + [90], strict=True
         )
     ]
+    for start, name, *_ in OPENING[1:]:
+        lead = video(f"{name}_lead", start - 2, start, "medium", "scenery", "neutral", "transition")
+        lead.update(zIndex=6, cutout={"subject": LEADS[name], "continues": name})
+        # the lead's first frame is still on the move
+        lead["tracks"] = {"motionSmear": [
+            {"tMs": 0, "v": 40, "ease": "hold"}, {"tMs": ms(start - 1) - ms(start - 2), "v": 0}
+        ]}  # fmt: skip
+        layers.append(lead)
     scenes = {
         name: video(name, start, end, shot, subject, mood, role)
         for start, end, name, shot, subject, mood, role in SHOTS
@@ -135,6 +154,8 @@ def template() -> dict[str, Any]:
              "message": "Motion smear represents the layered whip blur."},
             {"code": "UNSUPPORTED_EFFECT", "layerId": "subject_271",
              "message": "The silhouette flashes depend on clean mattes in replacement shots."},
+            {"code": "UNSUPPORTED_EFFECT", "layerId": "rocky_river_lead",
+             "message": "Each opening shot's lead is smeared by eye on its first frame."},
             {"code": "FONT_APPROXIMATED", "layerId": "eyes",
              "message": "The condensed red title is approximated."},
         ],
