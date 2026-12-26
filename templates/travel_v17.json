@@ -455,7 +455,7 @@
       "id": "wintry_viewpoint",
       "type": "video_region",
       "startMs": 7667,
-      "endMs": 7900,
+      "endMs": 7733,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -478,11 +478,83 @@
           "subject": "scenery",
           "colorMood": "muted",
           "role": "transition",
-          "minContinuousMs": 233,
+          "minContinuousMs": 66,
           "refFrames": [
             "emb:ref/wintry_viewpoint_start",
             "emb:ref/wintry_viewpoint_mid",
             "emb:ref/wintry_viewpoint_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sheep_meadow",
+      "type": "video_region",
+      "startMs": 7733,
+      "endMs": 7833,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "sheep_meadow",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "saturated",
+          "role": "transition",
+          "minContinuousMs": 100,
+          "refFrames": [
+            "emb:ref/sheep_meadow_start",
+            "emb:ref/sheep_meadow_mid",
+            "emb:ref/sheep_meadow_end"
+          ]
+        }
+      }
+    },
+    {
+      "id": "snowy_slope",
+      "type": "video_region",
+      "startMs": 7833,
+      "endMs": 7900,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "snowy_slope",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "scenery",
+          "colorMood": "cool",
+          "role": "transition",
+          "minContinuousMs": 67,
+          "refFrames": [
+            "emb:ref/snowy_slope_start",
+            "emb:ref/snowy_slope_mid",
+            "emb:ref/snowy_slope_end"
           ]
         }
       }

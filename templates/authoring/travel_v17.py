@@ -27,6 +27,8 @@ MIDDLE = (
     (223, "winter_woodland", "cool"),
     (226, "sunlit_forest", "warm"),
     (230, "wintry_viewpoint", "muted"),
+    (232, "sheep_meadow", "saturated"),
+    (235, "snowy_slope", "cool"),
     (237, "lake_from_rocks", "saturated"),
 )
 ENDING = (
