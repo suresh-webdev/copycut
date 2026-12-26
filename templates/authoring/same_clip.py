@@ -25,6 +25,7 @@ SAME_CLIP: dict[str, dict[str, str]] = {
         "birds_return": "birds",
         "water_pov_return": "water_pov",
     },
+    "travel_v12": {"rain_road_wide_2": "rain_road_wide"},
     "travel_v13": {"motorcycle_perspective": "motorcycle_glance"},
     "travel_v16": {"palms_at_the_beach": "palms_preview"},
     "travel_v18": {

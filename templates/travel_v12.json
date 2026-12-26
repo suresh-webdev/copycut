@@ -113,7 +113,7 @@
       "id": "valley_roadside_stop",
       "type": "video_region",
       "startMs": 1700,
-      "endMs": 3900,
+      "endMs": 3933,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -136,7 +136,7 @@
           "subject": "vehicle",
           "colorMood": "muted",
           "role": "establishing",
-          "minContinuousMs": 2200,
+          "minContinuousMs": 2233,
           "refFrames": [
             "emb:ref/valley_roadside_stop_start",
             "emb:ref/valley_roadside_stop_mid",
@@ -165,7 +165,7 @@
     {
       "id": "steering_wheel",
       "type": "video_region",
-      "startMs": 3267,
+      "startMs": 3933,
       "endMs": 5067,
       "geometry": {
         "fit": "cover",
@@ -189,7 +189,7 @@
           "subject": "object",
           "colorMood": "warm",
           "role": "action",
-          "minContinuousMs": 1800,
+          "minContinuousMs": 1134,
           "refFrames": [
             "emb:ref/steering_wheel_start",
             "emb:ref/steering_wheel_mid",
@@ -199,63 +199,28 @@
         }
       },
       "zIndex": 3,
-      "clip": {
-        "shape": "ellipse",
-        "cx": 0.3,
-        "cy": 0.72
-      },
       "tracks": {
-        "clipProgress": [
-          {
-            "tMs": 0,
-            "v": 0.25
-          },
-          {
-            "tMs": 400,
-            "v": 0.65
-          },
-          {
-            "tMs": 633,
-            "v": 1
-          }
-        ],
         "scale": [
           {
-            "tMs": 0,
-            "v": 1.35
-          },
-          {
-            "tMs": 633,
+            "tMs": 467,
             "v": 1
           },
           {
-            "tMs": 1133,
-            "v": 1
-          },
-          {
-            "tMs": 1533,
+            "tMs": 867,
             "v": 1.7
           },
           {
-            "tMs": 1766,
+            "tMs": 1100,
             "v": 2
           }
         ],
         "radialSmear": [
           {
-            "tMs": 0,
-            "v": 0.45
-          },
-          {
-            "tMs": 633,
+            "tMs": 600,
             "v": 0
           },
           {
-            "tMs": 1266,
-            "v": 0
-          },
-          {
-            "tMs": 1666,
+            "tMs": 1000,
             "v": 0.75
           }
         ]
@@ -401,7 +366,7 @@
       "id": "rain_road_wide",
       "type": "video_region",
       "startMs": 7600,
-      "endMs": 8267,
+      "endMs": 7967,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -424,7 +389,7 @@
           "subject": "vehicle",
           "colorMood": "muted",
           "role": "action",
-          "minContinuousMs": 667,
+          "minContinuousMs": 367,
           "refFrames": [
             "emb:ref/rain_road_wide_start",
             "emb:ref/rain_road_wide_mid",
@@ -449,6 +414,44 @@
           }
         ]
       }
+    },
+    {
+      "id": "rain_road_wide_2",
+      "type": "video_region",
+      "startMs": 7967,
+      "endMs": 8267,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "rain_road_wide_2",
+        "source": null,
+        "signature": {
+          "shotType": "wide",
+          "subject": "vehicle",
+          "colorMood": "muted",
+          "role": "action",
+          "minContinuousMs": 300,
+          "refFrames": [
+            "emb:ref/rain_road_wide_2_start",
+            "emb:ref/rain_road_wide_2_mid",
+            "emb:ref/rain_road_wide_2_end"
+          ]
+        },
+        "sameClipAs": "rain_road_wide"
+      },
+      "zIndex": 8
     },
     {
       "id": "rain_road_close",
@@ -485,7 +488,7 @@
           ]
         }
       },
-      "zIndex": 8,
+      "zIndex": 9,
       "clip": {
         "shape": "rect",
         "dir": "topRight"
@@ -538,7 +541,7 @@
           ]
         }
       },
-      "zIndex": 9
+      "zIndex": 10
     },
     {
       "id": "forest_motorcycle_ride",
@@ -575,7 +578,7 @@
           ]
         }
       },
-      "zIndex": 10,
+      "zIndex": 11,
       "clip": {
         "shape": "rect",
         "dir": "topRight"
@@ -597,7 +600,7 @@
       "id": "ride_through_village",
       "type": "video_region",
       "startMs": 10567,
-      "endMs": 12500,
+      "endMs": 12333,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -620,7 +623,7 @@
           "subject": "vehicle",
           "colorMood": "muted",
           "role": "action",
-          "minContinuousMs": 1933,
+          "minContinuousMs": 1766,
           "refFrames": [
             "emb:ref/ride_through_village_start",
             "emb:ref/ride_through_village_mid",
@@ -628,12 +631,12 @@
           ]
         }
       },
-      "zIndex": 11
+      "zIndex": 12
     },
     {
       "id": "riders_in_cloud",
       "type": "video_region",
-      "startMs": 12500,
+      "startMs": 12333,
       "endMs": 13533,
       "geometry": {
         "fit": "cover",
@@ -657,7 +660,7 @@
           "subject": "people",
           "colorMood": "muted",
           "role": "people",
-          "minContinuousMs": 1033,
+          "minContinuousMs": 1200,
           "refFrames": [
             "emb:ref/riders_in_cloud_start",
             "emb:ref/riders_in_cloud_mid",
@@ -665,7 +668,7 @@
           ]
         }
       },
-      "zIndex": 12
+      "zIndex": 13
     },
     {
       "id": "motorcycle_at_meadow",
@@ -702,7 +705,7 @@
           ]
         }
       },
-      "zIndex": 13,
+      "zIndex": 14,
       "clip": {
         "shape": "rect",
         "dir": "bottomLeft"
@@ -755,7 +758,7 @@
           ]
         }
       },
-      "zIndex": 14,
+      "zIndex": 15,
       "tracks": {
         "grayscale": [
           {
@@ -826,9 +829,132 @@
       }
     },
     {
+      "id": "lookout_traveler_front",
+      "type": "video_region",
+      "startMs": 1700,
+      "endMs": 2100,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1,
+            "ease": "hold"
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "lookout_traveler_front",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 400,
+          "refFrames": [
+            "emb:ref/lookout_traveler_front_start",
+            "emb:ref/lookout_traveler_front_mid",
+            "emb:ref/lookout_traveler_front_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "person",
+        "continues": "lookout_traveler"
+      }
+    },
+    {
+      "id": "steering_wheel_prelap",
+      "type": "video_region",
+      "startMs": 3267,
+      "endMs": 3933,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.58,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 33,
+            "x": 0,
+            "y": 0.5,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 66,
+            "x": 0,
+            "y": 0.36,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 100,
+            "x": 0,
+            "y": 0.25,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 133,
+            "x": 0,
+            "y": 0.16,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 166,
+            "x": 0,
+            "y": 0.11,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 200,
+            "x": 0,
+            "y": 0.09,
+            "w": 1,
+            "h": 1
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "steering_wheel_prelap",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "object",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 666,
+          "refFrames": [
+            "emb:ref/steering_wheel_prelap_start",
+            "emb:ref/steering_wheel_prelap_mid",
+            "emb:ref/steering_wheel_prelap_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "object",
+        "continues": "steering_wheel"
+      }
+    },
+    {
       "id": "hikers_ridge_prelap",
       "type": "video_region",
-      "startMs": 5567,
+      "startMs": 5467,
       "endMs": 5900,
       "geometry": {
         "fit": "cover",
@@ -852,7 +978,7 @@
           "subject": "person",
           "colorMood": "neutral",
           "role": "transition",
-          "minContinuousMs": 333,
+          "minContinuousMs": 433,
           "refFrames": [
             "emb:ref/hikers_ridge_prelap_start",
             "emb:ref/hikers_ridge_prelap_mid",
@@ -869,7 +995,7 @@
     {
       "id": "riders_in_rain_prelap",
       "type": "video_region",
-      "startMs": 6900,
+      "startMs": 6867,
       "endMs": 7267,
       "geometry": {
         "fit": "cover",
@@ -893,7 +1019,7 @@
           "subject": "person",
           "colorMood": "neutral",
           "role": "transition",
-          "minContinuousMs": 367,
+          "minContinuousMs": 400,
           "refFrames": [
             "emb:ref/riders_in_rain_prelap_start",
             "emb:ref/riders_in_rain_prelap_mid",
@@ -910,7 +1036,7 @@
     {
       "id": "friends_on_peak_prelap",
       "type": "video_region",
-      "startMs": 8900,
+      "startMs": 8867,
       "endMs": 9300,
       "geometry": {
         "fit": "cover",
@@ -934,7 +1060,7 @@
           "subject": "people",
           "colorMood": "neutral",
           "role": "transition",
-          "minContinuousMs": 400,
+          "minContinuousMs": 433,
           "refFrames": [
             "emb:ref/friends_on_peak_prelap_start",
             "emb:ref/friends_on_peak_prelap_mid",
@@ -949,10 +1075,71 @@
       }
     },
     {
+      "id": "ride_through_village_prelap",
+      "type": "video_region",
+      "startMs": 10200,
+      "endMs": 10567,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.45,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 67,
+            "x": 0,
+            "y": 0.28,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 133,
+            "x": 0,
+            "y": 0.15,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 200,
+            "x": 0,
+            "y": 0.13,
+            "w": 1,
+            "h": 1
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "ride_through_village_prelap",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 367,
+          "refFrames": [
+            "emb:ref/ride_through_village_prelap_start",
+            "emb:ref/ride_through_village_prelap_mid",
+            "emb:ref/ride_through_village_prelap_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "person",
+        "continues": "ride_through_village"
+      }
+    },
+    {
       "id": "riders_in_cloud_prelap",
       "type": "video_region",
-      "startMs": 12200,
-      "endMs": 12500,
+      "startMs": 12033,
+      "endMs": 12333,
       "geometry": {
         "fit": "cover",
         "keyframes": [
@@ -987,6 +1174,67 @@
       "cutout": {
         "subject": "person",
         "continues": "riders_in_cloud"
+      }
+    },
+    {
+      "id": "village_rider_front",
+      "type": "video_region",
+      "startMs": 12333,
+      "endMs": 12467,
+      "geometry": {
+        "fit": "cover",
+        "keyframes": [
+          {
+            "tMs": 0,
+            "x": 0,
+            "y": 0.1,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 34,
+            "x": 0,
+            "y": 0.15,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 67,
+            "x": 0,
+            "y": 0.22,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "tMs": 100,
+            "x": 0,
+            "y": 0.29,
+            "w": 1,
+            "h": 1
+          }
+        ],
+        "sourceTurn": 90
+      },
+      "slot": {
+        "slotId": "village_rider_front",
+        "source": null,
+        "signature": {
+          "shotType": "medium",
+          "subject": "person",
+          "colorMood": "neutral",
+          "role": "transition",
+          "minContinuousMs": 134,
+          "refFrames": [
+            "emb:ref/village_rider_front_start",
+            "emb:ref/village_rider_front_mid",
+            "emb:ref/village_rider_front_end"
+          ]
+        }
+      },
+      "zIndex": 20,
+      "cutout": {
+        "subject": "person",
+        "continues": "ride_through_village"
       }
     },
     {
@@ -1280,6 +1528,16 @@
       "code": "UNSUPPORTED_EFFECT",
       "layerId": "offroad_jeep",
       "message": "The wheel portal uses an ellipse and approximate lens warp."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "valley_roadside_stop",
+      "message": "The people of the opener, the valley and the meadow shots slide into their own shot a moment after it starts; they are there from its start."
+    },
+    {
+      "code": "UNSUPPORTED_EFFECT",
+      "layerId": "steering_wheel_prelap",
+      "message": "The slide of the subjects shown ahead of their shots is set by eye."
     },
     {
       "code": "UNSUPPORTED_EFFECT",

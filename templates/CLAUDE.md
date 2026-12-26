@@ -314,6 +314,24 @@ Not rendered: the leads need mattes of a user's clips.
 v18 is by the same maker and does the same on its 21 opening cuts, inside its band: the same
 builder (`travel_v15.leads`), its own `LEADS`.
 
+v12 (2026-12-26, same sweep; read upright, every second frame: `transpose=2` turns the sideways
+reference back). Its maker moves SUBJECTS, not shots: a subject slides in ahead of its shot
+over three to six frames and waits there, or stays behind after its shot has gone. The
+steering wheel and hands slide in over the valley from 98 and the interior cuts in at 118
+(the key had the whole shot in a growing ellipse); the village rider slides in at 306 and
+off again at 370-373 over the cloud shot, which cuts in at 370, not 375; the lookout
+traveler stays in front while the valley wipes in under them (51-62). All are cut-outs of
+the shot they belong to (`_prelap` ahead, `_front` after); a slide is the layer's box moved
+down the portrait frame (the upright picture's right), read off the hub's place per frame.
+The rain road jumps on in its clip at 239 (two shots, linked). Four leads started one to
+five frames late. Checked on a render: the wheel's slide, a still of the interior as
+footage, beside the reference (same side, within a few percent of the width per frame).
+Not built, flagged: the opener's person, the valley's people and car and the meadow's rider
+slide into their OWN shot after it starts (that needs a plate without them, the open
+cut-out design); the painted strokes, butterflies, letters and scribbles are the maker's
+own graphics. The wipes' edges follow the incoming picture's shapes (a ridge line, bushes);
+ours are straight.
+
 Change a template: edit `authoring/<name>.py`, run
 `.venv/bin/python templates/authoring/himachal_v1.py`, then `make check`.
 
