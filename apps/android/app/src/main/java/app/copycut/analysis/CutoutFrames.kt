@@ -3,8 +3,8 @@ package app.copycut.analysis
 import app.copycut.render.Rect
 import app.copycut.render.coverWindow
 import java.nio.FloatBuffer
-import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.sqrt
 import kotlin.math.roundToInt
 
 // the cut-out model's processor (`preprocessor_config.json`): the colour means and spreads it was trained with
@@ -87,10 +87,68 @@ fun maskSure(mask: FloatArray): Double {
     return if (subject == 0) 0.0 else mask.count { it > SURE_LOGIT }.toDouble() / subject
 }
 
+/** A region smaller than this share of the largest is a stray speck, a hole smaller than [HOLE] x the subject a gap in the model's answer. */
+private const val STRAY = 0.1
+private const val HOLE = 0.02
+
+/** What a pixel whose side [cleanMask] changes is set to, at least: clearly in, or clearly out. */
+private const val DECIDED = 1.5f
+
+/**
+ * The mask tidied, as a new array: of its subject regions (logit over 0, joined by their
+ * sides) the largest and any at least [STRAY] of it are kept, the rest turned off; small
+ * holes wholly inside the subject are filled. Values keep their size, only their sign changes.
+ */
+fun cleanMask(mask: FloatArray, side: Int = CUTOUT_MASK_SIDE): FloatArray {
+    val out = mask.copyOf()
+    val label = IntArray(mask.size)
+    val sizes = ArrayList<Int>().apply { add(0) }
+    val edge = ArrayList<Boolean>().apply { add(false) }
+    val stack = IntArray(mask.size)
+    for (start in mask.indices) {
+        if (label[start] != 0) continue
+        val subject = mask[start] > 0
+        val id = sizes.size
+        var top = 0
+        var size = 0
+        var touches = false
+        stack[top++] = start
+        label[start] = id
+        while (top > 0) {
+            val i = stack[--top]
+            size++
+            val x = i % side
+            val y = i / side
+            if (x == 0 || y == 0 || x == side - 1 || y == side - 1) touches = true
+            for (n in intArrayOf(if (x > 0) i - 1 else -1, if (x < side - 1) i + 1 else -1, if (y > 0) i - side else -1, if (y < side - 1) i + side else -1)) {
+                if (n >= 0 && label[n] == 0 && (mask[n] > 0) == subject) {
+                    label[n] = id
+                    stack[top++] = n
+                }
+            }
+        }
+        sizes += size
+        edge += touches
+    }
+    val largest = mask.indices.filter { mask[it] > 0 }.maxOfOrNull { sizes[label[it]] } ?: return out
+    val kept = mask.indices.count { mask[it] > 0 && sizes[label[it]] >= STRAY * largest }
+    for (i in mask.indices) {
+        val size = sizes[label[i]]
+        if (mask[i] > 0) {
+            if (size < STRAY * largest) out[i] = -maxOf(mask[i], DECIDED)
+        } else if (!edge[label[i]] && size < HOLE * kept) {
+            out[i] = maxOf(-mask[i], DECIDED)
+        }
+    }
+    return out
+}
+
 /**
  * A mask as one matte frame, [width] x [height] grey values (255 = subject), row by row: the
- * logits enlarged smoothly, then each turned into coverage, so the edge is soft over about a
- * pixel of the mask and not a staircase.
+ * logits enlarged smoothly and decided at 0, with a ramp one matte pixel wide across the edge
+ * (the logit divided by how fast it changes there), so the inside is wholly there, the outside
+ * wholly gone, and the edge runs smoothly between mask pixels: no staircase, no jagged pixels. (The model's own probability drawn as coverage left a grainy, see-through
+ * subject.)
  */
 fun matteOf(mask: FloatArray, width: Int, height: Int): ByteArray {
     val side = CUTOUT_MASK_SIDE
@@ -107,7 +165,11 @@ fun matteOf(mask: FloatArray, width: Int, height: Int): ByteArray {
             val top = mask[i] + (mask[i + 1] - mask[i]) * tx
             val bottom = mask[i + side] + (mask[i + side + 1] - mask[i + side]) * tx
             val logit = top + (bottom - top) * ty
-            out[y * width + x] = (255.0 / (1.0 + exp(-logit))).roundToInt().toByte()
+            // how much the logit changes over one matte pixel here, across and down
+            val gx = ((mask[i + 1] - mask[i]) * (1 - ty) + (mask[i + side + 1] - mask[i + side]) * ty) * side / width
+            val gy = (bottom - top) * side / height
+            val slope = maxOf(sqrt(gx * gx + gy * gy), 1e-3)
+            out[y * width + x] = (255.0 * (0.5 + logit / slope).coerceIn(0.0, 1.0)).roundToInt().toByte()
         }
     }
     return out

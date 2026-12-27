@@ -13,6 +13,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
 import app.copycut.BuildConfig
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,6 +77,12 @@ fun TemplatesScreen(
 private fun ColumnScope.VideosStep(vm: TemplatesViewModel, library: LibraryViewModel, state: TemplatesState, chosen: TemplateItem, onProject: (String) -> Unit) {
     val context = LocalContext.current
     val busy = state.making != null || state.selecting
+    // making a Reel takes minutes: the screen must not sleep under it
+    val view = LocalView.current
+    DisposableEffect(busy) {
+        view.keepScreenOn = busy
+        onDispose { view.keepScreenOn = false }
+    }
     val music = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) vm.setMusic(it) }
     val gallery = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
     val askGallery = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->

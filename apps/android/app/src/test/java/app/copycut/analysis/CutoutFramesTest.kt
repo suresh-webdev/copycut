@@ -48,13 +48,36 @@ class CutoutFramesTest {
         assertEquals(0.5, maskShare(mask), 1e-9)
         assertEquals(1.0, maskSure(mask), 1e-9)
         assertEquals(0.0, maskSure(FloatArray(16) { if (it < 8) 1f else -1f }), 1e-9) // a faint answer is not a subject
-        val matte = matteOf(mask, 512, 288)
-        assertEquals(512 * 288, matte.size)
-        assertEquals(255, matte[100 * 512 + 10].toInt() and 0xFF)
-        assertEquals(0, matte[100 * 512 + 500].toInt() and 0xFF)
-        val edge = (253..258).map { matte[100 * 512 + it].toInt() and 0xFF }
-        assertEquals(edge.sortedDescending(), edge) // falls steadily across the edge
-        assertEquals(true, edge.any { it in 1..254 })
+        val matte = matteOf(mask, 500, 288)
+        assertEquals(500 * 288, matte.size)
+        assertEquals(255, matte[100 * 500 + 10].toInt() and 0xFF)
+        assertEquals(0, matte[100 * 500 + 490].toInt() and 0xFF)
+        // the edge (at 249.5 of 500) is a ramp one matte pixel wide, however steep the model's answer
+        val edge = (247..252).map { matte[100 * 500 + it].toInt() and 0xFF }
+        assertEquals(edge.sortedDescending(), edge)
+        assertEquals(listOf(255, 255), edge.take(2))
+        assertEquals(listOf(0, 0), edge.takeLast(2))
+        assertEquals(255.0, (edge[2] + edge[3]).toDouble(), 1.0)
+        // a weak but positive answer inside the subject is wholly subject, not see-through
+        val weak = FloatArray(CUTOUT_MASK_SIDE * CUTOUT_MASK_SIDE) { 1.6f }
+        assertEquals(255, matteOf(weak, 64, 64)[2000].toInt() and 0xFF)
+    }
+
+    @Test
+    fun aMaskIsTidied() {
+        val side = 16
+        val mask = FloatArray(side * side) { -5f }
+        for (y in 2..11) for (x in 2..11) mask[y * side + x] = 4f // the subject: 100 pixels
+        mask[6 * side + 6] = -3f // a one-pixel hole inside it
+        mask[14 * side + 14] = 2f // a speck far away
+        val out = cleanMask(mask, side)
+        assertEquals(true, out[6 * side + 6] > 0)
+        assertEquals(true, out[14 * side + 14] < 0)
+        assertEquals(4f, out[5 * side + 5], 0f)
+        assertEquals(-5f, out[0], 0f)
+        // two subjects of like size are both kept
+        for (y in 13..15) for (x in 0..9) mask[y * side + x] = 4f
+        assertEquals(true, cleanMask(mask, side)[14 * side + 3] > 0)
     }
 
     /** The desktop processor's values for three made-up frames, at 400 places each (written once from `Sam2VideoProcessor`). */

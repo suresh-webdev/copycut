@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
  * Samples are read with Media3's extractor, as [app.copycut.render.ClipDecoder] reads them.
  */
 @OptIn(UnstableApi::class)
-internal class FrameReader(context: Context, source: Uri) : AutoCloseable {
+internal class FrameReader(context: Context, source: Uri, fromUs: Long = 0) : AutoCloseable {
     private class Decoded(val index: Int, val ptsUs: Long)
 
     private val extractor = MediaExtractorCompat(context)
@@ -50,6 +50,8 @@ internal class FrameReader(context: Context, source: Uri) : AutoCloseable {
             extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("video/")
         }
         extractor.selectTrack(track)
+        // only frames from [fromUs] on are wanted: start at the last frame before it that stands alone
+        if (fromUs > 0) extractor.seekTo(fromUs, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
         val format = extractor.getTrackFormat(track)
         turn = if (format.containsKey(MediaFormat.KEY_ROTATION)) format.getInteger(MediaFormat.KEY_ROTATION) else 0
         val quarter = turn % 180 != 0

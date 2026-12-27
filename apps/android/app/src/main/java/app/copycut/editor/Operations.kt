@@ -139,8 +139,16 @@ private fun slideInterval(doc: JSONObject, op: JSONObject) {
     val delta = whole(op, "deltaMs")
     if (source(layer) == null) throw OperationError("SLOT_EMPTY", "This shot has no video to move.")
     // linked cut-outs are the same footage at the same moment: they move with their shot
+    val assets = assetsOf(doc)
     for (target in listOf(layer) + linkedCutouts(doc, layer.getJSONObject("slot").getString("slotId"))) {
         val source = source(target) ?: continue
+        // a cut-out made on the phone has mattes for its own moment only: moved off them it is
+        // left out (to be cut out again), not a reason to refuse the move
+        val matte = assets[source.getString("assetId")]?.takeIf { target !== layer && it.has("matteFrames") }
+        if (matte != null && (source.getLong("inMs") + delta < 0 || source.getLong("outMs") + delta > matte.optLong("durationMs", 0))) {
+            target.getJSONObject("slot").put("source", JSONObject.NULL)
+            continue
+        }
         if (source.getLong("inMs") + delta < 0) throw OperationError("OUT_OF_RANGE", "The video does not start that early.")
         source.put("inMs", source.getLong("inMs") + delta).put("outMs", source.getLong("outMs") + delta)
         if (delta != 0L) source.remove("stabilize")

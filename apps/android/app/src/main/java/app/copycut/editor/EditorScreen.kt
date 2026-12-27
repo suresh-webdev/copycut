@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,6 +95,13 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
     var tool by remember { mutableStateOf<Tool?>(null) }
     val view = state.view
     DisposableEffect(vm) { onDispose { vm.discardPiecePreview() } }
+    // drawing a preview or an export on the phone takes a while: the screen must not sleep under it
+    val drawing = state.onPhone && (state.preview == PreviewStatus.Rendering || state.export == ExportStatus.Rendering)
+    val screen = LocalView.current
+    DisposableEffect(drawing) {
+        screen.keepScreenOn = drawing
+        onDispose { screen.keepScreenOn = false }
+    }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {

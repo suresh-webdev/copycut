@@ -71,4 +71,22 @@ class OperationsTest {
         val template = JSONObject(project.toString()).put("kind", "template")
         assertEquals("NOT_A_PROJECT", assertThrows(OperationError::class.java) { applyOperation(template, fade("a")) }.code)
     }
+
+    /** Sliding a shot whose cut-out was made on the phone: the cut-out cannot follow (its mattes are for one moment) and is left out. */
+    @Test
+    fun aPhoneMadeCutoutIsLeftOutWhenItsShotMoves() {
+        val doc = JSONObject(project.toString())
+        doc.getJSONArray("assets").put(
+            JSONObject().put("id", "matte_x").put("kind", "video").put("alpha", true).put("uri", "mattes/p/x").put("durationMs", 500)
+                .put("matteFrames", JSONObject().put("count", 15).put("fps", 30)).put("derivedFrom", JSONObject().put("assetId", "clip_1").put("offsetMs", 500)),
+        )
+        val shot = doc.getJSONArray("layers").getJSONObject(0)
+        val cut = JSONObject(shot.toString()).put("id", "x").put("endMs", 500).put("cutout", JSONObject().put("subject", "person").put("continues", "a"))
+        cut.put("slot", JSONObject().put("slotId", "x").put("source", JSONObject().put("assetId", "matte_x").put("inMs", 0).put("outMs", 500)))
+        doc.getJSONArray("layers").put(cut)
+        val out = applyOperation(doc, JSONObject().put("op", "slide_interval").put("layerId", "a").put("deltaMs", 400))
+        val layers = out.getJSONArray("layers")
+        assertEquals(900, layers.getJSONObject(0).getJSONObject("slot").getJSONObject("source").getLong("inMs"))
+        assertEquals(true, layers.getJSONObject(layers.length() - 1).getJSONObject("slot").isNull("source"))
+    }
 }

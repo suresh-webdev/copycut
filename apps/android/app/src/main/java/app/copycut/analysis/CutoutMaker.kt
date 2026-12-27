@@ -79,20 +79,29 @@ class CutoutMaker(private val context: Context) {
         val count = maxOf(1, msToFrame(cut.getLong("endMs"), fps) - msToFrame(cut.getLong("startMs"), fps)).toInt()
         val uri = "mattes/${project.getString("id")}/${cut.getString("id")}"
         val dir = File(context.filesDir, uri)
-        val (w, h) = FrameReader(context, Uri.parse(asset.getString("uri"))).use { reader ->
+        val (w, h) = FrameReader(context, Uri.parse(asset.getString("uri")), frameUs(first, fps)).use { reader ->
             val (w, h) = cutoutFrameSize(reader.width, reader.height)
             val input = ByteBuffer.allocateDirect(4 * 3 * CUTOUT_SIDE * CUTOUT_SIDE).order(ByteOrder.nativeOrder()).asFloatBuffer()
             // the frame on screen at each of the cut-out's Reel frames: the last one started by then
             val began = System.currentTimeMillis()
             var reading = 0L
-            val frames = (0 until count).asSequence().map { i ->
-                val from = System.currentTimeMillis()
-                reader.before(frameUs(first + i, fps) + 1, w, h).also { reading += System.currentTimeMillis() - from }
-            }.takeWhile { it != null }.map { rgb ->
-                val from = System.currentTimeMillis()
-                input.also { cutoutInput(rgb!!, w, h, it) }.also { reading += System.currentTimeMillis() - from }
+            val frames = sequence {
+                for (i in 0 until count) {
+                    val from = System.currentTimeMillis()
+                    val rgb = reader.before(frameUs(first + i, fps) + 1, w, h) ?: break
+                    cutoutInput(rgb, w, h, input)
+                    reading += System.currentTimeMillis() - from
+                    yield(input)
+                    // the first frame is given twice: the model's answer to the box alone is faint at the
+                    // edges; followed onto the same picture it is sure (0.81 → 0.96 of the subject on a test shot)
+                    if (i == 0) yield(input.apply { rewind() })
+                }
             }
-            val masks = model.follow(frames, box)
+            val answers = model.follow(frames, box)
+            // whether a clear subject stands in the box is read off the answer to the box itself:
+            // followed onto the picture again the model is sure of whatever it first took (0.54 → 0.85 for a box with no person in it)
+            val sure = answers.firstOrNull()?.let(::maskSure) ?: 0.0
+            val masks = answers.drop(1)
             val shares = masks.map(::maskShare)
             // numbers only: how long, and how much of the picture the subject fills
             Log.i(
@@ -100,12 +109,11 @@ class CutoutMaker(private val context: Context) {
                 "cut-out: ${masks.size} of $count frames, ${System.currentTimeMillis() - began} ms ($reading reading), " +
                     "subject share first %.4f least %.4f most %.4f".format(shares.firstOrNull() ?: 0.0, shares.minOrNull() ?: 0.0, shares.maxOrNull() ?: 0.0),
             )
-            val sure = masks.minOfOrNull(::maskSure) ?: 0.0
-            Log.i("CopyCutMake", "cut-out: least sure %.3f".format(sure))
+            Log.i("CopyCutMake", "cut-out: sure of the boxed subject %.3f".format(sure))
             if (masks.size < count || shares[0] !in MATTE_LEAST..MATTE_MOST || shares.any { it < MATTE_LEAST / 2 } || sure < MATTE_SURE) return false
             dir.deleteRecursively()
             dir.mkdirs()
-            masks.forEachIndexed { i, mask -> writeGrey(matteOf(mask, w, h), w, h, File(dir, matteFrameName(i))) }
+            masks.forEachIndexed { i, mask -> writeGrey(matteOf(cleanMask(mask), w, h), w, h, File(dir, matteFrameName(i))) }
             w to h
         }
         val id = "matte_${cut.getString("id")}"
