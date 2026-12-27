@@ -49,7 +49,8 @@ data class TemplatesState(
     val error: String? = null,
     val fit: TemplateFit? = null, // the last template the videos did not fit well enough
     val made: Made? = null, // the last Reel made on this phone
-    val music: String? = null, // the user's own music file (or a video with the song), for Reels made on this phone
+    val music: String? = null, // the user's own music file (or a video with the song) instead of the template's
+    val silent: Boolean = false, // the user took the music off
 )
 
 /**
@@ -141,6 +142,12 @@ class TemplatesViewModel(
 
     fun dismissMade() = _state.update { it.copy(made = null) }
 
+    fun noMusic() = _state.update { it.copy(music = null, silent = true) }
+
+    /** True when the app carries [template]'s own sound. */
+    fun hasOwnMusic(template: TemplateItem): Boolean =
+        getApplication<Application>().assets.list("music").orEmpty().contains("${template.id}.m4a")
+
     /** Template first: the videos are chosen for it afterwards. */
     fun choose(template: TemplateItem?) = _state.update { it.copy(chosen = template, error = null, made = null, fit = null) }
 
@@ -190,7 +197,7 @@ class TemplatesViewModel(
     /** The sound is copied into the Reel as it is, so it must already be AAC (an M4A file, or most videos). */
     fun setMusic(uri: Uri?) {
         if (uri == null) {
-            _state.update { it.copy(music = null) }
+            _state.update { it.copy(music = null, silent = false) } // back to the template's own
             return
         }
         val app = getApplication<Application>()
@@ -204,7 +211,7 @@ class TemplatesViewModel(
             }
         }.getOrDefault(false)
         _state.update {
-            if (aac) it.copy(music = uri.toString(), error = null)
+            if (aac) it.copy(music = uri.toString(), silent = false, error = null)
             else it.copy(error = "This file's sound cannot be used yet. Choose an M4A (AAC) file, or a video that has the song.")
         }
     }
@@ -245,10 +252,13 @@ class TemplatesViewModel(
                     _state.update { it.copy(progress = "Making the Reel…") }
                     val fill = seen?.let { Filled(it.project, it.shots, it.filled) } ?: baseFill(doc, clips, id)
                     check(fill.filled > 0) { "videos too short" }
-                    val chosen = _state.value.music
+                    // the user's own music, else the template's own sound, unless they took the music off
+                    val own = _state.value.music
+                    val chosen = own ?: TEMPLATE_MUSIC.takeIf { !_state.value.silent && hasOwnMusic(template) }
                     if (chosen != null) {
-                        // a picked document is not always a plain file underneath: the renderer gets a private copy
-                        app.contentResolver.openInputStream(Uri.parse(chosen))!!.use { input -> music.outputStream().use(input::copyTo) }
+                        // the renderer gets a private copy: a picked document is not always a plain file, an asset never is
+                        val source = if (own != null) app.contentResolver.openInputStream(Uri.parse(own))!! else app.assets.open("music/${template.id}.m4a")
+                        source.use { input -> music.outputStream().use(input::copyTo) }
                         withMusic(fill.project, chosen, fill.project.getJSONObject("meta").getLong("durationMs"))
                     }
                     // each clip is read where it is, by its content uri; the music from its private copy
@@ -278,6 +288,7 @@ class TemplatesViewModel(
 
     companion object {
         private const val POLL_MS = 1_500L
+        private const val TEMPLATE_MUSIC = "template-music" // the music asset's uri in a project made with the template's sound
         private const val GALLERY_LIMIT = 12 // auto-select looks at this many of the newest videos: each takes about a second per second of video
     }
 }

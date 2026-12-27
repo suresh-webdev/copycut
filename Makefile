@@ -10,7 +10,7 @@ BUILD := build
 PY_SRC := packages/schema/python/src packages/media/src server/api/src studio/analyzer/src \
           engine/footage/src engine/exporter/src engine/assistant/src studio/eval/copycut_eval
 
-.PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks analyze eval render render-project still recreate match export api editor models clean
+.PHONY: help setup schema test test-py test-ts lint fmt typecheck check guardrails hooks analyze eval render render-project still recreate match export api editor models template-audio clean
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -93,6 +93,13 @@ export: ## Editor package (Resolve/Premiere): make export PROJECT=<json> MEDIA=<
 
 api: ## Run the API locally with dev auth (Bearer dev:<user_id>)
 	COPYCUT_API_ENV=dev COPYCUT_API_DEV_AUTH=true $(BIN)/uvicorn copycut_api.main:app --reload --port 8000
+
+template-audio: ## Each template's own sound, from its reference video → build/template-audio/<id>.m4a (bundled into the app; never committed)
+	@mkdir -p $(BUILD)/template-audio
+	@for t in templates/*.json; do id=$$(basename $$t .json); \
+		v=templates/videos/$$(echo $$id | sed 's/^travel_//').mp4; [ $$id = himachal_v1 ] && v=templates/videos/template.mp4; \
+		[ -f $$v ] && ffmpeg -v error -y -i $$v -vn -c:a copy -movflags +faststart $(BUILD)/template-audio/$$id.m4a || echo "no sound for $$id"; \
+	done; ls $(BUILD)/template-audio | wc -l
 
 embeddings: ## Reference-frame embeddings of a template for content matching → build/embeddings/<fixture>_v1.npz
 	$(BIN)/python -m copycut_analyzer.embed_template --template templates/$(FIXTURE)_v1.json \

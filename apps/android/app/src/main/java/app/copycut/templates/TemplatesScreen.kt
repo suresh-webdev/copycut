@@ -91,9 +91,16 @@ private fun ColumnScope.VideosStep(vm: TemplatesViewModel, library: LibraryViewM
             if (ContextCompat.checkSelfPermission(context, gallery) == PackageManager.PERMISSION_GRANTED) vm.autoSelect(chosen, library::add)
             else askGallery.launch(if (Build.VERSION.SDK_INT >= 34) arrayOf(gallery, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) else arrayOf(gallery))
         }, enabled = !busy) { Text("Auto-select") }
-        Text(if (state.music == null) "Music: none" else "Music: chosen", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-        TextButton({ music.launch(arrayOf("audio/*", "video/*")) }, enabled = !busy) { Text(if (state.music == null) "Choose music" else "Change") }
-        if (state.music != null) TextButton({ vm.setMusic(null) }, enabled = !busy) { Text("Remove") }
+        val templates = vm.hasOwnMusic(chosen)
+        val label = when {
+            state.music != null -> "Music: yours"
+            templates && !state.silent -> "Music: the template's"
+            else -> "Music: none"
+        }
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        TextButton({ music.launch(arrayOf("audio/*", "video/*")) }, enabled = !busy) { Text("Change") }
+        if (label != "Music: none") TextButton(vm::noMusic, enabled = !busy) { Text("Remove") }
+        else if (templates) TextButton({ vm.setMusic(null) }, enabled = !busy) { Text("Template's") }
     }
     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     state.progress?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

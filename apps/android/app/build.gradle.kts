@@ -25,7 +25,14 @@ val bundledModels = tasks.register<Copy>("bundleModels") {
     from("../../../build/phone-models") { include("looks.onnx") }
     into(layout.buildDirectory.dir("generated/bundled/models"))
 }
-tasks.named("preBuild") { dependsOn(bundledTemplates, bundledModels) }
+// Each template's own sound (owner, 2026-12-27: a Reel takes its template's audio unless the user
+// changes it): `make template-audio` takes it from the local reference videos into build/, which
+// is not in git. The audio is its makers': a build for the Play Store needs the rights settled.
+val bundledMusic = tasks.register<Copy>("bundleMusic") {
+    from("../../../build/template-audio") { include("*.m4a") }
+    into(layout.buildDirectory.dir("generated/bundled/music"))
+}
+tasks.named("preBuild") { dependsOn(bundledTemplates, bundledModels, bundledMusic) }
 
 android {
     namespace = "app.copycut"
@@ -75,7 +82,7 @@ android {
     // The built-in templates (owner, 2026-12-27: every template's JSON ships inside the app, so the
     // list needs no server): one copy, taken from the repo's templates/ at build time.
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/bundled"))
-    androidResources { noCompress += "onnx" }
+    androidResources { noCompress += listOf("onnx", "m4a") }
     buildFeatures {
         compose = true
         buildConfig = true
