@@ -41,13 +41,17 @@ def project() -> dict[str, Any]:
         "schemaVersion": "1.1", "id": "proj_fixture", "kind": "project",
         "meta": {"durationMs": 4000, "fps": 30, "width": 1080, "height": 1920},
         "background": {"type": "solid", "color": "#000000"},
+        "music": {
+            "assetId": None, "beatsMs": [0, 900, 2100, 3000],
+            "sections": [{"name": "intro", "startMs": 0}, {"name": "main", "startMs": 1500}],
+        },
         "assets": [
             {"id": "clip_1", "uri": "one", "durationMs": 10000, **video},
             {"id": "clip_2", "uri": "two", "durationMs": 1500, **video},
         ],
         "layers": [
             _clip("a", 0, 1000, "clip_1", 500),
-            _clip("b", 1000, 2000, "clip_2", 0, **faded),
+            _clip("b", 1000, 2000, "clip_2", 200, **faded),
             _clip("c", 2000, 4000, "clip_1", 4000, **moved),
             _text("glow", "#FF0000"),
             _text("title", "#FFFFFF"),
@@ -95,6 +99,18 @@ OPS: list[list[dict[str, Any]]] = [
     [{"op": "set_color_strength", "layerId": "all", "strength": 0.4},
      {"op": "set_color_strength", "layerId": "b", "strength": 0}],
     [{"op": "set_color_strength", "layerId": "a", "strength": 1.5}],
+    [{"op": "snap_to_beat", "layerId": "a"}],
+    [{"op": "snap_to_beat", "layerId": "b"}],
+    [_fade("a", "out", "fade", 200), {"op": "snap_to_beat", "layerId": "a"}],
+    [{"op": "snap_to_beat", "layerId": "a"}, {"op": "snap_to_beat", "layerId": "a"}],
+    [{"op": "snap_to_beat", "layerId": "c"}],
+    [{"op": "use_template_section", "section": "intro"}],
+    [{"op": "use_template_section", "section": "main"}],
+    [_fade("b", "out", "fade", 300), {"op": "use_template_section", "section": "intro"}],
+    [_fade("b", "out", "fade", 300), {"op": "use_template_section", "section": "main"}],
+    [{"op": "use_template_section", "section": "nope"}],
+    [{"op": "set_music", "assetId": None}],
+    [{"op": "set_music"}],
     [{"op": "nothing"}],
 ]  # fmt: skip
 

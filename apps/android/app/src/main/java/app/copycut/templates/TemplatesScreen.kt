@@ -83,7 +83,13 @@ private fun ColumnScope.VideosStep(vm: TemplatesViewModel, library: LibraryViewM
         view.keepScreenOn = busy
         onDispose { view.keepScreenOn = false }
     }
-    val music = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) vm.setMusic(it) }
+    val music = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if (it != null) {
+            // the Reel is drawn again when it is edited: the app must still be allowed to read the music then
+            runCatching { context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            vm.setMusic(it)
+        }
+    }
     val gallery = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
     val askGallery = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         // "selected videos only" (Android 14) also lets the app read what the user allowed
@@ -112,6 +118,23 @@ private fun ColumnScope.VideosStep(vm: TemplatesViewModel, library: LibraryViewM
     }
     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     state.progress?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    state.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    state.low?.let { low ->
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${low.percent}% match: not made yet", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Your videos look like the template's footage in ${low.suitable} of ${low.judged} shots; a good Reel needs " +
+                        "${(START_SHARE * 100).toInt()}%. Add videos closer to the template's scenes, or make it anyway.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(vm::dismissLow) { Text("Add videos") }
+                    TextButton({ vm.make(chosen, onProject, anyway = true) }) { Text("Make anyway") }
+                }
+            }
+        }
+    }
     state.made?.let { MadeCard(it, onEdit = { onProject(it.id) }, vm::dismissMade) }
     state.fit?.let { FitCard(it, onAddVideos = vm::dismissFit, onClose = vm::dismissFit) }
     LibraryScreen(library, Modifier.weight(1f))

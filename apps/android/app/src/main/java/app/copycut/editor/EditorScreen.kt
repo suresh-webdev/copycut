@@ -47,6 +47,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import app.copycut.templates.TEMPLATE_MUSIC
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,9 +85,6 @@ fun EditorTheme(content: @Composable () -> Unit) {
     )
 }
 
-/** Tools whose operation the phone cannot work out yet (`Operations.kt`): not offered there. */
-private val NOT_ON_PHONE = setOf(Tool.Beat, Tool.Section)
-
 enum class Tool(val wholeVideo: Boolean = false) {
     EditText, TextStyle, Replace, Timing, Reframe, Transition, Remove, Beat, Swap, Colour,
     ColourAll(wholeVideo = true), Section(wholeVideo = true), AddClip(wholeVideo = true),
@@ -93,6 +95,14 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var tool by remember { mutableStateOf<Tool?>(null) }
+    var music by remember { mutableStateOf(false) }
+    val pickMusic = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            // the Reel is drawn again at every edit: the app must stay allowed to read the file
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            vm.setMusic(uri.toString())
+        }
+    }
     val view = state.view
     DisposableEffect(vm) { onDispose { vm.discardPiecePreview() } }
     // drawing a preview or an export on the phone takes a while: the screen must not sleep under it
@@ -166,9 +176,25 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
             if (state.error != null) ErrorBanner(state.error!!, vm::dismissError, vm::start, view == null)
             if (view != null) {
                 Timeline(view, state.selection, vm::select)
-                ToolBar(view, state.selection, state.busy, state.onPhone, onTool = { tool = it }, onDone = { vm.select(null) })
+                ToolBar(view, state.selection, state.busy, onMusic = if (state.onPhone) ({ music = true }) else null, onTool = { tool = it }, onDone = { vm.select(null) })
             }
         }
+    }
+
+    if (music) {
+        AlertDialog(
+            onDismissRequest = { music = false },
+            title = { Text("Music") },
+            text = {
+                Column {
+                    Text(when (state.music) { "template" -> "Now: the template's music."; "yours" -> "Now: your own music."; else -> "Now: no music." }, fontSize = 13.sp, color = Muted)
+                    if (state.templateMusic && state.music != "template") TextButton({ vm.setMusic(TEMPLATE_MUSIC); music = false }) { Text("Use the template's music") }
+                    TextButton({ pickMusic.launch(arrayOf("audio/*", "video/*")); music = false }) { Text("Choose a file (M4A, or a video with the song)") }
+                    if (state.music != "none") TextButton({ vm.setMusic(null); music = false }) { Text("No music") }
+                }
+            },
+            confirmButton = { TextButton({ music = false }) { Text("Close") } },
+        )
     }
 
     val open = tool
@@ -314,7 +340,7 @@ private fun ClipChip(clip: ClipItem, color: Color, selected: Boolean, onClick: (
 
 /** Nothing selected: tools that change the whole video. */
 @Composable
-private fun WholeVideoBar(busy: Boolean, onPhone: Boolean, onTool: (Tool) -> Unit) {
+private fun WholeVideoBar(busy: Boolean, sections: Int, onMusic: (() -> Unit)?, onTool: (Tool) -> Unit) {
     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text("Tap a clip or a text to edit it, or change the whole video:", color = Muted, fontSize = 12.sp)
         Row(
@@ -325,9 +351,10 @@ private fun WholeVideoBar(busy: Boolean, onPhone: Boolean, onTool: (Tool) -> Uni
                 Tool.ColourAll to "Colour look",
                 Tool.Section to "Section",
                 Tool.AddClip to "Add clip",
-            ).filter { !onPhone || it.first !in NOT_ON_PHONE }) {
+            ).filter { it.first != Tool.Section || sections > 1 }) {
                 OutlinedButton(onClick = { onTool(tool) }, enabled = !busy) { Text(label) }
             }
+            if (onMusic != null) OutlinedButton(onClick = onMusic, enabled = !busy) { Text("Music") }
         }
     }
 }
@@ -337,7 +364,7 @@ private fun ToolBar(
     view: ProjectView,
     selection: Selection?,
     busy: Boolean,
-    onPhone: Boolean,
+    onMusic: (() -> Unit)?,
     onTool: (Tool) -> Unit,
     onDone: () -> Unit,
 ) {
@@ -358,9 +385,9 @@ private fun ToolBar(
                 Tool.Colour to "Colour",
                 Tool.Remove to "Remove",
             )
-        }.filter { !onPhone || it.first !in NOT_ON_PHONE }
+        }.filter { it.first != Tool.Beat || view.beats > 0 } // a tool is offered only where it can do something
         if (tools.isEmpty()) {
-            WholeVideoBar(busy, onPhone, onTool)
+            WholeVideoBar(busy, view.sections.size, onMusic, onTool)
             return@Surface
         }
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {

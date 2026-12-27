@@ -7,6 +7,7 @@ import app.copycut.data.ApiClient
 import app.copycut.data.ApiException
 import app.copycut.data.ProjectView
 import app.copycut.data.parseProject
+import app.copycut.templates.TEMPLATE_MUSIC
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -48,6 +49,8 @@ data class EditorUiState(
     val mediaHeaders: Map<String, String> = emptyMap(), // for the player and the download
     val onPhone: Boolean = false, // edited on this phone: no server behind any button
     val savedVideo: String? = null, // on the phone: the Reel's saved video, shown until the first edit
+    val music: String = "none", // on the phone: "none", "template" or "yours"
+    val templateMusic: Boolean = false, // on the phone: the template's own music can be chosen
 )
 
 /** Ask the player to jump; `token` makes repeated jumps to the same time distinct. */
@@ -78,6 +81,15 @@ interface PhoneReels {
 
     /** Draw [project] at full size, save it to the gallery and list it as this Reel's video. */
     suspend fun export(reelId: String, project: JSONObject)
+
+    /** [project] with the cut-outs an edit emptied made again from the new footage, where the phone can. */
+    suspend fun recut(reelId: String, project: JSONObject): JSONObject
+
+    /** Whether the Reel's template has its own music in this app. */
+    fun templateMusic(reelId: String): Boolean
+
+    /** Whether the sound of the file at [uri] can be laid under a Reel as it is (AAC). */
+    fun usableMusic(uri: String): Boolean
 }
 
 internal class PiecePreviewRequest(val projectId: String, val version: Int) {
@@ -145,7 +157,7 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, pr
     }
 
     /** On the phone: the edit is worked out here, kept, and a new preview drawn. */
-    private fun edited(next: JSONObject) {
+    private fun edited(next: JSONObject, recut: Boolean = false) {
         val id = _state.value.projectId ?: return
         val reels = phone ?: return
         reels.save(id, next)
@@ -155,7 +167,20 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, pr
         previewJob = viewModelScope.launch {
             val file = File.createTempFile("edit-preview", ".mp4")
             try {
-                drawing.withLock { reels.preview(id, next, file) }
+                drawing.withLock {
+                    var project = next
+                    if (recut) {
+                        // the edit put other footage under a cut-out: cut the subject out of it again
+                        project = reels.recut(id, next)
+                        if (_state.value.projectId != id || _state.value.version != version) return@withLock
+                        if (project !== next) {
+                            reels.save(id, project)
+                            raw = project
+                            _state.update { it.copy(view = parseProject(project)) }
+                        }
+                    }
+                    reels.preview(id, project, file)
+                }
                 if (_state.value.projectId == id && _state.value.version == version) {
                     _state.update { it.copy(localPreview = file, shownVersion = version, preview = PreviewStatus.Ready) }
                 } else file.delete()
@@ -252,7 +277,7 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, pr
             try {
                 val next = applyOperation(current, op)
                 history.addLast(current)
-                edited(next)
+                edited(next, recut = op.optString("op") in MOVES_FOOTAGE)
             } catch (e: OperationError) {
                 _state.update { it.copy(error = e.message) }
             }
@@ -274,7 +299,7 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, pr
         val id = _state.value.projectId ?: return
         if (_state.value.busy) return
         if (phone != null) {
-            history.removeLastOrNull()?.let(::edited)
+            history.removeLastOrNull()?.let { edited(it) }
             return
         }
         val originated = generation
@@ -286,6 +311,32 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, pr
                 if (originated == generation) adopt(response)
             }
             if (originated == generation) _state.update { it.copy(busy = false) }
+        }
+    }
+
+    /** On the phone: other music under the Reel. Null takes it off; [TEMPLATE_MUSIC] is the template's own. */
+    fun setMusic(uri: String?) {
+        val reels = phone ?: return
+        val current = raw ?: return
+        if (uri != null && uri != TEMPLATE_MUSIC && !reels.usableMusic(uri)) {
+            _state.update { it.copy(error = "This file's sound cannot be used yet. Choose an M4A (AAC) file, or a video that has the song.") }
+            return
+        }
+        val next = JSONObject(current.toString())
+        val assets = next.getJSONArray("assets")
+        val kept = (0 until assets.length()).map(assets::getJSONObject).filter { it.getString("id") != MUSIC_ASSET }.toMutableList()
+        if (uri != null) {
+            kept += JSONObject().put("id", MUSIC_ASSET).put("kind", "audio").put("uri", uri)
+                .put("durationMs", next.getJSONObject("meta").getLong("durationMs"))
+        }
+        next.put("assets", org.json.JSONArray(kept))
+        try {
+            val set = JSONObject().put("op", "set_music").put("assetId", if (uri == null) JSONObject.NULL else MUSIC_ASSET)
+            val done = applyOperation(next, set)
+            history.addLast(current)
+            edited(done)
+        } catch (e: OperationError) {
+            _state.update { it.copy(error = e.message) }
         }
     }
 
@@ -368,6 +419,8 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, pr
                 version = body.getInt("version"),
                 canUndo = body.optBoolean("canUndo", false),
                 canRequestPiecePreview = matched && BuildConfig.DEBUG && own != null,
+                music = musicOf(body.getJSONObject("project")),
+                templateMusic = phone != null && old.projectId != null && phone.templateMusic(old.projectId),
                 view = view,
                 selection = old.selection.takeIf { stillThere },
                 export = if (old.export == ExportStatus.Rendering) old.export else ExportStatus.None,
@@ -417,7 +470,20 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, pr
         }
     }
 
+    private fun musicOf(project: JSONObject): String {
+        val id = project.optJSONObject("music")?.optString("assetId").orEmpty()
+        val assets = project.optJSONArray("assets") ?: return "none"
+        val uri = (0 until assets.length()).map(assets::getJSONObject).firstOrNull { it.getString("id") == id }?.optString("uri")
+        return when (uri) {
+            null -> "none"
+            TEMPLATE_MUSIC -> "template"
+            else -> "yours"
+        }
+    }
+
     private companion object {
+        const val MUSIC_ASSET = "music" // `BaseFill.withMusic`'s asset id
+        val MOVES_FOOTAGE = setOf("swap_source", "slide_interval", "reorder_slots", "set_crop") // what empties a cut-out
         const val POLL_MS = 1000L
         const val OFFLINE = "Can't reach the server. Check that it is running, then try again."
     }

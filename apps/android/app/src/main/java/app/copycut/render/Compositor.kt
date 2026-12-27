@@ -71,6 +71,9 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         canvas.scale((w / boxW).toFloat(), (h / boxH).toFloat()) // the outline is in px of the box itself
         canvas.drawPath(outline.path(boxW, boxH), paint)
+        // one byte a pixel: with GL's default rows of 4 bytes, a width that is not a multiple of 4 makes
+        // the upload read past the bitmap (the emulator's GL then hung on its next call, at preview size)
+        GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
         GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
         bitmap.recycle()
         drawnOutline = key

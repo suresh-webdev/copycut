@@ -90,6 +90,21 @@ class Cutouts(dir: File) : AutoCloseable {
         return masks
     }
 
+    /** The model's answer (a mask, as [follow] gives) to each of [boxes] on one frame: the picture is read once. */
+    fun answers(pixels: FloatBuffer, boxes: List<FloatArray>): List<FloatArray> {
+        val side = CUTOUT_SIDE.toLong()
+        return OnnxTensor.createTensor(env, pixels, longArrayOf(1, 3, side, side)).use { input ->
+            enc.run(mapOf("pixels" to input)).use { seen ->
+                val features = listOf("f0", "f1", "f2").mapIndexed { i, name -> name to seen[i] as OnnxTensor }.toMap()
+                boxes.map { box ->
+                    OnnxTensor.createTensor(env, FloatBuffer.wrap(box), longArrayOf(4)).use { b ->
+                        first.run(features + ("box" to b)).use { floats(it[0] as OnnxTensor) }
+                    }
+                }
+            }
+        }
+    }
+
     private fun floats(tensor: OnnxTensor): FloatArray = tensor.floatBuffer.let { b -> FloatArray(b.remaining()).also(b::get) }
 
     /** Rows of equal length as one tensor: (rows, 512, 64) for memories, (rows, 256) for pointers. */

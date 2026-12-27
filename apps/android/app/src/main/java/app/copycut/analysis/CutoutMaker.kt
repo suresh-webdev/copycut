@@ -20,7 +20,8 @@ import org.json.JSONObject
  * matte frames in the app's private storage (`mattes/<project>/<layer>/`, grey pictures, no
  * copy of the video). A cut-out the phone cannot make is left out, as the renderer leaves an
  * empty one out: no box in the template, a turned source, a moment before the video starts, or
- * no clear subject there (the model's answer is faint, or the subject is lost on the way). It does not look for the subject elsewhere in the picture.
+ * no clear subject there (the model's answer is faint, or the subject is lost on the way). It
+ * does not look for the subject elsewhere in the picture: that needs a detector.
  */
 class CutoutMaker(private val context: Context) {
     private val models = File(context.filesDir, "models/cutouts")
@@ -77,18 +78,32 @@ class CutoutMaker(private val context: Context) {
         ) ?: return false
         val first = msToFrame(inMs, fps)
         val count = maxOf(1, msToFrame(cut.getLong("endMs"), fps) - msToFrame(cut.getLong("startMs"), fps)).toInt()
-        val uri = "mattes/${project.getString("id")}/${cut.getString("id")}"
+        // a new folder for every making: an earlier project (the editor's Undo) keeps the mattes it names
+        val made = System.currentTimeMillis()
+        val uri = "mattes/${project.getString("id")}/${cut.getString("id")}-$made"
         val dir = File(context.filesDir, uri)
         val (w, h) = FrameReader(context, Uri.parse(asset.getString("uri")), frameUs(first, fps)).use { reader ->
             val (w, h) = cutoutFrameSize(reader.width, reader.height)
             val input = ByteBuffer.allocateDirect(4 * 3 * CUTOUT_SIDE * CUTOUT_SIDE).order(ByteOrder.nativeOrder()).asFloatBuffer()
             // the frame on screen at each of the cut-out's Reel frames: the last one started by then
             val began = System.currentTimeMillis()
+            // is a clear subject where the template's stood? A look at other places was tried
+            // (2026-12-27: the same box on a grid, then closer boxes) and taken out: the model's
+            // sureness did not tell a real subject (0.64) from a place with none (0.79). That needs a detector.
+            val opening = reader.before(frameUs(first, fps) + 1, w, h) ?: return false
+            cutoutInput(opening, w, h, input)
+            val there = model.answers(input, listOf(box))[0]
+            if (maskSure(there) < MATTE_SURE || maskShare(there) !in MATTE_LEAST..MATTE_MOST) {
+                Log.i("CopyCutMake", "cut-out: nothing clear at the template's place (%.3f)".format(maskSure(there)))
+                return false
+            }
+            var held: ByteArray? = opening
             var reading = 0L
             val frames = sequence {
                 for (i in 0 until count) {
                     val from = System.currentTimeMillis()
-                    val rgb = reader.before(frameUs(first + i, fps) + 1, w, h) ?: break
+                    val rgb = held ?: reader.before(frameUs(first + i, fps) + 1, w, h) ?: break
+                    held = null
                     cutoutInput(rgb, w, h, input)
                     reading += System.currentTimeMillis() - from
                     yield(input)
@@ -110,13 +125,13 @@ class CutoutMaker(private val context: Context) {
                     "subject share first %.4f least %.4f most %.4f".format(shares.firstOrNull() ?: 0.0, shares.minOrNull() ?: 0.0, shares.maxOrNull() ?: 0.0),
             )
             Log.i("CopyCutMake", "cut-out: sure of the boxed subject %.3f".format(sure))
-            if (masks.size < count || shares[0] !in MATTE_LEAST..MATTE_MOST || shares.any { it < MATTE_LEAST / 2 } || sure < MATTE_SURE) return false
+            if (masks.size < count || shares.isEmpty() || shares[0] !in MATTE_LEAST..MATTE_MOST || shares.any { it < MATTE_LEAST / 2 } || sure < MATTE_SURE) return false
             dir.deleteRecursively()
             dir.mkdirs()
             masks.forEachIndexed { i, mask -> writeGrey(matteOf(cleanMask(mask), w, h), w, h, File(dir, matteFrameName(i))) }
             w to h
         }
-        val id = "matte_${cut.getString("id")}"
+        val id = "matte_${cut.getString("id")}_$made"
         assets.put(
             JSONObject().put("id", id).put("kind", "video").put("alpha", true).put("uri", uri).put("durationMs", length)
                 .put("width", w).put("height", h).put("fps", fps)

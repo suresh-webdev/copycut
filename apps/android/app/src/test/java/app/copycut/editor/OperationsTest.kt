@@ -38,7 +38,7 @@ class OperationsTest {
                 val expected = when (val e = case.getString("error")) {
                     "INVALID:CONTINUITY" -> "OUT_OF_RANGE"
                     "INVALID:UNKNOWN_ASSET" -> "UNKNOWN_ASSET"
-                    else -> e
+                    else -> e.removePrefix("INVALID:")
                 }
                 assertEquals(name, expected, code)
                 continue
@@ -58,12 +58,6 @@ class OperationsTest {
     @Test
     fun aFadeNeverReplacesTheTemplatesOwnOpacity() {
         assertEquals("TEMPLATE_EDIT", assertThrows(OperationError::class.java) { applyOperation(project, fade("c")) }.code)
-    }
-
-    @Test
-    fun toolsNotOnThePhoneSaySo() {
-        val op = JSONObject().put("op", "snap_to_beat").put("layerId", "a")
-        assertEquals("NOT_ON_PHONE", assertThrows(OperationError::class.java) { applyOperation(project, op) }.code)
     }
 
     @Test

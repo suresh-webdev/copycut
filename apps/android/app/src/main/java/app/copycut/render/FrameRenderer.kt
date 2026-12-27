@@ -2,6 +2,7 @@ package app.copycut.render
 
 import android.net.Uri
 import android.content.Context
+import android.util.Log
 import android.content.res.AssetManager
 import android.graphics.BitmapFactory
 import android.media.MediaCodec
@@ -73,6 +74,7 @@ class FrameRenderer(private val context: Context) {
             val writer = VideoWriter(gl.encoder, muxer)
             val painter = TextPainter(assets, plan.width, plan.height)
             for (f in 0 until plan.frames) {
+                if (f % 25 == 0L) Log.i("CopyCutRender", "frame $f of ${plan.frames}")
                 ensureActive()
                 val onScreen = plan.tracks.mapNotNull { t -> t.firstOrNull { f >= it.startFrame && f < it.endFrame } }
                 decoders.keys.filter { it !in onScreen }.forEach { decoders.remove(it)!!.close() }
@@ -148,7 +150,7 @@ class FrameRenderer(private val context: Context) {
                 writer.drain(endOfStream = false)
             }
             gl.encoder.signalEndOfInputStream()
-            writer.drain(endOfStream = true)
+            writer.drain(endOfStream = true, frames = plan.frames)
             music?.let { (m, copy) -> copy.copy(frameUs(msToFrame(m.offsetMs, plan.fps), plan.fps), frameUs(plan.frames, plan.fps)) }
             ok = true
         } finally {

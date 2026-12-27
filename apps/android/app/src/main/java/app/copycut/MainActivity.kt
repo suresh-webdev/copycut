@@ -26,6 +26,9 @@ import app.copycut.editor.EditorTheme
 import app.copycut.editor.EditorViewModel
 import app.copycut.editor.OwnVideos
 import app.copycut.editor.PhoneReels
+import app.copycut.analysis.CutoutMaker
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import app.copycut.media.saveToMovies
 import app.copycut.templates.PREVIEW_SHORT_SIDE
 import app.copycut.templates.renderOnPhone
@@ -120,6 +123,24 @@ private fun AppRoot(auth: Auth) {
                 val reel = reels.find(reelId) ?: error("no such Reel")
                 renderOnPhone(context, project, reel.templateId, out, PREVIEW_SHORT_SIDE)
             }
+
+            override suspend fun recut(reelId: String, project: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+                val copy = JSONObject(project.toString())
+                if (CutoutMaker(context).fill(copy) { _, _ -> }.first > 0) copy else project
+            }
+
+            override fun templateMusic(reelId: String): Boolean =
+                reels.find(reelId)?.let { context.assets.list("music").orEmpty().contains("${it.templateId}.m4a") } ?: false
+
+            override fun usableMusic(uri: String): Boolean = runCatching {
+                val extractor = MediaExtractor()
+                try {
+                    extractor.setDataSource(context, Uri.parse(uri), null)
+                    (0 until extractor.trackCount).any { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_AAC }
+                } finally {
+                    extractor.release()
+                }
+            }.getOrDefault(false)
 
             override suspend fun export(reelId: String, project: JSONObject) {
                 val reel = reels.find(reelId) ?: error("no such Reel")

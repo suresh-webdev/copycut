@@ -17,7 +17,8 @@ private const val ALL_LAYERS = "all"
  * The editor's operations on the phone: `copycut_schema/operations.py` in Kotlin, so a Reel made
  * here is edited here, with no server. Returns a new project; `doc` is never changed. MUST do what
  * the Python does for each operation it has (the unit test holds cases worked by the Python).
- * Not here yet: snap_to_beat, use_template_section, set_music, apply_preset / remove_preset.
+ * snap_to_beat and use_template_section are in `TimingOperations.kt`. Not here: apply_preset /
+ * remove_preset (the phone has no preset registry; the only presets it writes are the editor's fades).
  */
 fun applyOperation(doc: JSONObject, op: JSONObject): JSONObject {
     if (doc.optString("kind") != "project") throw OperationError("NOT_A_PROJECT", "This is a template, not a Reel.")
@@ -33,45 +34,47 @@ fun applyOperation(doc: JSONObject, op: JSONObject): JSONObject {
         "reorder_slots" -> reorderSlots(result, op)
         "add_clip" -> addClip(result, op)
         "set_color_strength" -> setColorStrength(result, op)
-        "snap_to_beat", "use_template_section", "set_music", "apply_preset", "remove_preset" ->
-            throw OperationError("NOT_ON_PHONE", "This tool is not in the app yet.")
+        "snap_to_beat" -> snapToBeat(result, op)
+        "use_template_section" -> useTemplateSection(result, op)
+        "set_music" -> setMusic(result, op)
+        "apply_preset", "remove_preset" -> throw OperationError("NOT_ON_PHONE", "This tool is not in the app yet.")
         else -> throw OperationError("UNKNOWN_OPERATION", "Unknown edit.")
     }
     checkSources(result)
     return result
 }
 
-private fun bad(what: String): Nothing = throw OperationError("BAD_OPERATION", what)
+internal fun bad(what: String): Nothing = throw OperationError("BAD_OPERATION", what)
 
-private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map(::getJSONObject)
+internal fun JSONArray.objects(): List<JSONObject> = (0 until length()).map(::getJSONObject)
 
-private fun layersOf(doc: JSONObject): List<JSONObject> = doc.getJSONArray("layers").objects()
+internal fun layersOf(doc: JSONObject): List<JSONObject> = doc.getJSONArray("layers").objects()
 
-private fun str(op: JSONObject, key: String): String = op.opt(key) as? String ?: bad("'$key' is missing")
+internal fun str(op: JSONObject, key: String): String = op.opt(key) as? String ?: bad("'$key' is missing")
 
-private fun whole(op: JSONObject, key: String): Long = when (val v = op.opt(key)) {
+internal fun whole(op: JSONObject, key: String): Long = when (val v = op.opt(key)) {
     is Int -> v.toLong()
     is Long -> v
     else -> bad("'$key' is missing")
 }
 
-private fun layer(doc: JSONObject, id: String, type: String): JSONObject {
+internal fun layer(doc: JSONObject, id: String, type: String): JSONObject {
     val found = layersOf(doc).firstOrNull { it.getString("id") == id }
         ?: throw OperationError("UNKNOWN_LAYER", "That part of the Reel is no longer there.")
     if (found.getString("type") != type) throw OperationError("WRONG_LAYER_TYPE", "This edit does not fit that part of the Reel.")
     return found
 }
 
-private fun length(layer: JSONObject): Long = layer.getLong("endMs") - layer.getLong("startMs")
+internal fun length(layer: JSONObject): Long = layer.getLong("endMs") - layer.getLong("startMs")
 
-private fun source(layer: JSONObject): JSONObject? = layer.getJSONObject("slot").optJSONObject("source")
+internal fun source(layer: JSONObject): JSONObject? = layer.getJSONObject("slot").optJSONObject("source")
 
-private fun linkedCutouts(doc: JSONObject, slotId: String): List<JSONObject> =
+internal fun linkedCutouts(doc: JSONObject, slotId: String): List<JSONObject> =
     layersOf(doc).filter { it.optJSONObject("cutout")?.optString("continues") == slotId }
 
-private fun frameMs(frame: Long, fps: Double): Long = floor(frame * 1000 / fps + 0.5).toLong()
+internal fun frameMs(frame: Long, fps: Double): Long = floor(frame * 1000 / fps + 0.5).toLong()
 
-private fun msFrame(ms: Long, fps: Double): Long = floor(ms * fps / 1000 + 0.5).toLong()
+internal fun msFrame(ms: Long, fps: Double): Long = floor(ms * fps / 1000 + 0.5).toLong()
 
 /** The other text layers that are this text drawn again (its glow, its outline). */
 private fun drawnAgain(doc: JSONObject, layer: JSONObject): List<JSONObject> {
@@ -212,6 +215,12 @@ private fun setTransition(doc: JSONObject, op: JSONObject) {
     }
 }
 
+private fun setMusic(doc: JSONObject, op: JSONObject) {
+    if (!op.has("assetId")) bad("'assetId' is required (null removes the music)")
+    val id = if (op.isNull("assetId")) JSONObject.NULL else op.opt("assetId") as? String ?: bad("'assetId' must be a string or null")
+    doc.put("music", (doc.optJSONObject("music") ?: JSONObject()).put("assetId", id))
+}
+
 private fun removeSlot(doc: JSONObject, op: JSONObject) {
     val layer = layer(doc, str(op, "layerId"), "video_region")
     val gone = (listOf(layer) + linkedCutouts(doc, layer.getJSONObject("slot").getString("slotId"))).map { it.getString("id") }.toSet()
@@ -219,7 +228,7 @@ private fun removeSlot(doc: JSONObject, op: JSONObject) {
     doc.optJSONArray("warnings")?.let { w -> doc.put("warnings", JSONArray(w.objects().filter { it.optString("layerId") !in gone })) }
 }
 
-private fun assetsOf(doc: JSONObject): Map<String, JSONObject> =
+internal fun assetsOf(doc: JSONObject): Map<String, JSONObject> =
     doc.optJSONArray("assets")?.objects().orEmpty().associateBy { it.getString("id") }
 
 /** Point the shot's cut-outs at the moment of its new footage, or empty them to be cut out again. */

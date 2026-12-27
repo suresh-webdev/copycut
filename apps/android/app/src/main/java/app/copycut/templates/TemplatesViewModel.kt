@@ -38,6 +38,9 @@ data class TemplateItem(val id: String, val durationMs: Long, val width: Int, va
 /** A Reel made and saved on this phone: where it is, and how many of the template's shots got a clip. */
 data class Made(val uri: String, val templateId: String, val shots: Int, val filled: Int, val judged: Int = 0, val suitable: Int = 0, val percent: Int? = null, val id: String = "")
 
+/** The videos suit too few of the template's shots (under [START_SHARE]): the score, and the choice to make it anyway. */
+data class LowMatch(val templateId: String, val percent: Int, val judged: Int, val suitable: Int)
+
 data class TemplatesState(
     val templates: List<TemplateItem> = emptyList(),
     val loading: Boolean = true,
@@ -49,6 +52,8 @@ data class TemplatesState(
     val fit: TemplateFit? = null, // the last template the videos did not fit well enough
     val made: Made? = null, // the last Reel made on this phone
     val music: String? = null, // the user's own music file (or a video with the song) instead of the template's
+    val low: LowMatch? = null, // the videos do not look like the template's: no Reel was made
+    val note: String? = null, // said beside a made Reel (videos that were left out)
     val silent: Boolean = false, // the user took the music off
 )
 
@@ -80,10 +85,10 @@ class TemplatesViewModel(
     }
 
     /** Make the Reel; [onDone] gets the new project's id. */
-    fun make(template: TemplateItem, onDone: (String) -> Unit) {
+    fun make(template: TemplateItem, onDone: (String) -> Unit, anyway: Boolean = false) {
         if (_state.value.making != null) return
         if (BuildConfig.ON_PHONE) {
-            makeOnPhone(template)
+            makeOnPhone(template, anyway)
             return
         }
         val ready = videos.value.filter { it.status == Status.Ready && it.profileKey != null }
@@ -139,7 +144,9 @@ class TemplatesViewModel(
 
     fun dismissFit() = _state.update { it.copy(fit = null) }
 
-    fun dismissMade() = _state.update { it.copy(made = null) }
+    fun dismissMade() = _state.update { it.copy(made = null, note = null) }
+
+    fun dismissLow() = _state.update { it.copy(low = null) }
 
     fun noMusic() = _state.update { it.copy(music = null, silent = true) }
 
@@ -219,23 +226,25 @@ class TemplatesViewModel(
      * The base version, all on this phone: the picked videos fill the template ([baseFill]), the
      * phone renderer draws it and the result is saved to the gallery. Nothing is sent anywhere.
      */
-    private fun makeOnPhone(template: TemplateItem) {
+    private fun makeOnPhone(template: TemplateItem, anyway: Boolean) {
         val picked = videos.value
         if (picked.isEmpty()) {
             _state.update { it.copy(error = "Add a few videos in My videos first.") }
             return
         }
-        _state.update { it.copy(making = template.id, error = null, fit = null, made = null) }
+        _state.update { it.copy(making = template.id, error = null, fit = null, made = null, low = null, note = null) }
         viewModelScope.launch {
             val app = getApplication<Application>()
             val out = File(app.cacheDir, "reel.mp4")
             try {
                 val made = withContext(Dispatchers.IO) {
-                    val clips = picked.mapNotNull { e ->
-                        runCatching { clipFacts(app, Uri.parse(e.uri), e.uri) }.getOrNull()
-                            ?.let { OwnClip(e.uri, it.durationMs, it.width, it.height, it.fps) }
-                    }
+                    val facts = picked.mapNotNull { e -> runCatching { clipFacts(app, Uri.parse(e.uri), e.uri) }.getOrNull() }
+                    // HDR video needs its brightness mapped down before it can sit beside ordinary video: not on the phone yet
+                    val clips = facts.filter { it.hdr == "none" }.map { OwnClip(it.key, it.durationMs, it.width, it.height, it.fps) }
+                    val hdr = facts.size - clips.size
+                    if (clips.isEmpty() && hdr > 0) throw HdrOnly()
                     check(clips.isNotEmpty()) { "no readable video" }
+                    if (hdr > 0) _state.update { it.copy(note = if (hdr == 1) "1 HDR video was left out: HDR is not supported yet." else "$hdr HDR videos were left out: HDR is not supported yet.") }
                     val doc = JSONObject(app.assets.open("templates/${template.id}.json").bufferedReader().use { it.readText() })
                     val id = "proj_${UUID.randomUUID()}"
                     val refs = runCatching { app.assets.open("templates/${template.id}.npz").use(::readVectors) }.getOrDefault(emptyMap())
@@ -247,6 +256,12 @@ class TemplatesViewModel(
                         }
                         lookFill(doc, clips, looks, refs, id)
                     } else null
+                    // too few shots have footage like the template's: say so instead of making a poor Reel,
+                    // unless the user asked for it anyway (CLAUDE.md §2.6: never force bad footage; users may override)
+                    if (seen != null && !anyway && seen.percent < (START_SHARE * 100).toInt()) {
+                        _state.update { it.copy(low = LowMatch(template.id, seen.percent, seen.judged, seen.suitable)) }
+                        return@withContext null
+                    }
                     _state.update { it.copy(progress = "Making the Reel…") }
                     val fill = seen?.let { Filled(it.project, it.shots, it.filled) } ?: baseFill(doc, clips, id)
                     check(fill.filled > 0) { "videos too short" }
@@ -263,13 +278,15 @@ class TemplatesViewModel(
                     val saved = saveToMovies(app, out, "CopyCut-${template.id}-${System.currentTimeMillis()}.mp4")
                     Triple(Reel(id, saved.toString(), template.id, System.currentTimeMillis(), fill.shots, fill.filled), fill.project, seen)
                 }
-                val (reel, project, seen) = made
+                val (reel, project, seen) = made ?: return@launch
                 onMade(reel, project)
                 _state.update {
                     it.copy(made = Made(reel.uri, reel.templateId, reel.shots, reel.filled, seen?.judged ?: 0, seen?.suitable ?: 0, seen?.percent, reel.id))
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: HdrOnly) {
+                _state.update { it.copy(error = "These are HDR videos, which are not supported yet. Add videos filmed without HDR.") }
             } catch (e: Exception) {
                 Log.e("CopyCutMake", "make failed: ${e.javaClass.simpleName}") // no names, paths or text
                 _state.update { it.copy(error = "Could not make the Reel from these videos. Try other videos.") }
@@ -279,6 +296,8 @@ class TemplatesViewModel(
             }
         }
     }
+
+    private class HdrOnly : Exception()
 
     companion object {
         private const val POLL_MS = 1_500L

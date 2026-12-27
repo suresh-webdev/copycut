@@ -54,6 +54,7 @@ data class ProjectView(
     val sections: List<String>,
     val footage: List<FootageItem>,
     val fps: Int = 30,
+    val beats: Int = 0, // how many beats the music carries (Beat needs some)
 ) {
     /** The renderer omits unfilled cut-outs rather than hiding the footage underneath. */
     val missingCutouts: Int get() = clips.count { it.isCutout && it.assetId == null }
@@ -186,6 +187,7 @@ fun parseProject(doc: JSONObject): ProjectView {
         sections = sections.map { it.first },
         footage = footage,
         fps = meta.optInt("fps", 30),
+        beats = doc.optJSONObject("music")?.optJSONArray("beatsMs")?.length() ?: 0,
     )
 }
 
