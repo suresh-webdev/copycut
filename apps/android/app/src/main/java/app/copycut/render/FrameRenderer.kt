@@ -67,7 +67,7 @@ class FrameRenderer(private val context: Context) {
         val cuts = HashMap<Clip, Pair<Int, Int>>() // a cut-out's matte: the frame loaded, its texture
         var ok = false
         try {
-            val music = plan.music?.let { it to MusicCopy(File(media, it.uri), muxer) }
+            val music = plan.music?.let { it to MusicCopy(open(it.uri), muxer) }
             val compositor = Compositor(plan.width, plan.height)
             val writer = VideoWriter(gl.encoder, muxer)
             val painter = TextPainter(assets, plan.width, plan.height)

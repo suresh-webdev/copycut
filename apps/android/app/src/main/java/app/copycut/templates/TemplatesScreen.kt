@@ -2,6 +2,8 @@ package app.copycut.templates
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.platform.LocalContext
 import app.copycut.BuildConfig
@@ -35,6 +37,7 @@ fun TemplatesScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val music = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) vm.setMusic(it) }
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Templates", style = MaterialTheme.typography.titleLarge)
         Text(
@@ -43,6 +46,13 @@ fun TemplatesScreen(
             style = MaterialTheme.typography.bodySmall,
         )
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (BuildConfig.ON_PHONE) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (state.music == null) "Music: none" else "Music: chosen", Modifier.weight(1f))
+                TextButton({ music.launch(arrayOf("audio/*", "video/*")) }) { Text(if (state.music == null) "Choose music" else "Change") }
+                if (state.music != null) TextButton({ vm.setMusic(null) }) { Text("Remove") }
+            }
+        }
         state.made?.let { MadeCard(it, vm::dismissMade) }
         state.fit?.let { FitCard(it, onAddVideos = { vm.dismissFit(); onAddVideos() }, onClose = vm::dismissFit) }
         if (state.loading) CircularProgressIndicator()

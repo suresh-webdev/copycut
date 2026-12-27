@@ -50,3 +50,11 @@ fun baseFill(template: JSONObject, clips: List<OwnClip>, id: String): Filled {
     }
     return Filled(project, shots.size, filled)
 }
+
+/** The user's own music under the Reel: its sound is copied as it is, from its start. */
+fun withMusic(project: JSONObject, uri: String, durationMs: Long): JSONObject {
+    project.getJSONArray("assets").put(JSONObject().put("id", "music").put("kind", "audio").put("uri", uri).put("durationMs", durationMs))
+    val music = project.optJSONObject("music") ?: JSONObject().also { project.put("music", it) }
+    music.put("assetId", "music")
+    return project
+}

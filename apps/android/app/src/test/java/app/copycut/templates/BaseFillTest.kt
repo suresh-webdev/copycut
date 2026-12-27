@@ -50,6 +50,13 @@ class BaseFillTest {
     }
 
     @Test
+    fun musicIsWhatTheRendererPlays() {
+        val out = baseFill(JSONObject(File("../../../templates/travel_v10.json").readText()), clips, "p")
+        val plan = planFor(withMusic(out.project, "content://song", 10_000))
+        assertEquals("content://song", plan.music!!.uri)
+    }
+
+    @Test
     fun aShotLongerThanEveryClipIsLeftEmpty() {
         val out = baseFill(JSONObject(File("../../../templates/himachal_v1.json").readText()), listOf(OwnClip("a", 200, 1920, 1080, 30.0)), "p")
         assertTrue(out.filled < out.shots)

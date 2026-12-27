@@ -35,6 +35,8 @@ import androidx.compose.ui.platform.LocalContext
 import org.json.JSONObject
 import app.copycut.media.LibraryScreen
 import app.copycut.media.LibraryViewModel
+import app.copycut.media.ReelsScreen
+import app.copycut.media.ReelsViewModel
 import app.copycut.templates.TemplatesScreen
 import app.copycut.templates.TemplatesViewModel
 import androidx.compose.foundation.layout.Box
@@ -98,9 +100,10 @@ private fun AppRoot(auth: Auth) {
         }
     }
     val editor: EditorViewModel = viewModel(factory = viewModelFactory { initializer { EditorViewModel(api, own) } })
+    val reels: ReelsViewModel = viewModel()
     val templates: TemplatesViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { TemplatesViewModel(this[APPLICATION_KEY]!!, api, library.entries, library::markUsed) }
+            initializer { TemplatesViewModel(this[APPLICATION_KEY]!!, api, library.entries, library::markUsed, reels::add) }
         },
     )
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -109,19 +112,20 @@ private fun AppRoot(auth: Auth) {
     Scaffold(
         bottomBar = {
             NavigationBar {
-                NavigationBarItem(tab == 0, { tab = 0 }, icon = {}, label = { Text("My videos") })
-                NavigationBarItem(tab == 1, { tab = 1 }, icon = {}, label = { Text("Templates") })
-                NavigationBarItem(tab == 2, { tab = 2 }, icon = {}, label = { Text("Editor") })
+                listOf("My Reels", "My videos", "Templates", "Editor").forEachIndexed { i, name ->
+                    NavigationBarItem(tab == i, { tab = i }, icon = {}, label = { Text(name) })
+                }
             }
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (tab) {
-                0 -> LibraryScreen(library, Modifier.statusBarsPadding())
-                1 -> TemplatesScreen(
+                0 -> ReelsScreen(reels, onNew = { tab = 2 }, Modifier.statusBarsPadding())
+                1 -> LibraryScreen(library, Modifier.statusBarsPadding())
+                2 -> TemplatesScreen(
                     templates,
-                    onProject = { id -> editor.open(id); tab = 2 },
-                    onAddVideos = { tab = 0 },
+                    onProject = { id -> editor.open(id); tab = 3 },
+                    onAddVideos = { tab = 1 },
                     Modifier.statusBarsPadding(),
                 )
                 else -> EditorScreen(editor, onAccount = if (auth.configured) ({ account = true }) else null)

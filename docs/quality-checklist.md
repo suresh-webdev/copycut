@@ -46,7 +46,8 @@ mobilee, no need for firebase or any. login as of now,  no need online sync for 
 | Step | State |
 |---|---|
 | Every template's JSON inside the app | done 2026-12-27: 30 files in the APK, the list is read from them (unit tested; the screen itself not seen). The reference vectors (10 MB, `.npz`) are not in the app yet: they are needed when the matcher runs on the phone |
-| Home: the user's finished videos, and "new video" | not checked against today's screens |
+| Home: the user's finished videos, and "new video" | done 2026-12-27 on the emulator (not a phone): the My Reels tab lists the Reels made on the device with Play and Remove, and New Reel leads to the templates |
+| Music | the user's own AAC file (or a video with the song) is laid under the Reel from its start; seen on the emulator. No built-in tracks (none are rights-cleared), no MP3, no choice of where the song starts, cuts are not re-timed to it |
 | New video: template first, then the user's videos | today the videos come first (the library), then the template |
 | Analyse and say how well the videos suit the template | not on the phone: the base fill puts clips into shots in turn without looking at them. The matcher (which clip suits which shot, the fit score) is the next piece to move |
 | "Auto select": pick suitable videos from the gallery for the chosen template | not built |

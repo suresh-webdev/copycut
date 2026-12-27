@@ -1,6 +1,8 @@
 package app.copycut.templates
 
 import android.app.Application
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.util.Log
@@ -11,6 +13,7 @@ import app.copycut.data.ApiClient
 import app.copycut.data.ApiException
 import app.copycut.media.Entry
 import app.copycut.media.Library
+import app.copycut.media.Reel
 import app.copycut.media.Status
 import app.copycut.media.buildBundle
 import app.copycut.media.clipFacts
@@ -42,6 +45,7 @@ data class TemplatesState(
     val error: String? = null,
     val fit: TemplateFit? = null, // the last template the videos did not fit well enough
     val made: Made? = null, // the last Reel made on this phone
+    val music: String? = null, // the user's own music file (or a video with the song), for Reels made on this phone
 )
 
 /**
@@ -54,6 +58,7 @@ class TemplatesViewModel(
     private val api: ApiClient,
     private val videos: StateFlow<List<Entry>>,
     private val onUsed: (Set<String>) -> Unit,
+    private val onMade: (Reel, JSONObject) -> Unit,
 ) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(TemplatesState())
     val state: StateFlow<TemplatesState> = _state.asStateFlow()
@@ -132,6 +137,28 @@ class TemplatesViewModel(
 
     fun dismissMade() = _state.update { it.copy(made = null) }
 
+    /** The sound is copied into the Reel as it is, so it must already be AAC (an M4A file, or most videos). */
+    fun setMusic(uri: Uri?) {
+        if (uri == null) {
+            _state.update { it.copy(music = null) }
+            return
+        }
+        val app = getApplication<Application>()
+        val aac = runCatching {
+            val extractor = MediaExtractor()
+            try {
+                extractor.setDataSource(app, uri, null)
+                (0 until extractor.trackCount).any { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_AAC }
+            } finally {
+                extractor.release()
+            }
+        }.getOrDefault(false)
+        _state.update {
+            if (aac) it.copy(music = uri.toString(), error = null)
+            else it.copy(error = "This file's sound cannot be used yet. Choose an M4A (AAC) file, or a video that has the song.")
+        }
+    }
+
     /**
      * The base version, all on this phone: the picked videos fill the template ([baseFill]), the
      * phone renderer draws it and the result is saved to the gallery. Nothing is sent anywhere.
@@ -146,6 +173,7 @@ class TemplatesViewModel(
         viewModelScope.launch {
             val app = getApplication<Application>()
             val out = File(app.cacheDir, "reel.mp4")
+            val music = File(app.cacheDir, "music")
             val opened = HashMap<String, ParcelFileDescriptor>()
             try {
                 val made = withContext(Dispatchers.IO) {
@@ -157,15 +185,24 @@ class TemplatesViewModel(
                     val doc = JSONObject(app.assets.open("templates/${template.id}.json").bufferedReader().use { it.readText() })
                     val fill = baseFill(doc, clips, "proj_${UUID.randomUUID()}")
                     check(fill.filled > 0) { "videos too short" }
+                    val chosen = _state.value.music
+                    if (chosen != null) {
+                        // a picked document is not always a plain file underneath: the renderer gets a private copy
+                        app.contentResolver.openInputStream(Uri.parse(chosen))!!.use { input -> music.outputStream().use(input::copyTo) }
+                        withMusic(fill.project, chosen, fill.project.getJSONObject("meta").getLong("durationMs"))
+                    }
                     // the renderer reads files; a picked video is reached through its open descriptor
                     FrameRenderer(app).render(planFor(fill.project), app.cacheDir, out) { uri ->
+                        if (uri == chosen) return@render music
                         val fd = opened.getOrPut(uri) { checkNotNull(app.contentResolver.openFileDescriptor(Uri.parse(uri), "r")) }
                         File("/proc/self/fd/${fd.fd}")
                     }
                     val saved = saveToMovies(app, out, "CopyCut-${template.id}-${System.currentTimeMillis()}.mp4")
-                    Made(saved.toString(), template.id, fill.shots, fill.filled)
+                    val id = fill.project.getString("id")
+                    Reel(id, saved.toString(), template.id, System.currentTimeMillis(), fill.shots, fill.filled) to fill.project
                 }
-                _state.update { it.copy(made = made) }
+                onMade(made.first, made.second)
+                _state.update { it.copy(made = made.first.let { r -> Made(r.uri, r.templateId, r.shots, r.filled) }) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -174,6 +211,7 @@ class TemplatesViewModel(
             } finally {
                 opened.values.forEach { runCatching { it.close() } }
                 out.delete()
+                music.delete()
                 _state.update { it.copy(making = null) }
             }
         }
