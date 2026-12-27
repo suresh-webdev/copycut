@@ -53,7 +53,7 @@ internal fun looksOfClips(context: Context, dir: File): String {
         for (clip in clips) {
             val name = clip.name.removeSuffix(".mp4")
             File(dir, "$name.frames.rgb").outputStream().buffered().use { shrunk ->
-                val vectors = clipLooks(context, clip, looks) { rgb, _, _ -> shrunk.write(rgb) }
+                val vectors = clipLooks(context, android.net.Uri.fromFile(clip), looks) { rgb, _, _ -> shrunk.write(rgb) }
                 val out = ByteBuffer.allocate(vectors.size * LOOKS_DIM * 4).order(ByteOrder.LITTLE_ENDIAN)
                 vectors.forEach { it.forEach(out::putFloat) }
                 File(dir, "$name.looks.f32").writeBytes(out.array())

@@ -33,7 +33,6 @@ import java.util.UUID
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import org.json.JSONObject
-import app.copycut.media.LibraryScreen
 import app.copycut.media.LibraryViewModel
 import app.copycut.media.ReelsScreen
 import app.copycut.media.ReelsViewModel
@@ -112,7 +111,7 @@ private fun AppRoot(auth: Auth) {
     Scaffold(
         bottomBar = {
             NavigationBar {
-                listOf("My Reels", "My videos", "Templates", "Editor").forEachIndexed { i, name ->
+                listOf("My Reels", "New Reel", "Editor").forEachIndexed { i, name ->
                     NavigationBarItem(tab == i, { tab = i }, icon = {}, label = { Text(name) })
                 }
             }
@@ -120,12 +119,11 @@ private fun AppRoot(auth: Auth) {
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (tab) {
-                0 -> ReelsScreen(reels, onNew = { tab = 2 }, Modifier.statusBarsPadding())
-                1 -> LibraryScreen(library, Modifier.statusBarsPadding())
-                2 -> TemplatesScreen(
+                0 -> ReelsScreen(reels, onNew = { templates.choose(null); tab = 1 }, Modifier.statusBarsPadding())
+                1 -> TemplatesScreen(
                     templates,
-                    onProject = { id -> editor.open(id); tab = 3 },
-                    onAddVideos = { tab = 1 },
+                    library,
+                    onProject = { id -> editor.open(id); tab = 2 },
                     Modifier.statusBarsPadding(),
                 )
                 else -> EditorScreen(editor, onAccount = if (auth.configured) ({ account = true }) else null)

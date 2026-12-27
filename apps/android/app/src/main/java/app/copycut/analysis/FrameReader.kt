@@ -9,7 +9,7 @@ import android.media.MediaFormat
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.MediaExtractorCompat
-import java.io.File
+import android.net.Uri
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
@@ -22,10 +22,13 @@ import java.util.concurrent.TimeUnit
  * Samples are read with Media3's extractor, as [app.copycut.render.ClipDecoder] reads them.
  */
 @OptIn(UnstableApi::class)
-internal class FrameReader(context: Context, file: File) : AutoCloseable {
+internal class FrameReader(context: Context, source: Uri) : AutoCloseable {
     private class Decoded(val index: Int, val ptsUs: Long)
 
     private val extractor = MediaExtractorCompat(context)
+
+    // a file of ours or one of the user's videos (a content uri), read through its open descriptor
+    private val opened = checkNotNull(context.contentResolver.openFileDescriptor(source, "r")) { "cannot open the video" }
     private val codec: MediaCodec
     private val info = MediaCodec.BufferInfo()
     private val turn: Int // the rotation flag: degrees clockwise to stand upright
@@ -42,7 +45,7 @@ internal class FrameReader(context: Context, file: File) : AutoCloseable {
     val height: Int
 
     init {
-        extractor.setDataSource(file.absolutePath)
+        extractor.setDataSource(opened.fileDescriptor)
         val track = (0 until extractor.trackCount).first {
             extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("video/")
         }
@@ -153,6 +156,7 @@ internal class FrameReader(context: Context, file: File) : AutoCloseable {
         runCatching { codec.stop() }
         codec.release()
         extractor.release()
+        opened.close()
     }
 
     private companion object {
@@ -169,8 +173,8 @@ internal class FrameReader(context: Context, file: File) : AutoCloseable {
  * comparison with the desktop.
  */
 internal fun clipLooks(
-    context: Context, file: File, looks: Looks, onFrame: ((ByteArray, Int, Int) -> Unit)? = null,
-): List<FloatArray> = FrameReader(context, file).use { reader ->
+    context: Context, source: Uri, looks: Looks, onFrame: ((ByteArray, Int, Int) -> Unit)? = null,
+): List<FloatArray> = FrameReader(context, source).use { reader ->
     val (w, h) = looksFrameSize(reader.width, reader.height)
     val tiles = looksTiles(w, h)
     val input = ByteBuffer.allocateDirect(4 * 3 * LOOKS_SIDE * LOOKS_SIDE).order(ByteOrder.nativeOrder()).asFloatBuffer()

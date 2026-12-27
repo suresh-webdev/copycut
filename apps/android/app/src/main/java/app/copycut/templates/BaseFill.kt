@@ -18,19 +18,8 @@ data class Filled(val project: JSONObject, val shots: Int, val filled: Int)
  * filled from two clips. Cut-outs are left empty: they need mattes.
  */
 fun baseFill(template: JSONObject, clips: List<OwnClip>, id: String): Filled {
-    val project = JSONObject(template.toString()).put("kind", "project").put("id", id)
-    val assets = JSONArray()
-    clips.forEachIndexed { i, c ->
-        assets.put(
-            JSONObject().put("id", "clip_${i + 1}").put("kind", "video").put("uri", c.uri).put("durationMs", c.durationMs)
-                .put("width", c.width).put("height", c.height).put("fps", c.fps),
-        )
-    }
-    project.put("assets", assets)
-    val layers = project.getJSONArray("layers")
-    val shots = (0 until layers.length()).map(layers::getJSONObject)
-        .filter { it.optString("type") == "video_region" && !it.has("cutout") }
-        .sortedBy { it.getLong("startMs") }
+    val project = projectWith(template, clips, id)
+    val shots = shotsOf(project)
     val next = LongArray(clips.size) // where each clip is read on from
     val clipOf = HashMap<String, Int>() // slot id → its clip, for the shots linked to it
     var turn = 0
@@ -49,6 +38,27 @@ fun baseFill(template: JSONObject, clips: List<OwnClip>, id: String): Filled {
         filled++
     }
     return Filled(project, shots.size, filled)
+}
+
+/** A copy of [template] as a project whose assets are the user's clips (`clip_1`, ...), every shot still empty. */
+internal fun projectWith(template: JSONObject, clips: List<OwnClip>, id: String): JSONObject {
+    val project = JSONObject(template.toString()).put("kind", "project").put("id", id)
+    val assets = JSONArray()
+    clips.forEachIndexed { i, c ->
+        assets.put(
+            JSONObject().put("id", "clip_${i + 1}").put("kind", "video").put("uri", c.uri).put("durationMs", c.durationMs)
+                .put("width", c.width).put("height", c.height).put("fps", c.fps),
+        )
+    }
+    return project.put("assets", assets)
+}
+
+/** The footage shots in the order they come on screen; cut-outs are not among them. */
+internal fun shotsOf(project: JSONObject): List<JSONObject> {
+    val layers = project.getJSONArray("layers")
+    return (0 until layers.length()).map(layers::getJSONObject)
+        .filter { it.optString("type") == "video_region" && !it.has("cutout") }
+        .sortedBy { it.getLong("startMs") }
 }
 
 /** The user's own music under the Reel: its sound is copied as it is, from its start. */

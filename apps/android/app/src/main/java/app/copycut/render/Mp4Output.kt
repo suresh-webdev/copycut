@@ -1,5 +1,7 @@
 package app.copycut.render
 
+import android.content.Context
+import android.net.Uri
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -43,8 +45,8 @@ internal class VideoWriter(private val encoder: MediaCodec, private val muxer: M
 
 /** The music's own encoded samples for the Reel's span, shifted to start at 0 (no re-encode). */
 @OptIn(UnstableApi::class)
-internal class MusicCopy(file: File, private val muxer: Mp4Muxer) {
-    private val extractor = MediaExtractor().apply { setDataSource(file.absolutePath) }
+internal class MusicCopy(context: Context, source: Uri, private val muxer: Mp4Muxer) {
+    private val extractor = MediaExtractor().apply { setDataSource(context, source, null) }
     private val track: Int
 
     init {

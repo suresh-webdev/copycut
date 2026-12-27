@@ -56,27 +56,34 @@ private fun u32(b: ByteArray, at: Int): Long = ((b[at].toLong() and 0xFF) shl 24
 private fun u64(b: ByteArray, at: Int): Long = (u32(b, at) shl 32) or u32(b, at + 4)
 
 /** The content of [file]'s top-level `moov` box (it may sit after the media data), or null. */
-fun moovOf(file: java.io.File): ByteArray? = java.io.RandomAccessFile(file, "r").use { f ->
+fun moovOf(file: java.io.File): ByteArray? = java.io.FileInputStream(file).channel.use(::moovOf)
+
+/** The same from an open file, which is how one of the user's own videos (a content uri) is reached. */
+fun moovOf(f: java.nio.channels.FileChannel): ByteArray? {
+    fun fill(into: ByteArray, from: Int, count: Int) {
+        val buffer = java.nio.ByteBuffer.wrap(into, from, count)
+        while (buffer.hasRemaining()) if (f.read(buffer) < 0) throw java.io.EOFException()
+    }
     var at = 0L
     val head = ByteArray(16)
-    while (at + 8 <= f.length()) {
-        f.seek(at)
-        f.readFully(head, 0, 8)
+    while (at + 8 <= f.size()) {
+        f.position(at)
+        fill(head, 0, 8)
         var size = u32(head, 0)
         var body = 8
         if (size == 1L) {
-            f.readFully(head, 8, 8)
+            fill(head, 8, 8)
             size = u64(head, 8)
             body = 16
-        } else if (size == 0L) size = f.length() - at
-        if (size < body) return@use null
+        } else if (size == 0L) size = f.size() - at
+        if (size < body) return null
         if (String(head, 4, 4, Charsets.ISO_8859_1) == "moov") {
-            if (size - body > MAX_MOOV_BYTES) return@use null
-            return@use ByteArray((size - body).toInt()).also { f.readFully(it) }
+            if (size - body > MAX_MOOV_BYTES) return null
+            return ByteArray((size - body).toInt()).also { fill(it, 0, it.size) }
         }
         at += size
     }
-    null
+    return null
 }
 
 /** A `moov` box is an index, a few MB at most for hours of video; anything larger is not read. */

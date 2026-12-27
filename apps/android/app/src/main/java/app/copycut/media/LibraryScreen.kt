@@ -37,13 +37,8 @@ fun LibraryScreen(vm: LibraryViewModel, modifier: Modifier = Modifier) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) {
         if (it.isNotEmpty()) vm.add(it)
     }
-    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("My videos", style = MaterialTheme.typography.titleLarge)
-        Text(
-            "Videos stay on your phone. Each one is analysed once and reused for any template; " +
-                "unused for $RETENTION_DAYS days, its analysis is removed.",
-            style = MaterialTheme.typography.bodySmall,
-        )
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Videos for this Reel", style = MaterialTheme.typography.titleMedium)
         Button({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }) {
             Text("Add videos")
         }

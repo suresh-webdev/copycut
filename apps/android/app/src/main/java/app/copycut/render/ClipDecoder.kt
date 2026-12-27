@@ -11,7 +11,8 @@ import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.MediaExtractorCompat
-import java.io.File
+import android.net.Uri
+import java.io.FileInputStream
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 
@@ -25,8 +26,11 @@ import java.util.concurrent.TimeUnit
  * fragmented MP4 that also has a data track, and the shot froze on that fragment's last frame.
  */
 @OptIn(UnstableApi::class)
-internal class ClipDecoder(context: Context, file: File, startUs: Long, callbacks: Handler) : AutoCloseable {
+internal class ClipDecoder(context: Context, source: Uri, startUs: Long, callbacks: Handler) : AutoCloseable {
     private val extractor = MediaExtractorCompat(context)
+
+    // a file of ours or one of the user's videos (a content uri), read through its open descriptor
+    private val opened = checkNotNull(context.contentResolver.openFileDescriptor(source, "r")) { "cannot open the clip" }
     private val codec: MediaCodec
     private val surfaceTexture: SurfaceTexture
     private val surface: Surface
@@ -37,7 +41,9 @@ internal class ClipDecoder(context: Context, file: File, startUs: Long, callback
     private var inputDone = false
     private var outputDone = false
     private var lastPtsUs = 0L
-    private val timescale: Long? = runCatching { moovOf(file)?.let(::videoTimescale) }.getOrNull()
+    private val timescale: Long? = runCatching {
+        context.contentResolver.openFileDescriptor(source, "r")!!.use { fd -> FileInputStream(fd.fileDescriptor).channel.use(::moovOf) }?.let(::videoTimescale)
+    }.getOrNull()
 
     /** The `samplerExternalOES` texture holding the frame [show] chose, and its transform. */
     val texture: Int
@@ -46,7 +52,7 @@ internal class ClipDecoder(context: Context, file: File, startUs: Long, callback
     private class Decoded(val index: Int, val ptsUs: Long)
 
     init {
-        extractor.setDataSource(file.absolutePath)
+        extractor.setDataSource(opened.fileDescriptor)
         val track = (0 until extractor.trackCount).first {
             extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("video/")
         }
@@ -149,6 +155,7 @@ internal class ClipDecoder(context: Context, file: File, startUs: Long, callback
         runCatching { codec.stop() }
         codec.release()
         extractor.release()
+        opened.close()
         surface.release()
         surfaceTexture.release()
         GLES20.glDeleteTextures(1, intArrayOf(texture), 0)

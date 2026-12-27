@@ -15,10 +15,17 @@ val local = Properties().apply {
 fun firebase(key: String): String = "\"" + local.getProperty("firebase.$key", "") + "\""
 
 val bundledTemplates = tasks.register<Copy>("bundleTemplates") {
-    from("../../../templates") { include("*.json") }
+    from("../../../templates") { include("*.json", "*.npz") } // each template and its reference vectors
     into(layout.buildDirectory.dir("generated/bundled/templates"))
 }
-tasks.named("preBuild") { dependsOn(bundledTemplates) }
+// The looks model (`python -m copycut_analyzer.phone_looks export build/phone-models/looks.onnx`,
+// 177 MB, not in git) rides inside the app until there is a download step. Without the file the
+// app is built without it and fills templates without looking at the pictures.
+val bundledModels = tasks.register<Copy>("bundleModels") {
+    from("../../../build/phone-models") { include("looks.onnx") }
+    into(layout.buildDirectory.dir("generated/bundled/models"))
+}
+tasks.named("preBuild") { dependsOn(bundledTemplates, bundledModels) }
 
 android {
     namespace = "app.copycut"
@@ -33,6 +40,9 @@ android {
         // Owner, 2026-12-27: the base version runs on the phone alone first: no sign-in, no server,
         // no online sync. The server paths stay in the code until the phone path replaces them.
         buildConfigField("boolean", "ON_PHONE", "true")
+        // The model runtime is 26-45 MB for each processor type; phones (and this project's
+        // emulator) are arm64, and the models are too heavy for 32-bit phones anyway.
+        ndk { abiFilters += "arm64-v8a" }
         buildConfigField("String", "FIREBASE_PROJECT_ID", firebase("projectId"))
         buildConfigField("String", "FIREBASE_APP_ID", firebase("appId"))
         buildConfigField("String", "FIREBASE_API_KEY", firebase("apiKey"))
@@ -65,6 +75,7 @@ android {
     // The built-in templates (owner, 2026-12-27: every template's JSON ships inside the app, so the
     // list needs no server): one copy, taken from the repo's templates/ at build time.
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/bundled"))
+    androidResources { noCompress += "onnx" }
     buildFeatures {
         compose = true
         buildConfig = true

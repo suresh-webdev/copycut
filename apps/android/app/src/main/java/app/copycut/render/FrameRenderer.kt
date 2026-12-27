@@ -1,5 +1,6 @@
 package app.copycut.render
 
+import android.net.Uri
 import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.BitmapFactory
@@ -56,7 +57,7 @@ internal const val LUT_POINTS = 65
 class FrameRenderer(private val context: Context) {
     private val assets: AssetManager = context.assets
 
-    suspend fun render(plan: RenderPlan, media: File, out: File, open: (String) -> File = { File(media, it) }) = withContext(Dispatchers.Default) {
+    suspend fun render(plan: RenderPlan, media: File, out: File, open: (String) -> Uri = { Uri.fromFile(File(media, it)) }) = withContext(Dispatchers.Default) {
         // One blocking loop with no suspension: the GL context stays current on this thread.
         val callbacks = HandlerThread("copycut-frames").apply { start() }
         val gl = Gl(plan.width, plan.height, plan.fps)
@@ -67,7 +68,7 @@ class FrameRenderer(private val context: Context) {
         val cuts = HashMap<Clip, Pair<Int, Int>>() // a cut-out's matte: the frame loaded, its texture
         var ok = false
         try {
-            val music = plan.music?.let { it to MusicCopy(open(it.uri), muxer) }
+            val music = plan.music?.let { it to MusicCopy(context, open(it.uri), muxer) }
             val compositor = Compositor(plan.width, plan.height)
             val writer = VideoWriter(gl.encoder, muxer)
             val painter = TextPainter(assets, plan.width, plan.height)

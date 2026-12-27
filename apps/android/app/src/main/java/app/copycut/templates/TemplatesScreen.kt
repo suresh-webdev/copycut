@@ -1,6 +1,13 @@
 package app.copycut.templates
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.core.content.ContextCompat
+import app.copycut.media.LibraryScreen
+import app.copycut.media.LibraryViewModel
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,54 +35,72 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-/** Pick a template; the Reel is made from your Ready videos (ADR 0005). */
+/** A new Reel: the template first, then the videos for it (owner's flow, 2026-12-27), then make it. */
 @Composable
 fun TemplatesScreen(
     vm: TemplatesViewModel,
+    library: LibraryViewModel,
     onProject: (String) -> Unit,
-    onAddVideos: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val music = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) vm.setMusic(it) }
+    val chosen = state.chosen
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Templates", style = MaterialTheme.typography.titleLarge)
-        Text(
-            if (BuildConfig.ON_PHONE) "Everything is made on this phone. Nothing is uploaded."
-            else "Your videos stay on your phone: only their analysis is sent to fill the template.",
-            style = MaterialTheme.typography.bodySmall,
-        )
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (BuildConfig.ON_PHONE) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (state.music == null) "Music: none" else "Music: chosen", Modifier.weight(1f))
-                TextButton({ music.launch(arrayOf("audio/*", "video/*")) }) { Text(if (state.music == null) "Choose music" else "Change") }
-                if (state.music != null) TextButton({ vm.setMusic(null) }) { Text("Remove") }
-            }
-        }
-        state.made?.let { MadeCard(it, vm::dismissMade) }
-        state.fit?.let { FitCard(it, onAddVideos = { vm.dismissFit(); onAddVideos() }, onClose = vm::dismissFit) }
-        if (state.loading) CircularProgressIndicator()
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(state.templates, key = { it.id }) { t ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t.id.replace('_', ' '))
-                        Text(
-                            "${t.durationMs / 1000} s · ${t.slots} shots · ${if (t.height > t.width) "vertical" else "landscape"}",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    if (state.making == t.id) {
-                        CircularProgressIndicator()
-                    } else {
-                        Button({ vm.make(t, onProject) }, enabled = state.making == null) { Text("Make my Reel") }
+        if (chosen == null) {
+            Text("New Reel: choose a template", style = MaterialTheme.typography.titleLarge)
+            Text("Everything is made on this phone. Nothing is uploaded.", style = MaterialTheme.typography.bodySmall)
+            if (state.loading) CircularProgressIndicator()
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(state.templates, key = { it.id }) { t ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(t.id.replace('_', ' '))
+                            Text(
+                                "${t.durationMs / 1000} s · ${t.slots} shots · ${if (t.height > t.width) "vertical" else "landscape"}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Button({ vm.choose(t) }) { Text("Choose") }
                     }
                 }
             }
+        } else {
+            VideosStep(vm, library, state, chosen, onProject)
         }
-        if (!state.loading && state.templates.isEmpty()) TextButton(vm::refresh) { Text("Retry") }
     }
+}
+
+/** Step two: the videos for the chosen template (picked by the user or auto-selected), music, and Make. */
+@Composable
+private fun ColumnScope.VideosStep(vm: TemplatesViewModel, library: LibraryViewModel, state: TemplatesState, chosen: TemplateItem, onProject: (String) -> Unit) {
+    val context = LocalContext.current
+    val busy = state.making != null || state.selecting
+    val music = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) vm.setMusic(it) }
+    val gallery = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
+    val askGallery = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        // "selected videos only" (Android 14) also lets the app read what the user allowed
+        if (granted.values.any { it }) vm.autoSelect(chosen, library::add)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(chosen.id.replace('_', ' '), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        TextButton({ vm.choose(null) }, enabled = !busy) { Text("Change template") }
+    }
+    Text("${chosen.durationMs / 1000} s · ${chosen.slots} shots. Add your videos, or let the app pick from your gallery.", style = MaterialTheme.typography.bodySmall)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button({
+            if (ContextCompat.checkSelfPermission(context, gallery) == PackageManager.PERMISSION_GRANTED) vm.autoSelect(chosen, library::add)
+            else askGallery.launch(if (Build.VERSION.SDK_INT >= 34) arrayOf(gallery, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) else arrayOf(gallery))
+        }, enabled = !busy) { Text("Auto-select") }
+        Text(if (state.music == null) "Music: none" else "Music: chosen", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        TextButton({ music.launch(arrayOf("audio/*", "video/*")) }, enabled = !busy) { Text(if (state.music == null) "Choose music" else "Change") }
+        if (state.music != null) TextButton({ vm.setMusic(null) }, enabled = !busy) { Text("Remove") }
+    }
+    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    state.progress?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    state.made?.let { MadeCard(it, vm::dismissMade) }
+    state.fit?.let { FitCard(it, onAddVideos = vm::dismissFit, onClose = vm::dismissFit) }
+    LibraryScreen(library, Modifier.weight(1f))
+    if (busy) CircularProgressIndicator() else Button({ vm.make(chosen, onProject) }, Modifier.fillMaxWidth()) { Text("Make my Reel") }
 }
 
 /** The Reel is in the gallery: say so, and how much of the template the videos filled. */
@@ -86,9 +111,15 @@ private fun MadeCard(made: Made, onClose: () -> Unit) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("${made.templateId.replace('_', ' ')}: saved to your gallery", style = MaterialTheme.typography.titleMedium)
             Text(
-                "In Movies/CopyCut. Your videos filled ${made.filled} of ${made.shots} shots, in the order you added them: " +
-                    "the app does not yet choose which video suits which shot.",
+                if (made.percent == null) {
+                    "In Movies/CopyCut. Your videos filled ${made.filled} of ${made.shots} shots, in the order you added them: " +
+                        "this build cannot look at the pictures."
+                } else {
+                    "In Movies/CopyCut. ${made.percent}% match: your videos look like the template's footage in ${made.suitable} of " +
+                        "${made.judged} shots." + if (made.percent < (START_SHARE * 100).toInt()) " Add videos closer to the template's scenes for a better match." else ""
+                },
                 style = MaterialTheme.typography.bodySmall,
+                color = if (made.percent != null && made.percent < (START_SHARE * 100).toInt()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({

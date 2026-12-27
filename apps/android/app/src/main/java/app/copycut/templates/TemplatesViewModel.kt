@@ -4,11 +4,11 @@ import android.app.Application
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
-import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.copycut.BuildConfig
+import app.copycut.analysis.ClipLooksStore
 import app.copycut.data.ApiClient
 import app.copycut.data.ApiException
 import app.copycut.media.Entry
@@ -17,6 +17,7 @@ import app.copycut.media.Reel
 import app.copycut.media.Status
 import app.copycut.media.buildBundle
 import app.copycut.media.clipFacts
+import app.copycut.media.galleryVideos
 import app.copycut.media.saveToMovies
 import app.copycut.render.FrameRenderer
 import app.copycut.render.planFor
@@ -36,12 +37,15 @@ import org.json.JSONObject
 data class TemplateItem(val id: String, val durationMs: Long, val width: Int, val height: Int, val slots: Int)
 
 /** A Reel made and saved on this phone: where it is, and how many of the template's shots got a clip. */
-data class Made(val uri: String, val templateId: String, val shots: Int, val filled: Int)
+data class Made(val uri: String, val templateId: String, val shots: Int, val filled: Int, val judged: Int = 0, val suitable: Int = 0, val percent: Int? = null)
 
 data class TemplatesState(
     val templates: List<TemplateItem> = emptyList(),
     val loading: Boolean = true,
     val making: String? = null, // template id being made
+    val progress: String? = null, // what the phone is doing meanwhile
+    val chosen: TemplateItem? = null, // the template a new Reel is being made from
+    val selecting: Boolean = false, // auto-select is looking through the gallery
     val error: String? = null,
     val fit: TemplateFit? = null, // the last template the videos did not fit well enough
     val made: Made? = null, // the last Reel made on this phone
@@ -137,6 +141,52 @@ class TemplatesViewModel(
 
     fun dismissMade() = _state.update { it.copy(made = null) }
 
+    /** Template first: the videos are chosen for it afterwards. */
+    fun choose(template: TemplateItem?) = _state.update { it.copy(chosen = template, error = null, made = null, fit = null) }
+
+    /**
+     * Auto-select: looks through the newest videos of the gallery, on this phone, and hands the
+     * ones that look like [template]'s scenes to [onPicked]. Needs the gallery permission.
+     */
+    fun autoSelect(template: TemplateItem, onPicked: (List<Uri>) -> Unit) {
+        if (_state.value.selecting || _state.value.making != null) return
+        _state.update { it.copy(selecting = true, error = null) }
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            try {
+                val picked = withContext(Dispatchers.IO) {
+                    val store = ClipLooksStore(app)
+                    val refs = runCatching { app.assets.open("templates/${template.id}.npz").use(::readVectors) }.getOrDefault(emptyMap())
+                    check(store.available && refs.isNotEmpty()) { "no looks model" }
+                    val gallery = galleryVideos(app, GALLERY_LIMIT)
+                    val readable = ArrayList<Uri>()
+                    val looks = ArrayList<List<FloatArray>>()
+                    gallery.forEachIndexed { n, uri ->
+                        _state.update { it.copy(progress = "Looking at video ${n + 1} of ${gallery.size}…") }
+                        runCatching { store.looksOf(listOf(uri.toString())) {}.single() }
+                            .onFailure { Log.w("CopyCutMake", "a gallery video was not read: ${it.javaClass.simpleName}") }.getOrNull()?.let {
+                            readable += uri
+                            looks += it
+                        }
+                    }
+                    val doc = JSONObject(app.assets.open("templates/${template.id}.json").bufferedReader().use { it.readText() })
+                    Log.i("CopyCutMake", "auto-select: ${gallery.size} videos, seconds ${looks.map { it.size }}, refs ${refs.size}")
+                    autoPick(doc, looks, refs).map { readable[it] }
+                }
+                if (picked.isEmpty()) {
+                    _state.update { it.copy(error = "None of your newest $GALLERY_LIMIT videos look like this template's scenes. Add videos yourself.") }
+                } else onPicked(picked)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("CopyCutMake", "auto-select failed: ${e.javaClass.simpleName}")
+                _state.update { it.copy(error = "Could not look through your gallery.") }
+            } finally {
+                _state.update { it.copy(selecting = false, progress = null) }
+            }
+        }
+    }
+
     /** The sound is copied into the Reel as it is, so it must already be AAC (an M4A file, or most videos). */
     fun setMusic(uri: Uri?) {
         if (uri == null) {
@@ -174,7 +224,6 @@ class TemplatesViewModel(
             val app = getApplication<Application>()
             val out = File(app.cacheDir, "reel.mp4")
             val music = File(app.cacheDir, "music")
-            val opened = HashMap<String, ParcelFileDescriptor>()
             try {
                 val made = withContext(Dispatchers.IO) {
                     val clips = picked.mapNotNull { e ->
@@ -183,7 +232,18 @@ class TemplatesViewModel(
                     }
                     check(clips.isNotEmpty()) { "no readable video" }
                     val doc = JSONObject(app.assets.open("templates/${template.id}.json").bufferedReader().use { it.readText() })
-                    val fill = baseFill(doc, clips, "proj_${UUID.randomUUID()}")
+                    val id = "proj_${UUID.randomUUID()}"
+                    val refs = runCatching { app.assets.open("templates/${template.id}.npz").use(::readVectors) }.getOrDefault(emptyMap())
+                    val store = ClipLooksStore(app)
+                    // with the looks model and the template's vectors each shot takes the footage most like it
+                    val seen = if (store.available && refs.isNotEmpty()) {
+                        val looks = store.looksOf(clips.map { it.uri }) { n ->
+                            _state.update { it.copy(progress = "Looking at video ${n + 1} of ${clips.size}…") }
+                        }
+                        lookFill(doc, clips, looks, refs, id)
+                    } else null
+                    _state.update { it.copy(progress = "Making the Reel…") }
+                    val fill = seen?.let { Filled(it.project, it.shots, it.filled) } ?: baseFill(doc, clips, id)
                     check(fill.filled > 0) { "videos too short" }
                     val chosen = _state.value.music
                     if (chosen != null) {
@@ -191,33 +251,33 @@ class TemplatesViewModel(
                         app.contentResolver.openInputStream(Uri.parse(chosen))!!.use { input -> music.outputStream().use(input::copyTo) }
                         withMusic(fill.project, chosen, fill.project.getJSONObject("meta").getLong("durationMs"))
                     }
-                    // the renderer reads files; a picked video is reached through its open descriptor
+                    // each clip is read where it is, by its content uri; the music from its private copy
                     FrameRenderer(app).render(planFor(fill.project), app.cacheDir, out) { uri ->
-                        if (uri == chosen) return@render music
-                        val fd = opened.getOrPut(uri) { checkNotNull(app.contentResolver.openFileDescriptor(Uri.parse(uri), "r")) }
-                        File("/proc/self/fd/${fd.fd}")
+                        if (uri == chosen) Uri.fromFile(music) else Uri.parse(uri)
                     }
                     val saved = saveToMovies(app, out, "CopyCut-${template.id}-${System.currentTimeMillis()}.mp4")
-                    val id = fill.project.getString("id")
-                    Reel(id, saved.toString(), template.id, System.currentTimeMillis(), fill.shots, fill.filled) to fill.project
+                    Triple(Reel(id, saved.toString(), template.id, System.currentTimeMillis(), fill.shots, fill.filled), fill.project, seen)
                 }
-                onMade(made.first, made.second)
-                _state.update { it.copy(made = made.first.let { r -> Made(r.uri, r.templateId, r.shots, r.filled) }) }
+                val (reel, project, seen) = made
+                onMade(reel, project)
+                _state.update {
+                    it.copy(made = Made(reel.uri, reel.templateId, reel.shots, reel.filled, seen?.judged ?: 0, seen?.suitable ?: 0, seen?.percent))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e("CopyCutMake", "make failed: ${e.javaClass.simpleName}") // no names, paths or text
                 _state.update { it.copy(error = "Could not make the Reel from these videos. Try other videos.") }
             } finally {
-                opened.values.forEach { runCatching { it.close() } }
                 out.delete()
                 music.delete()
-                _state.update { it.copy(making = null) }
+                _state.update { it.copy(making = null, progress = null) }
             }
         }
     }
 
     companion object {
         private const val POLL_MS = 1_500L
+        private const val GALLERY_LIMIT = 12 // auto-select looks at this many of the newest videos: each takes about a second per second of video
     }
 }

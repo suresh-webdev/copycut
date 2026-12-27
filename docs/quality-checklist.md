@@ -48,9 +48,9 @@ mobilee, no need for firebase or any. login as of now,  no need online sync for 
 | Every template's JSON inside the app | done 2026-12-27: 30 files in the APK, the list is read from them (unit tested; the screen itself not seen). The reference vectors (10 MB, `.npz`) are not in the app yet: they are needed when the matcher runs on the phone |
 | Home: the user's finished videos, and "new video" | done 2026-12-27 on the emulator (not a phone): the My Reels tab lists the Reels made on the device with Play and Remove, and New Reel leads to the templates |
 | Music | the user's own AAC file (or a video with the song) is laid under the Reel from its start; seen on the emulator. No built-in tracks (none are rights-cleared), no MP3, no choice of where the song starts, cuts are not re-timed to it |
-| New video: template first, then the user's videos | today the videos come first (the library), then the template |
-| Analyse and say how well the videos suit the template | not on the phone: the base fill puts clips into shots in turn without looking at them. The matcher (which clip suits which shot, the fit score) is the next piece to move |
-| "Auto select": pick suitable videos from the gallery for the chosen template | not built |
+| New video: template first, then the user's videos | done 2026-12-27 on the emulator (not a phone): New Reel → choose a template → videos step → Make my Reel |
+| Analyse and say how well the videos suit the template | base version done 2026-12-27 on the emulator: each video is looked at once on the device (one vector a second), each shot takes the footage most like its reference, and the result says "N% match, X of Y shots". Not the full matcher (no search over the whole Reel, no subject / shot size / motion / quality checks, no crop); the Reel is made even under 80% |
+| "Auto select": pick suitable videos from the gallery for the chosen template | base version done 2026-12-27 on the emulator: asks for gallery access when tapped, looks through the newest 12 videos, adds those that look like the template's scenes and no others (100 s for 35 s of video there) |
 | The finished video is saved | base version done 2026-12-27 on the emulator (not a phone): Make my Reel fills, renders and saves to Movies/CopyCut on the device, no server, no sign-in; travel_v10 from three test clips in 35 s, 26 of 26 shots, the reference's layout and title. No music, no cut-outs |
 | The finished video opens in the editor | the editor still works on server projects only |
 
