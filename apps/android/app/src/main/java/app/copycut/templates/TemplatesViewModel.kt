@@ -19,8 +19,6 @@ import app.copycut.media.buildBundle
 import app.copycut.media.clipFacts
 import app.copycut.media.galleryVideos
 import app.copycut.media.saveToMovies
-import app.copycut.render.FrameRenderer
-import app.copycut.render.planFor
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -37,7 +35,7 @@ import org.json.JSONObject
 data class TemplateItem(val id: String, val durationMs: Long, val width: Int, val height: Int, val slots: Int)
 
 /** A Reel made and saved on this phone: where it is, and how many of the template's shots got a clip. */
-data class Made(val uri: String, val templateId: String, val shots: Int, val filled: Int, val judged: Int = 0, val suitable: Int = 0, val percent: Int? = null)
+data class Made(val uri: String, val templateId: String, val shots: Int, val filled: Int, val judged: Int = 0, val suitable: Int = 0, val percent: Int? = null, val id: String = "")
 
 data class TemplatesState(
     val templates: List<TemplateItem> = emptyList(),
@@ -230,7 +228,6 @@ class TemplatesViewModel(
         viewModelScope.launch {
             val app = getApplication<Application>()
             val out = File(app.cacheDir, "reel.mp4")
-            val music = File(app.cacheDir, "music")
             try {
                 val made = withContext(Dispatchers.IO) {
                     val clips = picked.mapNotNull { e ->
@@ -255,23 +252,15 @@ class TemplatesViewModel(
                     // the user's own music, else the template's own sound, unless they took the music off
                     val own = _state.value.music
                     val chosen = own ?: TEMPLATE_MUSIC.takeIf { !_state.value.silent && hasOwnMusic(template) }
-                    if (chosen != null) {
-                        // the renderer gets a private copy: a picked document is not always a plain file, an asset never is
-                        val source = if (own != null) app.contentResolver.openInputStream(Uri.parse(own))!! else app.assets.open("music/${template.id}.m4a")
-                        source.use { input -> music.outputStream().use(input::copyTo) }
-                        withMusic(fill.project, chosen, fill.project.getJSONObject("meta").getLong("durationMs"))
-                    }
-                    // each clip is read where it is, by its content uri; the music from its private copy
-                    FrameRenderer(app).render(planFor(fill.project), app.cacheDir, out) { uri ->
-                        if (uri == chosen) Uri.fromFile(music) else Uri.parse(uri)
-                    }
+                    if (chosen != null) withMusic(fill.project, chosen, fill.project.getJSONObject("meta").getLong("durationMs"))
+                    renderOnPhone(app, fill.project, template.id, out)
                     val saved = saveToMovies(app, out, "CopyCut-${template.id}-${System.currentTimeMillis()}.mp4")
                     Triple(Reel(id, saved.toString(), template.id, System.currentTimeMillis(), fill.shots, fill.filled), fill.project, seen)
                 }
                 val (reel, project, seen) = made
                 onMade(reel, project)
                 _state.update {
-                    it.copy(made = Made(reel.uri, reel.templateId, reel.shots, reel.filled, seen?.judged ?: 0, seen?.suitable ?: 0, seen?.percent))
+                    it.copy(made = Made(reel.uri, reel.templateId, reel.shots, reel.filled, seen?.judged ?: 0, seen?.suitable ?: 0, seen?.percent, reel.id))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -280,7 +269,6 @@ class TemplatesViewModel(
                 _state.update { it.copy(error = "Could not make the Reel from these videos. Try other videos.") }
             } finally {
                 out.delete()
-                music.delete()
                 _state.update { it.copy(making = null, progress = null) }
             }
         }
@@ -288,7 +276,6 @@ class TemplatesViewModel(
 
     companion object {
         private const val POLL_MS = 1_500L
-        private const val TEMPLATE_MUSIC = "template-music" // the music asset's uri in a project made with the template's sound
         private const val GALLERY_LIMIT = 12 // auto-select looks at this many of the newest videos: each takes about a second per second of video
     }
 }

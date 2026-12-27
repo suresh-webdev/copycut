@@ -1,0 +1,4260 @@
+{
+ "project": {
+  "schemaVersion": "1.1",
+  "id": "proj_fixture",
+  "kind": "project",
+  "meta": {
+   "durationMs": 4000,
+   "fps": 30,
+   "width": 1080,
+   "height": 1920
+  },
+  "background": {
+   "type": "solid",
+   "color": "#000000"
+  },
+  "assets": [
+   {
+    "id": "clip_1",
+    "uri": "one",
+    "durationMs": 10000,
+    "kind": "video",
+    "width": 3840,
+    "height": 2160,
+    "fps": 30
+   },
+   {
+    "id": "clip_2",
+    "uri": "two",
+    "durationMs": 1500,
+    "kind": "video",
+    "width": 3840,
+    "height": 2160,
+    "fps": 30
+   }
+  ],
+  "layers": [
+   {
+    "id": "a",
+    "type": "video_region",
+    "startMs": 0,
+    "endMs": 1000,
+    "zIndex": 0,
+    "geometry": {
+     "keyframes": [
+      {
+       "tMs": 0,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "fit": "cover"
+    },
+    "slot": {
+     "slotId": "a",
+     "source": {
+      "assetId": "clip_1",
+      "inMs": 500,
+      "outMs": 1500
+     }
+    },
+    "effects": []
+   },
+   {
+    "id": "b",
+    "type": "video_region",
+    "startMs": 1000,
+    "endMs": 2000,
+    "zIndex": 0,
+    "geometry": {
+     "keyframes": [
+      {
+       "tMs": 0,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "fit": "cover"
+    },
+    "slot": {
+     "slotId": "b",
+     "source": {
+      "assetId": "clip_2",
+      "inMs": 0,
+      "outMs": 1000
+     }
+    },
+    "effects": [],
+    "presets": [
+     {
+      "name": "fade_in",
+      "fromMs": 0,
+      "toMs": 300
+     }
+    ],
+    "tracks": {
+     "opacity": [
+      {
+       "tMs": 0,
+       "v": 0.0
+      },
+      {
+       "tMs": 300,
+       "v": 1.0
+      }
+     ]
+    }
+   },
+   {
+    "id": "c",
+    "type": "video_region",
+    "startMs": 2000,
+    "endMs": 4000,
+    "zIndex": 0,
+    "geometry": {
+     "keyframes": [
+      {
+       "tMs": 0,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "fit": "cover"
+    },
+    "slot": {
+     "slotId": "c",
+     "source": {
+      "assetId": "clip_1",
+      "inMs": 4000,
+      "outMs": 6000
+     }
+    },
+    "effects": [],
+    "tracks": {
+     "opacity": [
+      {
+       "tMs": 0,
+       "v": 0.5
+      },
+      {
+       "tMs": 500,
+       "v": 1.0
+      }
+     ]
+    }
+   },
+   {
+    "id": "glow",
+    "type": "text",
+    "startMs": 0,
+    "endMs": 2000,
+    "zIndex": 5,
+    "text": "GOA",
+    "position": {
+     "x": 0.5,
+     "y": 0.4
+    },
+    "style": {
+     "fontFamily": "Inter",
+     "weight": 700,
+     "sizeRel": 0.06,
+     "color": "#FF0000"
+    }
+   },
+   {
+    "id": "title",
+    "type": "text",
+    "startMs": 0,
+    "endMs": 2000,
+    "zIndex": 5,
+    "text": "GOA",
+    "position": {
+     "x": 0.5,
+     "y": 0.4
+    },
+    "style": {
+     "fontFamily": "Inter",
+     "weight": 700,
+     "sizeRel": 0.06,
+     "color": "#FFFFFF"
+    }
+   }
+  ],
+  "provenance": {
+   "createdBy": "hand"
+  },
+  "warnings": [
+   {
+    "code": "FOOTAGE_WEAK",
+    "layerId": "a",
+    "message": "soft"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "ops": [
+    {
+     "op": "edit_text",
+     "layerId": "title",
+     "text": "MANALI"
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "MANALI",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "MANALI",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "edit_text",
+     "layerId": "a",
+     "text": "x"
+    }
+   ],
+   "error": "WRONG_LAYER_TYPE"
+  },
+  {
+   "ops": [
+    {
+     "op": "edit_text",
+     "layerId": "title",
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ],
+   "error": "TEXT_TOO_LONG"
+  },
+  {
+   "ops": [
+    {
+     "op": "set_text_style",
+     "layerId": "title",
+     "style": {
+      "sizeRel": 0.08,
+      "color": "#00FF00"
+     }
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.08,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.08,
+       "color": "#00FF00"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "set_text_style",
+     "layerId": "title",
+     "style": {
+      "shadow": 1
+     }
+    }
+   ],
+   "error": "BAD_OPERATION"
+  },
+  {
+   "ops": [
+    {
+     "op": "set_crop",
+     "layerId": "a",
+     "crop": {
+      "x": 0.1,
+      "y": 0.2,
+      "w": 0.5,
+      "h": 0.5
+     }
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500,
+        "crop": {
+         "x": 0.1,
+         "y": 0.2,
+         "w": 0.5,
+         "h": 0.5
+        }
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     },
+     {
+      "code": "UPSCALE",
+      "layerId": "a",
+      "message": "This clip is enlarged 1.8x to fill its frame and may look soft. Use a higher-resolution clip, or one shot in the same orientation as the template, or zoom in less."
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "set_crop",
+     "layerId": "a",
+     "crop": {
+      "x": 0.6,
+      "y": 0.2,
+      "w": 0.5,
+      "h": 0.5
+     }
+    }
+   ],
+   "error": "OUT_OF_RANGE"
+  },
+  {
+   "ops": [
+    {
+     "op": "set_crop",
+     "layerId": "a",
+     "crop": {
+      "x": 0,
+      "y": 0,
+      "w": 0.5,
+      "h": 0.5
+     }
+    },
+    {
+     "op": "set_crop",
+     "layerId": "a",
+     "crop": null
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "swap_source",
+     "layerId": "a",
+     "assetId": "clip_2",
+     "inMs": 200
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 200,
+        "outMs": 1200
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "swap_source",
+     "layerId": "a",
+     "assetId": "clip_2",
+     "inMs": 900
+    }
+   ],
+   "error": "INVALID:CONTINUITY"
+  },
+  {
+   "ops": [
+    {
+     "op": "swap_source",
+     "layerId": "a",
+     "assetId": "nope",
+     "inMs": 0
+    }
+   ],
+   "error": "INVALID:UNKNOWN_ASSET"
+  },
+  {
+   "ops": [
+    {
+     "op": "slide_interval",
+     "layerId": "a",
+     "deltaMs": 400
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 900,
+        "outMs": 1900
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "slide_interval",
+     "layerId": "a",
+     "deltaMs": -600
+    }
+   ],
+   "error": "OUT_OF_RANGE"
+  },
+  {
+   "ops": [
+    {
+     "op": "slide_interval",
+     "layerId": "b",
+     "deltaMs": 600
+    }
+   ],
+   "error": "INVALID:CONTINUITY"
+  },
+  {
+   "ops": [
+    {
+     "op": "set_transition",
+     "layerId": "a",
+     "side": "in",
+     "transition": {
+      "type": "fade",
+      "durationMs": 300
+     }
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "set_transition",
+     "layerId": "a",
+     "side": "out",
+     "transition": {
+      "type": "fade",
+      "durationMs": 200
+     }
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_out",
+        "fromMs": 800,
+        "toMs": 1000
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 1.0,
+         "ease": "hold"
+        },
+        {
+         "tMs": 800,
+         "v": 1.0
+        },
+        {
+         "tMs": 1000,
+         "v": 0.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "set_transition",
+     "layerId": "a",
+     "side": "in",
+     "transition": {
+      "type": "fade",
+      "durationMs": 400
+     }
+    },
+    {
+     "op": "set_transition",
+     "layerId": "a",
+     "side": "out",
+     "transition": {
+      "type": "dip_to_black",
+      "durationMs": 400
+     }
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 400
+       },
+       {
+        "name": "fade_out",
+        "fromMs": 600,
+        "toMs": 1000
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 400,
+         "v": 1.0,
+         "ease": "hold"
+        },
+        {
+         "tMs": 600,
+         "v": 1.0
+        },
+        {
+         "tMs": 1000,
+         "v": 0.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "set_transition",
+     "layerId": "a",
+     "side": "in",
+     "transition": {
+      "type": "fade",
+      "durationMs": 600
+     }
+    },
+    {
+     "op": "set_transition",
+     "layerId": "a",
+     "side": "out",
+     "transition": {
+      "type": "fade",
+      "durationMs": 600
+     }
+    }
+   ],
+   "error": "PRESET_OVERLAP"
+  },
+  {
+   "ops": [
+    {
+     "op": "set_transition",
+     "layerId": "a",
+     "side": "in",
+     "transition": {
+      "type": "fade",
+      "durationMs": 5000
+     }
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 1000
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 1000,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "set_transition",
+     "layerId": "b",
+     "side": "in",
+     "transition": {
+      "type": "cut",
+      "durationMs": 300
+     }
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "set_transition",
+     "layerId": "b",
+     "side": "out",
+     "transition": {
+      "type": "fade",
+      "durationMs": 300
+     }
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       },
+       {
+        "name": "fade_out",
+        "fromMs": 700,
+        "toMs": 1000
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0,
+         "ease": "hold"
+        },
+        {
+         "tMs": 700,
+         "v": 1.0
+        },
+        {
+         "tMs": 1000,
+         "v": 0.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "remove_slot",
+     "layerId": "a"
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": []
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "reorder_slots",
+     "layerIds": [
+      "c",
+      "a"
+     ]
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 5000
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 2500
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "reorder_slots",
+     "layerIds": [
+      "b",
+      "c"
+     ]
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "reorder_slots",
+     "layerIds": [
+      "a"
+     ]
+    }
+   ],
+   "error": "BAD_OPERATION"
+  },
+  {
+   "ops": [
+    {
+     "op": "add_clip",
+     "assetId": "clip_1",
+     "inMs": 100,
+     "outMs": 1150
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 5067,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": []
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "id": "added_01",
+      "type": "video_region",
+      "startMs": 4000,
+      "endMs": 5067,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "added_01",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 100,
+        "outMs": 1167
+       }
+      },
+      "effects": []
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "add_clip",
+     "assetId": "clip_1",
+     "inMs": 100,
+     "outMs": 110
+    }
+   ],
+   "error": "OUT_OF_RANGE"
+  },
+  {
+   "ops": [
+    {
+     "op": "set_color_strength",
+     "layerId": "a",
+     "strength": 0.6
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": [
+       {
+        "type": "color_grade",
+        "params": {
+         "look": "cinematic",
+         "strength": 0.6
+        }
+       }
+      ]
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "set_color_strength",
+     "layerId": "all",
+     "strength": 0.4
+    },
+    {
+     "op": "set_color_strength",
+     "layerId": "b",
+     "strength": 0
+    }
+   ],
+   "result": {
+    "schemaVersion": "1.1",
+    "id": "proj_fixture",
+    "kind": "project",
+    "meta": {
+     "durationMs": 4000,
+     "fps": 30,
+     "width": 1080,
+     "height": 1920
+    },
+    "background": {
+     "type": "solid",
+     "color": "#000000"
+    },
+    "assets": [
+     {
+      "id": "clip_1",
+      "uri": "one",
+      "durationMs": 10000,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     },
+     {
+      "id": "clip_2",
+      "uri": "two",
+      "durationMs": 1500,
+      "kind": "video",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30
+     }
+    ],
+    "layers": [
+     {
+      "id": "a",
+      "type": "video_region",
+      "startMs": 0,
+      "endMs": 1000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "a",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 500,
+        "outMs": 1500
+       }
+      },
+      "effects": [
+       {
+        "type": "color_grade",
+        "params": {
+         "look": "cinematic",
+         "strength": 0.4
+        }
+       }
+      ]
+     },
+     {
+      "id": "b",
+      "type": "video_region",
+      "startMs": 1000,
+      "endMs": 2000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "b",
+       "source": {
+        "assetId": "clip_2",
+        "inMs": 0,
+        "outMs": 1000
+       }
+      },
+      "effects": [],
+      "presets": [
+       {
+        "name": "fade_in",
+        "fromMs": 0,
+        "toMs": 300
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.0
+        },
+        {
+         "tMs": 300,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "c",
+      "type": "video_region",
+      "startMs": 2000,
+      "endMs": 4000,
+      "zIndex": 0,
+      "geometry": {
+       "keyframes": [
+        {
+         "tMs": 0,
+         "x": 0,
+         "y": 0,
+         "w": 1,
+         "h": 1
+        }
+       ],
+       "fit": "cover"
+      },
+      "slot": {
+       "slotId": "c",
+       "source": {
+        "assetId": "clip_1",
+        "inMs": 4000,
+        "outMs": 6000
+       }
+      },
+      "effects": [
+       {
+        "type": "color_grade",
+        "params": {
+         "look": "cinematic",
+         "strength": 0.4
+        }
+       }
+      ],
+      "tracks": {
+       "opacity": [
+        {
+         "tMs": 0,
+         "v": 0.5
+        },
+        {
+         "tMs": 500,
+         "v": 1.0
+        }
+       ]
+      }
+     },
+     {
+      "id": "glow",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FF0000"
+      }
+     },
+     {
+      "id": "title",
+      "type": "text",
+      "startMs": 0,
+      "endMs": 2000,
+      "zIndex": 5,
+      "text": "GOA",
+      "position": {
+       "x": 0.5,
+       "y": 0.4
+      },
+      "style": {
+       "fontFamily": "Inter",
+       "weight": 700,
+       "sizeRel": 0.06,
+       "color": "#FFFFFF"
+      }
+     }
+    ],
+    "provenance": {
+     "createdBy": "hand"
+    },
+    "warnings": [
+     {
+      "code": "FOOTAGE_WEAK",
+      "layerId": "a",
+      "message": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "ops": [
+    {
+     "op": "set_color_strength",
+     "layerId": "a",
+     "strength": 1.5
+    }
+   ],
+   "error": "OUT_OF_RANGE"
+  },
+  {
+   "ops": [
+    {
+     "op": "nothing"
+    }
+   ],
+   "error": "UNKNOWN_OPERATION"
+  }
+ ]
+}

@@ -79,6 +79,9 @@ fun EditorTheme(content: @Composable () -> Unit) {
     )
 }
 
+/** Tools whose operation the phone cannot work out yet (`Operations.kt`): not offered there. */
+private val NOT_ON_PHONE = setOf(Tool.Beat, Tool.Section)
+
 enum class Tool(val wholeVideo: Boolean = false) {
     EditText, TextStyle, Replace, Timing, Reframe, Transition, Remove, Beat, Swap, Colour,
     ColourAll(wholeVideo = true), Section(wholeVideo = true), AddClip(wholeVideo = true),
@@ -100,7 +103,7 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
                 onUndo = vm::undo,
                 onExport = {
                     val id = state.projectId
-                    if (state.export == ExportStatus.Ready && id != null) {
+                    if (state.export == ExportStatus.Ready && id != null && !state.onPhone) {
                         downloadExport(context, vm, id, state.mediaHeaders)
                     } else {
                         vm.export()
@@ -122,7 +125,8 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
                 val shown = state.shownVersion
                 PreviewPlayer(
                     url = state.localPreview?.let { Uri.fromFile(it).toString() }
-                        ?: if (id != null && shown != null) vm.api.previewVideoUrl(id, shown) else null,
+                        ?: if (state.onPhone) state.savedVideo // until the first edit's preview is drawn
+                        else if (id != null && shown != null) vm.api.previewVideoUrl(id, shown) else null,
                     headers = if (state.localPreview != null) emptyMap() else state.mediaHeaders,
                     seek = state.seek,
                     modifier = Modifier.fillMaxHeight()
@@ -131,6 +135,9 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
                 )
                 if (state.loading || (shown == null && state.preview == PreviewStatus.Rendering)) {
                     CircularProgressIndicator()
+                }
+                if (state.onPhone && id == null) {
+                    Text("Make a Reel, or tap Edit on one in My Reels, to edit it here.", color = Muted, fontSize = 14.sp)
                 }
             }
             if (state.canRequestPiecePreview) {
@@ -151,7 +158,7 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
             if (state.error != null) ErrorBanner(state.error!!, vm::dismissError, vm::start, view == null)
             if (view != null) {
                 Timeline(view, state.selection, vm::select)
-                ToolBar(view, state.selection, state.busy, onTool = { tool = it }, onDone = { vm.select(null) })
+                ToolBar(view, state.selection, state.busy, state.onPhone, onTool = { tool = it }, onDone = { vm.select(null) })
             }
         }
     }
@@ -299,7 +306,7 @@ private fun ClipChip(clip: ClipItem, color: Color, selected: Boolean, onClick: (
 
 /** Nothing selected: tools that change the whole video. */
 @Composable
-private fun WholeVideoBar(busy: Boolean, onTool: (Tool) -> Unit) {
+private fun WholeVideoBar(busy: Boolean, onPhone: Boolean, onTool: (Tool) -> Unit) {
     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text("Tap a clip or a text to edit it, or change the whole video:", color = Muted, fontSize = 12.sp)
         Row(
@@ -310,7 +317,7 @@ private fun WholeVideoBar(busy: Boolean, onTool: (Tool) -> Unit) {
                 Tool.ColourAll to "Colour look",
                 Tool.Section to "Section",
                 Tool.AddClip to "Add clip",
-            )) {
+            ).filter { !onPhone || it.first !in NOT_ON_PHONE }) {
                 OutlinedButton(onClick = { onTool(tool) }, enabled = !busy) { Text(label) }
             }
         }
@@ -322,6 +329,7 @@ private fun ToolBar(
     view: ProjectView,
     selection: Selection?,
     busy: Boolean,
+    onPhone: Boolean,
     onTool: (Tool) -> Unit,
     onDone: () -> Unit,
 ) {
@@ -342,9 +350,9 @@ private fun ToolBar(
                 Tool.Colour to "Colour",
                 Tool.Remove to "Remove",
             )
-        }
+        }.filter { !onPhone || it.first !in NOT_ON_PHONE }
         if (tools.isEmpty()) {
-            WholeVideoBar(busy, onTool)
+            WholeVideoBar(busy, onPhone, onTool)
             return@Surface
         }
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {

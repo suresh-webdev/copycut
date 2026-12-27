@@ -104,7 +104,7 @@ private fun ColumnScope.VideosStep(vm: TemplatesViewModel, library: LibraryViewM
     }
     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     state.progress?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-    state.made?.let { MadeCard(it, vm::dismissMade) }
+    state.made?.let { MadeCard(it, onEdit = { onProject(it.id) }, vm::dismissMade) }
     state.fit?.let { FitCard(it, onAddVideos = vm::dismissFit, onClose = vm::dismissFit) }
     LibraryScreen(library, Modifier.weight(1f))
     if (busy) CircularProgressIndicator() else Button({ vm.make(chosen, onProject) }, Modifier.fillMaxWidth()) { Text("Make my Reel") }
@@ -112,7 +112,7 @@ private fun ColumnScope.VideosStep(vm: TemplatesViewModel, library: LibraryViewM
 
 /** The Reel is in the gallery: say so, and how much of the template the videos filled. */
 @Composable
-private fun MadeCard(made: Made, onClose: () -> Unit) {
+private fun MadeCard(made: Made, onEdit: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -134,6 +134,7 @@ private fun MadeCard(made: Made, onClose: () -> Unit) {
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     runCatching { context.startActivity(view) }
                 }) { Text("Play") }
+                Button(onEdit) { Text("Edit") }
                 TextButton(onClose) { Text("Close") }
             }
         }

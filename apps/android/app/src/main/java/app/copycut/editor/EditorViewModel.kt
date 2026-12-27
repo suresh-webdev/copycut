@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 sealed interface Selection {
@@ -44,6 +46,8 @@ data class EditorUiState(
     val seek: SeekRequest? = null,
     val error: String? = null,
     val mediaHeaders: Map<String, String> = emptyMap(), // for the player and the download
+    val onPhone: Boolean = false, // edited on this phone: no server behind any button
+    val savedVideo: String? = null, // on the phone: the Reel's saved video, shown until the first edit
 )
 
 /** Ask the player to jump; `token` makes repeated jumps to the same time distinct. */
@@ -61,12 +65,29 @@ interface OwnVideos {
     suspend fun preview(projectId: String, version: Int, project: JSONObject): File
 }
 
+/** A Reel made on this phone, edited on this phone: nothing here reaches a server. */
+interface PhoneReels {
+    /** The Reel's project and the video last saved for it, or null when it is no longer kept. */
+    fun open(reelId: String): Pair<JSONObject, String>?
+
+    /** Keep the edited project (the saved video stays as it was until the next export). */
+    fun save(reelId: String, project: JSONObject)
+
+    /** Draw a small preview of [project] into [out]. */
+    suspend fun preview(reelId: String, project: JSONObject, out: File)
+
+    /** Draw [project] at full size, save it to the gallery and list it as this Reel's video. */
+    suspend fun export(reelId: String, project: JSONObject)
+}
+
 internal class PiecePreviewRequest(val projectId: String, val version: Int) {
     fun accepts(active: PiecePreviewRequest?, state: EditorUiState): Boolean =
         active === this && state.projectId == projectId && state.version == version
 }
 
-class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : ViewModel() {
+class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, private val phone: PhoneReels? = null) : ViewModel() {
+    private val history = ArrayDeque<JSONObject>() // on the phone: the projects before each edit, for Undo
+    private val drawing = Mutex() // on the phone: one preview or export is drawn at a time
     private var raw: JSONObject? = null // the project as the server last returned it
     private val _state = MutableStateFlow(EditorUiState())
     val state: StateFlow<EditorUiState> = _state.asStateFlow()
@@ -84,6 +105,10 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
     /** Development flow: open the sample project the server offers and start editing it. */
     fun start() {
         resetProject(matched = false)
+        if (phone != null) {
+            _state.value = EditorUiState(loading = false, onPhone = true)
+            return
+        }
         loadJob = viewModelScope.launch {
             call {
                 val created = api.createProject(api.sampleProject())
@@ -107,7 +132,45 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
         }
     }
 
+    /** Open a Reel made on this phone. It is edited, previewed and exported here. */
+    fun openReel(reelId: String) {
+        val reels = phone ?: return
+        resetProject(matched = true)
+        val (project, video) = reels.open(reelId) ?: run {
+            _state.value = EditorUiState(loading = false, onPhone = true, error = "This Reel is no longer kept on this phone.")
+            return
+        }
+        _state.value = EditorUiState(loading = false, onPhone = true, projectId = reelId, savedVideo = video)
+        adopt(JSONObject().put("project", project).put("version", 0))
+    }
+
+    /** On the phone: the edit is worked out here, kept, and a new preview drawn. */
+    private fun edited(next: JSONObject) {
+        val id = _state.value.projectId ?: return
+        val reels = phone ?: return
+        reels.save(id, next)
+        val version = _state.value.version + 1
+        adopt(JSONObject().put("project", next).put("version", version).put("canUndo", history.isNotEmpty()))
+        _state.update { it.copy(preview = PreviewStatus.Rendering, export = ExportStatus.None) }
+        previewJob = viewModelScope.launch {
+            val file = File.createTempFile("edit-preview", ".mp4")
+            try {
+                drawing.withLock { reels.preview(id, next, file) }
+                if (_state.value.projectId == id && _state.value.version == version) {
+                    _state.update { it.copy(localPreview = file, shownVersion = version, preview = PreviewStatus.Ready) }
+                } else file.delete()
+            } catch (e: CancellationException) {
+                file.delete()
+                throw e
+            } catch (e: Exception) {
+                file.delete()
+                _state.update { it.copy(preview = PreviewStatus.Failed, error = "Couldn't draw the preview. A video this Reel uses may have been moved or deleted.") }
+            }
+        }
+    }
+
     private fun resetProject(matched: Boolean) {
+        history.clear()
         generation++
         loadJob?.cancel()
         previewJob?.cancel()
@@ -184,6 +247,17 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
     fun send(op: JSONObject) {
         val id = _state.value.projectId ?: return
         if (_state.value.busy) return
+        if (phone != null) {
+            val current = raw ?: return
+            try {
+                val next = applyOperation(current, op)
+                history.addLast(current)
+                edited(next)
+            } catch (e: OperationError) {
+                _state.update { it.copy(error = e.message) }
+            }
+            return
+        }
         val originated = generation
         discardPiecePreview()
         viewModelScope.launch {
@@ -199,6 +273,10 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
     fun undo() {
         val id = _state.value.projectId ?: return
         if (_state.value.busy) return
+        if (phone != null) {
+            history.removeLastOrNull()?.let(::edited)
+            return
+        }
         val originated = generation
         discardPiecePreview()
         viewModelScope.launch {
@@ -217,6 +295,21 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null) : 
         val id = _state.value.projectId ?: return
         if (_state.value.export == ExportStatus.Rendering) return
         val project = raw
+        if (phone != null) {
+            project ?: return
+            viewModelScope.launch {
+                _state.update { it.copy(export = ExportStatus.Rendering) }
+                try {
+                    drawing.withLock { phone.export(id, project) }
+                    _state.update { if (it.projectId == id) it.copy(export = ExportStatus.Saved) else it }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _state.update { it.copy(export = ExportStatus.Failed, error = "Couldn't save the Reel. A video it uses may have been moved or deleted.") }
+                }
+            }
+            return
+        }
         if (own != null && project != null && own.covers(project)) {
             viewModelScope.launch {
                 _state.update { it.copy(export = ExportStatus.Rendering) }

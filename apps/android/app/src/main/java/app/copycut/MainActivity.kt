@@ -25,6 +25,12 @@ import app.copycut.editor.EditorScreen
 import app.copycut.editor.EditorTheme
 import app.copycut.editor.EditorViewModel
 import app.copycut.editor.OwnVideos
+import app.copycut.editor.PhoneReels
+import app.copycut.media.saveToMovies
+import app.copycut.templates.PREVIEW_SHORT_SIDE
+import app.copycut.templates.renderOnPhone
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import app.copycut.media.exportWithPieces
 import app.copycut.media.piecesFor
 import app.copycut.media.previewWithPieces
@@ -98,8 +104,41 @@ private fun AppRoot(auth: Auth) {
             }
         }
     }
-    val editor: EditorViewModel = viewModel(factory = viewModelFactory { initializer { EditorViewModel(api, own) } })
     val reels: ReelsViewModel = viewModel()
+    val phone = remember {
+        object : PhoneReels {
+            override fun open(reelId: String): Pair<JSONObject, String>? {
+                val reel = reels.find(reelId) ?: return null
+                return reels.project(reelId)?.let { it to reel.uri }
+            }
+
+            override fun save(reelId: String, project: JSONObject) {
+                reels.find(reelId)?.let { reels.add(it, project) }
+            }
+
+            override suspend fun preview(reelId: String, project: JSONObject, out: File) {
+                val reel = reels.find(reelId) ?: error("no such Reel")
+                renderOnPhone(context, project, reel.templateId, out, PREVIEW_SHORT_SIDE)
+            }
+
+            override suspend fun export(reelId: String, project: JSONObject) {
+                val reel = reels.find(reelId) ?: error("no such Reel")
+                val out = File(context.cacheDir, "export-${UUID.randomUUID()}.mp4")
+                try {
+                    renderOnPhone(context, project, reel.templateId, out)
+                    val saved = withContext(Dispatchers.IO) { saveToMovies(context, out, "CopyCut-${reel.templateId}-${System.currentTimeMillis()}.mp4") }
+                    reels.add(reel.copy(uri = saved.toString()), project)
+                } finally {
+                    out.delete()
+                }
+            }
+        }
+    }
+    val editor: EditorViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { if (BuildConfig.ON_PHONE) EditorViewModel(api, phone = phone) else EditorViewModel(api, own) }
+        },
+    )
     val templates: TemplatesViewModel = viewModel(
         factory = viewModelFactory {
             initializer { TemplatesViewModel(this[APPLICATION_KEY]!!, api, library.entries, library::markUsed, reels::add) }
@@ -119,11 +158,11 @@ private fun AppRoot(auth: Auth) {
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (tab) {
-                0 -> ReelsScreen(reels, onNew = { templates.choose(null); tab = 1 }, Modifier.statusBarsPadding())
+                0 -> ReelsScreen(reels, onNew = { templates.choose(null); tab = 1 }, onEdit = { editor.openReel(it.id); tab = 2 }, Modifier.statusBarsPadding())
                 1 -> TemplatesScreen(
                     templates,
                     library,
-                    onProject = { id -> editor.open(id); tab = 2 },
+                    onProject = { id -> if (BuildConfig.ON_PHONE) editor.openReel(id) else editor.open(id); tab = 2 },
                     Modifier.statusBarsPadding(),
                 )
                 else -> EditorScreen(editor, onAccount = if (auth.configured) ({ account = true }) else null)

@@ -47,6 +47,9 @@ class Reels(dir: File) {
         return (listOf(reel) + load().filter { it.id != reel.id }).also(::save)
     }
 
+    fun project(id: String): JSONObject? =
+        runCatching { JSONObject(File(projects, "$id.json").readText()) }.getOrNull()
+
     /** Forgets the Reel here; the video stays in the gallery. */
     fun delete(id: String): List<Reel> {
         File(projects, "$id.json").delete()
@@ -62,6 +65,10 @@ class ReelsViewModel(app: Application) : AndroidViewModel(app) {
     fun add(reel: Reel, project: JSONObject) {
         _reels.value = store.add(reel, project)
     }
+
+    fun find(id: String): Reel? = _reels.value.firstOrNull { it.id == id }
+
+    fun project(id: String): JSONObject? = store.project(id)
 
     fun delete(reel: Reel) {
         _reels.value = store.delete(reel.id)

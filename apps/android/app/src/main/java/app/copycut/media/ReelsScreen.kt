@@ -25,7 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Home: the Reels made on this phone, and the way to a new one. */
 @Composable
-fun ReelsScreen(vm: ReelsViewModel, onNew: () -> Unit, modifier: Modifier = Modifier) {
+fun ReelsScreen(vm: ReelsViewModel, onNew: () -> Unit, onEdit: (Reel) -> Unit, modifier: Modifier = Modifier) {
     val reels by vm.reels.collectAsStateWithLifecycle()
     val context = LocalContext.current
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -47,6 +47,7 @@ fun ReelsScreen(vm: ReelsViewModel, onNew: () -> Unit, modifier: Modifier = Modi
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         runCatching { context.startActivity(view) }
                     }) { Text("Play") }
+                    TextButton({ onEdit(reel) }) { Text("Edit") }
                     TextButton({ vm.delete(reel) }) { Text("Remove") }
                 }
             }
