@@ -82,7 +82,7 @@ internal fun zipPieces(files: List<Pair<Piece, File>>, out: File) {
 }
 
 /** Movies/CopyCut via MediaStore (no storage permission on Android 10+). */
-private fun saveToMovies(context: Context, file: File, name: String): Uri {
+internal fun saveToMovies(context: Context, file: File, name: String): Uri {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
         val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES), "CopyCut").apply { mkdirs() }
         val dest = File(dir, name)

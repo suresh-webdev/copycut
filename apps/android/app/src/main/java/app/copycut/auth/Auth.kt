@@ -34,7 +34,7 @@ sealed interface SignIn {
  * without them [configured] is false and debug builds keep the dev token.
  */
 class Auth(context: Context) {
-    val configured: Boolean = BuildConfig.FIREBASE_APP_ID.isNotEmpty()
+    val configured: Boolean = BuildConfig.FIREBASE_APP_ID.isNotEmpty() && !BuildConfig.ON_PHONE
 
     private val auth: FirebaseAuth? = if (!configured) null else {
         val options = FirebaseOptions.Builder()

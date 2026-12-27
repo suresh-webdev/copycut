@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.copycut.BuildConfig
 import app.copycut.data.ApiClient
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -115,6 +116,7 @@ class LibraryViewModel(app: Application, private val api: ApiClient) : AndroidVi
     }
 
     private suspend fun analysePending() {
+        if (BuildConfig.ON_PHONE) return // a picked video is used as it is; nothing is sent anywhere
         if (!runner.tryLock()) return // one loop at a time; it picks up videos added meanwhile
         try {
             analyseLoop()

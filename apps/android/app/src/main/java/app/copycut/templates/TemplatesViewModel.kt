@@ -2,8 +2,11 @@ package app.copycut.templates
 
 import android.app.Application
 import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.copycut.BuildConfig
 import app.copycut.data.ApiClient
 import app.copycut.data.ApiException
 import app.copycut.media.Entry
@@ -11,7 +14,11 @@ import app.copycut.media.Library
 import app.copycut.media.Status
 import app.copycut.media.buildBundle
 import app.copycut.media.clipFacts
+import app.copycut.media.saveToMovies
+import app.copycut.render.FrameRenderer
+import app.copycut.render.planFor
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -21,8 +28,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 data class TemplateItem(val id: String, val durationMs: Long, val width: Int, val height: Int, val slots: Int)
+
+/** A Reel made and saved on this phone: where it is, and how many of the template's shots got a clip. */
+data class Made(val uri: String, val templateId: String, val shots: Int, val filled: Int)
 
 data class TemplatesState(
     val templates: List<TemplateItem> = emptyList(),
@@ -30,6 +41,7 @@ data class TemplatesState(
     val making: String? = null, // template id being made
     val error: String? = null,
     val fit: TemplateFit? = null, // the last template the videos did not fit well enough
+    val made: Made? = null, // the last Reel made on this phone
 )
 
 /**
@@ -61,6 +73,10 @@ class TemplatesViewModel(
     /** Make the Reel; [onDone] gets the new project's id. */
     fun make(template: TemplateItem, onDone: (String) -> Unit) {
         if (_state.value.making != null) return
+        if (BuildConfig.ON_PHONE) {
+            makeOnPhone(template)
+            return
+        }
         val ready = videos.value.filter { it.status == Status.Ready && it.profileKey != null }
         if (ready.isEmpty()) {
             _state.update { it.copy(error = "Add a few videos in My videos first and wait until they are Ready.") }
@@ -113,6 +129,55 @@ class TemplatesViewModel(
     }
 
     fun dismissFit() = _state.update { it.copy(fit = null) }
+
+    fun dismissMade() = _state.update { it.copy(made = null) }
+
+    /**
+     * The base version, all on this phone: the picked videos fill the template ([baseFill]), the
+     * phone renderer draws it and the result is saved to the gallery. Nothing is sent anywhere.
+     */
+    private fun makeOnPhone(template: TemplateItem) {
+        val picked = videos.value
+        if (picked.isEmpty()) {
+            _state.update { it.copy(error = "Add a few videos in My videos first.") }
+            return
+        }
+        _state.update { it.copy(making = template.id, error = null, fit = null, made = null) }
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val out = File(app.cacheDir, "reel.mp4")
+            val opened = HashMap<String, ParcelFileDescriptor>()
+            try {
+                val made = withContext(Dispatchers.IO) {
+                    val clips = picked.mapNotNull { e ->
+                        runCatching { clipFacts(app, Uri.parse(e.uri), e.uri) }.getOrNull()
+                            ?.let { OwnClip(e.uri, it.durationMs, it.width, it.height, it.fps) }
+                    }
+                    check(clips.isNotEmpty()) { "no readable video" }
+                    val doc = JSONObject(app.assets.open("templates/${template.id}.json").bufferedReader().use { it.readText() })
+                    val fill = baseFill(doc, clips, "proj_${UUID.randomUUID()}")
+                    check(fill.filled > 0) { "videos too short" }
+                    // the renderer reads files; a picked video is reached through its open descriptor
+                    FrameRenderer(app).render(planFor(fill.project), app.cacheDir, out) { uri ->
+                        val fd = opened.getOrPut(uri) { checkNotNull(app.contentResolver.openFileDescriptor(Uri.parse(uri), "r")) }
+                        File("/proc/self/fd/${fd.fd}")
+                    }
+                    val saved = saveToMovies(app, out, "CopyCut-${template.id}-${System.currentTimeMillis()}.mp4")
+                    Made(saved.toString(), template.id, fill.shots, fill.filled)
+                }
+                _state.update { it.copy(made = made) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("CopyCutMake", "make failed: ${e.javaClass.simpleName}") // no names, paths or text
+                _state.update { it.copy(error = "Could not make the Reel from these videos. Try other videos.") }
+            } finally {
+                opened.values.forEach { runCatching { it.close() } }
+                out.delete()
+                _state.update { it.copy(making = null) }
+            }
+        }
+    }
 
     companion object {
         private const val POLL_MS = 1_500L

@@ -30,6 +30,9 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        // Owner, 2026-12-27: the base version runs on the phone alone first: no sign-in, no server,
+        // no online sync. The server paths stay in the code until the phone path replaces them.
+        buildConfigField("boolean", "ON_PHONE", "true")
         buildConfigField("String", "FIREBASE_PROJECT_ID", firebase("projectId"))
         buildConfigField("String", "FIREBASE_APP_ID", firebase("appId"))
         buildConfigField("String", "FIREBASE_API_KEY", firebase("apiKey"))

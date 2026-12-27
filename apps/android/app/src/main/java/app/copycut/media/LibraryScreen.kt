@@ -1,5 +1,6 @@
 package app.copycut.media
 
+import app.copycut.BuildConfig
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,7 +62,7 @@ fun LibraryScreen(vm: LibraryViewModel, modifier: Modifier = Modifier) {
                     Text("Video ${entries.indexOf(e) + 1}", Modifier.weight(1f))
                     Text(
                         when (e.status) {
-                            Status.New -> "Waiting"
+                            Status.New -> if (BuildConfig.ON_PHONE) "Added" else "Waiting"
                             Status.Analysing -> "Analysing…"
                             Status.Ready -> "Ready"
                             Status.Failed -> "Failed — tap to retry"

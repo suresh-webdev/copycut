@@ -1,6 +1,10 @@
 package app.copycut.templates
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.platform.LocalContext
+import app.copycut.BuildConfig
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,10 +38,12 @@ fun TemplatesScreen(
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Templates", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Your videos stay on your phone: only their analysis is sent to fill the template.",
+            if (BuildConfig.ON_PHONE) "Everything is made on this phone. Nothing is uploaded."
+            else "Your videos stay on your phone: only their analysis is sent to fill the template.",
             style = MaterialTheme.typography.bodySmall,
         )
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        state.made?.let { MadeCard(it, vm::dismissMade) }
         state.fit?.let { FitCard(it, onAddVideos = { vm.dismissFit(); onAddVideos() }, onClose = vm::dismissFit) }
         if (state.loading) CircularProgressIndicator()
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -59,6 +65,30 @@ fun TemplatesScreen(
             }
         }
         if (!state.loading && state.templates.isEmpty()) TextButton(vm::refresh) { Text("Retry") }
+    }
+}
+
+/** The Reel is in the gallery: say so, and how much of the template the videos filled. */
+@Composable
+private fun MadeCard(made: Made, onClose: () -> Unit) {
+    val context = LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("${made.templateId.replace('_', ' ')}: saved to your gallery", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "In Movies/CopyCut. Your videos filled ${made.filled} of ${made.shots} shots, in the order you added them: " +
+                    "the app does not yet choose which video suits which shot.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({
+                    val view = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(made.uri), "video/mp4")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    runCatching { context.startActivity(view) }
+                }) { Text("Play") }
+                TextButton(onClose) { Text("Close") }
+            }
+        }
     }
 }
 

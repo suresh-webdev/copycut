@@ -49,14 +49,14 @@ internal const val LUT_POINTS = 65
  * drawn in the web renderer's paint order on the background with its cover-fit crop, mask,
  * colour table and blocks by [Compositor]; the encoder gets the frame at [frameUs] (f). The music's AAC
  * samples are copied, not re-encoded. Output: H.264 High (where offered), BT.709, moov first,
- * no metadata. [media] holds the files the assets' uris name. Stage 2: text layers ([TextPainter],
+ * no metadata. [media] holds the files the assets' uris name (`open` says otherwise for clips). Stage 2: text layers ([TextPainter],
  * fonts from [assets]) are drawn in the same paint order.
  */
 @OptIn(UnstableApi::class)
 class FrameRenderer(private val context: Context) {
     private val assets: AssetManager = context.assets
 
-    suspend fun render(plan: RenderPlan, media: File, out: File) = withContext(Dispatchers.Default) {
+    suspend fun render(plan: RenderPlan, media: File, out: File, open: (String) -> File = { File(media, it) }) = withContext(Dispatchers.Default) {
         // One blocking loop with no suspension: the GL context stays current on this thread.
         val callbacks = HandlerThread("copycut-frames").apply { start() }
         val gl = Gl(plan.width, plan.height, plan.fps)
@@ -79,7 +79,7 @@ class FrameRenderer(private val context: Context) {
                 cuts.keys.filter { it !in onScreen }.forEach { GLES20.glDeleteTextures(1, intArrayOf(cuts.remove(it)!!.second), 0) }
                 for (clip in onScreen) {
                     val d = decoders.getOrPut(clip) {
-                        ClipDecoder(context, File(media, clip.assetUri), sourceUs(clip, f, plan.fps), Handler(callbacks.looper))
+                        ClipDecoder(context, open(clip.assetUri), sourceUs(clip, f, plan.fps), Handler(callbacks.looper))
                     }
                     d.show(sourceUs(clip, f, plan.fps))
                 }
