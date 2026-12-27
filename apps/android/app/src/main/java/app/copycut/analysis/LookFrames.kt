@@ -45,10 +45,10 @@ fun looksTiles(width: Int, height: Int): List<Tile> {
 }
 
 /** One axis of the model's resize: for each output pixel, its first input pixel and their weights. */
-private class Taps(val first: IntArray, val weights: Array<DoubleArray>)
+internal class Taps(val first: IntArray, val weights: Array<DoubleArray>)
 
 /** The triangle filter PIL uses for "bilinear" (the SigLIP processor's resize), widened when shrinking. */
-private fun taps(from: Int, to: Int): Taps {
+internal fun taps(from: Int, to: Int): Taps {
     val scale = from.toDouble() / to
     val support = max(1.0, scale)
     val first = IntArray(to)

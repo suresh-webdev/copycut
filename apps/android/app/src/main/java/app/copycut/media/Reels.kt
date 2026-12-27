@@ -19,6 +19,7 @@ data class Reel(val id: String, val uri: String, val templateId: String, val mad
 class Reels(dir: File) {
     private val file = File(dir, "reels.json")
     private val projects = File(dir, "reels")
+    private val mattes = File(dir, "mattes")
 
     fun load(): List<Reel> {
         if (!file.isFile) return emptyList()
@@ -53,6 +54,7 @@ class Reels(dir: File) {
     /** Forgets the Reel here; the video stays in the gallery. */
     fun delete(id: String): List<Reel> {
         File(projects, "$id.json").delete()
+        File(mattes, id).deleteRecursively() // its cut-out mattes
         return load().filter { it.id != id }.also(::save)
     }
 }

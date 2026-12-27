@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.copycut.BuildConfig
 import app.copycut.analysis.ClipLooksStore
+import app.copycut.analysis.CutoutMaker
 import app.copycut.data.ApiClient
 import app.copycut.data.ApiException
 import app.copycut.media.Entry
@@ -252,6 +253,11 @@ class TemplatesViewModel(
                     // the user's own music, else the template's own sound, unless they took the music off
                     val own = _state.value.music
                     val chosen = own ?: TEMPLATE_MUSIC.takeIf { !_state.value.silent && hasOwnMusic(template) }
+                    val cutouts = CutoutMaker(app).fill(fill.project) { n, of ->
+                        _state.update { it.copy(progress = "Cutting out subject ${n + 1} of $of…") }
+                    }
+                    Log.i("CopyCutMake", "cut-outs made: ${cutouts.first} of ${cutouts.second}")
+                    _state.update { it.copy(progress = "Making the Reel…") }
                     if (chosen != null) withMusic(fill.project, chosen, fill.project.getJSONObject("meta").getLong("durationMs"))
                     renderOnPhone(app, fill.project, template.id, out)
                     val saved = saveToMovies(app, out, "CopyCut-${template.id}-${System.currentTimeMillis()}.mp4")

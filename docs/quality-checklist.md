@@ -54,7 +54,7 @@ mobilee, no need for firebase or any. login as of now,  no need online sync for 
 | The finished video is saved | base version done 2026-12-27 on the emulator (not a phone): Make my Reel fills, renders and saves to Movies/CopyCut on the device, no server, no sign-in; travel_v10 from three test clips in 35 s, 26 of 26 shots, the reference's layout and title. No music, no cut-outs |
 | The finished video opens in the editor | done 2026-12-27 on the emulator (not a phone), nothing reaches a server: Edit on a made Reel or a My Reels row; text, text style, replace, timing, reframe, fade, swap, colour, remove and add clip are worked out on the phone (the Python's rules in Kotlin, 31 cases agree), each edit redraws a small preview (about 25 s for a 10 s Reel there), Undo, Export saves the edited Reel. Not there: snap to beat, keep one section, changing music in the editor; undo history is lost when the app closes |
 
-## Cut-outs on the phone (decided 2026-12-26; model exported, app side not built)
+## Cut-outs on the phone (decided 2026-12-26; base version in the app 2026-12-27, matte quality not there yet)
 
 The 30 templates author 133 cut-outs (61 before the 2026-12-26 sweeps). On the product path
 (profiles only, the phone keeps the videos) none is bound: 0 of 61 on both test galleries
@@ -71,11 +71,11 @@ dependency. Not waived: the owner's blind side-by-side review of the disagreeing
 |---|---|
 | EdgeTAM as ONNX files: image encoder, first frame (box prompt + mask decoder + memory), tracking step (memory attention + decoder + memory) | done 2026-12-26, desktop only: `python -m copycut_analyzer.phone_cutouts export build/phone-models/cutouts` writes `enc.onnx` 18.8 MB, `first.onnx` 23.4 MB, `track.onnx` 47.5 MB (float32; any number of memory frames and pointers) |
 | A desktop loop over the exported parts that reproduces the original's mattes | done 2026-12-26: `phone_cutouts.loop` (the spec for the phone's loop), run through onnxruntime by `phone_cutouts check`. Two reference clips (v15 frames 100-123, v23 frames 17-46, one boxed person each): the same matte as transformers' EdgeTAM on all 54 frames (agreement 1.0000, logits within 0.003), 0.6 s a frame on this Mac's CPU. With weights stored in half precision the v23 track drifted (0.83 at worst), so the files stay float32 |
-| The phone's own frame preparation (1024 px square, normalised) against the processor's | not started |
+| The phone's own frame preparation (1024 px square, normalised) against the processor's | done 2026-12-27 (`cutoutInput`): unit test against `Sam2VideoProcessor`'s values on three made-up frames, within 3 levels |
 | The same loop in the app | done 2026-12-26 (`analysis/Cutouts.kt`: `follow`), its bookkeeping unit tested against the desktop test's cases |
 | Run it on the emulator against the original's masks | done 2026-12-26 (emulator, API 36, arm64, 2 GB; NOT a phone): 10 frames of a reference clip, one boxed subject, agreement 1.0000 with the original model's masks, logits within 0.001; 1.7 s a frame there. `phone_cutouts fixture` / `compare` and the debug RenderActivity's `cutoutsFixture` repeat it |
-| Mask → matte frames in the app (connected-region cleanup, guided upscale, PNG frames) | not started |
-| Matcher on the phone decides which cut-outs to make | depends on the phone matcher |
+| Mask → matte frames in the app (connected-region cleanup, guided upscale, PNG frames) | base version 2026-12-27 (`matteOf`, `CutoutMaker`): PNG frames from smoothly enlarged logits, drawn by the phone renderer. NO cleanup of stray regions, NO guided upscale. Emulator: v14's closing car cut out and drawn where the reference has its white shape, but its edge is grainy and ragged (the desktop's SAM matte is clean): next, find out whether that is EdgeTAM on this frame or the phone path |
+| Which cut-outs to make, and of what | base version 2026-12-27: Make cuts out whatever stands where the template's subject stood (`subjectBox`, 79 of 133 cut-outs have one) in the shot's own footage, and leaves the cut-out out when nothing clear is there (faint answer, tiny, lost on the way). No detector on the phone: a subject elsewhere in the picture is missed; the desktop's rules (size, shape, title cover, person-free plate) are not applied |
 | Gates: matte decision vs SAM 2.1 small, owner's blind review, speed and memory on a real phone | open |
 
 The Android editor already tells the user when a matched project has unfilled cut-outs, and

@@ -36,7 +36,8 @@ suspend fun renderOnPhone(app: Context, project: JSONObject, templateId: String,
             fun even(v: Int) = Math.round(v * scale / 2).toInt() * 2 // encoders want even sides
             plan = plan.copy(width = even(plan.width), height = even(plan.height))
         }
-        FrameRenderer(app).render(plan, app.cacheDir, out) { uri -> if (uri == musicUri) Uri.fromFile(music) else Uri.parse(uri) }
+        // cut-out mattes are folders under the app's files, named in the project from there
+        FrameRenderer(app).render(plan, app.filesDir, out) { uri -> if (uri == musicUri) Uri.fromFile(music) else Uri.parse(uri) }
     } finally {
         music.delete()
     }

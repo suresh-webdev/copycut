@@ -22,7 +22,7 @@ val bundledTemplates = tasks.register<Copy>("bundleTemplates") {
 // 177 MB, not in git) rides inside the app until there is a download step. Without the file the
 // app is built without it and fills templates without looking at the pictures.
 val bundledModels = tasks.register<Copy>("bundleModels") {
-    from("../../../build/phone-models") { include("looks.onnx") }
+    from("../../../build/phone-models") { include("looks.onnx", "cutouts/*.onnx") }
     into(layout.buildDirectory.dir("generated/bundled/models"))
 }
 // Each template's own sound (owner, 2026-12-27: a Reel takes its template's audio unless the user
