@@ -8,6 +8,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +26,8 @@ import app.copycut.data.DevCredentials
 import app.copycut.editor.EditorScreen
 import app.copycut.editor.EditorTheme
 import app.copycut.editor.EditorViewModel
+import app.copycut.editor.ExportStatus
+import app.copycut.editor.PreviewStatus
 import app.copycut.editor.OwnVideos
 import app.copycut.editor.PhoneReels
 import app.copycut.analysis.CutoutMaker
@@ -165,6 +169,13 @@ private fun AppRoot(auth: Auth) {
             initializer { TemplatesViewModel(this[APPLICATION_KEY]!!, api, library.entries, library::markUsed, reels::add) }
         },
     )
+    if (BuildConfig.ON_PHONE) {
+        val making by templates.state.collectAsState()
+        val editing by editor.state.collectAsState()
+        val working = making.making != null || making.selecting ||
+            editing.preview == PreviewStatus.Rendering || editing.export == ExportStatus.Rendering
+        LaunchedEffect(working) { WorkService.set(context, working) }
+    }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var account by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
