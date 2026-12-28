@@ -24,7 +24,13 @@ import app.copycut.data.ApiClient
 import app.copycut.data.ApiException
 import app.copycut.data.DevCredentials
 import app.copycut.editor.EditorScreen
-import app.copycut.editor.EditorTheme
+import app.copycut.ui.CopyCutTheme
+import app.copycut.templates.templateName
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import app.copycut.editor.EditorViewModel
 import app.copycut.editor.ExportStatus
 import app.copycut.editor.PreviewStatus
@@ -68,7 +74,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val auth = Auth(applicationContext)
-        setContent { EditorTheme { AppRoot(auth) } }
+        setContent { CopyCutTheme { AppRoot(auth) } }
     }
 }
 
@@ -169,35 +175,37 @@ private fun AppRoot(auth: Auth) {
             initializer { TemplatesViewModel(this[APPLICATION_KEY]!!, api, library.entries, library::markUsed, reels::add) }
         },
     )
+    val making by templates.state.collectAsState()
+    val editing by editor.state.collectAsState()
+    val busy = making.making != null || making.selecting
     if (BuildConfig.ON_PHONE) {
-        val making by templates.state.collectAsState()
-        val editing by editor.state.collectAsState()
-        val working = making.making != null || making.selecting ||
-            editing.preview == PreviewStatus.Rendering || editing.export == ExportStatus.Rendering
+        val working = busy || editing.preview == PreviewStatus.Rendering || editing.export == ExportStatus.Rendering
         LaunchedEffect(working) { WorkService.set(context, working) }
     }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Home, the three-step create flow, and the editor opened on one Reel: no tabs, back leads home.
+    var screen by rememberSaveable { mutableStateOf("home") }
     var account by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                listOf("My Reels", "New Reel", "Editor").forEachIndexed { i, name ->
-                    NavigationBarItem(tab == i, { tab = i }, icon = {}, label = { Text(name) })
-                }
-            }
-        },
-    ) { padding ->
-        Box(Modifier.padding(padding)) {
-            when (tab) {
-                0 -> ReelsScreen(reels, onNew = { templates.choose(null); tab = 1 }, onEdit = { editor.openReel(it.id); tab = 2 }, Modifier.statusBarsPadding())
-                1 -> TemplatesScreen(
-                    templates,
-                    library,
-                    onProject = { id -> if (BuildConfig.ON_PHONE) editor.openReel(id) else editor.open(id); tab = 2 },
-                    Modifier.statusBarsPadding(),
-                )
-                else -> EditorScreen(editor, onAccount = if (auth.configured) ({ account = true }) else null)
+    val nameOf = { id: String -> templateName(making.templates.firstOrNull { it.id == id }?.style.orEmpty(), id) }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        val insets = Modifier.statusBarsPadding().navigationBarsPadding()
+        when (screen) {
+            "home" -> ReelsScreen(
+                reels, nameOf,
+                working = if (busy) making.progress ?: "Working…" else null,
+                onNew = { if (!busy) templates.choose(null); screen = "create" },
+                onEdit = { editor.openReel(it.id); screen = "editor" },
+                modifier = insets,
+            )
+            "create" -> TemplatesScreen(
+                templates, library,
+                onProject = { id -> if (BuildConfig.ON_PHONE) editor.openReel(id) else editor.open(id); screen = "editor" },
+                onClose = { screen = "home" },
+                modifier = insets,
+            )
+            else -> {
+                BackHandler { screen = "home" }
+                EditorScreen(editor, onAccount = if (auth.configured) ({ account = true }) else null, onBack = { screen = "home" })
             }
         }
     }

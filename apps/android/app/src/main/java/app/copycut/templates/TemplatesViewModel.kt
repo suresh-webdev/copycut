@@ -33,7 +33,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-data class TemplateItem(val id: String, val durationMs: Long, val width: Int, val height: Int, val slots: Int)
+data class TemplateItem(
+    val id: String, val durationMs: Long, val width: Int, val height: Int, val slots: Int,
+    val style: String = "", // the template's style family, its name on screen
+    val cutouts: Int = 0,
+    val frames: List<FloatArray> = emptyList(), // x, y, w, h of the frames on screen at its busiest moment
+)
 
 /** A Reel made and saved on this phone: where it is, and how many of the template's shots got a clip. */
 data class Made(val uri: String, val templateId: String, val shots: Int, val filled: Int, val judged: Int = 0, val suitable: Int = 0, val percent: Int? = null, val id: String = "")

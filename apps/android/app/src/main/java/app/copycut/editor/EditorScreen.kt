@@ -35,7 +35,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -59,31 +58,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.copycut.data.ClipItem
+import app.copycut.ui.Brand
+import app.copycut.ui.Icons
+import app.copycut.ui.RoundIcon
 import app.copycut.data.ProjectView
 import app.copycut.data.TextItem
 
-private val Accent = Color(0xFF7C9CFF)
-private val Danger = Color(0xFFFF7A7A)
-private val Ok = Color(0xFF6FD39B)
-private val Muted = Color(0xFF98A1B3)
+private val Accent = Brand.Primary
+private val Danger = Brand.Danger
+private val Ok = Brand.Ok
+private val Muted = Brand.Muted
 private val SectionColors =
     listOf(Color(0xFF3B4A6B), Color(0xFF4A3B6B), Color(0xFF2F5D5A), Color(0xFF6B4A3B))
-
-@Composable
-fun EditorTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Accent,
-            onPrimary = Color(0xFF0B1020),
-            background = Color(0xFF0F1115),
-            surface = Color(0xFF171A21),
-            surfaceVariant = Color(0xFF222733),
-            onSurfaceVariant = Muted,
-            error = Danger,
-        ),
-        content = content,
-    )
-}
 
 enum class Tool(val wholeVideo: Boolean = false) {
     EditText, TextStyle, Replace, Timing, Reframe, Transition, Remove, Beat, Swap, Colour,
@@ -91,7 +77,7 @@ enum class Tool(val wholeVideo: Boolean = false) {
 }
 
 @Composable
-fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
+fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null, onBack: (() -> Unit)? = null) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var tool by remember { mutableStateOf<Tool?>(null) }
@@ -118,6 +104,7 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
             TopBar(
                 state,
                 onAccount = onAccount,
+                onBack = onBack,
                 onUndo = vm::undo,
                 onExport = {
                     val id = state.projectId
@@ -212,13 +199,17 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null) {
 
 @Composable
 private fun TopBar(
-    state: EditorUiState, onUndo: () -> Unit, onExport: () -> Unit, onAccount: (() -> Unit)?,
+    state: EditorUiState, onUndo: () -> Unit, onExport: () -> Unit, onAccount: (() -> Unit)?, onBack: (() -> Unit)?,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("CopyCut", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        if (onBack != null) {
+            RoundIcon(Icons.Back, "Back", onBack)
+            Spacer(Modifier.width(10.dp))
+        }
+        Text("Edit", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
         if (onAccount != null) TextButton(onAccount) { Text("Account") }
         Spacer(Modifier.weight(1f))
         val (label, color) = when (state.preview) {
