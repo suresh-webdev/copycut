@@ -6,13 +6,11 @@ import android.net.Uri
 import android.os.Environment
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -24,12 +22,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -49,7 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.AlertDialog
 import app.copycut.templates.TEMPLATE_MUSIC
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -57,19 +55,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.copycut.data.ClipItem
 import app.copycut.ui.Brand
 import app.copycut.ui.Icons
 import app.copycut.ui.RoundIcon
 import app.copycut.data.ProjectView
-import app.copycut.data.TextItem
 
 private val Accent = Brand.Primary
 private val Danger = Brand.Danger
 private val Ok = Brand.Ok
 private val Muted = Brand.Muted
-private val SectionColors =
-    listOf(Color(0xFF3B4A6B), Color(0xFF4A3B6B), Color(0xFF2F5D5A), Color(0xFF6B4A3B))
 
 enum class Tool(val wholeVideo: Boolean = false) {
     EditText, TextStyle, Replace, Timing, Reframe, Transition, Remove, Beat, Swap, Colour,
@@ -120,7 +114,7 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null, onBack: (
                 val label = if (missingCutouts == 1) "1 subject cutout" else "$missingCutouts subject cutouts"
                 Text(
                     "This edit is missing $label.",
-                    color = Color(0xFFF0C674),
+                    color = Brand.Warn,
                     fontSize = 12.sp,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
@@ -142,7 +136,7 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null, onBack: (
                     CircularProgressIndicator()
                 }
                 if (state.onPhone && id == null) {
-                    Text("Make a Reel, or tap Edit on one in My Reels, to edit it here.", color = Muted, fontSize = 14.sp)
+                    Text("Open a Reel from Home to edit it here.", color = Muted, fontSize = 14.sp)
                 }
             }
             if (state.canRequestPiecePreview) {
@@ -169,18 +163,13 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null, onBack: (
     }
 
     if (music) {
-        AlertDialog(
-            onDismissRequest = { music = false },
-            title = { Text("Music") },
-            text = {
-                Column {
-                    Text(when (state.music) { "template" -> "Now: the template's music."; "yours" -> "Now: your own music."; else -> "Now: no music." }, fontSize = 13.sp, color = Muted)
-                    if (state.templateMusic && state.music != "template") TextButton({ vm.setMusic(TEMPLATE_MUSIC); music = false }) { Text("Use the template's music") }
-                    TextButton({ pickMusic.launch(arrayOf("audio/*", "video/*")); music = false }) { Text("Choose a file (M4A, or a video with the song)") }
-                    if (state.music != "none") TextButton({ vm.setMusic(null); music = false }) { Text("No music") }
-                }
-            },
-            confirmButton = { TextButton({ music = false }) { Text("Close") } },
+        MusicSheet(
+            current = state.music,
+            templateMusic = state.templateMusic,
+            onTemplate = { vm.setMusic(TEMPLATE_MUSIC); music = false },
+            onPick = { pickMusic.launch(arrayOf("audio/*", "video/*")); music = false },
+            onNone = { vm.setMusic(null); music = false },
+            onDismiss = { music = false },
         )
     }
 
@@ -202,39 +191,55 @@ private fun TopBar(
     state: EditorUiState, onUndo: () -> Unit, onExport: () -> Unit, onAccount: (() -> Unit)?, onBack: (() -> Unit)?,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
             RoundIcon(Icons.Back, "Back", onBack)
             Spacer(Modifier.width(10.dp))
         }
-        Text("Edit", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-        if (onAccount != null) TextButton(onAccount) { Text("Account") }
-        Spacer(Modifier.weight(1f))
-        val (label, color) = when (state.preview) {
-            PreviewStatus.Rendering -> "Updating preview…" to Accent
-            PreviewStatus.Ready -> "Preview up to date" to Ok
-            PreviewStatus.Failed -> "Preview failed" to Danger
-            PreviewStatus.None -> "" to Muted
+        Column(Modifier.weight(1f)) {
+            Text("Edit", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+            val (label, color) = when (state.preview) {
+                PreviewStatus.Rendering -> "Updating preview…" to Accent
+                PreviewStatus.Ready -> "Preview up to date" to Ok
+                PreviewStatus.Failed -> "Preview failed" to Danger
+                PreviewStatus.None -> "" to Muted
+            }
+            if (label.isNotEmpty()) Text(label, color = color, fontSize = 11.sp, maxLines = 1)
         }
-        Text(label, color = color, fontSize = 12.sp)
-        Spacer(Modifier.width(12.dp))
-        Button(
-            onClick = onExport,
-            enabled = state.projectId != null && state.export != ExportStatus.Rendering,
+        if (onAccount != null) TextButton(onAccount) { Text("Account") }
+        RoundIcon(Icons.Undo, "Undo", onUndo, enabled = state.canUndo && !state.busy)
+        Spacer(Modifier.width(8.dp))
+        val canExport = state.projectId != null && state.export != ExportStatus.Rendering
+        Row(
+            Modifier.height(40.dp).clip(RoundedCornerShape(50))
+                .then(if (canExport) Modifier.background(Brand.Gradient) else Modifier.background(Brand.SurfaceHigh))
+                .clickable(enabled = canExport, onClick = onExport).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (state.export == ExportStatus.Rendering) {
+                CircularProgressIndicator(Modifier.size(16.dp), color = Muted, strokeWidth = 2.dp)
+            } else {
+                Icon(if (state.export == ExportStatus.Saved) Icons.Check else Icons.Save, null, Modifier.size(18.dp), tint = Color.White)
+            }
+            Spacer(Modifier.width(8.dp))
             Text(
                 when (state.export) {
-                    ExportStatus.Rendering -> "Exporting…"
+                    ExportStatus.Rendering -> "Saving…"
                     ExportStatus.Ready -> "Save MP4"
-                    ExportStatus.Saved -> "Saved to Movies"
-                    ExportStatus.Failed, ExportStatus.None -> "Export"
-                }
+                    ExportStatus.Saved -> "Saved"
+                    ExportStatus.Failed, ExportStatus.None -> "Save"
+                },
+                color = if (canExport) Color.White else Muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
             )
         }
-        Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = onUndo, enabled = state.canUndo && !state.busy) { Text("Undo") }
+    }
+    // a thin moving line under the bar while the phone draws: the picture below is still the earlier one
+    if (state.preview == PreviewStatus.Rendering || state.export == ExportStatus.Rendering) {
+        LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Accent, trackColor = Brand.Outline)
+    } else {
+        Spacer(Modifier.height(2.dp))
     }
 }
 
@@ -266,89 +271,36 @@ private fun ErrorBanner(message: String, onDismiss: () -> Unit, onRetry: () -> U
     }
 }
 
+/** One tool: a picture over a word, as phone video editors show them. */
 @Composable
-private fun Timeline(view: ProjectView, selection: Selection?, onSelect: (Selection?) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            items(view.texts, key = { it.id }) { text ->
-                TextChip(text, selection == Selection.Text(text.id)) { onSelect(Selection.Text(text.id)) }
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            items(view.clips, key = { it.id }) { clip ->
-                val color = SectionColors[view.sections.indexOf(clip.section).coerceAtLeast(0) % SectionColors.size]
-                ClipChip(clip, color, selection == Selection.Clip(clip.id)) { onSelect(Selection.Clip(clip.id)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TextChip(text: TextItem, selected: Boolean, onClick: () -> Unit) {
-    val border = if (selected) Accent else Color.Transparent
-    Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(2.dp, border, RoundedCornerShape(8.dp)).clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun ToolTile(icon: ImageVector, label: String, enabled: Boolean, tint: Color = Color.White, onClick: () -> Unit) {
+    Column(
+        Modifier.width(68.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onClick).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("T", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-        Spacer(Modifier.width(6.dp))
-        Text(text.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brand.SurfaceHigh), Alignment.Center) {
+            Icon(icon, null, Modifier.size(22.dp), tint = if (enabled) tint else Muted)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(label, fontSize = 11.sp, color = if (enabled) Color.White else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-@Composable
-private fun ClipChip(clip: ClipItem, color: Color, selected: Boolean, onClick: () -> Unit) {
-    // width follows duration so the strip reads like a timeline; very short clips stay tappable
-    val width = (clip.lengthMs * 0.09f).dp.coerceIn(30.dp, 150.dp)
-    val shape = RoundedCornerShape(6.dp)
-    Box(
-        Modifier.width(width).height(if (clip.isCutout) 36.dp else 52.dp).clip(shape)
-            .background(if (clip.assetId == null) Color(0xFF2A2F3A) else color)
-            .border(2.dp, if (selected) Accent else Color.Transparent, shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (width >= 56.dp) {
-            Text(
-                clip.id.replace('_', ' '),
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
-    }
-}
-
-/** Nothing selected: tools that change the whole video. */
-@Composable
-private fun WholeVideoBar(busy: Boolean, sections: Int, onMusic: (() -> Unit)?, onTool: (Tool) -> Unit) {
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text("Tap a clip or a text to edit it, or change the whole video:", color = Muted, fontSize = 12.sp)
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            for ((tool, label) in listOf(
-                Tool.ColourAll to "Colour look",
-                Tool.Section to "Section",
-                Tool.AddClip to "Add clip",
-            ).filter { it.first != Tool.Section || sections > 1 }) {
-                OutlinedButton(onClick = { onTool(tool) }, enabled = !busy) { Text(label) }
-            }
-            if (onMusic != null) OutlinedButton(onClick = onMusic, enabled = !busy) { Text("Music") }
-        }
-    }
-}
+private val ToolLooks: Map<Tool, Pair<ImageVector, String>> = mapOf(
+    Tool.EditText to (Icons.Edit to "Edit text"),
+    Tool.TextStyle to (Icons.TextStyle to "Style"),
+    Tool.Replace to (Icons.Replace to "Replace"),
+    Tool.Timing to (Icons.Clock to "Timing"),
+    Tool.Reframe to (Icons.Crop to "Reframe"),
+    Tool.Transition to (Icons.Transition to "Transition"),
+    Tool.Beat to (Icons.Beat to "Beat"),
+    Tool.Swap to (Icons.Swap to "Swap"),
+    Tool.Colour to (Icons.Colour to "Colour"),
+    Tool.Remove to (Icons.Delete to "Remove"),
+    Tool.ColourAll to (Icons.Colour to "Colour look"),
+    Tool.Section to (Icons.Section to "Section"),
+    Tool.AddClip to (Icons.Add to "Add clip"),
+)
 
 @Composable
 private fun ToolBar(
@@ -359,58 +311,44 @@ private fun ToolBar(
     onTool: (Tool) -> Unit,
     onDone: () -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        val clip = (selection as? Selection.Clip)?.let { s -> view.clips.firstOrNull { it.id == s.id } }
-        val tools: List<Pair<Tool, String>> = when {
-            selection is Selection.Text -> listOf(Tool.EditText to "Edit text", Tool.TextStyle to "Style")
-            clip == null -> emptyList()
-            clip.isCutout -> listOf(Tool.Remove to "Remove")
-            clip.assetId == null -> listOf(Tool.Replace to "Add footage", Tool.Remove to "Remove")
-            else -> listOf(
-                Tool.Replace to "Replace",
-                Tool.Timing to "Timing",
-                Tool.Reframe to "Reframe",
-                Tool.Transition to "Transition",
-                Tool.Beat to "Beat",
-                Tool.Swap to "Swap",
-                Tool.Colour to "Colour",
-                Tool.Remove to "Remove",
+    val clip = (selection as? Selection.Clip)?.let { s -> view.clips.firstOrNull { it.id == s.id } }
+    val tools: List<Tool> = when {
+        selection is Selection.Text -> listOf(Tool.EditText, Tool.TextStyle)
+        clip == null -> listOf(Tool.ColourAll, Tool.Section, Tool.AddClip).filter { it != Tool.Section || view.sections.size > 1 }
+        clip.isCutout -> listOf(Tool.Remove)
+        clip.assetId == null -> listOf(Tool.Replace, Tool.Remove)
+        else -> listOf(Tool.Replace, Tool.Timing, Tool.Reframe, Tool.Transition, Tool.Beat, Tool.Swap, Tool.Colour, Tool.Remove)
+    }.filter { it != Tool.Beat || view.beats > 0 } // a tool is offered only where it can do something
+    val whole = selection == null || (clip == null && selection !is Selection.Text)
+    Column(Modifier.fillMaxWidth().background(Brand.Bg).padding(horizontal = 12.dp).padding(top = 6.dp, bottom = 8.dp)) {
+        // Done sits beside the title, outside the scrolling tools, so it is always on screen
+        Row(Modifier.height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+            val title = when {
+                whole -> "Tap a shot or a text to edit it"
+                clip == null -> "Text"
+                clip.isCutout -> "Cut-out"
+                else -> clip.description.ifBlank { "Shot ${view.clips.filter { !it.isCutout }.indexOf(clip) + 1}" } + " · " + secs(clip.lengthMs)
+            }
+            Text(
+                title,
+                color = if (whole) Muted else Color.White,
+                fontSize = 13.sp,
+                fontWeight = if (whole) FontWeight.Normal else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-        }.filter { it.first != Tool.Beat || view.beats > 0 } // a tool is offered only where it can do something
-        if (tools.isEmpty()) {
-            WholeVideoBar(busy, view.sections.size, onMusic, onTool)
-            return@Surface
+            if (!whole) TextButton(onClick = onDone) { Text("Done") }
         }
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            val title = clip?.let { it.description.ifBlank { it.id.replace('_', ' ') } }
-                ?: "Text · ${selection?.id?.replace('_', ' ')}"
-            // Done sits beside the title, outside the scrolling tools, so it is always on screen
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    title,
-                    color = Muted,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onDone) { Text("Done") }
-            }
-            for (warning in clip?.warnings.orEmpty()) {
-                Text("⚠ $warning", color = Color(0xFFF0C674), fontSize = 12.sp)
-            }
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                for ((tool, label) in tools) {
-                    if (tool == Tool.Remove) {
-                        OutlinedButton(onClick = { onTool(tool) }, enabled = !busy) { Text(label, color = Danger) }
-                    } else {
-                        Button(onClick = { onTool(tool) }, enabled = !busy) { Text(label) }
-                    }
-                }
+        for (warning in clip?.warnings.orEmpty()) {
+            Text("⚠ $warning", color = Brand.Warn, fontSize = 12.sp)
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (whole && onMusic != null) ToolTile(Icons.Music, "Music", !busy, onClick = onMusic)
+            for (tool in tools) {
+                val (icon, label) = ToolLooks.getValue(tool)
+                val name = if (tool == Tool.Replace && clip?.assetId == null) "Add video" else label
+                ToolTile(icon, name, !busy, if (tool == Tool.Remove) Danger else Color.White) { onTool(tool) }
             }
         }
     }

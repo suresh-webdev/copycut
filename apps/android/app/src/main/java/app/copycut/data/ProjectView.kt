@@ -43,7 +43,8 @@ data class ClipItem(
     val lengthMs: Long get() = endMs - startMs
 }
 
-data class FootageItem(val id: String, val durationMs: Long)
+/** [uri]: where the video is on this phone, for its small pictures; null when the project does not say. */
+data class FootageItem(val id: String, val durationMs: Long, val uri: String? = null)
 
 data class ProjectView(
     val durationMs: Long,
@@ -175,7 +176,7 @@ fun parseProject(doc: JSONObject): ProjectView {
             val a = assets!!.getJSONObject(i)
             // audio is music, alpha assets are cut-out elements: neither can fill a normal slot
             if (a.getString("kind") == "audio" || a.optBoolean("alpha", false)) continue
-            add(FootageItem(a.getString("id"), a.optLong("durationMs", 0)))
+            add(FootageItem(a.getString("id"), a.optLong("durationMs", 0), a.optString("uri").ifEmpty { null }))
         }
     }
     return ProjectView(

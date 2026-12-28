@@ -17,12 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -41,6 +39,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.copycut.data.ClipItem
+import app.copycut.data.FootageItem
+import app.copycut.ui.Brand
+import app.copycut.ui.GradientButton
+import app.copycut.ui.Icons
+import app.copycut.ui.Pill
+import app.copycut.ui.SoftButton
+import app.copycut.ui.VideoThumb
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import app.copycut.data.Ops
 import app.copycut.data.ProjectView
 import app.copycut.data.TextItem
@@ -70,7 +79,7 @@ fun ToolSheet(
 ) {
     val text = (selection as? Selection.Text)?.let { s -> view.texts.firstOrNull { it.id == s.id } }
     val clip = (selection as? Selection.Clip)?.let { s -> view.clips.firstOrNull { it.id == s.id } }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Brand.Surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
             when {
                 tool == Tool.EditText && text != null -> EditTextTool(text, onApply)
@@ -95,6 +104,57 @@ fun ToolSheet(
     }
 }
 
+/** The videos of this Reel as small pictures; the chosen one shows the moment the slider is at. */
+@Composable
+private fun FootagePicker(footage: List<FootageItem>, chosen: FootageItem, atMs: Long, onChoose: (FootageItem) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        footage.forEachIndexed { i, item ->
+            val shape = RoundedCornerShape(12.dp)
+            Box(
+                Modifier.size(84.dp, 112.dp).clip(shape).background(Brand.SurfaceHigh)
+                    .border(2.dp, if (item == chosen) Brand.Primary else Color.Transparent, shape).clickable { onChoose(item) },
+                contentAlignment = Alignment.Center,
+            ) {
+                // half-second steps: dragging the slider must not queue a decode for every pixel moved
+                if (item.uri != null) VideoThumb(item.uri, Modifier.fillMaxSize(), atMs = if (item == chosen) atMs / 500 * 500 else 1000, side = 240)
+                else Text("Video ${i + 1}", fontSize = 12.sp)
+                if (item.durationMs > 0) Pill(seconds(item.durationMs), Modifier.align(Alignment.BottomStart).padding(4.dp))
+            }
+        }
+    }
+}
+
+/** Music of the whole Reel: the template's own, a file of the user's, or none. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MusicSheet(current: String, templateMusic: Boolean, onTemplate: () -> Unit, onPick: () -> Unit, onNone: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Brand.Surface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
+            Heading("Music", "The sound under the whole Reel.")
+            @Composable
+            fun choice(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, hint: String, on: Boolean, onClick: () -> Unit) {
+                val shape = RoundedCornerShape(14.dp)
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(shape).background(Brand.SurfaceHigh)
+                        .border(2.dp, if (on) Brand.Primary else Color.Transparent, shape).clickable(onClick = onClick).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(icon, null, Modifier.size(22.dp), tint = Brand.Primary)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(title, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                        Text(hint, color = Brand.Muted, fontSize = 12.sp)
+                    }
+                    if (on) Icon(Icons.Check, "Chosen", Modifier.size(20.dp), tint = Brand.Ok)
+                }
+            }
+            if (templateMusic) choice(Icons.Sparkle, "The style's own music", "The sound this style was cut to", current == "template", onTemplate)
+            choice(Icons.Music, "Your own music", "An M4A file, or a video that has the song", current == "yours", onPick)
+            choice(Icons.Close, "No music", "A silent Reel", current == "none", onNone)
+        }
+    }
+}
+
 @Composable
 private fun Heading(title: String, hint: String? = null) {
     Text(title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -104,8 +164,8 @@ private fun Heading(title: String, hint: String? = null) {
 
 @Composable
 private fun ApplyButton(label: String = "Apply", enabled: Boolean = true, onClick: () -> Unit) {
-    Spacer(Modifier.height(12.dp))
-    Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(label) }
+    Spacer(Modifier.height(16.dp))
+    GradientButton(label, onClick, enabled = enabled)
 }
 
 @Composable
@@ -176,13 +236,9 @@ private fun ReplaceTool(clip: ClipItem, view: ProjectView, onApply: (JSONObject)
     var chosen by remember { mutableStateOf(view.footage.firstOrNull { it.id == clip.assetId } ?: view.footage.first()) }
     val latest = (chosen.durationMs - clip.lengthMs).coerceAtLeast(0)
     var start by remember(chosen) { mutableFloatStateOf((clip.inMs ?: 0).coerceAtMost(latest).toFloat()) }
-    Heading("Replace footage", "The clip keeps its length (${clip.lengthMs} ms). Pick where it starts.")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (item in view.footage) {
-            FilterChip(selected = item == chosen, onClick = { chosen = item }, label = { Text(item.id.replace('_', ' ')) })
-        }
-    }
-    Spacer(Modifier.height(8.dp))
+    Heading("Replace footage", "The shot keeps its length (${seconds(clip.lengthMs)}). Pick a video and where it starts.")
+    FootagePicker(view.footage, chosen, start.roundToLong()) { chosen = it }
+    Spacer(Modifier.height(12.dp))
     LabeledSlider("Starts at ${seconds(start.roundToLong())}", start, 0f..latest.toFloat().coerceAtLeast(1f)) { start = it }
     ApplyButton("Use this footage") {
         onApply(Ops.replace(clip.id, chosen.id, snapToFrame(start.toDouble(), view.fps).coerceAtMost(latest)))
@@ -197,13 +253,7 @@ private fun TimingTool(clip: ClipItem, view: ProjectView, onApply: (JSONObject) 
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((label, delta) in listOf("−1 s" to -1000L, "−0.2 s" to -200L, "+0.2 s" to 200L, "+1 s" to 1000L)) {
-            OutlinedButton(
-                onClick = { onApply(Ops.slide(clip.id, delta)) },
-                enabled = view.canSlide(clip, delta),
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(label)
-            }
+            SoftButton(label, { onApply(Ops.slide(clip.id, delta)) }, Modifier.weight(1f), enabled = view.canSlide(clip, delta))
         }
     }
 }
@@ -220,9 +270,8 @@ private fun ReframeTool(clip: ClipItem, onApply: (JSONObject) -> Unit) {
     ApplyButton(enabled = zoom > 1.01f) {
         onApply(Ops.crop(clip.id, zoomCrop(clip.crop, zoom.toDouble(), x.toDouble(), y.toDouble())))
     }
-    OutlinedButton(onClick = { onApply(Ops.crop(clip.id, null)) }, modifier = Modifier.fillMaxWidth()) {
-        Text("Show the whole frame")
-    }
+    Spacer(Modifier.height(8.dp))
+    SoftButton("Show the whole frame", { onApply(Ops.crop(clip.id, null)) }, Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -249,11 +298,11 @@ private fun TransitionTool(clip: ClipItem, fps: Int, onApply: (JSONObject) -> Un
 private fun RemoveTool(clip: ClipItem, onApply: (JSONObject) -> Unit, onDismiss: () -> Unit) {
     Heading(
         "Remove this clip?",
-        "It leaves a gap of ${clip.lengthMs} ms. Any cut-out that belongs to it goes too. You can undo this.",
+        "It leaves a gap of ${seconds(clip.lengthMs)}. Any cut-out that belongs to it goes too. You can undo this.",
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Keep") }
-        Button(onClick = { onApply(Ops.remove(clip.id)) }, modifier = Modifier.weight(1f)) { Text("Remove") }
+        SoftButton("Keep", onDismiss, Modifier.weight(1f))
+        SoftButton("Remove", { onApply(Ops.remove(clip.id)) }, Modifier.weight(1f), icon = Icons.Delete)
     }
 }
 
@@ -277,16 +326,8 @@ private fun SwapTool(clip: ClipItem, view: ProjectView, onApply: (JSONObject) ->
     Heading("Swap footage", "Exchange footage with a neighbouring clip. Timing and layout stay the same.")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // the list is the footage in its new order: the other clip's footage comes first
-        OutlinedButton(
-            onClick = { previous?.let { onApply(Ops.reorder(listOf(clip.id, it.id))) } },
-            enabled = previous != null,
-            modifier = Modifier.weight(1f),
-        ) { Text("◀ With previous") }
-        OutlinedButton(
-            onClick = { next?.let { onApply(Ops.reorder(listOf(it.id, clip.id))) } },
-            enabled = next != null,
-            modifier = Modifier.weight(1f),
-        ) { Text("With next ▶") }
+        SoftButton("◀ With previous", { previous?.let { onApply(Ops.reorder(listOf(clip.id, it.id))) } }, Modifier.weight(1f), enabled = previous != null)
+        SoftButton("With next ▶", { next?.let { onApply(Ops.reorder(listOf(it.id, clip.id))) } }, Modifier.weight(1f), enabled = next != null)
     }
 }
 
@@ -334,12 +375,8 @@ private fun AddClipTool(view: ProjectView, onApply: (JSONObject) -> Unit) {
     val latest = (chosen.durationMs - length.roundToLong()).coerceAtLeast(0)
     var start by remember(chosen) { mutableFloatStateOf(0f) }
     Heading("Add a clip", "Adds full-frame footage after the end of the video, which gets longer.")
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (item in view.footage) {
-            FilterChip(selected = item == chosen, onClick = { chosen = item }, label = { Text(item.id.replace('_', ' ')) })
-        }
-    }
-    Spacer(Modifier.height(8.dp))
+    FootagePicker(view.footage, chosen, start.roundToLong()) { chosen = it }
+    Spacer(Modifier.height(12.dp))
     LabeledSlider("Length ${seconds(length.roundToLong())}", length, FRAME_MS..longest.coerceAtLeast(FRAME_MS + 1)) {
         length = it
     }
