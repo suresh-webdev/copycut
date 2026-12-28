@@ -210,7 +210,8 @@ private fun TextStyleTool(text: TextItem, view: ProjectView, onApply: (JSONObjec
     val largest = maxTextSize(text, spacing.toDouble(), view.width, view.height).toFloat()
         .coerceAtLeast(MIN_TEXT_SIZE + 0.001f)
     val shownSize = size.coerceAtMost(largest)
-    LabeledSlider("Size", shownSize, MIN_TEXT_SIZE..largest) { size = it }
+    var sized by remember { mutableStateOf(false) }
+    LabeledSlider("Size", shownSize, MIN_TEXT_SIZE..largest) { size = it; sized = true }
     LabeledSlider("Letter spacing", spacing, 0f..0.6f) { spacing = it }
     Text("Colour", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -227,7 +228,8 @@ private fun TextStyleTool(text: TextItem, view: ProjectView, onApply: (JSONObjec
         // three decimals are plenty and keep the project JSON readable
         val round = { v: Float -> (v * 1000).roundToInt() / 1000.0 }
         // size rounds down so it never ends up past the limit
-        onApply(Ops.textStyle(text.id, (shownSize * 1000).toInt() / 1000.0, color, round(spacing)))
+        // a size the user did not touch stays the template's own, even past the guard: a colour change must not shrink a title
+        onApply(Ops.textStyle(text.id, if (sized) (shownSize * 1000).toInt() / 1000.0 else text.sizeRel, color, round(spacing)))
     }
 }
 

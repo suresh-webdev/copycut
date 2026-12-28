@@ -189,6 +189,9 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, pr
                 throw e
             } catch (e: Exception) {
                 file.delete()
+                // where it failed, never the message: a message can carry a file's path
+                val at = e.stackTrace.firstOrNull { it.className.startsWith("app.copycut") }
+                android.util.Log.w("CopyCutRender", "preview failed: ${e.javaClass.simpleName} at ${at?.fileName}:${at?.lineNumber}")
                 _state.update { it.copy(preview = PreviewStatus.Failed, error = "Couldn't draw the preview. A video this Reel uses may have been moved or deleted.") }
             }
         }
