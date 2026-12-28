@@ -21,6 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -67,7 +68,10 @@ private val Swatches = listOf("#FFFFFF", "#F4E9D0", "#FFD27A", "#FF8A7A", "#8FD3
 
 private fun seconds(ms: Long): String = String.format(Locale.US, "%.2f s", ms / 1000.0)
 
-/** One bottom sheet per tool. Each builds a single operation and hands it to `onApply`. */
+/**
+ * One bottom sheet per tool. Each builds a single operation and hands it to `onApply`.
+ * Sheets open at full height: opened half-way, a tall one left its last button under the gesture bar.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ToolSheet(
@@ -79,7 +83,7 @@ fun ToolSheet(
 ) {
     val text = (selection as? Selection.Text)?.let { s -> view.texts.firstOrNull { it.id == s.id } }
     val clip = (selection as? Selection.Clip)?.let { s -> view.clips.firstOrNull { it.id == s.id } }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Brand.Surface) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Brand.Surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
             when {
                 tool == Tool.EditText && text != null -> EditTextTool(text, onApply)
@@ -128,7 +132,7 @@ private fun FootagePicker(footage: List<FootageItem>, chosen: FootageItem, atMs:
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MusicSheet(current: String, templateMusic: Boolean, onTemplate: () -> Unit, onPick: () -> Unit, onNone: () -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Brand.Surface) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Brand.Surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
             Heading("Music", "The sound under the whole Reel.")
             @Composable

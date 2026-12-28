@@ -105,7 +105,7 @@ private fun ClipChip(clip: ClipItem, uri: String?, selected: Boolean, onClick: (
             uri != null -> VideoThumb(uri, Modifier.fillMaxSize(), atMs = (clip.inMs ?: 0) / 100 * 100, side = STRIP_THUMB)
             else -> Text(clip.id.replace('_', ' '), fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (!clip.isCutout) {
+        if (!clip.isCutout && width >= 64.dp) { // on a narrower shot the label would wrap over the picture
             Pill(secs(clip.lengthMs), Modifier.align(Alignment.BottomStart).padding(3.dp))
         }
     }
