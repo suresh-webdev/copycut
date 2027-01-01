@@ -2,6 +2,8 @@ package app.copycut.analysis
 
 import android.content.Context
 import app.copycut.media.scaledFrame
+import app.copycut.media.isPhoto
+import app.copycut.media.readPhoto
 import android.app.ActivityManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -91,18 +93,9 @@ class ClipLooksStore(private val context: Context) {
         }.take(8)
     }
 
-    private fun sample(uri: Uri, looks: Looks?): List<FloatArray> {
-        val reader = MediaMetadataRetriever()
+    private fun describe(frame: Bitmap, looks: Looks?): List<FloatArray> {
         try {
-            reader.setDataSource(context, uri)
-            if (android.os.Build.VERSION.SDK_INT >= 30 &&
-                reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_COLOR_TRANSFER)?.toIntOrNull() in
-                listOf(android.media.MediaFormat.COLOR_TRANSFER_HLG, android.media.MediaFormat.COLOR_TRANSFER_ST2084)
-            ) return emptyList()
-            val midpoint = reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.times(500) ?: -1L
-            val frame = reader.scaledFrame(midpoint, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, LOOKS_SIDE)
-                ?: return emptyList()
-            if (looks == null) return try { listOf(palette(frame)) } finally { frame.recycle() }
+            if (looks == null) return listOf(palette(frame))
             val pixels = IntArray(frame.width * frame.height)
             frame.getPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
             val rgb = ByteArray(pixels.size * 3)
@@ -113,8 +106,25 @@ class ClipLooksStore(private val context: Context) {
             }
             val input = ByteBuffer.allocateDirect(12 * LOOKS_SIDE * LOOKS_SIDE).order(ByteOrder.nativeOrder()).asFloatBuffer()
             looksInput(rgb, frame.width, Tile(0, 0, frame.width, frame.height), input)
-            frame.recycle()
             return listOf(looks.vector(input))
+        } finally {
+            frame.recycle()
+        }
+    }
+
+    private fun sample(uri: Uri, looks: Looks?): List<FloatArray> {
+        if (context.isPhoto(uri)) return describe(context.readPhoto(uri, LOOKS_SIDE), looks)
+        val reader = MediaMetadataRetriever()
+        try {
+            reader.setDataSource(context, uri)
+            if (android.os.Build.VERSION.SDK_INT >= 30 &&
+                reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_COLOR_TRANSFER)?.toIntOrNull() in
+                listOf(android.media.MediaFormat.COLOR_TRANSFER_HLG, android.media.MediaFormat.COLOR_TRANSFER_ST2084)
+            ) return emptyList()
+            val midpoint = reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.times(500) ?: -1L
+            val frame = reader.scaledFrame(midpoint, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, LOOKS_SIDE)
+                ?: return emptyList()
+            return describe(frame, looks)
         } finally {
             reader.release()
         }
@@ -149,7 +159,7 @@ class ClipLooksStore(private val context: Context) {
             val uri = uris[i]
             val file = fileOf(uri)
             results[i] = when {
-                quick -> sample(Uri.parse(uri), looks)
+                quick || context.isPhoto(Uri.parse(uri)) -> sample(Uri.parse(uri), looks)
                 valid(file) -> read(file).also { onSample(i, it.size) }
                 else -> {
                     var samples = 0
@@ -207,6 +217,8 @@ class ClipLooksStore(private val context: Context) {
         }
         return results
     }
+
+    fun clearDiscovery() = discovery.evictAll()
 
     fun forget(uri: String) {
         fileOf(uri).delete()

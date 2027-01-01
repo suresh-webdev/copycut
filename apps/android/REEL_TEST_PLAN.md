@@ -25,3 +25,16 @@ the corresponding original. Keep reference media local to the test build.
    saves do not leave pending gallery entries.
 6. Run unit tests, install the final single APK on a test device and repeat
    the original eight-clip case on the affected phone when available.
+
+## Gallery index and resolution checks
+
+1. On Home, create a local index with selected photos and videos. Repeat with
+   full gallery access. Include a recognizable editor export and verify it is
+   excluded from the automatic gallery query. Check that the index survives
+   an app restart and that Refresh detects changes. Clear only the index.
+2. Open two styles in succession. Each starts empty. Add items manually or
+   use Match from index. Remove an item without invalidating saved reels.
+3. Make a reel without AI at 720p or 1080p. Check photo orientation, sound,
+   aspect ratio and actual dimensions. Reopen the editor, choose Export, and
+   verify another resolution and the saved file size. Estimated MB depends
+   on bitrate and duration. Upscaling cannot restore missing source detail.

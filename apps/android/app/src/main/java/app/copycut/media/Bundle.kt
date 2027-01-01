@@ -96,20 +96,33 @@ fun clipFacts(context: Context, uri: Uri, key: String): ClipFacts {
 
 data class GalleryVideo(val uri: Uri, val revision: String)
 
-/** The newest videos of the user's gallery, newest first. Needs the gallery permission; nothing is copied. */
-fun galleryVideos(context: Context): List<GalleryVideo> {
+// Automatic suggestions ignore recognizable rendered files. Manual picking is unrestricted.
+internal fun editorExport(path: String, name: String): Boolean {
+    val value = "$path/$name".lowercase()
+    return listOf("copycut", "davinci", "da vinci resolve", "capcut", "kinemaster", "inshot", "powerdirector",
+        "adobe premiere", "premiere pro", "filmora", "vn editor", "/exports/").any { it in value }
+}
+
+fun galleryVideos(context: Context, photos: Boolean = false): List<GalleryVideo> {
     val out = ArrayList<GalleryVideo>()
     val change = if (android.os.Build.VERSION.SDK_INT >= 30) MediaStore.Video.Media.GENERATION_MODIFIED
         else MediaStore.Video.Media.DATE_MODIFIED
-    val columns = arrayOf(MediaStore.Video.Media._ID, change, MediaStore.Video.Media.SIZE)
-    context.contentResolver.query(
-        MediaStore.Video.Media.EXTERNAL_CONTENT_URI, columns, "${MediaStore.Video.Media.DURATION} >= 1000", null,
-        "${MediaStore.Video.Media.DATE_ADDED} DESC",
-    )?.use { rows ->
-        while (rows.moveToNext()) {
-            val uri = android.content.ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, rows.getLong(0))
-            out += GalleryVideo(uri, "$uri/${rows.getLong(1)}/${rows.getLong(2)}")
+    val path = if (android.os.Build.VERSION.SDK_INT >= 29) MediaStore.MediaColumns.RELATIVE_PATH else MediaStore.MediaColumns.DATA
+    val columns = arrayOf(MediaStore.Video.Media._ID, change, MediaStore.Video.Media.SIZE, path, MediaStore.MediaColumns.DISPLAY_NAME)
+    fun collect(collection: Uri, selection: String?) {
+        try {
+            context.contentResolver.query(collection, columns, selection, null, "${MediaStore.Video.Media.DATE_ADDED} DESC")?.use { rows ->
+                while (rows.moveToNext()) {
+                    if (editorExport(rows.getString(3).orEmpty(), rows.getString(4).orEmpty())) continue
+                    val uri = android.content.ContentUris.withAppendedId(collection, rows.getLong(0))
+                    out += GalleryVideo(uri, "$uri/${rows.getLong(1)}/${rows.getLong(2)}")
+                }
+            }
+        } catch (_: SecurityException) {
+            // Android may allow just photos or just videos.
         }
     }
+    collect(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "${MediaStore.Video.Media.DURATION} >= 1000")
+    if (photos) collect(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null)
     return out
 }

@@ -56,9 +56,10 @@ import app.copycut.ui.openVideo
  */
 @Composable
 fun ReelsScreen(
-    vm: ReelsViewModel, nameOf: (String) -> String, working: String?, work: WorkProgress?,
+    vm: ReelsViewModel, templates: app.copycut.templates.TemplatesViewModel, nameOf: (String) -> String, working: String?, work: WorkProgress?,
     onNew: () -> Unit, onEdit: (Reel) -> Unit, modifier: Modifier = Modifier,
 ) {
+    val templateState by templates.state.collectAsStateWithLifecycle()
     val reels by vm.reels.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var removing by remember { mutableStateOf<Reel?>(null) }
@@ -77,7 +78,7 @@ fun ReelsScreen(
         item(span = { GridItemSpan(maxLineSpan) }) {
             if (working != null) {
                 Column(
-                    Modifier.clip(RoundedCornerShape(24.dp)).background(Brand.Surface).clickable(onClick = onNew).padding(18.dp),
+                    Modifier.clip(RoundedCornerShape(24.dp)).background(Brand.Surface).clickable(enabled = !templateState.indexing, onClick = onNew).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text("Making your Reel", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
@@ -89,7 +90,7 @@ fun ReelsScreen(
                     Text("Turn your clips into a Reel", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)
                     Text("Pick a style, add your videos, and CopyCut does the edit. All on this phone.", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
                     Row(
-                        Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).background(Color.White).clickable(onClick = onNew)
+                        Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).background(Color.White).clickable(enabled = !templateState.indexing, onClick = onNew)
                             .padding(horizontal = 18.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -100,6 +101,7 @@ fun ReelsScreen(
                 }
             }
         }
+        if (working == null) item(span = { GridItemSpan(maxLineSpan) }) { IndexCard(templates) }
         if (reels.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

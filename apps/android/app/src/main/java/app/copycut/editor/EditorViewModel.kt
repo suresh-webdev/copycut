@@ -40,6 +40,7 @@ data class EditorUiState(
     val view: ProjectView? = null,
     val selection: Selection? = null,
     val preview: PreviewStatus = PreviewStatus.None,
+    val exportInfo: String? = null,
     val export: ExportStatus = ExportStatus.None,
     val canRequestPiecePreview: Boolean = false,
     val localPreview: File? = null,
@@ -66,30 +67,6 @@ interface OwnVideos {
 
     /** Debug preview artifact, privately cached. The editor owns its lifetime after return. */
     suspend fun preview(projectId: String, version: Int, project: JSONObject): File
-}
-
-/** A Reel made on this phone, edited on this phone: nothing here reaches a server. */
-interface PhoneReels {
-    /** The Reel's project and the video last saved for it, or null when it is no longer kept. */
-    fun open(reelId: String): Pair<JSONObject, String>?
-
-    /** Keep the edited project (the saved video stays as it was until the next export). */
-    fun save(reelId: String, project: JSONObject)
-
-    /** Draw a small preview of [project] into [out]. */
-    suspend fun preview(reelId: String, project: JSONObject, out: File)
-
-    /** Draw [project] at full size, save it to the gallery and list it as this Reel's video. */
-    suspend fun export(reelId: String, project: JSONObject)
-
-    /** [project] with the cut-outs an edit emptied made again from the new footage, where the phone can. */
-    suspend fun recut(reelId: String, project: JSONObject): JSONObject
-
-    /** Whether the Reel's template has its own music in this app. */
-    fun templateMusic(reelId: String): Boolean
-
-    /** Whether the sound of the file at [uri] can be laid under a Reel as it is (AAC). */
-    fun usableMusic(uri: String): Boolean
 }
 
 internal class PiecePreviewRequest(val projectId: String, val version: Int) {
@@ -345,21 +322,29 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, pr
 
     fun dismissError() = _state.update { it.copy(error = null) }
 
-    fun export() {
+    fun exportMeta() = raw?.getJSONObject("meta")
+    fun hasAudio() = !raw?.optJSONObject("music")?.optString("assetId").isNullOrBlank()
+
+    fun export(side: Int? = null) {
         val id = _state.value.projectId ?: return
         if (_state.value.export == ExportStatus.Rendering) return
         val project = raw
         if (phone != null) {
             project ?: return
             viewModelScope.launch {
-                _state.update { it.copy(export = ExportStatus.Rendering) }
+                _state.update { it.copy(export = ExportStatus.Rendering, exportInfo = "Preparing export…", error = null) }
                 try {
-                    drawing.withLock { phone.export(id, project) }
-                    _state.update { if (it.projectId == id) it.copy(export = ExportStatus.Saved) else it }
+                    val selected = side ?: project.getJSONObject("meta").let { minOf(it.getInt("width"), it.getInt("height")) }
+                    val result = drawing.withLock {
+                        phone.export(id, project, selected) { progress ->
+                            _state.update { if (it.projectId == id) it.copy(exportInfo = progress) else it }
+                        }
+                    }
+                    _state.update { if (it.projectId == id) it.copy(export = ExportStatus.Saved, exportInfo = result) else it }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    _state.update { it.copy(export = ExportStatus.Failed, error = "Couldn't save the Reel. A video it uses may have been moved or deleted.") }
+                    _state.update { it.copy(export = ExportStatus.Failed, error = "Export failed. Check free space and media access, or try a smaller resolution.") }
                 }
             }
             return

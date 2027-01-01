@@ -1,6 +1,8 @@
 package app.copycut.render
 
 import android.net.Uri
+import app.copycut.templates.ExportSize
+import app.copycut.media.isPhoto
 import android.content.Context
 import android.util.Log
 import android.content.res.AssetManager
@@ -29,9 +31,6 @@ import java.nio.ByteBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-
-/** Encoder bitrate for a 1080x1920 delivery (high, as the web renderer's CRF 16). */
-private const val VIDEO_BITRATE = 20_000_000
 
 /**
  * Coarsest quantiser the encoder may use on a frame (asked for; an encoder may ignore it). Android's
@@ -75,6 +74,7 @@ class FrameRenderer(
         try {
             val music = plan.music?.let { it to MusicCopy(context, open(it.uri), muxer) }
             val compositor = Compositor(plan.width, plan.height, compatible)
+            val stillCompositor by lazy { Compositor(plan.width, plan.height, true) }
             val writer = VideoWriter(gl.encoder, muxer)
             val painter = TextPainter(assets, plan.width, plan.height)
             for (f in 0 until plan.frames) {
@@ -86,8 +86,10 @@ class FrameRenderer(
                 cuts.keys.filter { it !in onScreen }.forEach { GLES20.glDeleteTextures(1, intArrayOf(cuts.remove(it)!!.second), 0) }
                 for (clip in onScreen) {
                     val d = decoders.getOrPut(clip) {
-                        if (compatible) BitmapDecoder(context, open(clip.assetUri), maxOf(plan.width, plan.height))
-                        else ClipDecoder(context, open(clip.assetUri), sourceUs(clip, f, plan.fps), Handler(callbacks.looper))
+                        val uri = open(clip.assetUri)
+                        val photo = context.isPhoto(uri)
+                        if (compatible || photo) BitmapDecoder(context, uri, maxOf(plan.width, plan.height), photo)
+                        else ClipDecoder(context, uri, sourceUs(clip, f, plan.fps), Handler(callbacks.looper))
                     }
                     d.show(sourceUs(clip, f, plan.fps))
                 }
@@ -121,7 +123,9 @@ class FrameRenderer(
                                 .takeIf { f >= item.startFrame && f < item.endFrame } ?: Matte(DrawnText(text, 0, null), 0f, clip.matteInverse)
                         }
                         val cut = clip.matteFrames?.let { cutTexture(cuts, clip, File(media, it.dir), matteFrameAt(clip, f, plan.fps)) } ?: 0
-                        compositor.draw(decoders.getValue(clip), lut, box.rect, maskInBox(clip.mask, box.rect, time), window, turnToMedia(clip.turn), look, (box.opacity * look.opacity).toFloat(), matte, cut)
+                        val source = decoders.getValue(clip)
+                        val painterForClip = if (!compatible && source is BitmapDecoder) stillCompositor else compositor
+                        painterForClip.draw(source, lut, box.rect, maskInBox(clip.mask, box.rect, time), window, turnToMedia(clip.turn), look, (box.opacity * look.opacity).toFloat(), matte, cut)
                     }
                 }
                 for (flash in plan.warmFlashes) {
@@ -259,7 +263,7 @@ class FrameRenderer(
                 val mime = MediaFormat.MIMETYPE_VIDEO_AVC
                 val format = MediaFormat.createVideoFormat(mime, width, height).apply {
                     setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-                    setInteger(MediaFormat.KEY_BIT_RATE, if (compatible) 4_000_000 else VIDEO_BITRATE)
+                    setInteger(MediaFormat.KEY_BIT_RATE, ExportSize(width, height).bitrate)
                     setInteger(MediaFormat.KEY_FRAME_RATE, fps)
                     setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
                     setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709)

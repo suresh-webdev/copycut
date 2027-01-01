@@ -31,10 +31,9 @@ suspend fun renderOnPhone(app: Context, project: JSONObject, templateId: String,
             source.use { input -> music.outputStream().use(input::copyTo) }
         }
         var plan = planFor(project)
-        if (shortSide != null && shortSide < minOf(plan.width, plan.height)) {
-            val scale = shortSide.toDouble() / minOf(plan.width, plan.height)
-            fun even(v: Int) = Math.round(v * scale / 2).toInt() * 2 // encoders want even sides
-            plan = plan.copy(width = even(plan.width), height = even(plan.height))
+        if (shortSide != null) {
+            val size = exportSize(plan.width, plan.height, shortSide)
+            plan = plan.copy(width = size.width, height = size.height)
         }
         // cut-out mattes are folders under the app's files, named in the project from there
         FrameRenderer(app, compatible, onFrame).render(plan, app.filesDir, out) { uri -> if (uri == musicUri) Uri.fromFile(music) else Uri.parse(uri) }

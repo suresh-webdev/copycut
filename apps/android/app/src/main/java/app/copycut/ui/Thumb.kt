@@ -2,6 +2,8 @@ package app.copycut.ui
 
 import android.content.Context
 import app.copycut.media.scaledFrame
+import app.copycut.media.isPhoto
+import app.copycut.media.readPhoto
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -30,6 +32,7 @@ private val oneAtATime = Mutex() // a 4K frame is large: never decode several at
 private const val THUMB_SIDE = 360
 
 private fun load(context: Context, uri: String, atMs: Long?, side: Int): Bitmap? {
+    if (context.isPhoto(Uri.parse(uri))) return context.readPhoto(Uri.parse(uri), side)
     val reader = MediaMetadataRetriever()
     try {
         reader.setDataSource(context, Uri.parse(uri))

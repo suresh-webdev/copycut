@@ -5,6 +5,7 @@
     <!-- Auto-select (owner, 2026-12-25 and 2026-12-27): asked for only when the user taps it, to look
          through their videos on the phone. Nothing read this way leaves the phone. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 

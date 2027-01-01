@@ -152,13 +152,27 @@ private fun AppRoot(auth: Auth) {
                 }
             }.getOrDefault(false)
 
-            override suspend fun export(reelId: String, project: JSONObject) {
+            override suspend fun export(reelId: String, project: JSONObject, side: Int, progress: (String) -> Unit): String {
                 val reel = reels.find(reelId) ?: error("no such Reel")
                 val out = File(context.cacheDir, "export-${UUID.randomUUID()}.mp4")
                 try {
-                    renderOnPhone(context, project, reel.templateId, out)
+                    withContext(Dispatchers.IO) {
+                        suspend fun write(compat: Boolean) {
+                            renderOnPhone(context, project, reel.templateId, out, side, compat) { n, total ->
+                                progress((if (compat) "Retrying" else "Exporting") + " · ${side}p · ${n * 99 / total}%")
+                            }
+                        }
+                        try {
+                            write(false)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            write(true)
+                        }
+                    }
                     val saved = withContext(Dispatchers.IO) { saveToMovies(context, out, "CopyCut-${reel.templateId}-${System.currentTimeMillis()}.mp4") }
-                    reels.add(reel.copy(uri = saved.toString()), project)
+                    reels.add(reel.copy(uri = saved.toString()), reels.project(reelId) ?: project)
+                    return "Saved · ${side}p · " + app.copycut.templates.formatMB(out.length())
                 } finally {
                     out.delete()
                 }
@@ -179,7 +193,7 @@ private fun AppRoot(auth: Auth) {
     val editing by editor.state.collectAsState()
     val busy = making.making != null || making.selecting
     if (BuildConfig.ON_PHONE) {
-        val working = busy || editing.preview == PreviewStatus.Rendering || editing.export == ExportStatus.Rendering
+        val working = busy || making.indexing || editing.preview == PreviewStatus.Rendering || editing.export == ExportStatus.Rendering
         LaunchedEffect(working) { WorkService.set(context, working) }
     }
     // Home, the three-step create flow, and the editor opened on one Reel: no tabs, back leads home.
@@ -191,7 +205,7 @@ private fun AppRoot(auth: Auth) {
         val insets = Modifier.statusBarsPadding().navigationBarsPadding()
         when (screen) {
             "home" -> ReelsScreen(
-                reels, nameOf,
+                reels, templates, nameOf,
                 work = making.work,
                 working = if (busy) making.progress ?: "Working…" else null,
                 onNew = { if (!busy) templates.choose(null); screen = "create" },
@@ -215,7 +229,7 @@ private fun AppRoot(auth: Auth) {
             onSignOut = { editor.discardPiecePreview(); auth.signOut(); account = false; signedIn = false },
             onDeleted = {
                 editor.discardPiecePreview()
-                scope.launch { library.deleteAll() }
+                scope.launch { library.deleteAll(); templates.clearIndex() }
                 auth.signOut(); account = false; signedIn = false
             },
             onDismiss = { account = false },

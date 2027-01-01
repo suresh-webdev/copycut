@@ -2,6 +2,7 @@ package app.copycut.render
 
 import android.content.Context
 import app.copycut.media.scaledFrame
+import app.copycut.media.readPhoto
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.opengl.GLES20
@@ -16,8 +17,8 @@ internal interface FrameSource : AutoCloseable {
 
 /** Compatibility path. Request only the visible frames, without external GL textures
  * or a persistent hardware decoder for every simultaneous layer of a collage. */
-internal class BitmapDecoder(context: Context, uri: Uri, private val maxSide: Int) : FrameSource {
-    private val reader = MediaMetadataRetriever().apply {
+internal class BitmapDecoder(private val context: Context, private val uri: Uri, private val maxSide: Int, val still: Boolean = false) : FrameSource {
+    private val reader = if (still) null else MediaMetadataRetriever().apply {
         try {
             setDataSource(context, uri)
         } catch (e: Exception) {
@@ -25,7 +26,7 @@ internal class BitmapDecoder(context: Context, uri: Uri, private val maxSide: In
             throw e
         }
     }
-    private val durationUs = reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+    private val durationUs = reader?.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
         ?.toLongOrNull()?.times(1000L) ?: Long.MAX_VALUE
     override val texture = IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
     // Bitmap rows run top to bottom. Reverse the shader's external-texture Y flip.
@@ -45,9 +46,9 @@ internal class BitmapDecoder(context: Context, uri: Uri, private val maxSide: In
     }
 
     override fun show(targetUs: Long) {
-        val at = targetUs.coerceAtMost(durationUs - 1).coerceAtLeast(0)
+        val at = if (still) 0L else targetUs.coerceAtMost(durationUs - 1).coerceAtLeast(0)
         if (last == at) return
-        val bitmap = reader.scaledFrame(at, MediaMetadataRetriever.OPTION_CLOSEST, maxSide)
+        val bitmap = if (reader == null) context.readPhoto(uri, maxSide) else reader.scaledFrame(at, MediaMetadataRetriever.OPTION_CLOSEST, maxSide)
             ?: reader.scaledFrame(at, MediaMetadataRetriever.OPTION_PREVIOUS_SYNC, maxSide)
             ?: error("no compatible frame")
         try {
@@ -61,6 +62,6 @@ internal class BitmapDecoder(context: Context, uri: Uri, private val maxSide: In
 
     override fun close() {
         GLES20.glDeleteTextures(1, intArrayOf(texture), 0)
-        reader.release()
+        reader?.release()
     }
 }

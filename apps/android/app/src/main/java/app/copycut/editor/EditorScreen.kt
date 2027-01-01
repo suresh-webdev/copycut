@@ -75,6 +75,14 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null, onBack: (
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var tool by remember { mutableStateOf<Tool?>(null) }
+    var sizes by remember { mutableStateOf(false) }
+    if (sizes) vm.exportMeta()?.let { meta ->
+        app.copycut.templates.ExportDialog(meta.getInt("width"), meta.getInt("height"), meta.getLong("durationMs"),
+            meta.getInt("fps"), vm.hasAudio(), "Export Reel", { sizes = false }) { side ->
+            sizes = false
+            vm.export(side)
+        }
+    }
     var music by remember { mutableStateOf(false) }
     val pickMusic = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -105,10 +113,13 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null, onBack: (
                     if (state.export == ExportStatus.Ready && id != null && !state.onPhone) {
                         downloadExport(context, vm, id, state.mediaHeaders)
                     } else {
-                        vm.export()
+                        if (state.onPhone) sizes = true else vm.export()
                     }
                 },
             )
+            if (state.export == ExportStatus.Rendering || state.export == ExportStatus.Saved) {
+                state.exportInfo?.let { Text(it, Modifier.padding(horizontal = 16.dp), fontSize = 13.sp) }
+            }
             val missingCutouts = view?.missingCutouts ?: 0
             if (missingCutouts > 0) {
                 val label = if (missingCutouts == 1) "1 subject cutout" else "$missingCutouts subject cutouts"
@@ -229,7 +240,7 @@ private fun TopBar(
                     ExportStatus.Rendering -> "Saving…"
                     ExportStatus.Ready -> "Save MP4"
                     ExportStatus.Saved -> "Saved"
-                    ExportStatus.Failed, ExportStatus.None -> "Save"
+                    ExportStatus.Failed, ExportStatus.None -> "Export"
                 },
                 color = if (canExport) Color.White else Muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
             )

@@ -13,7 +13,7 @@ fun templateItem(id: String, doc: JSONObject): TemplateItem? {
     val layers = doc.getJSONArray("layers")
     val slots = (0 until layers.length()).map(layers::getJSONObject).count { it.optString("type") == "video_region" && !it.has("cutout") }
     val cutouts = (0 until layers.length()).map(layers::getJSONObject).count { it.has("cutout") }
-    return TemplateItem(id, meta.getLong("durationMs"), meta.getInt("width"), meta.getInt("height"), slots, meta.optString("styleFamily"), cutouts, posterFrames(doc))
+    return TemplateItem(id, meta.getLong("durationMs"), meta.getInt("width"), meta.getInt("height"), slots, meta.optString("styleFamily"), cutouts, meta.optInt("fps", 30), posterFrames(doc))
 }
 
 /** The templates that ship inside the app, by name. No server is asked. */

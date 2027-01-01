@@ -37,6 +37,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,10 +79,18 @@ internal fun ColumnScope.VideosStep(
         ResultStep(made, chosen, state.note, onEdit = { onProject(made.id) }, onDone = { vm.dismissMade(); onClose() })
         return
     }
-    val entries by library.entries.collectAsStateWithLifecycle()
+    val savedEntries by library.entries.collectAsStateWithLifecycle()
+    val entries = if (app.copycut.BuildConfig.ON_PHONE) state.selection else savedEntries.map { it.uri }
+    val add: (List<android.net.Uri>) -> Unit = if (app.copycut.BuildConfig.ON_PHONE) vm::addMedia else library::add
+    var exportWithoutAI by remember { mutableStateOf(false) }
+    if (exportWithoutAI) ExportDialog(chosen.width, chosen.height, chosen.durationMs, chosen.fps,
+        !state.silent && (state.music != null || vm.hasOwnMusic(chosen)), "Export without AI", { exportWithoutAI = false }) { side ->
+        exportWithoutAI = false
+        vm.make(chosen, onProject, draft = true, side = side)
+    }
     val libraryError by library.error.collectAsStateWithLifecycle()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) {
-        if (it.isNotEmpty()) library.add(it)
+        if (it.isNotEmpty()) add(it)
     }
     val models = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) vm.importModels(it)
@@ -94,9 +105,9 @@ internal fun ColumnScope.VideosStep(
     val gallery = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
     val askGallery = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         // "selected videos only" (Android 14) also lets the app read what the user allowed
-        if (granted.values.any { it }) vm.autoSelect(chosen, library::add) else vm.galleryDenied()
+        if (granted.values.any { it }) vm.autoSelect(chosen, onPicked = add) else vm.galleryDenied()
     }
-    FlowBar("Add your videos", 2, onBack = { vm.choose(null) }, backEnabled = !busy)
+    FlowBar("Add videos & photos", 2, onBack = { vm.choose(null) }, backEnabled = !busy)
     LazyVerticalGrid(
         GridCells.Fixed(3),
         Modifier.weight(1f),
@@ -117,8 +128,8 @@ internal fun ColumnScope.VideosStep(
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(top = 8.dp)) {
-                Text(if (entries.isEmpty()) "Your videos" else "Your videos (${entries.size})", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text("The more clips of similar scenes you add, the closer the match.", color = Brand.Muted, fontSize = 12.sp)
+                Text(if (entries.isEmpty()) "Your media" else "Your media (${entries.size})", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text("Tap Add to choose videos or photos for this style.", color = Brand.Muted, fontSize = 12.sp)
             }
         }
         if (state.offerPack) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -130,30 +141,33 @@ internal fun ColumnScope.VideosStep(
         item {
             Column(
                 Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, Brand.Outline, RoundedCornerShape(12.dp))
-                    .clickable(enabled = !busy) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
+                    .clickable(enabled = !busy) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(Icons.Add, null, Modifier.size(26.dp), tint = Brand.Primary)
                 Text("Add", color = Brand.Primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
         }
-        items(entries, key = { it.uri }) { e ->
+        items(entries, key = { it }) { e ->
             Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
-                VideoThumb(e.uri, Modifier.fillMaxSize())
+                VideoThumb(e, Modifier.fillMaxSize())
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
-                        .clickable(enabled = !busy) { library.delete(e) }, // the video itself stays in the gallery
+                        .clickable(enabled = !busy) { if (app.copycut.BuildConfig.ON_PHONE) vm.removeMedia(e) else library.delete(savedEntries.first { it.uri == e }) }, // the video itself stays in the gallery
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Close, "Remove this video", Modifier.size(14.dp), tint = Color.White) }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (state.indexCount > 0) SoftButton("Match from index · ${state.indexCount}", {
+                    vm.autoSelect(chosen, indexed = true, onPicked = add)
+                }, Modifier.fillMaxWidth(), enabled = !busy, icon = Icons.Sparkle)
                 SoftButton("Pick for me from my gallery", {
-                    if (ContextCompat.checkSelfPermission(context, gallery) == PackageManager.PERMISSION_GRANTED) vm.autoSelect(chosen, library::add)
+                    if (ContextCompat.checkSelfPermission(context, gallery) == PackageManager.PERMISSION_GRANTED) vm.autoSelect(chosen, onPicked = add)
                     else askGallery.launch(if (Build.VERSION.SDK_INT >= 34) arrayOf(gallery, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) else arrayOf(gallery))
                 }, Modifier.fillMaxWidth(), enabled = !busy, icon = Icons.Sparkle)
-                Text("Scans all videos you allow (1 second or longer) and adds up to 8 picks.", color = Brand.Muted, fontSize = 12.sp)
+                Text("Adds up to 8 new videos of at least 1 second. Known editor exports are skipped.", color = Brand.Muted, fontSize = 12.sp)
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) { MusicCard(vm, state, chosen, busy) { music.launch(arrayOf("audio/*", "video/*")) } }
@@ -183,10 +197,10 @@ internal fun ColumnScope.VideosStep(
                 GradientButton("Add more videos", vm::dismissFit, icon = Icons.Add)
             }
             else -> {
-                if (entries.isEmpty()) Text("Add at least one video to make your Reel.", color = Brand.Muted, fontSize = 12.sp)
+                if (entries.isEmpty()) Text("Add a video or photo to make your Reel.", color = Brand.Muted, fontSize = 12.sp)
                 if (entries.isNotEmpty() && app.copycut.BuildConfig.ON_PHONE) {
-                    TextButton({ vm.make(chosen, onProject, draft = true) }, Modifier.align(Alignment.CenterHorizontally)) {
-                        Text("Quick draft · 540p without AI")
+                    TextButton({ exportWithoutAI = true }, Modifier.align(Alignment.CenterHorizontally)) {
+                        Text("Make without AI · Choose resolution")
                     }
                 }
                 GradientButton("Make my Reel", { vm.make(chosen, onProject) }, enabled = entries.isNotEmpty(), icon = Icons.Sparkle)
@@ -233,7 +247,7 @@ internal fun MatchMeter(percent: Int, suitable: Int, judged: Int) {
             Text("match", Modifier.padding(bottom = 4.dp), color = Brand.Muted, fontSize = 13.sp)
         }
         LinearProgressIndicator({ percent / 100f }, Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)), color = colour, trackColor = Brand.SurfaceHigh)
-        Text("Your videos look like the style's footage in $suitable of $judged shots.", color = Brand.Muted, fontSize = 12.sp)
+        Text("Your media look like the style's footage in $suitable of $judged shots.", color = Brand.Muted, fontSize = 12.sp)
     }
 }
 
