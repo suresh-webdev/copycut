@@ -1,12 +1,14 @@
 package app.copycut.analysis
 
 import android.content.Context
+import app.copycut.media.scaledFrame
 import android.app.ActivityManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.util.Log
+import app.copycut.media.GalleryVideo
 import kotlinx.coroutines.*
 import java.util.concurrent.atomic.AtomicInteger
 import java.io.File
@@ -33,6 +35,8 @@ class ClipLooksStore(private val context: Context) {
         return File(dir, "$hash.f32")
     }
 
+    private fun valid(file: File) = file.length() > 0 && file.length() % (4 * LOOKS_DIM) == 0L
+
     private fun read(file: File): List<FloatArray> {
         val numbers = ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
         return List(numbers.remaining() / LOOKS_DIM) { FloatArray(LOOKS_DIM).also(numbers::get) }
@@ -56,9 +60,31 @@ class ClipLooksStore(private val context: Context) {
         manager.isLowRamDevice || info.totalMem <= 2304L * 1024 * 1024 || !available
     }
 
-    suspend fun byColour(id: String, uris: List<String>, onProgress: (Int) -> Unit): List<Int> {
-        val target = if ("$id.jpg" in context.assets.list("").orEmpty()) context.assets.open("$id.jpg").use { palette(requireNotNull(BitmapFactory.decodeStream(it))) } else FloatArray(64)
-        val samples = analyse(uris, true, null, onProgress)
+    // Session-only, bounded, no thumbnails. Use MediaStore revisions to invalidate edits.
+    private val discovery = android.util.LruCache<String, List<FloatArray>>(2048)
+
+    suspend fun discover(gallery: List<GalleryVideo>, colour: Boolean, onProgress: (Int) -> Unit): List<List<FloatArray>> {
+        val keys = gallery.map { "$colour/${it.revision}" }
+        val results = keys.map { discovery.get(it) ?: emptyList() }.toMutableList()
+        val missing = results.indices.filter { results[it].isEmpty() }
+        val reused = results.size - missing.size
+        if (reused > 0) onProgress(reused)
+        if (missing.isEmpty()) return results
+        val uris = missing.map { gallery[it].uri.toString() }
+        val report: (Int) -> Unit = { onProgress(reused + it) }
+        val fresh = if (colour) analyse(uris, true, null, report) else looksOf(uris, quick = true, onProgress = report)
+        missing.forEachIndexed { i, index ->
+            results[index] = fresh[i]
+            if (fresh[i].isNotEmpty()) discovery.put(keys[index], fresh[i])
+        }
+        return results
+    }
+
+    fun byColour(id: String, samples: List<List<FloatArray>>): List<Int> {
+        val target = if ("$id.jpg" in context.assets.list("").orEmpty()) context.assets.open("$id.jpg").use {
+            val bitmap = requireNotNull(BitmapFactory.decodeStream(it))
+            try { palette(bitmap) } finally { bitmap.recycle() }
+        } else FloatArray(64)
         return samples.indices.filter { samples[it].isNotEmpty() }.sortedBy { i ->
             val bins = samples[i].first()
             target.indices.sumOf { kotlin.math.abs(target[it] - bins[it]).toDouble() }
@@ -73,7 +99,8 @@ class ClipLooksStore(private val context: Context) {
                 reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_COLOR_TRANSFER)?.toIntOrNull() in
                 listOf(android.media.MediaFormat.COLOR_TRANSFER_HLG, android.media.MediaFormat.COLOR_TRANSFER_ST2084)
             ) return emptyList()
-            val frame = reader.getScaledFrameAtTime(-1, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, LOOKS_SIDE, LOOKS_SIDE)
+            val midpoint = reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.times(500) ?: -1L
+            val frame = reader.scaledFrame(midpoint, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, LOOKS_SIDE)
                 ?: return emptyList()
             if (looks == null) return try { listOf(palette(frame)) } finally { frame.recycle() }
             val pixels = IntArray(frame.width * frame.height)
@@ -94,9 +121,9 @@ class ClipLooksStore(private val context: Context) {
     }
 
     // Decoders share one ONNX session. Indexed results preserve the clip-to-vector mapping.
-    suspend fun looksOf(uris: List<String>, quick: Boolean = false, onProgress: (Int) -> Unit): List<List<FloatArray>> {
+    suspend fun looksOf(uris: List<String>, quick: Boolean = false, onSample: (Int, Int) -> Unit = { _, _ -> }, onProgress: (Int) -> Unit): List<List<FloatArray>> {
         if (uris.isEmpty()) return emptyList()
-        if (!quick && uris.all { fileOf(it).isFile }) return uris.map { read(fileOf(it)) }
+        if (!quick && uris.all { valid(fileOf(it)) }) return uris.map { read(fileOf(it)) }
         if (!model.isFile) {
             model.parentFile!!.mkdirs()
             val tmp = File(model.path + ".tmp")
@@ -104,10 +131,10 @@ class ClipLooksStore(private val context: Context) {
             check(tmp.renameTo(model)) { "cannot keep the model" }
         }
         dir.mkdirs()
-        return Looks(model).use { analyse(uris, quick, it, onProgress) }
+        return Looks(model).use { analyse(uris, quick, it, onProgress, onSample) }
     }
 
-    private suspend fun analyse(uris: List<String>, quick: Boolean, looks: Looks?, onProgress: (Int) -> Unit): List<List<FloatArray>> {
+    private suspend fun analyse(uris: List<String>, quick: Boolean, looks: Looks?, onProgress: (Int) -> Unit, onSample: (Int, Int) -> Unit = { _, _ -> }): List<List<FloatArray>> {
         val results = MutableList<List<FloatArray>>(uris.size) { emptyList() }
         val manager = requireNotNull(context.getSystemService(ActivityManager::class.java))
         val info = ActivityManager.MemoryInfo()
@@ -123,13 +150,22 @@ class ClipLooksStore(private val context: Context) {
             val file = fileOf(uri)
             results[i] = when {
                 quick -> sample(Uri.parse(uri), looks)
-                file.isFile -> read(file)
+                valid(file) -> read(file).also { onSample(i, it.size) }
                 else -> {
-                    val vectors = clipLooks(context, Uri.parse(uri), requireNotNull(looks))
+                    var samples = 0
+                    val vectors = clipLooks(context, Uri.parse(uri), requireNotNull(looks)) { _, _, _ ->
+                        onSample(i, ++samples)
+                    }
                     check(vectors.isNotEmpty())
                     val out = ByteBuffer.allocate(vectors.size * LOOKS_DIM * 4).order(ByteOrder.LITTLE_ENDIAN)
                     vectors.forEach { it.forEach(out::putFloat) }
-                    file.writeBytes(out.array())
+                    val temp = File.createTempFile("profile", ".tmp", dir)
+                    try {
+                        temp.writeBytes(out.array())
+                        check(temp.renameTo(file))
+                    } finally {
+                        temp.delete()
+                    }
                     vectors
                 }
             }

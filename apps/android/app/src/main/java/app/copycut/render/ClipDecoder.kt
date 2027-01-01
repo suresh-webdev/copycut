@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
  * fragmented MP4 that also has a data track, and the shot froze on that fragment's last frame.
  */
 @OptIn(UnstableApi::class)
-internal class ClipDecoder(context: Context, source: Uri, startUs: Long, callbacks: Handler) : AutoCloseable {
+internal class ClipDecoder(context: Context, source: Uri, startUs: Long, callbacks: Handler) : FrameSource {
     private val extractor = MediaExtractorCompat(context)
 
     // a file of ours or one of the user's videos (a content uri), read through its open descriptor
@@ -46,8 +46,8 @@ internal class ClipDecoder(context: Context, source: Uri, startUs: Long, callbac
     }.getOrNull()
 
     /** The `samplerExternalOES` texture holding the frame [show] chose, and its transform. */
-    val texture: Int
-    val matrix = FloatArray(16)
+    override val texture: Int
+    override val matrix = FloatArray(16)
 
     private class Decoded(val index: Int, val ptsUs: Long)
 
@@ -73,15 +73,20 @@ internal class ClipDecoder(context: Context, source: Uri, startUs: Long, callbac
         surface = Surface(surfaceTexture)
 
         codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
-        codec.configure(format, surface, null, 0)
-        codec.start()
+        try {
+            codec.configure(format, surface, null, 0)
+            codec.start()
+        } catch (e: Exception) {
+            close()
+            throw e
+        }
     }
 
     /**
      * Makes [texture] hold the frame for source time [targetUs]: the last frame that [isDue],
      * or the first frame when the source starts later. Past the end it holds the last frame.
      */
-    fun show(targetUs: Long) {
+    override fun show(targetUs: Long) {
         val askedUs = askedUs(targetUs, timescale)
         while (true) {
             val p = pending ?: next()

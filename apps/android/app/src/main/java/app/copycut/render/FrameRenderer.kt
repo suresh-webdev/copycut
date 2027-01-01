@@ -55,22 +55,26 @@ internal const val LUT_POINTS = 65
  * fonts from [assets]) are drawn in the same paint order.
  */
 @OptIn(UnstableApi::class)
-class FrameRenderer(private val context: Context) {
+class FrameRenderer(
+    private val context: Context,
+    private val compatible: Boolean = false,
+    private val onFrame: (Long, Long) -> Unit = { _, _ -> },
+) {
     private val assets: AssetManager = context.assets
 
     suspend fun render(plan: RenderPlan, media: File, out: File, open: (String) -> Uri = { Uri.fromFile(File(media, it)) }) = withContext(Dispatchers.Default) {
         // One blocking loop with no suspension: the GL context stays current on this thread.
+        val gl = Gl(plan.width, plan.height, plan.fps, compatible)
         val callbacks = HandlerThread("copycut-frames").apply { start() }
-        val gl = Gl(plan.width, plan.height, plan.fps)
         val muxer = Mp4Muxer.Builder(FileOutputStream(out)).setSampleCopyingEnabled(true).build()
-        val decoders = HashMap<Clip, ClipDecoder>()
+        val decoders = HashMap<Clip, FrameSource>()
         val luts = HashMap<Clip, Int>()
         val texts = HashMap<TextItem, DrawnText>()
         val cuts = HashMap<Clip, Pair<Int, Int>>() // a cut-out's matte: the frame loaded, its texture
         var ok = false
         try {
             val music = plan.music?.let { it to MusicCopy(context, open(it.uri), muxer) }
-            val compositor = Compositor(plan.width, plan.height)
+            val compositor = Compositor(plan.width, plan.height, compatible)
             val writer = VideoWriter(gl.encoder, muxer)
             val painter = TextPainter(assets, plan.width, plan.height)
             for (f in 0 until plan.frames) {
@@ -82,7 +86,8 @@ class FrameRenderer(private val context: Context) {
                 cuts.keys.filter { it !in onScreen }.forEach { GLES20.glDeleteTextures(1, intArrayOf(cuts.remove(it)!!.second), 0) }
                 for (clip in onScreen) {
                     val d = decoders.getOrPut(clip) {
-                        ClipDecoder(context, open(clip.assetUri), sourceUs(clip, f, plan.fps), Handler(callbacks.looper))
+                        if (compatible) BitmapDecoder(context, open(clip.assetUri), maxOf(plan.width, plan.height))
+                        else ClipDecoder(context, open(clip.assetUri), sourceUs(clip, f, plan.fps), Handler(callbacks.looper))
                     }
                     d.show(sourceUs(clip, f, plan.fps))
                 }
@@ -148,6 +153,7 @@ class FrameRenderer(private val context: Context) {
                 draws.sortedBy { it.first }.forEach { it.second() } // stable sort: bottom to top
                 gl.present(frameUs(f, plan.fps))
                 writer.drain(endOfStream = false)
+                onFrame(f + 1, plan.frames)
             }
             gl.encoder.signalEndOfInputStream()
             writer.drain(endOfStream = true, frames = plan.frames)
@@ -160,7 +166,7 @@ class FrameRenderer(private val context: Context) {
             cuts.values.forEach { GLES20.glDeleteTextures(1, intArrayOf(it.second), 0) }
             gl.close()
             callbacks.quitSafely()
-            runCatching { muxer.close() }
+            if (ok) muxer.close() else runCatching { muxer.close() }
             if (!ok) out.delete()
         }
     }
@@ -203,8 +209,8 @@ class FrameRenderer(private val context: Context) {
     }
 
     /** EGL on the encoder's input surface (recordable, GLES 3 for the 3D colour table). */
-    private class Gl(width: Int, height: Int, fps: Int) : AutoCloseable {
-        val encoder: MediaCodec = videoEncoder(width, height, fps)
+    private class Gl(width: Int, height: Int, fps: Int, compatible: Boolean) : AutoCloseable {
+        val encoder: MediaCodec = videoEncoder(width, height, fps, compatible)
         private val input: Surface = encoder.createInputSurface()
         private val display: EGLDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
         private val context: EGLContext
@@ -223,7 +229,12 @@ class FrameRenderer(private val context: Context) {
             context = EGL14.eglCreateContext(display, configs[0], EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0)
             surface = EGL14.eglCreateWindowSurface(display, configs[0], input, intArrayOf(EGL14.EGL_NONE), 0)
             check(EGL14.eglMakeCurrent(display, surface, surface, context)) { "EGL makeCurrent failed" }
-            encoder.start()
+            try {
+                encoder.start()
+            } catch (e: Exception) {
+                close()
+                throw e
+            }
         }
 
         fun present(timeUs: Long) {
@@ -244,26 +255,32 @@ class FrameRenderer(private val context: Context) {
         private companion object {
             const val EGL_RECORDABLE_ANDROID = 0x3142
 
-            fun videoEncoder(width: Int, height: Int, fps: Int): MediaCodec {
+            fun videoEncoder(width: Int, height: Int, fps: Int, compatible: Boolean): MediaCodec {
                 val mime = MediaFormat.MIMETYPE_VIDEO_AVC
                 val format = MediaFormat.createVideoFormat(mime, width, height).apply {
                     setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-                    setInteger(MediaFormat.KEY_BIT_RATE, VIDEO_BITRATE)
+                    setInteger(MediaFormat.KEY_BIT_RATE, if (compatible) 4_000_000 else VIDEO_BITRATE)
                     setInteger(MediaFormat.KEY_FRAME_RATE, fps)
                     setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
                     setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709)
                     setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
                     setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
-                    setInteger(MediaFormat.KEY_VIDEO_QP_MAX, MAX_QP)
+                    if (!compatible) setInteger(MediaFormat.KEY_VIDEO_QP_MAX, MAX_QP)
                 }
                 val codec = MediaCodec.createEncoderByType(mime)
                 val high = codec.codecInfo.getCapabilitiesForType(mime).profileLevels
                     .filter { it.profile == MediaCodecInfo.CodecProfileLevel.AVCProfileHigh }.maxByOrNull { it.level }
-                if (high != null) {
+                if (!compatible && high != null) {
                     format.setInteger(MediaFormat.KEY_PROFILE, high.profile)
                     format.setInteger(MediaFormat.KEY_LEVEL, high.level)
                 }
-                return codec.apply { configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) }
+                try {
+                    codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                    return codec
+                } catch (e: Exception) {
+                    codec.release()
+                    throw e
+                }
             }
         }
     }

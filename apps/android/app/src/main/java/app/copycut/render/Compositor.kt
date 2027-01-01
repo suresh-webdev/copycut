@@ -32,17 +32,17 @@ private val IDENTITY = Affine(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
  * with nothing outside the box (so edges turn translucent, as CSS filters leave them), and the
  * result is laid into the frame with the rest of its blocks.
  */
-internal class Compositor(private val outW: Int, private val outH: Int) {
+internal class Compositor(private val outW: Int, private val outH: Int, private val bitmapInput: Boolean = false) {
     /** The clip shader for one kind of source: the decoder's frame, or a picture drawn earlier. */
-    private class ClipProgram(video: Boolean) {
-        val id = link(VERTEX, clipFragment(video))
+    private class ClipProgram(video: Boolean, bitmap: Boolean = false) {
+        val id = link(VERTEX, clipFragment(video, bitmap))
         private val locations = HashMap<String, Int>()
         fun u(name: String) = locations.getOrPut(name) { GLES20.glGetUniformLocation(id, name) }
     }
 
     private val quad = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
         .put(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)).position(0)
-    private val videoProgram = ClipProgram(video = true)
+    private val videoProgram = ClipProgram(video = true, bitmap = bitmapInput)
     private val pictureProgram by lazy { ClipProgram(video = false) }
     private val kernelProgram by lazy { link(VERTEX, KERNEL_FRAGMENT) }
     private val flashProgram by lazy { link(VERTEX, FLASH_FRAGMENT) }
@@ -154,6 +154,10 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     /** What every clip draw sets: where the quad goes (NDC: left, top, right, bottom) and its blocks. */
     private fun use(p: ClipProgram, ndc: FloatArray, mask: Rect, toSource: Affine, shown: Shown, filters: List<DoubleArray>, opacity: Float, boxPx: Pair<Double, Double> = 1.0 to 1.0, slices: DoubleArray? = null, matte: Matte? = null) {
         GLES20.glUseProgram(p.id)
+        // Even disabled branches have active samplers. Never alias a sampler2D with
+        // the external video sampler on unit zero (GL_INVALID_OPERATION on strict drivers).
+        GLES20.glUniform1i(p.u("uMatte"), 4)
+        GLES20.glUniform1i(p.u("uOutline"), 3)
         // the matte is frame-sized, laid over the clip's outer box (CSS mask), as the web does
         val place = matte?.text?.place
         GLES20.glUniform1f(p.u("uMatteOn"), if (matte == null) 0f else if (matte.inverse) -1f else 1f)
@@ -164,7 +168,6 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
             GLES20.glUniform1f(p.u("uMatteOpacity"), if (place == null) 0f else matte.opacity)
             GLES20.glActiveTexture(GLES20.GL_TEXTURE4)
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, matte.text.texture)
-            GLES20.glUniform1i(p.u("uMatte"), 4)
         }
         // slices: each band's sideways shift, in box units
         GLES20.glUniform1i(p.u("uSliceN"), slices?.size ?: 0)
@@ -173,7 +176,6 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         GLES20.glUniform1f(p.u("uOutlineOn"), if (outline != null) 1f else 0f)
         if (outline != null) {
             outlineCoverage(outline, boxPx.first, boxPx.second)
-            GLES20.glUniform1i(p.u("uOutline"), 3)
             // the texture has whole pixels, the box may not: box units -> texture units
             GLES20.glUniform2f(p.u("uOutlineScale"), (boxPx.first / maxOf(1, ceil(boxPx.first).toInt())).toFloat(),
                 (boxPx.second / maxOf(1, ceil(boxPx.second).toInt())).toFloat())
@@ -191,7 +193,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
     }
 
     /** The decoder's frame, its cover-fit window, turn, colour table and radial smear. */
-    private fun source(source: ClipDecoder, lut: Int, window: Rect, media: Affine, radial: Radial?, cut: Int) {
+    private fun source(source: FrameSource, lut: Int, window: Rect, media: Affine, radial: Radial?, cut: Int) {
         val p = videoProgram
         // ADR 0009 cut-out: the matte frame lies over the whole source picture
         GLES20.glUniform1f(p.u("uCutOn"), if (cut != 0) 1f else 0f)
@@ -207,7 +209,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         GLES20.glUniform1fv(p.u("uScales"), scales.size, scales, 0)
         GLES20.glUniform2f(p.u("uOrigin"), radial?.originX?.toFloat() ?: 0f, radial?.originY?.toFloat() ?: 0f)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, source.texture)
+        GLES20.glBindTexture(if (bitmapInput) GLES20.GL_TEXTURE_2D else GLES11Ext.GL_TEXTURE_EXTERNAL_OES, source.texture)
         GLES20.glUniform1i(p.u("uSrc"), 0)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
         GLES20.glBindTexture(GLES30.GL_TEXTURE_3D, lut)
@@ -216,7 +218,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
         GLES20.glUniform1f(p.u("uLutN"), LUT_POINTS.toFloat())
     }
 
-    fun draw(source: ClipDecoder, lut: Int, b: Rect, mask: Rect, window: Rect, media: Affine, look: BlockLook, opacity: Float, matte: Matte? = null, cut: Int = 0) {
+    fun draw(source: FrameSource, lut: Int, b: Rect, mask: Rect, window: Rect, media: Affine, look: BlockLook, opacity: Float, matte: Matte? = null, cut: Int = 0) {
         val shown = look.shown
         if (opacity <= 0f || shown == null) return
         val ndc = floatArrayOf((2 * b.x - 1).toFloat(), (1 - 2 * b.y).toFloat(), (2 * (b.x + b.w) - 1).toFloat(), (1 - 2 * (b.y + b.h)).toFloat())
@@ -405,8 +407,8 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
               return texture(uSrc, uv);
             }"""
 
-        fun clipFragment(video: Boolean) = """#version 300 es
-            ${if (video) "#extension GL_OES_EGL_image_external_essl3 : require" else ""}
+        fun clipFragment(video: Boolean, bitmap: Boolean) = """#version 300 es
+            ${if (video && !bitmap) "#extension GL_OES_EGL_image_external_essl3 : require" else ""}
             precision highp float;
             uniform vec4 uMask;   // x0, y0, x1, y1 in box units
             uniform float uOpacity;
@@ -428,7 +430,7 @@ internal class Compositor(private val outW: Int, private val outH: Int) {
             uniform vec4 uFilter[21]; // 7 CSS filter steps x 3 rows (r, g, b, offset)
             in vec2 vBox;
             out vec4 outColor;
-            ${if (video) VIDEO_UNIFORMS else DRAWN_UNIFORMS}
+            ${if (bitmap) VIDEO_UNIFORMS.replace("samplerExternalOES", "sampler2D") else if (video) VIDEO_UNIFORMS else DRAWN_UNIFORMS}
             void main() {
               if (vBox.x < uMask.x || vBox.x > uMask.z || vBox.y < uMask.y || vBox.y > uMask.w) discard;
               vec2 p = vec2(dot(uToSourceU, vec3(vBox, 1.0)), dot(uToSourceV, vec3(vBox, 1.0)));

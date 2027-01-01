@@ -94,16 +94,21 @@ fun clipFacts(context: Context, uri: Uri, key: String): ClipFacts {
     }
 }
 
+data class GalleryVideo(val uri: Uri, val revision: String)
+
 /** The newest videos of the user's gallery, newest first. Needs the gallery permission; nothing is copied. */
-fun galleryVideos(context: Context): List<Uri> {
-    val out = ArrayList<Uri>()
-    val columns = arrayOf(MediaStore.Video.Media._ID)
+fun galleryVideos(context: Context): List<GalleryVideo> {
+    val out = ArrayList<GalleryVideo>()
+    val change = if (android.os.Build.VERSION.SDK_INT >= 30) MediaStore.Video.Media.GENERATION_MODIFIED
+        else MediaStore.Video.Media.DATE_MODIFIED
+    val columns = arrayOf(MediaStore.Video.Media._ID, change, MediaStore.Video.Media.SIZE)
     context.contentResolver.query(
         MediaStore.Video.Media.EXTERNAL_CONTENT_URI, columns, "${MediaStore.Video.Media.DURATION} >= 1000", null,
         "${MediaStore.Video.Media.DATE_ADDED} DESC",
     )?.use { rows ->
         while (rows.moveToNext()) {
-            out += android.content.ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, rows.getLong(0))
+            val uri = android.content.ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, rows.getLong(0))
+            out += GalleryVideo(uri, "$uri/${rows.getLong(1)}/${rows.getLong(2)}")
         }
     }
     return out

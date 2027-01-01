@@ -8,6 +8,8 @@ for doc in templates/*.json; do
     id=$(basename "$doc" .json)
     src=templates/videos/${id#travel_}.mp4
     if [ "$id" = himachal_v1 ]; then src=templates/videos/template.mp4; fi
-    ffmpeg -nostdin -v error -y -i "$src" -an -vf 'scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=24' -pix_fmt yuv420p -c:v libx264 -preset veryfast -crf 25 -movflags +faststart "$out/$id.mp4"
-    ffmpeg -nostdin -v error -y -ss 1.5 -i "$out/$id.mp4" -frames:v 1 -q:v 3 "$out/$id.jpg"
+    # Preserve the original audio, video, timing and rotation metadata byte for byte.
+    cp "$src" "$out/$id.mp4"
+    # Only the grid poster needs to fit a small card.
+    ffmpeg -nostdin -v error -y -ss 1.5 -i "$src" -vf 'scale=640:640:force_original_aspect_ratio=decrease' -frames:v 1 -q:v 3 "$out/$id.jpg"
 done

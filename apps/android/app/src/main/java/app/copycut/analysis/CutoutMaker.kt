@@ -30,7 +30,7 @@ class CutoutMaker(private val context: Context) {
     val available: Boolean by lazy { PARTS.all { File(models, it).isFile } || context.assets.list("models/cutouts").orEmpty().toList().containsAll(PARTS) }
 
     /** Fills what it can in [project]; returns how many cut-outs it made, of how many the template has. */
-    fun fill(project: JSONObject, onProgress: (Int, Int) -> Unit): Pair<Int, Int> {
+    fun fill(project: JSONObject, onFrame: (Int, Int, Int, Int) -> Unit = { _, _, _, _ -> }, onProgress: (Int, Int) -> Unit): Pair<Int, Int> {
         val layers = project.getJSONArray("layers").let { l -> (0 until l.length()).map(l::getJSONObject) }
         val cuts = layers.filter { it.has("cutout") && it.getJSONObject("slot").optJSONObject("source") == null }
         if (cuts.isEmpty() || !available) return 0 to cuts.size
@@ -46,7 +46,7 @@ class CutoutMaker(private val context: Context) {
         Cutouts(models).use { model ->
             cuts.forEachIndexed { i, cut ->
                 onProgress(i, cuts.size)
-                val done = runCatching { one(project, layers, cut, model) }
+                val done = runCatching { one(project, layers, cut, model) { done, count -> onFrame(i, cuts.size, done, count) } }
                 done.exceptionOrNull()?.let { Log.e("CopyCutMake", "cut-out failed: ${it.javaClass.simpleName}") }
                 if (done.getOrDefault(false)) made++
             }
@@ -56,7 +56,7 @@ class CutoutMaker(private val context: Context) {
 
     private fun rect(o: JSONObject) = Rect(o.getDouble("x"), o.getDouble("y"), o.getDouble("w"), o.getDouble("h"))
 
-    private fun one(project: JSONObject, layers: List<JSONObject>, cut: JSONObject, model: Cutouts): Boolean {
+    private fun one(project: JSONObject, layers: List<JSONObject>, cut: JSONObject, model: Cutouts, onFrame: (Int, Int) -> Unit): Boolean {
         val meta = project.getJSONObject("meta")
         val fps = meta.getInt("fps")
         val wanted = cut.getJSONObject("cutout")
@@ -110,6 +110,7 @@ class CutoutMaker(private val context: Context) {
                     // the first frame is given twice: the model's answer to the box alone is faint at the
                     // edges; followed onto the same picture it is sure (0.81 → 0.96 of the subject on a test shot)
                     if (i == 0) yield(input.apply { rewind() })
+                    onFrame(i + 1, count)
                 }
             }
             val answers = model.follow(frames, box)

@@ -24,7 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import app.copycut.templates.WorkMeter
+import app.copycut.templates.WorkProgress
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,7 +56,7 @@ import app.copycut.ui.openVideo
  */
 @Composable
 fun ReelsScreen(
-    vm: ReelsViewModel, nameOf: (String) -> String, working: String?,
+    vm: ReelsViewModel, nameOf: (String) -> String, working: String?, work: WorkProgress?,
     onNew: () -> Unit, onEdit: (Reel) -> Unit, modifier: Modifier = Modifier,
 ) {
     val reels by vm.reels.collectAsStateWithLifecycle()
@@ -81,7 +82,7 @@ fun ReelsScreen(
                 ) {
                     Text("Making your Reel", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                     Text(working, color = Brand.Muted, fontSize = 13.sp)
-                    LinearProgressIndicator(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)), color = Brand.Pink, trackColor = Brand.SurfaceHigh)
+                    WorkMeter(work)
                 }
             } else {
                 Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Brand.Gradient).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

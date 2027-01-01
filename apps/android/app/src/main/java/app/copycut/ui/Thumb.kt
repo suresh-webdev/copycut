@@ -1,6 +1,7 @@
 package app.copycut.ui
 
 import android.content.Context
+import app.copycut.media.scaledFrame
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -33,13 +34,8 @@ private fun load(context: Context, uri: String, atMs: Long?, side: Int): Bitmap?
     try {
         reader.setDataSource(context, Uri.parse(uri))
         // a named moment is read exactly: two short shots of one video must not show the same picture
-        val frame = (if (atMs == null) reader.getFrameAtTime(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-        else if (android.os.Build.VERSION.SDK_INT >= 27) reader.getScaledFrameAtTime(atMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST, side, side)
-        else reader.getFrameAtTime(atMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST)) ?: return null
-        val scale = side.toFloat() / maxOf(frame.width, frame.height)
-        if (scale >= 1f) return frame
-        return Bitmap.createScaledBitmap(frame, (frame.width * scale).toInt().coerceAtLeast(1), (frame.height * scale).toInt().coerceAtLeast(1), true)
-            .also { if (it !== frame) frame.recycle() }
+        return if (atMs == null) reader.scaledFrame(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST, side)
+        else reader.scaledFrame(atMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST, side)
     } finally {
         reader.release()
     }

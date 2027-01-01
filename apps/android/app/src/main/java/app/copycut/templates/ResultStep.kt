@@ -58,7 +58,7 @@ internal fun ColumnScope.ResultStep(made: Made, chosen: TemplateItem, note: Stri
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(Icons.Check, null, Modifier.size(16.dp), tint = Brand.Ok)
-            Text("Saved to your gallery, in Movies/CopyCut", color = Brand.Muted, fontSize = 13.sp)
+            Text("100% · Saved to Movies/CopyCut", color = Brand.Muted, fontSize = 13.sp)
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.Surface).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (made.percent != null) {

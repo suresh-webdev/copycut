@@ -46,6 +46,19 @@ tasks.named("preBuild") {
     if (!smallInstaller) dependsOn(bundledModels)
 }
 
+// Refresh private debug previews when the reference files or generation script change.
+val previewScript = rootProject.file("tools/previews.sh")
+val previewDir = file("../../../build/template-previews")
+val references = file("../../../templates/videos")
+val debugPreviews = tasks.register<Exec>("debugPreviews") {
+    inputs.file(previewScript)
+    inputs.files(fileTree("../../../templates") { include("*.json", "videos/*.mp4") })
+    outputs.dir(previewDir)
+    commandLine("bash", previewScript.absolutePath)
+    onlyIf { references.isDirectory }
+}
+tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(debugPreviews) }
+
 android {
     namespace = "app.copycut"
     compileSdk = 35

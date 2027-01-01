@@ -2,7 +2,6 @@ package app.copycut.templates
 
 import android.content.Context
 import android.net.Uri
-import app.copycut.media.makeProxy
 import app.copycut.render.FrameRenderer
 import app.copycut.render.planFor
 import java.io.File
@@ -21,7 +20,7 @@ const val PREVIEW_SHORT_SIDE = 540
  * never is), deleted afterwards. With [shortSide] the picture is drawn smaller (same layout:
  * every place in a project is a share of the frame).
  */
-suspend fun renderOnPhone(app: Context, project: JSONObject, templateId: String, out: File, shortSide: Int? = null) {
+suspend fun renderOnPhone(app: Context, project: JSONObject, templateId: String, out: File, shortSide: Int? = null, compatible: Boolean = false, onFrame: (Long, Long) -> Unit = { _, _ -> }) {
     val assets = project.getJSONArray("assets")
     val musicId = project.optJSONObject("music")?.optString("assetId").orEmpty()
     val musicUri = (0 until assets.length()).map(assets::getJSONObject).firstOrNull { it.getString("id") == musicId }?.getString("uri")
@@ -38,28 +37,8 @@ suspend fun renderOnPhone(app: Context, project: JSONObject, templateId: String,
             plan = plan.copy(width = even(plan.width), height = even(plan.height))
         }
         // cut-out mattes are folders under the app's files, named in the project from there
-        FrameRenderer(app).render(plan, app.filesDir, out) { uri -> if (uri == musicUri) Uri.fromFile(music) else Uri.parse(uri) }
+        FrameRenderer(app, compatible, onFrame).render(plan, app.filesDir, out) { uri -> if (uri == musicUri) Uri.fromFile(music) else Uri.parse(uri) }
     } finally {
         music.delete()
-    }
-}
-
-// Retry with temporary H.264 sources. Keep the original project URIs for future edits.
-suspend fun renderCompatible(app: Context, project: JSONObject, templateId: String, out: File) {
-    val copy = JSONObject(project.toString())
-    val used = shotsOf(copy).mapNotNull { it.getJSONObject("slot").optJSONObject("source")?.optString("assetId") }.toSet()
-    val dir = File(app.cacheDir, "retry-${UUID.randomUUID()}").apply { mkdirs() }
-    try {
-        val assets = copy.getJSONArray("assets")
-        for (i in 0 until assets.length()) {
-            val asset = assets.getJSONObject(i)
-            if (asset.getString("id") !in used) continue
-            val file = File(dir, "$i.mp4")
-            makeProxy(app, Uri.parse(asset.getString("uri")), file)
-            asset.put("uri", Uri.fromFile(file).toString())
-        }
-        renderOnPhone(app, copy, templateId, out, PREVIEW_SHORT_SIDE)
-    } finally {
-        dir.deleteRecursively()
     }
 }

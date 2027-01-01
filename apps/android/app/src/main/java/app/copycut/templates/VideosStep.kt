@@ -94,7 +94,7 @@ internal fun ColumnScope.VideosStep(
     val gallery = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
     val askGallery = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         // "selected videos only" (Android 14) also lets the app read what the user allowed
-        if (granted.values.any { it }) vm.autoSelect(chosen, library::add)
+        if (granted.values.any { it }) vm.autoSelect(chosen, library::add) else vm.galleryDenied()
     }
     FlowBar("Add your videos", 2, onBack = { vm.choose(null) }, backEnabled = !busy)
     LazyVerticalGrid(
@@ -110,7 +110,7 @@ internal fun ColumnScope.VideosStep(
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(templateName(chosen.style, chosen.id), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text("${chosen.durationMs / 1000} s · ${chosen.slots} clips", color = Brand.Muted, fontSize = 12.sp)
+                    Text("${chosen.durationMs / 1000} s · ${chosen.slots} shots", color = Brand.Muted, fontSize = 12.sp)
                 }
                 TextButton({ vm.choose(null) }, enabled = !busy) { Text("Change") }
             }
@@ -169,8 +169,7 @@ internal fun ColumnScope.VideosStep(
         when {
             busy -> {
                 Text(state.progress ?: "Working…", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                LinearProgressIndicator(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)), color = Brand.Pink, trackColor = Brand.SurfaceHigh)
-                Text("This takes a few minutes. You can leave the app: CopyCut keeps working.", color = Brand.Muted, fontSize = 12.sp)
+                WorkMeter(state.work)
             }
             low != null -> {
                 MatchMeter(low.percent, low.suitable, low.judged)
@@ -185,6 +184,11 @@ internal fun ColumnScope.VideosStep(
             }
             else -> {
                 if (entries.isEmpty()) Text("Add at least one video to make your Reel.", color = Brand.Muted, fontSize = 12.sp)
+                if (entries.isNotEmpty() && app.copycut.BuildConfig.ON_PHONE) {
+                    TextButton({ vm.make(chosen, onProject, draft = true) }, Modifier.align(Alignment.CenterHorizontally)) {
+                        Text("Quick draft · 540p without AI")
+                    }
+                }
                 GradientButton("Make my Reel", { vm.make(chosen, onProject) }, enabled = entries.isNotEmpty(), icon = Icons.Sparkle)
             }
         }
@@ -230,5 +234,19 @@ internal fun MatchMeter(percent: Int, suitable: Int, judged: Int) {
         }
         LinearProgressIndicator({ percent / 100f }, Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)), color = colour, trackColor = Brand.SurfaceHigh)
         Text("Your videos look like the style's footage in $suitable of $judged shots.", color = Brand.Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun WorkMeter(work: WorkProgress?) {
+    val bar = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50))
+    if (work == null) {
+        LinearProgressIndicator(bar, color = Brand.Pink, trackColor = Brand.SurfaceHigh)
+    } else {
+        LinearProgressIndicator({ work.percent / 100f }, bar, color = Brand.Pink, trackColor = Brand.SurfaceHigh)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("${work.percent}%", fontWeight = FontWeight.Bold, color = Brand.Primary)
+            if (work.percent < 100) Text(work.estimate, color = Brand.Muted, fontSize = 13.sp)
+        }
     }
 }

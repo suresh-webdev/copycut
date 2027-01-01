@@ -97,7 +97,12 @@ internal fun saveToMovies(context: Context, file: File, name: String): Uri {
     }
     val resolver = context.contentResolver
     val uri = checkNotNull(resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)) { "cannot save" }
-    resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
-    resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
-    return uri
+    try {
+        checkNotNull(resolver.openOutputStream(uri)).use { out -> file.inputStream().use { it.copyTo(out) } }
+        check(resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null) == 1)
+        return uri
+    } catch (e: Exception) {
+        runCatching { resolver.delete(uri, null, null) }
+        throw e
+    }
 }

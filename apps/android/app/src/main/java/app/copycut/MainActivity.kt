@@ -192,6 +192,7 @@ private fun AppRoot(auth: Auth) {
         when (screen) {
             "home" -> ReelsScreen(
                 reels, nameOf,
+                work = making.work,
                 working = if (busy) making.progress ?: "Working…" else null,
                 onNew = { if (!busy) templates.choose(null); screen = "create" },
                 onEdit = { editor.openReel(it.id); screen = "editor" },
