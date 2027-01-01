@@ -14,6 +14,8 @@ val local = Properties().apply {
 }
 fun firebase(key: String): String = "\"" + local.getProperty("firebase.$key", "") + "\""
 
+if (providers.gradleProperty("wifiInstaller").orNull == "true") layout.buildDirectory.set(file("build/wifi-build"))
+
 val bundledTemplates = tasks.register<Copy>("bundleTemplates") {
     from("../../../templates") { include("*.json", "*.npz") } // each template and its reference vectors
     into(layout.buildDirectory.dir("generated/content/templates"))
@@ -21,7 +23,14 @@ val bundledTemplates = tasks.register<Copy>("bundleTemplates") {
 // The looks model (`python -m copycut_analyzer.phone_looks export build/phone-models/looks.onnx`,
 // 177 MB, not in git) rides inside the app until there is a download step. Without the file the
 // app is built without it and fills templates without looking at the pictures.
-val smallInstaller = providers.gradleProperty("smallInstaller").orNull == "true"
+val wifiCatalog = file("../../../build/wifi/catalog")
+val wifiInstaller = providers.gradleProperty("wifiInstaller").orNull == "true"
+val smallInstaller = wifiInstaller || providers.gradleProperty("smallInstaller").orNull == "true"
+if (wifiInstaller) {
+    check(wifiCatalog.resolve("downloads.json").isFile && wifiCatalog.resolve("local.crt").isFile) {
+        "Run tools/wifi_assets.py prepare before building the Wi-Fi test APK"
+    }
+}
 val modelDir = file("../../../build/phone-models")
 val modelFiles = listOf("looks.onnx", "cutouts/enc.onnx", "cutouts/first.onnx", "cutouts/track.onnx")
 tasks.register<Zip>("modelPack") {
@@ -57,7 +66,15 @@ val debugPreviews = tasks.register<Exec>("debugPreviews") {
     commandLine("bash", previewScript.absolutePath)
     onlyIf { references.isDirectory }
 }
-tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(debugPreviews) }
+val wifiAssets = tasks.register<Sync>("wifiAssets") {
+    dependsOn(debugPreviews)
+    from(previewDir) { include("*.jpg") }
+    from(wifiCatalog) { include("downloads.json", "local.crt") }
+    into(layout.buildDirectory.dir("generated/wifi"))
+}
+tasks.matching { it.name == "mergeDebugAssets" }.configureEach {
+    if (wifiInstaller) dependsOn(wifiAssets) else dependsOn(debugPreviews)
+}
 
 android {
     namespace = "app.copycut"
@@ -108,7 +125,8 @@ android {
     // list needs no server): one copy, taken from the repo's templates/ at build time.
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/content"))
     if (!smallInstaller) sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/ai"))
-    sourceSets["debug"].assets.srcDir("../../../build/template-previews")
+    if (wifiInstaller) sourceSets["debug"].assets.srcDir(layout.buildDirectory.dir("generated/wifi"))
+    else sourceSets["debug"].assets.srcDir(previewDir)
     // Stream compressed weights to private storage on first use. Keep video assets seekable.
     androidResources { noCompress += listOf("m4a") }
     packaging { jniLibs.useLegacyPackaging = true }

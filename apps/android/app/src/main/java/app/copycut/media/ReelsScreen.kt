@@ -101,6 +101,7 @@ fun ReelsScreen(
                 }
             }
         }
+        item(span = { GridItemSpan(maxLineSpan) }) { app.copycut.delivery.DownloadCard() }
         if (working == null) item(span = { GridItemSpan(maxLineSpan) }) { IndexCard(templates) }
         if (reels.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {

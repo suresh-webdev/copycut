@@ -118,7 +118,7 @@ class TemplatesViewModel(
             val items = withContext(Dispatchers.IO) { bundledTemplates(getApplication<Application>().assets) }
             val app = getApplication<Application>()
             val offerPack = withContext(Dispatchers.IO) {
-                "looks.onnx" !in app.assets.list("models").orEmpty() && !ModelPack.complete(File(app.filesDir, "models"))
+                "downloads.json" !in app.assets.list("").orEmpty() && "looks.onnx" !in app.assets.list("models").orEmpty() && !ModelPack.complete(File(app.filesDir, "models"))
             }
             val indexed = withContext(Dispatchers.IO) { index.count() }
             _state.update { it.copy(indexCount = indexed, offerPack = offerPack, templates = items, loading = false, error = null) }

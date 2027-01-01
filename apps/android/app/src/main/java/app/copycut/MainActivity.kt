@@ -95,6 +95,7 @@ private fun AppRoot(auth: Auth) {
             if (auth.configured) auth.credentials else DevCredentials(BuildConfig.DEV_TOKEN),
         )
     }
+    val downloads: app.copycut.delivery.OfflineAssets = viewModel()
     val library: LibraryViewModel = viewModel(
         factory = viewModelFactory { initializer { LibraryViewModel(this[APPLICATION_KEY]!!, api) } },
     )

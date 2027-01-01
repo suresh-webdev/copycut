@@ -76,17 +76,23 @@ private fun ColumnScope.StylePicker(state: TemplatesState, onChoose: (TemplateIt
     var shape by rememberSaveable { mutableIntStateOf(0) }
     val assets = LocalContext.current.assets
     val previews = remember { assets.list("").orEmpty().toSet() }
+    val delivery: app.copycut.delivery.OfflineAssets = androidx.lifecycle.viewmodel.compose.viewModel()
+    val setup by delivery.state.collectAsStateWithLifecycle()
+    val files = LocalContext.current.filesDir
     var previewId by rememberSaveable { mutableStateOf<String?>(null) }
     state.templates.firstOrNull { it.id == previewId }?.let { t ->
         BackHandler { previewId = null }
         FlowBar(templateName(t.style, t.id), 1, { previewId = null })
-        PreviewPlayer("asset:///${t.id}.mp4", emptyMap(), null, Modifier.fillMaxWidth().weight(1f), autoplay = true)
+        val url = if (t.id in setup.previews) android.net.Uri.fromFile(java.io.File(files, "previews/${t.id}.mp4")).toString()
+            else "asset:///${t.id}.mp4"
+        PreviewPlayer(url, emptyMap(), null, Modifier.fillMaxWidth().weight(1f), autoplay = true)
         GradientButton("Use this style", { onChoose(t) }, Modifier.padding(16.dp))
         return
     }
     FlowBar("Choose a style", 1, onClose)
     Text(
-        "Tap ▶ Preview to watch the reference reel. Your videos stay on this phone.",
+        if (setup.enabled && !setup.ready) "Previews available · ${setup.previews.size} of ${state.templates.size}. Manage downloads on Home."
+        else "Tap ▶ Preview to watch the reference reel. Your videos stay on this phone.",
         Modifier.padding(horizontal = 16.dp), color = Brand.Muted, fontSize = 13.sp,
     )
     Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -107,7 +113,10 @@ private fun ColumnScope.StylePicker(state: TemplatesState, onChoose: (TemplateIt
         verticalItemSpacing = 12.dp,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(shown, key = { it.id }) { t -> TemplatePoster(t, Modifier.clickable { if ("${t.id}.mp4" in previews) previewId = t.id else onChoose(t) }) }
+        items(shown, key = { it.id }) { t ->
+            val playable = t.id in setup.previews || "${t.id}.mp4" in previews
+            TemplatePoster(t, Modifier.clickable { if (playable) previewId = t.id else onChoose(t) }, playable = playable)
+        }
     }
 }
 
@@ -118,7 +127,7 @@ private fun posterColours(id: String): List<Color> {
 }
 
 @Composable
-fun TemplatePoster(t: TemplateItem, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun TemplatePoster(t: TemplateItem, modifier: Modifier = Modifier, compact: Boolean = false, playable: Boolean = true) {
     Box(
         modifier.fillMaxWidth().aspectRatio(t.width.toFloat() / t.height).clip(RoundedCornerShape(if (compact) 8.dp else 18.dp))
             .background(Brush.linearGradient(posterColours(t.id)))
@@ -145,7 +154,7 @@ fun TemplatePoster(t: TemplateItem, modifier: Modifier = Modifier, compact: Bool
         }
         if (poster != null) {
             Image(poster, null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            if (!compact) Pill("▶ Preview", Modifier.align(Alignment.TopStart).padding(8.dp))
+            if (!compact) Pill(if (playable) "▶ Preview" else "Use style", Modifier.align(Alignment.TopStart).padding(8.dp))
         }
         if (compact) return@Box
         Pill("${t.durationMs / 1000} s", Modifier.align(Alignment.TopEnd).padding(8.dp))

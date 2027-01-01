@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Auto-select (owner, 2026-12-25 and 2026-12-27): asked for only when the user taps it, to look
          through their videos on the phone. Nothing read this way leaves the phone. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />

@@ -30,7 +30,8 @@ class ClipLooksStore(private val context: Context) {
     private val model = File(context.filesDir, "models/looks.onnx")
 
     /** False when this build carries no looks model. */
-    val available: Boolean by lazy { model.isFile || context.assets.list("models").orEmpty().contains("looks.onnx") }
+    private val bundled by lazy { context.assets.list("models").orEmpty().contains("looks.onnx") }
+    val available: Boolean get() = model.isFile || bundled
 
     private fun fileOf(uri: String): File {
         val hash = MessageDigest.getInstance("SHA-256").digest(uri.toByteArray()).joinToString("") { "%02x".format(it) }
@@ -55,12 +56,13 @@ class ClipLooksStore(private val context: Context) {
         return FloatArray(64) { bins[it] / count }
     }
 
-    val lightweight by lazy {
+    private val limitedMemory by lazy {
         val manager = requireNotNull(context.getSystemService(ActivityManager::class.java))
         val info = ActivityManager.MemoryInfo()
         manager.getMemoryInfo(info)
-        manager.isLowRamDevice || info.totalMem <= 2304L * 1024 * 1024 || !available
+        manager.isLowRamDevice || info.totalMem <= 2304L * 1024 * 1024
     }
+    val lightweight: Boolean get() = limitedMemory || !available
 
     // Session-only, bounded, no thumbnails. Use MediaStore revisions to invalidate edits.
     private val discovery = android.util.LruCache<String, List<FloatArray>>(2048)
