@@ -119,7 +119,8 @@ fun lookFill(template: JSONObject, clips: List<OwnClip>, looks: List<List<FloatA
  * suitable" line; the videos with votes are returned, most wanted first, at most [limit]. Empty
  * when nothing in the gallery looks like the template: no video is forced in.
  */
-fun autoPick(template: JSONObject, looks: List<List<FloatArray>>, refs: Map<String, FloatArray>, limit: Int = 8): List<Int> {
+fun autoPick(template: JSONObject, looks: List<List<FloatArray>>, refs: Map<String, FloatArray>, limit: Int = 8, allowWeak: Boolean = false): List<Int> {
+    val peak = DoubleArray(looks.size) { Double.NEGATIVE_INFINITY }
     val votes = IntArray(looks.size)
     for (shot in shotsOf(template)) {
         if (shot.getLong("endMs") - shot.getLong("startMs") < UNJUDGED_MS) continue
@@ -127,8 +128,10 @@ fun autoPick(template: JSONObject, looks: List<List<FloatArray>>, refs: Map<Stri
         val wanted = (0 until names.length()).mapNotNull { refs[names.getString(it).removePrefix("emb:ref/")] }
         if (wanted.isEmpty()) continue
         val best = looks.map { video -> video.maxOfOrNull { second -> wanted.map { alike(it, second) }.average() } ?: 0.0 }
-        val winner = best.indices.maxByOrNull { best[it] } ?: continue
+        for (i in best.indices) if (looks[i].isNotEmpty()) peak[i] = maxOf(peak[i], best[i])
+        val winner = best.indices.filter { looks[it].isNotEmpty() }.maxByOrNull { best[it] } ?: continue
         if (best[winner] >= UNSUITABLE_LOOK) votes[winner]++
     }
-    return votes.indices.filter { votes[it] > 0 }.sortedByDescending { votes[it] }.take(limit)
+    return votes.indices.filter { votes[it] > 0 || (allowWeak && looks[it].isNotEmpty()) }
+        .sortedWith(compareByDescending<Int> { votes[it] }.thenByDescending { peak[it] }).take(limit)
 }

@@ -28,6 +28,7 @@ fun PreviewPlayer(
     headers: Map<String, String>,
     seek: SeekRequest?,
     modifier: Modifier = Modifier,
+    autoplay: Boolean = false,
 ) {
     val context = LocalContext.current
     val player = remember {
@@ -49,7 +50,7 @@ fun PreviewPlayer(
         val source = ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(url))
         player.setMediaSource(source, position)
         player.prepare()
-        player.playWhenReady = wasPlaying
+        player.playWhenReady = autoplay || wasPlaying
     }
     LaunchedEffect(seek) {
         if (seek != null) player.seekTo(seek.ms)

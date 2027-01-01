@@ -27,7 +27,7 @@ class CutoutMaker(private val context: Context) {
     private val models = File(context.filesDir, "models/cutouts")
 
     /** False when this build carries no cut-out model. */
-    val available: Boolean by lazy { context.assets.list("models/cutouts").orEmpty().toList().containsAll(PARTS) }
+    val available: Boolean by lazy { PARTS.all { File(models, it).isFile } || context.assets.list("models/cutouts").orEmpty().toList().containsAll(PARTS) }
 
     /** Fills what it can in [project]; returns how many cut-outs it made, of how many the template has. */
     fun fill(project: JSONObject, onProgress: (Int, Int) -> Unit): Pair<Int, Int> {

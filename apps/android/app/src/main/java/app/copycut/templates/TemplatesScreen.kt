@@ -1,5 +1,13 @@
 package app.copycut.templates
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import app.copycut.editor.PreviewPlayer
+import app.copycut.ui.GradientButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,9 +74,19 @@ fun TemplatesScreen(
 @Composable
 private fun ColumnScope.StylePicker(state: TemplatesState, onChoose: (TemplateItem) -> Unit, onClose: () -> Unit) {
     var shape by rememberSaveable { mutableIntStateOf(0) }
+    val assets = LocalContext.current.assets
+    val previews = remember { assets.list("").orEmpty().toSet() }
+    var previewId by rememberSaveable { mutableStateOf<String?>(null) }
+    state.templates.firstOrNull { it.id == previewId }?.let { t ->
+        BackHandler { previewId = null }
+        FlowBar(templateName(t.style, t.id), 1, { previewId = null })
+        PreviewPlayer("asset:///${t.id}.mp4", emptyMap(), null, Modifier.fillMaxWidth().weight(1f), autoplay = true)
+        GradientButton("Use this style", { onChoose(t) }, Modifier.padding(16.dp))
+        return
+    }
     FlowBar("Choose a style", 1, onClose)
     Text(
-        "Your clips are cut to the style's rhythm, layout and text. Everything is made on this phone; nothing is uploaded.",
+        "Tap ▶ Preview to watch the reference reel. Your videos stay on this phone.",
         Modifier.padding(horizontal = 16.dp), color = Brand.Muted, fontSize = 13.sp,
     )
     Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -89,7 +107,7 @@ private fun ColumnScope.StylePicker(state: TemplatesState, onChoose: (TemplateIt
         verticalItemSpacing = 12.dp,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(shown, key = { it.id }) { t -> TemplatePoster(t, Modifier.clickable { onChoose(t) }) }
+        items(shown, key = { it.id }) { t -> TemplatePoster(t, Modifier.clickable { if ("${t.id}.mp4" in previews) previewId = t.id else onChoose(t) }) }
     }
 }
 
@@ -99,10 +117,6 @@ private fun posterColours(id: String): List<Color> {
     return listOf(Color.hsv(hue, 0.55f, 0.6f), Color.hsv((hue + 50) % 360, 0.7f, 0.24f))
 }
 
-/**
- * A template's card, in the template's own shape. Drawn, not a picture: the reference Reels are
- * their makers' and their frames are not shown in the app.
- */
 @Composable
 fun TemplatePoster(t: TemplateItem, modifier: Modifier = Modifier, compact: Boolean = false) {
     Box(
@@ -125,11 +139,19 @@ fun TemplatePoster(t: TemplateItem, modifier: Modifier = Modifier, compact: Bool
                 }
             },
     ) {
+        val assets = LocalContext.current.assets
+        val poster = remember(t.id) {
+            runCatching { assets.open("${t.id}.jpg").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+        }
+        if (poster != null) {
+            Image(poster, null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            if (!compact) Pill("▶ Preview", Modifier.align(Alignment.TopStart).padding(8.dp))
+        }
         if (compact) return@Box
         Pill("${t.durationMs / 1000} s", Modifier.align(Alignment.TopEnd).padding(8.dp))
         Column(
             Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f))))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
             Text(
@@ -137,7 +159,7 @@ fun TemplatePoster(t: TemplateItem, modifier: Modifier = Modifier, compact: Bool
                 maxLines = if (t.height > t.width) 2 else 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "${t.slots} clips" + if (t.cutouts > 0) " · cut-outs" else "",
+                "${t.slots} shots" + if (t.cutouts > 0) " · cut-outs" else "",
                 color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp,
             )
         }

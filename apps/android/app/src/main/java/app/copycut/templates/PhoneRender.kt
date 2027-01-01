@@ -2,6 +2,7 @@ package app.copycut.templates
 
 import android.content.Context
 import android.net.Uri
+import app.copycut.media.makeProxy
 import app.copycut.render.FrameRenderer
 import app.copycut.render.planFor
 import java.io.File
@@ -40,5 +41,25 @@ suspend fun renderOnPhone(app: Context, project: JSONObject, templateId: String,
         FrameRenderer(app).render(plan, app.filesDir, out) { uri -> if (uri == musicUri) Uri.fromFile(music) else Uri.parse(uri) }
     } finally {
         music.delete()
+    }
+}
+
+// Retry with temporary H.264 sources. Keep the original project URIs for future edits.
+suspend fun renderCompatible(app: Context, project: JSONObject, templateId: String, out: File) {
+    val copy = JSONObject(project.toString())
+    val used = shotsOf(copy).mapNotNull { it.getJSONObject("slot").optJSONObject("source")?.optString("assetId") }.toSet()
+    val dir = File(app.cacheDir, "retry-${UUID.randomUUID()}").apply { mkdirs() }
+    try {
+        val assets = copy.getJSONArray("assets")
+        for (i in 0 until assets.length()) {
+            val asset = assets.getJSONObject(i)
+            if (asset.getString("id") !in used) continue
+            val file = File(dir, "$i.mp4")
+            makeProxy(app, Uri.parse(asset.getString("uri")), file)
+            asset.put("uri", Uri.fromFile(file).toString())
+        }
+        renderOnPhone(app, copy, templateId, out, PREVIEW_SHORT_SIDE)
+    } finally {
+        dir.deleteRecursively()
     }
 }

@@ -20,7 +20,10 @@ const val LOOKS_DIM = 768
  */
 class Looks(model: File) : AutoCloseable {
     private val env = OrtEnvironment.getEnvironment()
-    private val session: OrtSession = env.createSession(model.path, OrtSession.SessionOptions())
+    private val session: OrtSession = OrtSession.SessionOptions().use {
+        it.setIntraOpNumThreads(2)
+        env.createSession(model.path, it)
+    }
 
     /** The unit-length vector of one frame: [pixels] holds 3 x [LOOKS_SIDE] x [LOOKS_SIDE] values, channel by channel. */
     fun vector(pixels: FloatBuffer): FloatArray {

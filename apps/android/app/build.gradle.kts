@@ -16,23 +16,35 @@ fun firebase(key: String): String = "\"" + local.getProperty("firebase.$key", ""
 
 val bundledTemplates = tasks.register<Copy>("bundleTemplates") {
     from("../../../templates") { include("*.json", "*.npz") } // each template and its reference vectors
-    into(layout.buildDirectory.dir("generated/bundled/templates"))
+    into(layout.buildDirectory.dir("generated/content/templates"))
 }
 // The looks model (`python -m copycut_analyzer.phone_looks export build/phone-models/looks.onnx`,
 // 177 MB, not in git) rides inside the app until there is a download step. Without the file the
 // app is built without it and fills templates without looking at the pictures.
-val bundledModels = tasks.register<Copy>("bundleModels") {
+val smallInstaller = providers.gradleProperty("smallInstaller").orNull == "true"
+val modelDir = file("../../../build/phone-models")
+val modelFiles = listOf("looks.onnx", "cutouts/enc.onnx", "cutouts/first.onnx", "cutouts/track.onnx")
+tasks.register<Zip>("modelPack") {
+    from(modelDir) { include(modelFiles) }
+    archiveFileName.set("copycut-models.zip")
+    destinationDirectory.set(file("../../../build/apk"))
+    doFirst { check(modelFiles.all { modelDir.resolve(it).isFile }) }
+}
+val bundledModels = tasks.register<Sync>("bundleModels") {
     from("../../../build/phone-models") { include("looks.onnx", "cutouts/*.onnx") }
-    into(layout.buildDirectory.dir("generated/bundled/models"))
+    into(layout.buildDirectory.dir("generated/ai/models"))
 }
 // Each template's own sound (owner, 2026-12-27: a Reel takes its template's audio unless the user
 // changes it): `make template-audio` takes it from the local reference videos into build/, which
 // is not in git. The audio is its makers': a build for the Play Store needs the rights settled.
 val bundledMusic = tasks.register<Copy>("bundleMusic") {
     from("../../../build/template-audio") { include("*.m4a") }
-    into(layout.buildDirectory.dir("generated/bundled/music"))
+    into(layout.buildDirectory.dir("generated/content/music"))
 }
-tasks.named("preBuild") { dependsOn(bundledTemplates, bundledModels, bundledMusic) }
+tasks.named("preBuild") {
+    dependsOn(bundledTemplates, bundledMusic)
+    if (!smallInstaller) dependsOn(bundledModels)
+}
 
 android {
     namespace = "app.copycut"
@@ -81,8 +93,12 @@ android {
     sourceSets["main"].assets.srcDir("../../../engine/renderer/src/fonts")
     // The built-in templates (owner, 2026-12-27: every template's JSON ships inside the app, so the
     // list needs no server): one copy, taken from the repo's templates/ at build time.
-    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/bundled"))
-    androidResources { noCompress += listOf("onnx", "m4a") }
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/content"))
+    if (!smallInstaller) sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/ai"))
+    sourceSets["debug"].assets.srcDir("../../../build/template-previews")
+    // Stream compressed weights to private storage on first use. Keep video assets seekable.
+    androidResources { noCompress += listOf("m4a") }
+    packaging { jniLibs.useLegacyPackaging = true }
     buildFeatures {
         compose = true
         buildConfig = true

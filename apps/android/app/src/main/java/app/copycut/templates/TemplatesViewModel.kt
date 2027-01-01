@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import app.copycut.BuildConfig
 import app.copycut.analysis.ClipLooksStore
 import app.copycut.analysis.CutoutMaker
+import app.copycut.analysis.ModelPack
 import app.copycut.data.ApiClient
 import app.copycut.data.ApiException
 import app.copycut.media.Entry
@@ -48,6 +49,7 @@ data class LowMatch(val templateId: String, val percent: Int, val judged: Int, v
 
 data class TemplatesState(
     val templates: List<TemplateItem> = emptyList(),
+    val offerPack: Boolean = false,
     val loading: Boolean = true,
     val making: String? = null, // template id being made
     val progress: String? = null, // what the phone is doing meanwhile
@@ -85,7 +87,33 @@ class TemplatesViewModel(
     fun refresh() {
         viewModelScope.launch {
             val items = withContext(Dispatchers.IO) { bundledTemplates(getApplication<Application>().assets) }
-            _state.update { it.copy(templates = items, loading = false, error = null) }
+            val app = getApplication<Application>()
+            val offerPack = withContext(Dispatchers.IO) {
+                "looks.onnx" !in app.assets.list("models").orEmpty() && !ModelPack.complete(File(app.filesDir, "models"))
+            }
+            _state.update { it.copy(offerPack = offerPack, templates = items, loading = false, error = null) }
+        }
+    }
+
+    fun importModels(uri: Uri) {
+        if (_state.value.selecting || _state.value.making != null) return
+        _state.update { it.copy(selecting = true, progress = "Verifying and extracting AI models…", error = null) }
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val app = getApplication<Application>()
+                    requireNotNull(app.contentResolver.openInputStream(uri)).use {
+                        ModelPack.install(it, File(app.filesDir, "models"))
+                    }
+                }
+                _state.update { it.copy(offerPack = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = "Import failed. Choose copycut-models.zip or the original full APK and check free storage.") }
+            } finally {
+                _state.update { it.copy(selecting = false, progress = null) }
+            }
         }
     }
 
@@ -175,24 +203,22 @@ class TemplatesViewModel(
                 val picked = withContext(Dispatchers.IO) {
                     val store = ClipLooksStore(app)
                     val refs = runCatching { app.assets.open("templates/${template.id}.npz").use(::readVectors) }.getOrDefault(emptyMap())
-                    check(store.available && refs.isNotEmpty()) { "no looks model" }
-                    val gallery = galleryVideos(app, GALLERY_LIMIT)
-                    val readable = ArrayList<Uri>()
-                    val looks = ArrayList<List<FloatArray>>()
-                    gallery.forEachIndexed { n, uri ->
-                        _state.update { it.copy(progress = "Looking at video ${n + 1} of ${gallery.size}…") }
-                        runCatching { store.looksOf(listOf(uri.toString())) {}.single() }
-                            .onFailure { Log.w("CopyCutMake", "a gallery video was not read: ${it.javaClass.simpleName}") }.getOrNull()?.let {
-                            readable += uri
-                            looks += it
-                        }
+                    val gallery = galleryVideos(app)
+                    _state.update { it.copy(progress = "Scanning ${gallery.size} videos…") }
+                    val uris = gallery.map { it.toString() }
+                    val progress: (Int) -> Unit = { n ->
+                        _state.update { it.copy(progress = "Scanned $n of ${gallery.size} videos…") }
                     }
+                    if (store.lightweight || refs.isEmpty()) {
+                        return@withContext store.byColour(template.id, uris, progress).map { gallery[it] }
+                    }
+                    val looks = store.looksOf(uris, quick = true, onProgress = progress)
                     val doc = JSONObject(app.assets.open("templates/${template.id}.json").bufferedReader().use { it.readText() })
-                    Log.i("CopyCutMake", "auto-select: ${gallery.size} videos, seconds ${looks.map { it.size }}, refs ${refs.size}")
-                    autoPick(doc, looks, refs).map { readable[it] }
+                    val matches = autoPick(doc, looks, refs, allowWeak = true)
+                    matches.map { gallery[it] }
                 }
                 if (picked.isEmpty()) {
-                    _state.update { it.copy(error = "None of your newest $GALLERY_LIMIT videos look like this template's scenes. Add videos yourself.") }
+                    _state.update { it.copy(error = "No usable previews found. Check gallery access or add non-HDR videos manually.") }
                 } else onPicked(picked)
             } catch (e: CancellationException) {
                 throw e
@@ -240,6 +266,7 @@ class TemplatesViewModel(
         _state.update { it.copy(making = template.id, error = null, fit = null, made = null, low = null, note = null) }
         viewModelScope.launch {
             val app = getApplication<Application>()
+            var stage = "reading your videos"
             val out = File(app.cacheDir, "reel.mp4")
             try {
                 val made = withContext(Dispatchers.IO) {
@@ -255,11 +282,16 @@ class TemplatesViewModel(
                     val refs = runCatching { app.assets.open("templates/${template.id}.npz").use(::readVectors) }.getOrDefault(emptyMap())
                     val store = ClipLooksStore(app)
                     // with the looks model and the template's vectors each shot takes the footage most like it
-                    val seen = if (store.available && refs.isNotEmpty()) {
+                    val seen = if (!store.lightweight && refs.isNotEmpty()) try {
                         val looks = store.looksOf(clips.map { it.uri }) { n ->
-                            _state.update { it.copy(progress = "Looking at video ${n + 1} of ${clips.size}…") }
+                            _state.update { it.copy(progress = "Analysed $n of ${clips.size}…") }
                         }
-                        lookFill(doc, clips, looks, refs, id)
+                        if (looks.any { it.isEmpty() }) null else lookFill(doc, clips, looks, refs, id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w("CopyCutMake", "Using timing only: ${e.javaClass.simpleName}")
+                        null
                     } else null
                     // too few shots have footage like the template's: say so instead of making a poor Reel,
                     // unless the user asked for it anyway (CLAUDE.md §2.6: never force bad footage; users may override)
@@ -273,13 +305,29 @@ class TemplatesViewModel(
                     // the user's own music, else the template's own sound, unless they took the music off
                     val own = _state.value.music
                     val chosen = own ?: TEMPLATE_MUSIC.takeIf { !_state.value.silent && hasOwnMusic(template) }
-                    val cutouts = CutoutMaker(app).fill(fill.project) { n, of ->
-                        _state.update { it.copy(progress = "Cutting out subject ${n + 1} of $of…") }
+                    if (seen == null) _state.update { it.copy(note = listOfNotNull(it.note, "Used clip timing because visual matching was unavailable.").joinToString(" ")) }
+                    stage = "adding effects"
+                    try {
+                        if (!store.lightweight) CutoutMaker(app).fill(fill.project) { n, of ->
+                            _state.update { it.copy(progress = "Cutting out subject ${n + 1} of $of…") }
+                        }
+                    } catch (e: Exception) {
+                        Log.w("CopyCutMake", "Skipping cutouts: ${e.javaClass.simpleName}")
                     }
-                    Log.i("CopyCutMake", "cut-outs made: ${cutouts.first} of ${cutouts.second}")
                     _state.update { it.copy(progress = "Making the Reel…") }
                     if (chosen != null) withMusic(fill.project, chosen, fill.project.getJSONObject("meta").getLong("durationMs"))
-                    renderOnPhone(app, fill.project, template.id, out)
+                    stage = "exporting the video"
+                    try {
+                        renderOnPhone(app, fill.project, template.id, out)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w("CopyCutMake", "Retrying export: ${e.javaClass.simpleName}")
+                        _state.update { it.copy(progress = "Retrying with smaller video files…") }
+                        renderCompatible(app, fill.project, template.id, out)
+                        _state.update { it.copy(note = listOfNotNull(it.note, "Exported at reduced resolution for compatibility.").joinToString(" ")) }
+                    }
+                    stage = "saving to Movies"
                     val saved = saveToMovies(app, out, "CopyCut-${template.id}-${System.currentTimeMillis()}.mp4")
                     Triple(Reel(id, saved.toString(), template.id, System.currentTimeMillis(), fill.shots, fill.filled), fill.project, seen)
                 }
@@ -294,7 +342,11 @@ class TemplatesViewModel(
                 _state.update { it.copy(error = "These are HDR videos, which are not supported yet. Add videos filmed without HDR.") }
             } catch (e: Exception) {
                 Log.e("CopyCutMake", "make failed: ${e.javaClass.simpleName}") // no names, paths or text
-                _state.update { it.copy(error = "Could not make the Reel from these videos. Try other videos.") }
+                _state.update { it.copy(error = when (e.message) {
+                    "videos too short" -> "Add a longer video to fill this style’s shots."
+                    "no readable video" -> "No videos could be opened. Check gallery access and select them again."
+                    else -> "CopyCut stopped while $stage (${e.javaClass.simpleName})."
+                }) }
             } finally {
                 out.delete()
                 _state.update { it.copy(making = null, progress = null) }
@@ -306,6 +358,5 @@ class TemplatesViewModel(
 
     companion object {
         private const val POLL_MS = 1_500L
-        private const val GALLERY_LIMIT = 12 // auto-select looks at this many of the newest videos: each takes about a second per second of video
     }
 }

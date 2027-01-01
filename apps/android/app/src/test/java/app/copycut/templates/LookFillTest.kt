@@ -52,6 +52,17 @@ class LookFillTest {
         assertTrue(autoPick(template, listOf(List(5) { blank }), refs).isEmpty())
     }
 
+    @Test
+    fun galleryRanksOlderClipsAndSkipsUnreadableSamples() {
+        val weak = listOf(FloatArray(768))
+        val looks = listOf(emptyList<FloatArray>()) + List(15) { weak } + listOf(listOf(refs.getValue("sunset_mid")))
+        val picked = autoPick(template, looks, refs, allowWeak = true)
+        assertEquals(16, picked.first())
+        assertEquals(8, picked.size)
+        assertTrue(0 !in picked)
+        assertEquals(listOf(0), autoPick(template, listOf(weak), refs, allowWeak = true))
+    }
+
     /** A clip whose second n looks exactly like one shot is where that shot is taken from. */
     @Test
     fun eachShotGoesWhereTheFootageLooksLikeIt() {

@@ -81,6 +81,9 @@ internal fun ColumnScope.VideosStep(
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) {
         if (it.isNotEmpty()) library.add(it)
     }
+    val models = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if (it != null) vm.importModels(it)
+    }
     val music = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) {
             // the Reel is drawn again when it is edited: the app must still be allowed to read the music then
@@ -118,6 +121,12 @@ internal fun ColumnScope.VideosStep(
                 Text("The more clips of similar scenes you add, the closer the match.", color = Brand.Muted, fontSize = 12.sp)
             }
         }
+        if (state.offerPack) item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
+                Text("Optional AI matching and cut-outs. Select copycut-models.zip or your previous full APK once. Low-memory phones use basic editing.", color = Brand.Muted, fontSize = 12.sp)
+                TextButton({ models.launch(arrayOf("*/*")) }, enabled = !busy) { Text("Import AI models") }
+            }
+        }
         item {
             Column(
                 Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, Brand.Outline, RoundedCornerShape(12.dp))
@@ -144,7 +153,7 @@ internal fun ColumnScope.VideosStep(
                     if (ContextCompat.checkSelfPermission(context, gallery) == PackageManager.PERMISSION_GRANTED) vm.autoSelect(chosen, library::add)
                     else askGallery.launch(if (Build.VERSION.SDK_INT >= 34) arrayOf(gallery, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) else arrayOf(gallery))
                 }, Modifier.fillMaxWidth(), enabled = !busy, icon = Icons.Sparkle)
-                Text("CopyCut looks through your newest videos on this phone and adds the ones that suit this style.", color = Brand.Muted, fontSize = 12.sp)
+                Text("Scans all videos you allow (1 second or longer) and adds up to 8 picks.", color = Brand.Muted, fontSize = 12.sp)
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) { MusicCard(vm, state, chosen, busy) { music.launch(arrayOf("audio/*", "video/*")) } }
