@@ -1,8 +1,6 @@
 package app.copycut.templates
 
 import android.app.Application
-import android.media.MediaExtractor
-import android.media.MediaFormat
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -97,7 +95,12 @@ class TemplatesViewModel(
         uris.forEach { uri ->
             runCatching { resolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
-        _state.update { it.copy(selection = (it.selection + uris.map(Uri::toString)).distinct(), low = null, error = null) }
+        _state.update {
+            val all = (it.selection + uris.map(Uri::toString)).distinct()
+            val limit = it.chosen?.id == autoEdit.id && all.size > 15
+            it.copy(selection = if (limit) all.take(15) else all, low = null,
+                error = if (limit) "Auto Edit uses up to 15 items. Kept the first 15." else null)
+        }
     }
 
     fun removeMedia(uri: String) = _state.update { it.copy(selection = it.selection - uri, low = null, error = null) }
@@ -234,6 +237,12 @@ class TemplatesViewModel(
                     val store = galleryStore
                     val refs = runCatching { app.assets.open("templates/${template.id}.npz").use(::readVectors) }.getOrDefault(emptyMap())
                     val selected = state.value.selection.toSet()
+                    if (template.id == autoEdit.id) {
+                        val scan = WorkStage(0, 99)
+                        return@withContext suggestMedia(app, if (indexed) index else null, selected) { n, total ->
+                            _state.update { it.copy(progress = "Checking quality · $n of $total", work = scan.at(n.toLong(), total.toLong())) }
+                        }
+                    }
                     if (indexed) {
                         _state.update { it.copy(progress = "Matching indexed media…") }
                         val snapshot = index.read()
@@ -244,7 +253,8 @@ class TemplatesViewModel(
                             val templateDoc = JSONObject(app.assets.open("templates/${template.id}.json").bufferedReader().use { it.readText() })
                             autoPick(templateDoc, samples, refs, allowWeak = true)
                         }
-                        return@withContext ranking.map { candidates[it].media.uri }
+                        val greetings = Greetings(app)
+                        return@withContext ranking.filterNot { greetings.graphic(candidates[it].vector) }.map { candidates[it].media.uri }
                     }
                     val gallery = galleryVideos(app).filterNot { it.uri.toString() in selected }
                     _state.update { it.copy(progress = "Scanning ${gallery.size} videos…") }
@@ -263,14 +273,15 @@ class TemplatesViewModel(
                     }
                     if (colour || looks.none { it.isNotEmpty() }) {
                         val samples = if (colour) looks else store.discover(gallery, true, progress)
-                        return@withContext store.byColour(template.id, samples).map { gallery[it].uri }
+                        val order = store.byColour(template.id, samples)
+                        return@withContext order.map { gallery[it].uri }
                     }
                     val doc = JSONObject(app.assets.open("templates/${template.id}.json").bufferedReader().use { it.readText() })
                     val matches = autoPick(doc, looks, refs, allowWeak = true)
                     matches.map { gallery[it].uri }
                 }
                 if (picked.isEmpty()) {
-                    _state.update { it.copy(error = "No more usable videos found. Check gallery access or add non-HDR videos manually.") }
+                    _state.update { it.copy(error = "No more usable media found. Check access or add clips manually.") }
                 } else {
                     onPicked(picked)
                     _state.update { it.copy(work = WorkProgress(100, 0), progress = if (indexed) "Matches ready" else "Gallery scan complete") }
@@ -287,34 +298,15 @@ class TemplatesViewModel(
         }
     }
 
-    /** The sound is copied into the Reel as it is, so it must already be AAC (an M4A file, or most videos). */
+    fun cinematic(enabled: Boolean, mac: Boolean = false) = _state.update { it.copy(mac = mac, cinematic = enabled, error = null) }
+
     fun setMusic(uri: Uri?) {
-        if (uri == null) {
-            _state.update { it.copy(music = null, silent = false) } // back to the template's own
-            return
-        }
-        val app = getApplication<Application>()
-        val aac = runCatching {
-            val extractor = MediaExtractor()
-            try {
-                extractor.setDataSource(app, uri, null)
-                (0 until extractor.trackCount).any { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_AAC }
-            } finally {
-                extractor.release()
-            }
-        }.getOrDefault(false)
-        _state.update {
-            if (aac) it.copy(music = uri.toString(), silent = false, error = null)
-            else it.copy(error = "This file's sound cannot be used yet. Choose an M4A (AAC) file, or a video that has the song.")
-        }
+        _state.update { it.copy(music = uri?.toString(), silent = false, error = null) }
     }
 
-    /**
-     * The base version, all on this phone: the picked videos fill the template ([baseFill]), the
-     * phone renderer draws it and the result is saved to the gallery. Nothing is sent anywhere.
-     */
     private fun makeOnPhone(template: TemplateItem, anyway: Boolean, draft: Boolean, side: Int?) {
-        val picked = state.value.selection
+        val snapshot = state.value
+        val picked = snapshot.selection
         if (picked.isEmpty()) {
             _state.update { it.copy(error = "Add a few videos in My videos first.") }
             return
@@ -342,15 +334,20 @@ class TemplatesViewModel(
                     if (clips.isEmpty() && hdr > 0) throw HdrOnly()
                     check(clips.isNotEmpty()) { "no readable video" }
                     if (hdr > 0) _state.update { it.copy(note = if (hdr == 1) "1 HDR video was left out: HDR is not supported yet." else "$hdr HDR videos were left out: HDR is not supported yet.") }
-                    val doc = JSONObject(app.assets.open("templates/${template.id}.json").bufferedReader().use { it.readText() })
                     val id = "proj_${UUID.randomUUID()}"
-                    val refs = runCatching { app.assets.open("templates/${template.id}.npz").use(::readVectors) }.getOrDefault(emptyMap())
+                    val automatic = template.id == autoEdit.id
+                    val doc = if (automatic) direct(app, clips, photos, id, snapshot) { label ->
+                        _state.update { it.copy(progress = label) }
+                    } else
+                        JSONObject(app.assets.open("templates/${template.id}.json").bufferedReader().use { it.readText() })
+                    val duration = doc.getJSONObject("meta").getLong("durationMs")
+                    val refs = if (automatic) emptyMap() else runCatching { app.assets.open("templates/${template.id}.npz").use(::readVectors) }.getOrDefault(emptyMap())
                     val store = ClipLooksStore(app)
                     // with the looks model and the template's vectors each shot takes the footage most like it
-                    val useAI = !draft && !store.lightweight
+                    val useAI = !automatic && !draft && !store.lightweight
                     val timingKey = if (draft) "draft" else "full"
                     // Seed the first estimate, then use this phone's measured seconds per second of footage.
-                    val exportSeconds = maxOf(1L, (template.durationMs * timings.getFloat(timingKey, if (draft) 1f else 3f) / 1000).toLong())
+                    val exportSeconds = maxOf(1L, (duration * timings.getFloat(timingKey, if (draft) 1f else 3f) / 1000).toLong())
                     val effectSeconds = if (useAI) (template.cutouts * timings.getFloat("cutout", 3f)).toLong() else 0L
                     val seen = if (useAI && refs.isNotEmpty()) try {
                         val analysis = WorkStage(2, 43)
@@ -384,12 +381,13 @@ class TemplatesViewModel(
                         _state.update { it.copy(low = LowMatch(template.id, seen.percent, seen.judged, seen.suitable)) }
                         return@withContext null
                     }
-                    val fill = seen?.let { Filled(it.project, it.shots, it.filled) } ?: baseFill(doc, clips, id)
+                    val fill = if (automatic) shotsOf(doc).size.let { Filled(doc, it, it) } else seen?.let { Filled(it.project, it.shots, it.filled) } ?: baseFill(doc, clips, id)
                     check(fill.filled > 0) { "videos too short" }
                     // the user's own music, else the template's own sound, unless they took the music off
-                    val own = _state.value.music
+                    val own = snapshot.music
                     val chosen = own ?: TEMPLATE_MUSIC.takeIf { !_state.value.silent && hasOwnMusic(template) }
-                    if (draft) _state.update { it.copy(note = listOfNotNull(it.note, "Without AI · ${side ?: PREVIEW_SHORT_SIDE}p · timing only").joinToString(" ")) }
+                    if (automatic) _state.update { it.copy(note = listOfNotNull(it.note, "${if (snapshot.mac) "Mac Director" else if (snapshot.cinematic) "Cinematic" else "Simple"} · ${duration / 1000.0} s").joinToString(" ")) }
+                    else if (draft) _state.update { it.copy(note = listOfNotNull(it.note, "Without AI · ${side ?: PREVIEW_SHORT_SIDE}p · timing only").joinToString(" ")) }
                     else if (seen == null) _state.update { it.copy(note = listOfNotNull(it.note, "Used clip timing because visual matching was unavailable.").joinToString(" ")) }
                     stage = "adding effects"
                     val effectsStart = System.nanoTime()
@@ -420,8 +418,8 @@ class TemplatesViewModel(
                         renderOnPhone(app, fill.project, template.id, out, side ?: if (retry || draft) PREVIEW_SHORT_SIDE else null, retry) { n, total ->
                             _state.update { it.copy(progress = "$label · frame $n of $total", work = render.at(n, total).withRemaining(1)) }
                         }
-                        if (!retry && template.durationMs > 0) {
-                            val rate = (System.nanoTime() - started) / 1e6f / template.durationMs
+                        if (!retry && duration > 0) {
+                            val rate = (System.nanoTime() - started) / 1e6f / duration
                             timings.edit().putFloat(timingKey, rate).apply()
                         }
                     }
@@ -457,6 +455,8 @@ class TemplatesViewModel(
             } catch (e: Exception) {
                 Log.e("CopyCutMake", "make failed: ${e.javaClass.simpleName}") // no names, paths or text
                 _state.update { it.copy(error = when (e.message) {
+                    "No playable audio. Choose an unprotected audio file or a video with sound." -> e.message
+                    "director unavailable" -> "Check the Mac Director and Wi-Fi, or choose on-phone Cinematic."
                     "videos too short" -> "Add a longer video to fill this style’s shots."
                     "no readable video" -> "No videos could be opened. Check gallery access and select them again."
                     "no compatible frame" -> "A video could not be decoded. Check that the selected clips play in your gallery. " + exportDiagnostic(e)

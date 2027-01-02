@@ -73,8 +73,6 @@ fun ReelsScreen(
                 Logo(36.dp)
                 Spacer(Modifier.width(10.dp))
                 Text("CopyCut", fontWeight = FontWeight.Bold, fontSize = 24.sp)
-                Spacer(Modifier.weight(1f))
-                LegalNotices()
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -90,7 +88,7 @@ fun ReelsScreen(
             } else {
                 Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Brand.Gradient).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Turn your clips into a Reel", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                    Text("Pick a style, add your videos, and CopyCut does the edit. All on this phone.", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+                    Text("Pick a style, add your videos, and CopyCut does the edit. Edit on this phone or pair a Mac.", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
                     Row(
                         Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).background(Color.White).clickable(enabled = !templateState.indexing, onClick = onNew)
                             .padding(horizontal = 18.dp, vertical = 12.dp),

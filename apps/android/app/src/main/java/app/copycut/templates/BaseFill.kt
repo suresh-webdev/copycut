@@ -65,6 +65,7 @@ internal fun shotsOf(project: JSONObject): List<JSONObject> {
 fun withMusic(project: JSONObject, uri: String, durationMs: Long): JSONObject {
     project.getJSONArray("assets").put(JSONObject().put("id", "music").put("kind", "audio").put("uri", uri).put("durationMs", durationMs))
     val music = project.optJSONObject("music") ?: JSONObject().also { project.put("music", it) }
+    if (excerpt(uri) != null) music.remove("offsetMs")
     music.put("assetId", "music")
     return project
 }

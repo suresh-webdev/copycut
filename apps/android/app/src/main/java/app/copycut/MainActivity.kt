@@ -37,8 +37,6 @@ import app.copycut.editor.PreviewStatus
 import app.copycut.editor.OwnVideos
 import app.copycut.editor.PhoneReels
 import app.copycut.analysis.CutoutMaker
-import android.media.MediaExtractor
-import android.media.MediaFormat
 import app.copycut.media.saveToMovies
 import app.copycut.templates.PREVIEW_SHORT_SIDE
 import app.copycut.templates.renderOnPhone
@@ -142,16 +140,6 @@ private fun AppRoot(auth: Auth) {
 
             override fun templateMusic(reelId: String): Boolean =
                 reels.find(reelId)?.let { context.assets.list("music").orEmpty().contains("${it.templateId}.m4a") } ?: false
-
-            override fun usableMusic(uri: String): Boolean = runCatching {
-                val extractor = MediaExtractor()
-                try {
-                    extractor.setDataSource(context, Uri.parse(uri), null)
-                    (0 until extractor.trackCount).any { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_AAC }
-                } finally {
-                    extractor.release()
-                }
-            }.getOrDefault(false)
 
             override suspend fun export(reelId: String, project: JSONObject, side: Int, progress: (String) -> Unit): String {
                 val reel = reels.find(reelId) ?: error("no such Reel")

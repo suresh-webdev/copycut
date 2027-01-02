@@ -12,7 +12,7 @@ internal data class ExportSize(val width: Int, val height: Int) {
         else -> 45_000_000
     }
     fun estimate(durationMs: Long, audio: Boolean): String =
-        formatMB(((bitrate + if (audio) 160_000 else 0) * durationMs) / 8000L)
+        formatMB(((bitrate + if (audio) 256_000 else 0) * durationMs) / 8000L)
 }
 
 internal fun formatMB(bytes: Long) = String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0)

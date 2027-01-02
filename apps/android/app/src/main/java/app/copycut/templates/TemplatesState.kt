@@ -15,6 +15,8 @@ data class Made(val uri: String, val templateId: String, val shots: Int, val fil
 data class LowMatch(val templateId: String, val percent: Int, val judged: Int, val suitable: Int)
 
 data class TemplatesState(
+    val mac: Boolean = false,
+    val cinematic: Boolean = false,
     val selection: List<String> = emptyList(),
     val indexCount: Int = 0,
     val indexing: Boolean = false,
@@ -37,6 +39,6 @@ data class TemplatesState(
 )
 
 internal fun TemplatesState.forStyle(template: TemplateItem?) = copy(
-    chosen = template, selection = emptyList(), music = null, silent = false,
+    mac = false, cinematic = false, chosen = template, selection = emptyList(), music = null, silent = false,
     low = null, fit = null, made = null, error = null, note = null,
 )

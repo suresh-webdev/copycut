@@ -22,7 +22,4 @@ interface PhoneReels {
 
     /** Whether the Reel's template has its own music in this app. */
     fun templateMusic(reelId: String): Boolean
-
-    /** Whether the sound of the file at [uri] can be laid under a Reel as it is (AAC). */
-    fun usableMusic(uri: String): Boolean
 }

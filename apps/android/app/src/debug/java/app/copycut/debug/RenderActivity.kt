@@ -33,6 +33,21 @@ class RenderActivity : Activity() {
         setContentView(status)
         val root = if (intent.getBooleanExtra("internalFixture", false)) filesDir else getExternalFilesDir(null)
         val dir = File(root, "render")
+        if (intent.getBooleanExtra("excerptFixture", false)) {
+            scope.launch {
+                try {
+                    val input = Uri.fromFile(File(dir, "excerpt.wav"))
+                    val part = app.copycut.templates.Excerpt(input.toString(), 32000, 2000)
+                    app.copycut.templates.withAudio(applicationContext, Uri.parse(part.reference()), 30000) {
+                        File(it.path!!).copyTo(File(dir, "excerpt.m4a"), overwrite = true)
+                    }
+                    Log.i(TAG, "excerpt ready")
+                } catch (e: Exception) {
+                    Log.e(TAG, "excerpt failed", e)
+                }
+            }
+            return
+        }
         if (intent.getBooleanExtra("previewClipFixture", false)) {
             runPreviewClipFixture(dir, status)
             return

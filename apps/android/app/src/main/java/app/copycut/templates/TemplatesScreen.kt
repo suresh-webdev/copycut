@@ -90,9 +90,13 @@ private fun ColumnScope.StylePicker(state: TemplatesState, onChoose: (TemplateIt
         return
     }
     FlowBar("Choose a style", 1, onClose)
+    if (app.copycut.BuildConfig.ON_PHONE) app.copycut.ui.SoftButton(
+        "Auto Edit · No template", { onChoose(autoEdit) }, Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        icon = app.copycut.ui.Icons.Sparkle,
+    )
     Text(
         if (setup.enabled && !setup.ready) "Previews available · ${setup.previews.size} of ${state.templates.size}. Manage downloads on Home."
-        else "Tap ▶ Preview to watch the reference reel. Your videos stay on this phone.",
+        else "Tap ▶ Preview to watch the reference reel. Auto Edit also works without a style.",
         Modifier.padding(horizontal = 16.dp), color = Brand.Muted, fontSize = 13.sp,
     )
     Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

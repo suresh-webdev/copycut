@@ -80,11 +80,15 @@ internal fun ColumnScope.VideosStep(
         return
     }
     val savedEntries by library.entries.collectAsStateWithLifecycle()
+    val automatic = chosen.id == autoEdit.id
+    var review by androidx.compose.runtime.saveable.rememberSaveable(chosen.id) { mutableStateOf(false) }
+    val options = automatic && review && state.selection.isNotEmpty()
     val entries = if (app.copycut.BuildConfig.ON_PHONE) state.selection else savedEntries.map { it.uri }
     val add: (List<android.net.Uri>) -> Unit = if (app.copycut.BuildConfig.ON_PHONE) vm::addMedia else library::add
     var exportWithoutAI by remember { mutableStateOf(false) }
-    if (exportWithoutAI) ExportDialog(chosen.width, chosen.height, chosen.durationMs, chosen.fps,
-        !state.silent && (state.music != null || vm.hasOwnMusic(chosen)), "Export without AI", { exportWithoutAI = false }) { side ->
+    val target = if (automatic) excerpt(state.music)?.length ?: chosen.durationMs else chosen.durationMs
+    if (exportWithoutAI) ExportDialog(chosen.width, chosen.height, target, chosen.fps,
+        !state.silent && (state.music != null || vm.hasOwnMusic(chosen)), if (automatic) "Auto Edit · Max. size for ${target / 1000.0} s" else "Export without AI", { exportWithoutAI = false }) { side ->
         exportWithoutAI = false
         vm.make(chosen, onProject, draft = true, side = side)
     }
@@ -95,11 +99,18 @@ internal fun ColumnScope.VideosStep(
     val models = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) vm.importModels(it)
     }
+    var pending by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    pending?.let { source ->
+        MusicSelection(source, chosen.durationMs.takeUnless { automatic }, { pending = null }) {
+            vm.setMusic(android.net.Uri.parse(it))
+            pending = null
+        }
+    }
     val music = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) {
             // the Reel is drawn again when it is edited: the app must still be allowed to read the music then
             runCatching { context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            vm.setMusic(it)
+            pending = it.toString()
         }
     }
     val gallery = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -107,7 +118,14 @@ internal fun ColumnScope.VideosStep(
         // "selected videos only" (Android 14) also lets the app read what the user allowed
         if (granted.values.any { it }) vm.autoSelect(chosen, onPicked = add) else vm.galleryDenied()
     }
-    FlowBar("Add videos & photos", 2, onBack = { vm.choose(null) }, backEnabled = !busy)
+    val permissions = buildList {
+        add(gallery)
+        if (automatic && Build.VERSION.SDK_INT >= 33) add(Manifest.permission.READ_MEDIA_IMAGES)
+        if (Build.VERSION.SDK_INT >= 34) add(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+    }
+    androidx.activity.compose.BackHandler(options && !busy) { review = false }
+    FlowBar(if (options) "Music & editing style" else "Add videos & photos", 2,
+        onBack = { if (options) review = false else vm.choose(null) }, backEnabled = !busy)
     LazyVerticalGrid(
         GridCells.Fixed(3),
         Modifier.weight(1f),
@@ -115,62 +133,91 @@ internal fun ColumnScope.VideosStep(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.clip(Card).background(Brand.Surface).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(if (chosen.height > chosen.width) 40.dp else 72.dp)) { TemplatePoster(chosen, compact = true) }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(templateName(chosen.style, chosen.id), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text("${chosen.durationMs / 1000} s · ${chosen.slots} shots", color = Brand.Muted, fontSize = 12.sp)
+        if (!options) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.clip(Card).background(Brand.Surface).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(if (chosen.height > chosen.width) 40.dp else 72.dp)) { TemplatePoster(chosen, compact = true) }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(templateName(chosen.style, chosen.id), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(if (automatic) "Vertical · Up to ${target / 1000.0} s" else "${chosen.durationMs / 1000} s · ${chosen.slots} shots", color = Brand.Muted, fontSize = 12.sp)
+                    }
+                    TextButton({ vm.choose(null) }, enabled = !busy) { Text("Change") }
                 }
-                TextButton({ vm.choose(null) }, enabled = !busy) { Text("Change") }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(top = 8.dp)) {
+                    Text(if (entries.isEmpty()) "Your media" else "Your media (${entries.size})", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Text(if (automatic) "Pick up to 15 items or scan for clear, varied shots. Review your picks before choosing music." else "Tap Add to choose videos or photos for this style.", color = Brand.Muted, fontSize = 12.sp)
+                }
+            }
+            if (!automatic && state.offerPack) item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Text("Optional AI matching and cut-outs. Select copycut-models.zip or your previous full APK once. Low-memory phones use basic editing.", color = Brand.Muted, fontSize = 12.sp)
+                    TextButton({ models.launch(arrayOf("*/*")) }, enabled = !busy) { Text("Import AI models") }
+                }
+            }
+            item {
+                Column(
+                    Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, Brand.Outline, RoundedCornerShape(12.dp))
+                        .clickable(enabled = !busy) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(Icons.Add, null, Modifier.size(26.dp), tint = Brand.Primary)
+                    Text("Add", color = Brand.Primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+            items(entries, key = { it }) { e ->
+                Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
+                    VideoThumb(e, Modifier.fillMaxSize())
+                    Box(
+                        Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
+                            .clickable(enabled = !busy) { if (app.copycut.BuildConfig.ON_PHONE) vm.removeMedia(e) else library.delete(savedEntries.first { it.uri == e }) }, // the video itself stays in the gallery
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Close, "Remove this video", Modifier.size(14.dp), tint = Color.White) }
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (state.indexCount > 0) SoftButton(if (automatic) "Find highlights in index" else "Match from index · ${state.indexCount}", {
+                        vm.autoSelect(chosen, indexed = true, onPicked = add)
+                    }, Modifier.fillMaxWidth(), enabled = !busy, icon = Icons.Sparkle)
+                    SoftButton(if (automatic) "Find my best videos & photos" else "Pick for me from my gallery", {
+                        if (permissions.filterNot { it == Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED }.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) vm.autoSelect(chosen, onPicked = add)
+                        else askGallery.launch(permissions.toTypedArray())
+                    }, Modifier.fillMaxWidth(), enabled = !busy, icon = Icons.Sparkle)
+                    Text(if (automatic) "Ranks sharpness, exposure and variety. Adds up to eight items." else "Adds up to 8 new videos of at least 1 second. Known editor exports are skipped.", color = Brand.Muted, fontSize = 12.sp)
+                }
             }
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(Modifier.padding(top = 8.dp)) {
-                Text(if (entries.isEmpty()) "Your media" else "Your media (${entries.size})", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text("Tap Add to choose videos or photos for this style.", color = Brand.Muted, fontSize = 12.sp)
-            }
-        }
-        if (state.offerPack) item(span = { GridItemSpan(maxLineSpan) }) {
+        if (options) item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
-                Text("Optional AI matching and cut-outs. Select copycut-models.zip or your previous full APK once. Low-memory phones use basic editing.", color = Brand.Muted, fontSize = 12.sp)
-                TextButton({ models.launch(arrayOf("*/*")) }, enabled = !busy) { Text("Import AI models") }
+                TextButton({ review = false }, enabled = !busy) { Text("Review ${entries.size} selected items") }
+                Text("Choose audio or video from your device, including MP3, WAV, FLAC, M4A and MP4. Cuts follow clear accents when detected. Leave empty for a silent edit.", color = Brand.Muted)
             }
         }
-        item {
-            Column(
-                Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, Brand.Outline, RoundedCornerShape(12.dp))
-                    .clickable(enabled = !busy) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(Icons.Add, null, Modifier.size(26.dp), tint = Brand.Primary)
-                Text("Add", color = Brand.Primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        if (!automatic || options) item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
+                MusicCard(vm, state, chosen, busy) { music.launch(arrayOf("audio/*", "video/*")) }
+                if (state.music != null) TextButton({ pending = state.music }, enabled = !busy) { Text("Adjust music section") }
             }
         }
-        items(entries, key = { it }) { e ->
-            Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
-                VideoThumb(e, Modifier.fillMaxSize())
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
-                        .clickable(enabled = !busy) { if (app.copycut.BuildConfig.ON_PHONE) vm.removeMedia(e) else library.delete(savedEntries.first { it.uri == e }) }, // the video itself stays in the gallery
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Close, "Remove this video", Modifier.size(14.dp), tint = Color.White) }
+        if (options) item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Editing style", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                SoftButton("Simple · Free", { vm.cinematic(false) }, Modifier.fillMaxWidth(), enabled = !busy,
+                    icon = if (!state.cinematic) Icons.Check else null)
+                Text("Clear moments, clean cuts and a longer closing shot.", color = Brand.Muted)
+                SoftButton("Cinematic · Unlimited", { vm.cinematic(true) }, Modifier.fillMaxWidth(),
+                    enabled = !busy, icon = if (state.cinematic && !state.mac) Icons.Check else Icons.Sparkle)
+                Text("Pacing from existing edits, colour grading, photo motion and fades.", color = Brand.Muted)
+                if (remember(context) { "director.token" in context.assets.list("").orEmpty() }) {
+                    SoftButton("Mac AI Director · Qwen + QD-DETR", { vm.cinematic(true, mac = true) },
+                        Modifier.fillMaxWidth(), enabled = !busy, icon = if (state.mac) Icons.Check else Icons.Sparkle)
+                    Text("On export, send small previews of selected media and an audio accent count to your paired Mac over Wi-Fi. Music and full videos stay here. The Mac can reorder shots.", color = Brand.Muted)
+                }
             }
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (state.indexCount > 0) SoftButton("Match from index · ${state.indexCount}", {
-                    vm.autoSelect(chosen, indexed = true, onPicked = add)
-                }, Modifier.fillMaxWidth(), enabled = !busy, icon = Icons.Sparkle)
-                SoftButton("Pick for me from my gallery", {
-                    if (ContextCompat.checkSelfPermission(context, gallery) == PackageManager.PERMISSION_GRANTED) vm.autoSelect(chosen, onPicked = add)
-                    else askGallery.launch(if (Build.VERSION.SDK_INT >= 34) arrayOf(gallery, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) else arrayOf(gallery))
-                }, Modifier.fillMaxWidth(), enabled = !busy, icon = Icons.Sparkle)
-                Text("Adds up to 8 new videos of at least 1 second. Known editor exports are skipped.", color = Brand.Muted, fontSize = 12.sp)
-            }
-        }
-        item(span = { GridItemSpan(maxLineSpan) }) { MusicCard(vm, state, chosen, busy) { music.launch(arrayOf("audio/*", "video/*")) } }
         (libraryError ?: state.error)?.let { message ->
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(message, Modifier.clip(Card).background(Brand.Danger.copy(alpha = 0.12f)).padding(12.dp), color = Brand.Danger, fontSize = 13.sp)
@@ -198,12 +245,13 @@ internal fun ColumnScope.VideosStep(
             }
             else -> {
                 if (entries.isEmpty()) Text("Add a video or photo to make your Reel.", color = Brand.Muted, fontSize = 12.sp)
-                if (entries.isNotEmpty() && app.copycut.BuildConfig.ON_PHONE) {
+                if (!automatic && entries.isNotEmpty() && app.copycut.BuildConfig.ON_PHONE) {
                     TextButton({ exportWithoutAI = true }, Modifier.align(Alignment.CenterHorizontally)) {
                         Text("Make without AI · Choose resolution")
                     }
                 }
-                GradientButton("Make my Reel", { vm.make(chosen, onProject) }, enabled = entries.isNotEmpty(), icon = Icons.Sparkle)
+                if (automatic && !options) GradientButton("Next · Music & style", { review = true }, enabled = entries.isNotEmpty())
+                else GradientButton(if (automatic) "Choose resolution" else "Make my Reel", { if (automatic) exportWithoutAI = true else vm.make(chosen, onProject) }, enabled = entries.isNotEmpty(), icon = Icons.Sparkle)
             }
         }
     }
@@ -213,7 +261,7 @@ internal fun ColumnScope.VideosStep(
 private fun MusicCard(vm: TemplatesViewModel, state: TemplatesState, chosen: TemplateItem, busy: Boolean, onPick: () -> Unit) {
     val templates = vm.hasOwnMusic(chosen)
     val label = when {
-        state.music != null -> "Your own file"
+        state.music != null -> excerpt(state.music)?.label() ?: "Your own file"
         templates && !state.silent -> "The style's own music"
         else -> "No music"
     }
@@ -226,7 +274,7 @@ private fun MusicCard(vm: TemplatesViewModel, state: TemplatesState, chosen: Tem
             Text("Music", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Text(label, color = Brand.Muted, fontSize = 12.sp)
         }
-        TextButton(onPick, enabled = !busy) { Text("Change") }
+        TextButton(onPick, enabled = !busy) { Text(if (label == "No music") "Add music" else "Change") }
         if (label != "No music") TextButton(vm::noMusic, enabled = !busy) { Text("Remove") }
         else if (templates) TextButton({ vm.setMusic(null) }, enabled = !busy) { Text("Restore") }
     }

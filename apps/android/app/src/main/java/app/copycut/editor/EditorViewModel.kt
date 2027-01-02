@@ -296,13 +296,10 @@ class EditorViewModel(val api: ApiClient, private val own: OwnVideos? = null, pr
 
     /** On the phone: other music under the Reel. Null takes it off; [TEMPLATE_MUSIC] is the template's own. */
     fun setMusic(uri: String?) {
-        val reels = phone ?: return
+        if (phone == null) return
         val current = raw ?: return
-        if (uri != null && uri != TEMPLATE_MUSIC && !reels.usableMusic(uri)) {
-            _state.update { it.copy(error = "This file's sound cannot be used yet. Choose an M4A (AAC) file, or a video that has the song.") }
-            return
-        }
         val next = JSONObject(current.toString())
+        next.remove("music")
         val assets = next.getJSONArray("assets")
         val kept = (0 until assets.length()).map(assets::getJSONObject).filter { it.getString("id") != MUSIC_ASSET }.toMutableList()
         if (uri != null) {

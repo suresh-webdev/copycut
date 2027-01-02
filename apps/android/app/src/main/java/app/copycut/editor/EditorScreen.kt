@@ -84,11 +84,18 @@ fun EditorScreen(vm: EditorViewModel, onAccount: (() -> Unit)? = null, onBack: (
         }
     }
     var music by remember { mutableStateOf(false) }
+    var pending by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    pending?.let { source ->
+        app.copycut.templates.MusicSelection(source, vm.exportMeta()?.getLong("durationMs"), { pending = null }) {
+            vm.setMusic(it)
+            pending = null
+        }
+    }
     val pickMusic = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             // the Reel is drawn again at every edit: the app must stay allowed to read the file
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            vm.setMusic(uri.toString())
+            pending = uri.toString()
         }
     }
     val view = state.view

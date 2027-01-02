@@ -24,20 +24,29 @@ suspend fun renderOnPhone(app: Context, project: JSONObject, templateId: String,
     val assets = project.getJSONArray("assets")
     val musicId = project.optJSONObject("music")?.optString("assetId").orEmpty()
     val musicUri = (0 until assets.length()).map(assets::getJSONObject).firstOrNull { it.getString("id") == musicId }?.getString("uri")
-    val music = File(app.cacheDir, "music-${UUID.randomUUID()}")
-    try {
-        if (musicUri != null) {
-            val source = if (musicUri == TEMPLATE_MUSIC) app.assets.open("music/$templateId.m4a") else app.contentResolver.openInputStream(Uri.parse(musicUri))!!
-            source.use { input -> music.outputStream().use(input::copyTo) }
-        }
+    suspend fun draw(music: Uri?) {
         var plan = planFor(project)
         if (shortSide != null) {
             val size = exportSize(plan.width, plan.height, shortSide)
             plan = plan.copy(width = size.width, height = size.height)
         }
         // cut-out mattes are folders under the app's files, named in the project from there
-        FrameRenderer(app, compatible, onFrame).render(plan, app.filesDir, out) { uri -> if (uri == musicUri) Uri.fromFile(music) else Uri.parse(uri) }
-    } finally {
-        music.delete()
+        FrameRenderer(app, compatible, onFrame).render(plan, app.filesDir, out) { uri -> if (uri == musicUri && music != null) music else Uri.parse(uri) }
+    }
+    when (musicUri) {
+        null -> draw(null)
+        TEMPLATE_MUSIC -> {
+            val music = File(app.cacheDir, "music-${UUID.randomUUID()}")
+            try {
+                app.assets.open("music/$templateId.m4a").use { input -> music.outputStream().use(input::copyTo) }
+                draw(Uri.fromFile(music))
+            } finally {
+                music.delete()
+            }
+        }
+        else -> {
+            val end = project.getJSONObject("meta").getLong("durationMs") + project.getJSONObject("music").optLong("offsetMs")
+            withAudio(app, Uri.parse(musicUri), end) { draw(it) }
+        }
     }
 }

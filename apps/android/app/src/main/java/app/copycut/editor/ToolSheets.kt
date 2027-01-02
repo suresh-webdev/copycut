@@ -153,7 +153,7 @@ fun MusicSheet(current: String, templateMusic: Boolean, onTemplate: () -> Unit, 
                 }
             }
             if (templateMusic) choice(Icons.Sparkle, "The style's own music", "The sound this style was cut to", current == "template", onTemplate)
-            choice(Icons.Music, "Your own music", "An M4A file, or a video that has the song", current == "yours", onPick)
+            choice(Icons.Music, "Your own music", "MP3, WAV, FLAC, M4A or a video with sound", current == "yours", onPick)
             choice(Icons.Close, "No music", "A silent Reel", current == "none", onNone)
         }
     }

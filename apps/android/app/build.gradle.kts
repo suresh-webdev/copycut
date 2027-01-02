@@ -73,7 +73,7 @@ val debugPreviews = tasks.register<Exec>("debugPreviews") {
 val wifiAssets = tasks.register<Sync>("wifiAssets") {
     dependsOn(debugPreviews)
     from(previewDir) { include("*.jpg") }
-    from(wifiCatalog) { include("downloads.json", "local.crt") }
+    from(wifiCatalog) { include("downloads.json", "local.crt", "director.token") }
     into(layout.buildDirectory.dir("generated/wifi"))
 }
 tasks.matching { it.name == "mergeDebugAssets" }.configureEach {

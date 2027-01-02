@@ -5,6 +5,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReelSettingsTest {
+    @Test fun greetingNamesIgnoreCaseAndPunctuation() {
+        assertTrue(app.copycut.media.greetingFile("Happy_New-Year 2027.jpg"))
+        assertTrue(app.copycut.media.greetingFile("HAPPY birthday.png"))
+        assertFalse(app.copycut.media.greetingFile("Birthday party.jpg"))
+    }
+
     @Test fun exportPreservesOrientationAndUsesEvenSides() {
         assertEquals(ExportSize(1920, 1080), exportSize(960, 540, 1080))
         assertEquals(ExportSize(720, 1280), exportSize(1080, 1920, 720))
@@ -13,7 +19,7 @@ class ReelSettingsTest {
     }
 
     @Test fun sizeFollowsBitrateDurationAndSound() {
-        assertEquals("25.2 MB", ExportSize(1080, 1920).estimate(10000, true))
+        assertEquals("25.3 MB", ExportSize(1080, 1920).estimate(10000, true))
         assertEquals("10.0 MB", ExportSize(1280, 720).estimate(10000, false))
         assertEquals("5.0 MB", ExportSize(960, 540).estimate(10000, false))
     }

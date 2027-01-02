@@ -103,6 +103,12 @@ internal fun editorExport(path: String, name: String): Boolean {
         "adobe premiere", "premiere pro", "filmora", "vn editor", "/exports/").any { it in value }
 }
 
+internal fun greetingFile(name: String): Boolean {
+    val compact = name.lowercase().filter(Char::isLetterOrDigit)
+    return listOf("happybirthday", "happynewyear", "goodmorning", "birthdaywishes",
+        "newyearwishes", "greetingcard", "festivalwishes").any { it in compact }
+}
+
 fun galleryVideos(context: Context, photos: Boolean = false): List<GalleryVideo> {
     val out = ArrayList<GalleryVideo>()
     val change = if (android.os.Build.VERSION.SDK_INT >= 30) MediaStore.Video.Media.GENERATION_MODIFIED
@@ -113,6 +119,7 @@ fun galleryVideos(context: Context, photos: Boolean = false): List<GalleryVideo>
         try {
             context.contentResolver.query(collection, columns, selection, null, "${MediaStore.Video.Media.DATE_ADDED} DESC")?.use { rows ->
                 while (rows.moveToNext()) {
+                    if (greetingFile(rows.getString(4).orEmpty())) continue
                     if (editorExport(rows.getString(3).orEmpty(), rows.getString(4).orEmpty())) continue
                     val uri = android.content.ContentUris.withAppendedId(collection, rows.getLong(0))
                     out += GalleryVideo(uri, "$uri/${rows.getLong(1)}/${rows.getLong(2)}")
