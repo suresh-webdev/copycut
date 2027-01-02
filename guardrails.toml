@@ -4,8 +4,9 @@
 
 [layout]
 # Anything else at the root fails. Notes/summaries/scratch files do not belong in the repo.
+# Keep the software licence at the repository root for forks and Android packaging.
 root_files = [
-  "README.md", "CLAUDE.md", "Makefile", "pyproject.toml", "requirements-dev.txt",
+  "LICENSE", "README.md", "CLAUDE.md", "Makefile", "pyproject.toml", "requirements-dev.txt",
   "guardrails.toml", "COMMIT_CONVENTIONS.md", ".releaserc.json", ".gitignore", ".editorconfig",
 ]
 root_dirs = ["apps", "server", "studio", "engine", "packages", "templates", "infra", "docs", "scripts", ".github", ".githooks", ".claude", ".vscode"]

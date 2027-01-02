@@ -9,6 +9,7 @@
     --bg: #0f1115; --panel: #171a21; --line: #2a2f3a; --text: #e8eaf0; --muted: #98a1b3;
     --accent: #7c9cff; --danger: #ff7a7a; --ok: #6fd39b; --radius: 10px;
   }
+  details a { color: var(--accent); }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
          font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -60,6 +61,12 @@
   <button id="export">Export</button>
   <button id="undo" disabled>Undo</button>
 </header>
+<details style="padding: 8px 16px">
+  <summary>Legal · CopyCut by Suresh (@suresh-webdev)</summary>
+  Copyright © 2026–2027 Suresh (@suresh-webdev). All rights reserved.
+  <a href="https://github.com/suresh-webdev/copycut/blob/main/LICENSE">Terms of use</a>.
+  <a href="https://github.com/suresh-webdev/copycut">Source code</a>
+</details>
 <main>
   <div class="preview">
     <video id="video" controls loop playsinline muted></video>

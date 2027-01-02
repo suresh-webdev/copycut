@@ -36,6 +36,9 @@ from .store import InMemoryProjectStore, ProjectStore, StoredProject
 log = logging.getLogger("copycut.api")
 
 app = FastAPI(title="CopyCut API", version="0.1.0", docs_url=None, redoc_url=None)
+SOURCE = "https://github.com/suresh-webdev/copycut"
+app.license_info = {"name": "All rights reserved", "url": f"{SOURCE}/blob/main/LICENSE"}
+app.description = f"CopyCut by Suresh (@suresh-webdev) · [Source and licence]({SOURCE})"
 app.include_router(jobs.router)
 _store = InMemoryProjectStore()
 

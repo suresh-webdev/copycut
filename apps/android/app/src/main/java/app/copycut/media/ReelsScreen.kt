@@ -73,6 +73,8 @@ fun ReelsScreen(
                 Logo(36.dp)
                 Spacer(Modifier.width(10.dp))
                 Text("CopyCut", fontWeight = FontWeight.Bold, fontSize = 24.sp)
+                Spacer(Modifier.weight(1f))
+                LegalNotices()
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {

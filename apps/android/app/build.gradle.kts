@@ -16,6 +16,10 @@ fun firebase(key: String): String = "\"" + local.getProperty("firebase.$key", ""
 
 if (providers.gradleProperty("wifiInstaller").orNull == "true") layout.buildDirectory.set(file("build/wifi-build"))
 
+val bundledLegal = tasks.register<Sync>("bundleLegal") {
+    from("../../..") { include("LICENSE") }
+    into(layout.buildDirectory.dir("generated/legal"))
+}
 val bundledTemplates = tasks.register<Copy>("bundleTemplates") {
     from("../../../templates") { include("*.json", "*.npz") } // each template and its reference vectors
     into(layout.buildDirectory.dir("generated/content/templates"))
@@ -51,7 +55,7 @@ val bundledMusic = tasks.register<Copy>("bundleMusic") {
     into(layout.buildDirectory.dir("generated/content/music"))
 }
 tasks.named("preBuild") {
-    dependsOn(bundledTemplates, bundledMusic)
+    dependsOn(bundledTemplates, bundledMusic, bundledLegal)
     if (!smallInstaller) dependsOn(bundledModels)
 }
 
@@ -120,6 +124,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     // The web renderer's own font files and their OFL licences: one copy, so both renderers set
     // text with the same faces (render/Text.kt names them as lib/fonts.ts does).
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/legal"))
     sourceSets["main"].assets.srcDir("../../../engine/renderer/src/fonts")
     // The built-in templates (owner, 2026-12-27: every template's JSON ships inside the app, so the
     // list needs no server): one copy, taken from the repo's templates/ at build time.
